@@ -13,6 +13,7 @@
 #include <asndlib.h>
 #include <fat.h>
 #include <gccore.h>
+#include <unistd.h>
 #include <mp3player.h>
 #include <ogc/lwp_watchdog.h>
 #include <stdio.h>
@@ -440,6 +441,11 @@ static void launch(int i)
     /* The game starts with a clean slate: no voices, no controller threads. */
     ASND_Pause(1);
     ASND_End();
+    /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
+     * still deliver events for it, which crashes in libogc's __wpad_eventCB.
+     * Disconnect the remotes first and let their events drain. */
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
+    usleep(300000);
     INPUT_Shutdown();
     const char *args[3] = {dol, data, launcher_path};
     vertrix_app_boot(dol, 3, args);
@@ -937,6 +943,11 @@ int main(int argc, char **argv)
     WIIUPDATE_Wait(3000);
     ASND_Pause(1);
     ASND_End();
+    /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
+     * still deliver events for it, which crashes in libogc's __wpad_eventCB.
+     * Disconnect the remotes first and let their events drain. */
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
+    usleep(300000);
     INPUT_Shutdown();
     gfx_black();
     return 0;

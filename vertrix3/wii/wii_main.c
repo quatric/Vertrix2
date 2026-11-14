@@ -642,6 +642,11 @@ int main(int argc, char **argv)
     /* Stop the DSP voices and the controller threads before returning to the loader. */
     ASND_Pause(1);
     ASND_End();
+    /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
+     * still deliver events for it, which crashes in libogc's __wpad_eventCB.
+     * Disconnect the remotes first and let their events drain. */
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
+    usleep(300000);
     INPUT_Shutdown();
     if (log_file)
     {
