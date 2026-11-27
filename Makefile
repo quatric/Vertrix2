@@ -3,7 +3,7 @@ DEVKITPPC ?= /opt/devkitpro/devkitPPC
 BUILD ?= build
 PPC_CC := $(DEVKITPPC)/bin/powerpc-eabi-gcc
 PPC_AR := $(DEVKITPPC)/bin/powerpc-eabi-ar
-LIBOGC ?= /opt/devkitpro/libogc
+LIBOGC ?= /opt/devkitpro/libogc2/wii
 CFLAGS := -mcpu=750 -meabi -mhard-float -O2 -std=c11 -Wall -Wextra -Werror
 PORTABLE_SOURCES := $(filter-out source/wii_%.c,$(wildcard source/*.c))
 OBJECTS := $(patsubst source/%.c,$(BUILD)/%.o,$(PORTABLE_SOURCES))
@@ -124,7 +124,7 @@ $(BUILD)/wii_platform_check.o: tools/wii_platform_check.c $(wildcard source/*.h)
 	$(PPC_CC) $(CFLAGS) -DGEKKO -DHW_RVL -D__wii__ -I$(LIBOGC)/include -Isource -c $< -o $@
 
 $(BUILD)/vertrix2-platform-check.elf: $(BUILD)/wii_platform_check.o $(BUILD)/libvertrix-wii-video.a $(BUILD)/libvertrix-wii-archive.a $(BUILD)/libvertrix-recovered.a
-	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib/wii -lfat -lwiiuse -lbte -logc -lm -Wl,-Map,$(BUILD)/vertrix2-platform-check.map -o $@
+	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib -lfat -lwiiuse -lbte -logc -lm -Wl,-Map,$(BUILD)/vertrix2-platform-check.map -o $@
 
 $(BUILD)/vertrix2-platform-check.dol: $(BUILD)/vertrix2-platform-check.elf
 	/opt/devkitpro/tools/bin/elf2dol $< $@
@@ -163,7 +163,7 @@ $(BUILD)/wii_sfx.o: source/wii_sfx.c $(wildcard source/*.h) | $(BUILD)
 	$(PPC_CC) $(CFLAGS) -DGEKKO -DHW_RVL -D__wii__ -I$(LIBOGC)/include -c $< -o $@
 
 $(BUILD)/vertrix2.elf: $(BUILD)/wii_game.o $(BUILD)/wii_game_art.o $(BUILD)/wii_input.o $(BUILD)/wii_music.o $(BUILD)/wii_sfx.o $(BUILD)/libvertrix-wii-music-deps.a $(BUILD)/libvertrix-wii-video.a $(BUILD)/libvertrix-wii-archive.a $(BUILD)/libvertrix-recovered.a $(BUILD)/libwiiinput.a
-	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib/wii -L/opt/devkitpro/portlibs/ppc/lib -ljpeg -lmad -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm -Wl,-Map,$(BUILD)/vertrix2.map -o $@
+	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib -L/opt/devkitpro/portlibs/ppc/lib -ljpeg -lmad -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm -Wl,-Map,$(BUILD)/vertrix2.map -o $@
 
 $(BUILD)/vertrix2.dol: $(BUILD)/vertrix2.elf
 	/opt/devkitpro/tools/bin/elf2dol $< $@
@@ -187,7 +187,7 @@ $(BUILD)/wii_lifted_probe.o: tools/wii_lifted_probe.c $(wildcard source/*.h) | $
 	$(PPC_CC) $(CFLAGS) -DGEKKO -DHW_RVL -D__wii__ -I$(LIBOGC)/include -Isource -c $< -o $@
 
 $(BUILD)/vertrix2-lifted-probe.elf: $(BUILD)/wii_lifted_probe.o $(BUILD)/image_bin.o $(BUILD)/libvertrix-recovered.a
-	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib/wii -lwiiuse -lbte -logc -lm -o $@
+	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib -lwiiuse -lbte -logc -lm -o $@
 
 $(BUILD)/vertrix2-lifted-probe.dol: $(BUILD)/vertrix2-lifted-probe.elf
 	/opt/devkitpro/tools/bin/elf2dol $< $@
@@ -211,7 +211,7 @@ $(BUILD)/wii_recomp_game.o: tools/wii_recomp_game.c tools/jpeg_decode.h wii-game
 	$(PPC_CC) $(CFLAGS) -DGEKKO -DHW_RVL -D__wii__ -DAPP_VERSION=\"$(APP_VERSION)\" -I$(LIBOGC)/include -I/opt/devkitpro/portlibs/ppc/include $(WII_INCLUDES) -Ilauncher -Isource -Itools -c $< -o $@
 
 $(BUILD)/vertrix2-recomp.elf: $(BUILD)/wii_recomp_game.o $(BUILD)/launcher/app.o $(BUILD)/launcher/boot_stub.o $(BUILD)/image_bin.o $(BUILD)/libvertrix-wii-audio.a $(BUILD)/libvertrix-wii-video.a $(BUILD)/libvertrix-wii-archive.a $(BUILD)/libvertrix-recovered.a $(BUILD)/libwiiinput.a libwiiupdate/lib/libwiiupdate.a
-	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib/wii -L/opt/devkitpro/portlibs/ppc/lib -ljpeg -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm -o $@
+	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib -L/opt/devkitpro/portlibs/ppc/lib -ljpeg -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm -o $@
 
 $(BUILD)/vertrix2-recomp.dol: $(BUILD)/vertrix2-recomp.elf
 	/opt/devkitpro/tools/bin/elf2dol $< $@
@@ -275,7 +275,7 @@ $(BUILD)/launcher/boot_stub.o: launcher/boot_stub.S
 	$(PPC_CC) -mrvl -mcpu=750 -meabi -mhard-float -c $< -o $@
 
 $(BUILD)/launcher.elf: $(LAUNCHER_OBJECTS) $(BUILD)/launcher/boot_stub.o $(BUILD)/libwiiinput.a libwiiupdate/lib/libwiiupdate.a
-	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib/wii -L/opt/devkitpro/portlibs/ppc/lib -lmad -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm -Wl,-Map,$(BUILD)/launcher.map -o $@
+	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib -L/opt/devkitpro/portlibs/ppc/lib -lmad -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm -Wl,-Map,$(BUILD)/launcher.map -o $@
 
 $(BUILD)/launcher.dol: $(BUILD)/launcher.elf
 	/opt/devkitpro/tools/bin/elf2dol $< $@

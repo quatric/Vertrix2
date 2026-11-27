@@ -49,7 +49,7 @@ $(BUILD)/v3_host: $(GEN_OBJECTS) $(BUILD)/host/runtime.a
 DEVKITPRO ?= /opt/devkitpro
 PPC_CC := $(DEVKITPRO)/devkitPPC/bin/powerpc-eabi-gcc
 PPC_AR := $(DEVKITPRO)/devkitPPC/bin/powerpc-eabi-ar
-LIBOGC ?= $(DEVKITPRO)/libogc
+LIBOGC ?= $(DEVKITPRO)/libogc2/wii
 WII_ARCH := -mrvl -mcpu=750 -meabi -mhard-float -DGEKKO -DHW_RVL -D__wii__
 GAME ?= vertrix3
 # The guest heap the Wii can hold: Vertrix 3 peaks at about 25 MB; Vertrix 2 v1.2 keeps its
@@ -111,7 +111,7 @@ $(BUILD)/wii/rt/boot_stub.o: ../launcher/boot_stub.S
 
 $(BUILD)/$(GAME).elf: $(WII_GEN_OBJECTS) $(WII_RT_OBJECTS) $(WII_INPUT_OBJECTS) $(BUILD)/wii/v3_image_bin.o \
 		$(BUILD)/wii/rt/boot_stub.o
-	$(PPC_CC) $(WII_ARCH) $^ -L$(LIBOGC)/lib/wii -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm \
+	$(PPC_CC) $(WII_ARCH) $^ -L$(LIBOGC)/lib -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm \
 		-Wl,-Map,$(BUILD)/$(GAME).map -o $@
 
 $(BUILD)/$(GAME).dol: $(BUILD)/$(GAME).elf

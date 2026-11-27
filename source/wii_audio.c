@@ -52,7 +52,7 @@ int vertrix_wii_pcm8_play(VertrixWiiPcm8 *audio, int voice, unsigned left, unsig
 {
     if (!audio || !audio->samples || !audio->allocation || !audio->sample_count ||
         !audio->sample_rate || audio->sample_rate > MAX_PITCH || audio->sample_count > INT_MAX ||
-        voice < 0 || voice >= MAX_SND_VOICES || left > MAX_VOLUME || right > MAX_VOLUME)
+        voice < 0 || voice >= MAX_VOICES || left > MAX_VOLUME || right > MAX_VOLUME)
     {
         return 0;
     }
@@ -136,7 +136,7 @@ void vertrix_wii_stream_write(int voice, const uint8_t *samples, uint32_t bytes,
                               uint32_t channels, uint32_t bits)
 {
     if (samples == NULL || rate == 0 || rate > MAX_PITCH || (channels != 1 && channels != 2) ||
-        (bits != 8 && bits != 16) || voice < 0 || voice >= MAX_SND_VOICES)
+        (bits != 8 && bits != 16) || voice < 0 || voice >= MAX_VOICES)
     {
         return;
     }

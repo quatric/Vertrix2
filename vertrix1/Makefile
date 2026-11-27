@@ -59,7 +59,7 @@ assets:
 # one-app build (make wii-app at the top) the launcher passes apps/vertrix/vertrix1/ instead.
 DEVKITPRO ?= /opt/devkitpro
 PPC_CC := $(DEVKITPRO)/devkitPPC/bin/powerpc-eabi-gcc
-LIBOGC ?= $(DEVKITPRO)/libogc
+LIBOGC ?= $(DEVKITPRO)/libogc2/wii
 WII_ARCH := -mrvl -mcpu=750 -meabi -mhard-float -DGEKKO -DHW_RVL -D__wii__
 # The DPMI memory the game can have: it asks for about 4 MB.
 WII_HEAP ?= 0x00800000u
@@ -107,7 +107,7 @@ $(BUILD)/wii/rt/boot_stub.o: ../launcher/boot_stub.S
 	$(PPC_CC) $(WII_ARCH) -c $< -o $@
 
 $(BUILD)/vertrix.elf: $(WII_GEN_OBJECTS) $(WII_RT_OBJECTS) $(WII_INPUT_OBJECTS) $(BUILD)/wii/v1_image_bin.o $(BUILD)/wii/rt/boot_stub.o
-	$(PPC_CC) $(WII_ARCH) $^ -L$(LIBOGC)/lib/wii -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm \
+	$(PPC_CC) $(WII_ARCH) $^ -L$(LIBOGC)/lib -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm \
 		-Wl,-Map,$(BUILD)/vertrix.map -o $@
 
 $(BUILD)/vertrix.dol: $(BUILD)/vertrix.elf

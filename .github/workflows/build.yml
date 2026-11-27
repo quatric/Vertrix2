@@ -48,7 +48,7 @@ jobs:
       matrix:
         include:
           - console: wii
-            image: devkitpro/devkitppc:latest
+            image: ghcr.io/extremscorner/libogc2:latest
             packages: ppc-libmad
             app: build/app/apps/vertrix
             program: games/*.dol

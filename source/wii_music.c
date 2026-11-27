@@ -97,7 +97,7 @@ static int music_render(VertrixWiiMusic *music, unsigned index)
 
 int vertrix_wii_music_start(VertrixWiiMusic *music, int voice, unsigned left, unsigned right)
 {
-    if (!music || music->started || music->failed || voice < 0 || voice >= MAX_SND_VOICES ||
+    if (!music || music->started || music->failed || voice < 0 || voice >= MAX_VOICES ||
         left > MAX_VOLUME || right > MAX_VOLUME)
     {
         return 0;
