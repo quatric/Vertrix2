@@ -1,4 +1,4 @@
-# Recovered native library only. The full Wii application is still in recovery
+# Recovered native library only. The Wii application is still in recovery
 DEVKITPPC ?= /opt/devkitpro/devkitPPC
 BUILD ?= build
 PPC_CC := $(DEVKITPPC)/bin/powerpc-eabi-gcc
