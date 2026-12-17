@@ -19,13 +19,10 @@ uint32_t vertrix_port_resource_flagged_finish_45f250(PORT_SIGNATURE)
     uint32_t edx = entry->edx;
     uint32_t edi;
     port_open(&port, calls, services, globals, entry);
-    for (edi = 0; edi < count; edi++)
-    {
-        esi = port_call_with(&port, 0x4877f0, flag != 0 ? 0x544d60 : 0x544d44, edi, 1, counter, esi,
-                             edi, ebp);
+    for (edi = 0; edi < count; edi++) {
+        esi = port_call_with(&port, 0x4877f0, flag != 0 ? 0x544d60 : 0x544d44, edi, 1, counter, esi, edi, ebp);
         port_call_with(&port, 0x482e10, esi, target, 1, counter, esi, edi, ebp);
-        if (flag == 1)
-        {
+        if (flag == 1) {
             port_call_with(&port, 0x483ce0, esi, vertrix_lift_edx, 1, counter, esi, edi, ebp);
         }
         eax = port_call_with(&port, 0x483ed0, esi, 0x5b9c60, count, counter, esi, edi, ebp);

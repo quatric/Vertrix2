@@ -10,11 +10,7 @@
  * instrument, volume, command and parameter, 0xa0 bytes cleared each row) directly followed by
  * the per-channel parameter memory (0x53211c, 0x20 bytes cleared once). Channels are not limited
  * to 32, so both are reached through one handle the services resolve to at least 0x500 bytes. */
-enum
-{
-    VERTRIX_S3M_ROW = 0x53207c,
-    VERTRIX_S3M_ROW_SIZE = 0x500
-};
+enum { VERTRIX_S3M_ROW = 0x53207c, VERTRIX_S3M_ROW_SIZE = 0x500 };
 
 /* Original 0x410270 (eax = channel count, edx = packed S3M pattern, ebx = its length in bytes,
  * ecx = the 32 byte channel map, stack = pattern record; called from 0x410c9e with the map
@@ -35,7 +31,7 @@ enum
  * resolve is read through `globals` and stored through the 0xf0000000 pseudo call, as the lifted
  * routines do; without `globals` it returns zero instead. */
 int vertrix_s3m_pattern(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                        const VertrixGlobals *globals, uint32_t channels, uint32_t source,
-                        uint32_t length, uint32_t map, uint32_t record, uint32_t *result);
+                        const VertrixGlobals *globals, uint32_t channels, uint32_t source, uint32_t length,
+                        uint32_t map, uint32_t record, uint32_t *result);
 
 #endif

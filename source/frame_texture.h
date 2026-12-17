@@ -8,10 +8,7 @@
  * guessed. Source and texture backing must be independent. Dimensions1..1024.
  * Init owns aligned storage; update reuses it. Invalid input preserves output.
  * Validation performs no writes and is available before GPU synchronization. */
-int vertrix_frame_texture_validate(const VertrixSurface *frame, const uint32_t masks[3],
-                                   const VertrixTexture *texture);
-int vertrix_frame_texture_init(const VertrixSurface *frame, const uint32_t masks[3],
-                               VertrixTexture *output);
-int vertrix_frame_texture_update(const VertrixSurface *frame, const uint32_t masks[3],
-                                 VertrixTexture *texture);
+int vertrix_frame_texture_validate(const VertrixSurface *frame, const uint32_t masks[3], const VertrixTexture *texture);
+int vertrix_frame_texture_init(const VertrixSurface *frame, const uint32_t masks[3], VertrixTexture *output);
+int vertrix_frame_texture_update(const VertrixSurface *frame, const uint32_t masks[3], VertrixTexture *texture);
 #endif

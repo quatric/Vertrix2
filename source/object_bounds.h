@@ -10,6 +10,5 @@
  * less one. The insets are the dword at +4 of the record at +0xb4 of the objects at +0x17c (left)
  * and +0x180 (right). Every handle is resolved through the services; an unresolvable one returns
  * zero. */
-uint32_t vertrix_object_contains_point(const VertrixFactoryServices *services, uint32_t object,
-                                       int32_t x, int32_t y);
+uint32_t vertrix_object_contains_point(const VertrixFactoryServices *services, uint32_t object, int32_t x, int32_t y);
 #endif

@@ -2,16 +2,14 @@
 
 /* The name of a DirectPlay result code, for the network error messages. */
 
-enum
-{
+enum {
     /* Where an unknown code is printed, and how. */
     UNKNOWN_TEXT = 0x558c90,
     UNKNOWN_FORMAT = 0x50f6b4,
     WSPRINTF = 0x4f1b24
 };
 
-typedef struct
-{
+typedef struct {
     uint32_t code;
     uint32_t name;
 } ErrorName;
@@ -99,10 +97,8 @@ uint32_t vertrix_port_dplay_error_name_480080(PORT_SIGNATURE)
     Port port;
     port_open(&port, calls, services, globals, entry);
     const uint32_t code = entry->edx;
-    for (size_t i = 0; i < sizeof NAMES / sizeof NAMES[0]; i++)
-    {
-        if (NAMES[i].code == code)
-        {
+    for (size_t i = 0; i < sizeof NAMES / sizeof NAMES[0]; i++) {
+        if (NAMES[i].code == code) {
             return port_return(&port, NAMES[i].name, 0);
         }
     }

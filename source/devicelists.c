@@ -2,9 +2,8 @@
 
 /* The list of input devices kept by their GUIDs. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -13,12 +12,10 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
 static void device_copy(Port *port, uint32_t to, uint32_t from, uint32_t count)
 {
     uint32_t i;
-    for (i = 0; i < count >> 2; i++)
-    {
+    for (i = 0; i < count >> 2; i++) {
         port_set32(port, to + i * 4, 0, port_u32(port, from + i * 4, 0));
     }
-    for (i = count & ~3u; i < count; i++)
-    {
+    for (i = count & ~3u; i < count; i++) {
         port_set8(port, to + i, 0, port_u8(port, from + i, 0));
     }
 }
@@ -32,10 +29,7 @@ static void device_copy(Port *port, uint32_t to, uint32_t from, uint32_t count)
  * head at +0x60. On a failed information call the record's object is released (+8). Returns 0. */
 uint32_t vertrix_port_device_list_add_47eeb0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x2c
-    };
+    enum { BELOW = 0x2c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t owner = entry->eax;
@@ -69,8 +63,7 @@ uint32_t vertrix_port_device_list_add_47eeb0(PORT_SIGNATURE)
     args[0] = 0x558c9c;
     eax = description;
     call_frame(&port, 0x4f1b48, eax, 0, owner, ecx, esi, edi, ebp, args, 1);
-    for (node = port_u32(&port, owner, 0xc); node != 0; node = port_u32(&port, node, 0x60))
-    {
+    for (node = port_u32(&port, owner, 0xc); node != 0; node = port_u32(&port, node, 0x60)) {
         uint32_t a = 0;
         uint32_t b = 0;
         edx = description + 8;
@@ -78,20 +71,17 @@ uint32_t vertrix_port_device_list_add_47eeb0(PORT_SIGNATURE)
         esi = edx;
         edi = node + 8;
         eax = 0;
-        while (ecx != 0)
-        {
+        while (ecx != 0) {
             a = port_u8(&port, esi, 0);
             b = port_u8(&port, edi, 0);
             esi++;
             edi++;
             ecx--;
-            if (a != b)
-            {
+            if (a != b) {
                 break;
             }
         }
-        if (a == b)
-        {
+        if (a == b) {
             port_set32(&port, ebp, -0x18u, 0);
             ebx = node;
             goto leave;
@@ -104,8 +94,7 @@ uint32_t vertrix_port_device_list_add_47eeb0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x18u, memory);
     eax = memory;
     edx = vertrix_lift_edx;
-    if (memory == 0)
-    {
+    if (memory == 0) {
         goto leave;
     }
     port_call_with(&port, 0x4eb5c0, memory, 0, 0x64, ecx, esi, edi, ebp);
@@ -115,22 +104,18 @@ uint32_t vertrix_port_device_list_add_47eeb0(PORT_SIGNATURE)
     args[1] = memory + 0x48;
     ebx = 0x64;
     ecx = methods;
-    eax = call_frame(&port, port_u32(&port, methods, 0x14), object, memory + 0x48, ebx, ecx, esi,
-                     edi, ebp, args, 2);
+    eax = call_frame(&port, port_u32(&port, methods, 0x14), object, memory + 0x48, ebx, ecx, esi, edi, ebp, args, 2);
     edx = vertrix_lift_edx;
-    if ((int32_t)eax < 0)
-    {
+    if ((int32_t)eax < 0) {
         goto leave;
     }
     port_call_with(&port, 0x4eb5c0, memory, 0, 0x48, 0x48, description, memory, ebp);
     device_copy(&port, memory, description, 0x48);
-    for (size = 0x20; size >= 0xc; size -= 4)
-    {
+    for (size = 0x20; size >= 0xc; size -= 4) {
         port_set32(&port, memory + 0x50, 0u - size, 0);
     }
     size = port_u32(&port, description, 0x44);
-    port_call_with(&port, 0x4eb5c0, memory + 0x50, 0, size, description, description, memory + 0x50,
-                   ebp);
+    port_call_with(&port, 0x4eb5c0, memory + 0x50, 0, size, description, description, memory + 0x50, ebp);
     edx = vertrix_lift_edx;
     size = port_u32(&port, description, 0x44);
     esi = port_u32(&port, description, 0x40);
@@ -140,15 +125,12 @@ uint32_t vertrix_port_device_list_add_47eeb0(PORT_SIGNATURE)
     ecx = 0;
     name = port_u32(&port, description, 0x30);
     ebx = name;
-    if (name != 0)
-    {
+    if (name != 0) {
         eax = port_call_with(&port, 0x4d8580, name, edx, ebx, 0, esi, edi, ebp);
         eax = port_call_with(&port, 0x4c9ff0, eax * 2 + 2, vertrix_lift_edx, ebx, 0, esi, edi, ebp);
         port_set32(&port, ebp, -0x24u, eax);
-        if (eax != 0)
-        {
-            port_call_with(&port, 0x4d85a0, eax, port_u32(&port, description, 0x30), ebx, 0, esi,
-                           edi, ebp);
+        if (eax != 0) {
+            port_call_with(&port, 0x4d85a0, eax, port_u32(&port, description, 0x30), ebx, 0, esi, edi, ebp);
         }
     }
     memory = port_u32(&port, ebp, -0x18u);
@@ -162,19 +144,16 @@ leave:
     args[0] = 0x558c9c;
     eax = call_frame(&port, 0x4f1c40, eax, edx, ebx, ecx, esi, edi, ebp, args, 1);
     held = port_u32(&port, ebp, -0x18u);
-    if (held == 0)
-    {
+    if (held == 0) {
         return port_return(&port, 0, held);
     }
     object = port_u32(&port, held, 0x48);
-    if (object == 0)
-    {
+    if (object == 0) {
         return port_return(&port, 0, held);
     }
     methods = port_u32(&port, object, 0);
     args[0] = object;
-    call_frame(&port, port_u32(&port, methods, 8), eax, methods, ebx, object, esi, edi, ebp, args,
-               1);
+    call_frame(&port, port_u32(&port, methods, 8), eax, methods, ebx, object, esi, edi, ebp, args, 1);
     port_set32(&port, port_u32(&port, ebp, -0x18u), 0x48, 0);
     return port_return(&port, 0, vertrix_lift_edx);
 }
@@ -191,8 +170,7 @@ uint32_t vertrix_port_device_effect_start_47fe80(PORT_SIGNATURE)
     uint32_t args[4];
     port_open(&port, calls, services, globals, entry);
     device = port_u32(&port, owner, 0x1bc);
-    if (device == 0 || port_u32(&port, owner, 0x1c0) == 0)
-    {
+    if (device == 0 || port_u32(&port, owner, 0x1c0) == 0) {
         return port_return(&port, owner, entry->edx);
     }
     effect = port_u32(&port, owner, 0x1c0);
@@ -202,7 +180,7 @@ uint32_t vertrix_port_device_effect_start_47fe80(PORT_SIGNATURE)
     args[2] = 4;
     args[3] = 0;
     return port_return(&port,
-                       port_forward_stack(&port, entry, port_u32(&port, methods, 0x20), owner,
-                                          device, effect, methods, entry->esi, args, 4),
+                       port_forward_stack(&port, entry, port_u32(&port, methods, 0x20), owner, device, effect, methods,
+                                          entry->esi, args, 4),
                        entry->edx);
 }

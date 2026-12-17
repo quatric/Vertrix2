@@ -34,7 +34,7 @@
 
 #include "v3_image_bin.h"
 
-#define WIDTH 640
+#define WIDTH  640
 #define HEIGHT 480
 
 /* sd:/apps/FOLDER, where the game's files are. */
@@ -49,8 +49,7 @@ uint64_t v3_microseconds(void)
 {
     static uint64_t started;
     const uint64_t now = ticks_to_microsecs(gettime());
-    if (!started)
-    {
+    if (!started) {
         started = now;
     }
     return now - started + 1000000u;
@@ -63,8 +62,7 @@ void v3_sleep_ms(uint32_t ms)
 
 void v3_log(const char *format, ...)
 {
-    if (log_lock != LWP_MUTEX_NULL)
-    {
+    if (log_lock != LWP_MUTEX_NULL) {
         LWP_MutexLock(log_lock);
     }
     va_list args;
@@ -73,8 +71,7 @@ void v3_log(const char *format, ...)
     int n = snprintf(line, sizeof line, "[%7.3f] ", (double)(v3_microseconds() - 1000000u) / 1e6);
     vsnprintf(line + n, sizeof line - (size_t)n, format, args);
     va_end(args);
-    if (log_file)
-    {
+    if (log_file) {
         fputs(line, log_file);
         fputc('\n', log_file);
         fflush(log_file);
@@ -83,8 +80,7 @@ void v3_log(const char *format, ...)
         fsync(fileno(log_file));
     }
     printf("%s\n", line); /* Dolphin's log shows OSReport/stdout */
-    if (log_lock != LWP_MUTEX_NULL)
-    {
+    if (log_lock != LWP_MUTEX_NULL) {
         LWP_MutexUnlock(log_lock);
     }
 }
@@ -97,8 +93,7 @@ _Noreturn void v3_fatal(const char *format, ...)
     vsnprintf(line, sizeof line, format, args);
     va_end(args);
     v3_log("FATAL: %s", line);
-    if (log_file)
-    {
+    if (log_file) {
         fclose(log_file);
     }
     exit(2);
@@ -115,8 +110,7 @@ static void video_init(void)
 {
     VIDEO_Init();
     mode = VIDEO_GetPreferredMode(NULL);
-    for (int i = 0; i < 2; ++i)
-    {
+    for (int i = 0; i < 2; ++i) {
         xfb[i] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(mode));
         VIDEO_ClearFrameBuffer(mode, xfb[i], COLOR_BLACK);
     }
@@ -125,8 +119,7 @@ static void video_init(void)
     VIDEO_SetBlack(FALSE);
     VIDEO_Flush();
     VIDEO_WaitVSync();
-    if (mode->viTVMode & VI_NON_INTERLACE)
-    {
+    if (mode->viTVMode & VI_NON_INTERLACE) {
         VIDEO_WaitVSync();
     }
     void *fifo = memalign(32, 512 * 1024);
@@ -153,32 +146,25 @@ static void shot(const V3Frame *frame)
 {
     static uint32_t *pixels;
     char path[128];
-    if (!pixels)
-    {
+    if (!pixels) {
         pixels = malloc(WIDTH * HEIGHT * 4);
         snprintf(path, sizeof path, "%s/shots", directory);
         mkdir(path, 0777);
     }
-    if (frame->pixels && frame->width == WIDTH && frame->height == HEIGHT)
-    {
+    if (frame->pixels && frame->width == WIDTH && frame->height == HEIGHT) {
         memcpy(pixels, frame->pixels, WIDTH * HEIGHT * 4);
-    }
-    else
-    {
+    } else {
         v3_renderer()->read_back(v3_renderer(), pixels, WIDTH, HEIGHT);
     }
     snprintf(path, sizeof path, "%s/shots/frame%05u.ppm", directory, frames);
     FILE *f = fopen(path, "wb");
-    if (!f)
-    {
+    if (!f) {
         return;
     }
     fprintf(f, "P6\n%d %d\n255\n", WIDTH, HEIGHT);
     static uint8_t row[WIDTH * 3];
-    for (int y = 0; y < HEIGHT; ++y)
-    {
-        for (int x = 0; x < WIDTH; ++x)
-        {
+    for (int y = 0; y < HEIGHT; ++y) {
+        for (int x = 0; x < WIDTH; ++x) {
             const uint32_t c = pixels[y * WIDTH + x];
             row[3 * x] = (uint8_t)(c >> 16);
             row[3 * x + 1] = (uint8_t)(c >> 8);
@@ -198,17 +184,14 @@ static void draw_frame(const V3Frame *frame)
     static uint32_t tiles_size;
     static GXTexObj texture;
     const uint32_t w = frame->width & ~3u, h = frame->height & ~3u;
-    if (w == 0 || h == 0)
-    {
+    if (w == 0 || h == 0) {
         return;
     }
-    if (w * h * 4 > tiles_size)
-    {
+    if (w * h * 4 > tiles_size) {
         free(tiles);
         tiles_size = w * h * 4;
         tiles = memalign(32, tiles_size);
-        if (!tiles)
-        {
+        if (!tiles) {
             tiles_size = 0;
             v3_log("no memory for the frame texture");
             return;
@@ -216,15 +199,11 @@ static void draw_frame(const V3Frame *frame)
     }
     GX_DrawDone(); /* the last frame's draw has read the texture */
     uint8_t *out = tiles;
-    for (uint32_t ty = 0; ty < h; ty += 4)
-    {
-        for (uint32_t tx = 0; tx < w; tx += 4)
-        {
-            for (uint32_t y = 0; y < 4; ++y)
-            {
+    for (uint32_t ty = 0; ty < h; ty += 4) {
+        for (uint32_t tx = 0; tx < w; tx += 4) {
+            for (uint32_t y = 0; y < 4; ++y) {
                 const uint32_t *in = frame->pixels + (ty + y) * frame->width + tx;
-                for (uint32_t x = 0; x < 4; ++x)
-                {
+                for (uint32_t x = 0; x < 4; ++x) {
                     const uint32_t c = in[x];
                     out[8 * y + 2 * x] = (uint8_t)(c >> 24);
                     out[8 * y + 2 * x + 1] = (uint8_t)(c >> 16);
@@ -282,13 +261,11 @@ static void draw_frame(const V3Frame *frame)
 
 static void present(const V3Frame *frame)
 {
-    if (frame->pixels)
-    {
+    if (frame->pixels) {
         draw_frame(frame);
     }
 #ifdef V3_WII_SHOTS
-    if (frames % V3_WII_SHOTS == 0)
-    {
+    if (frames % V3_WII_SHOTS == 0) {
         shot(frame);
     }
 #endif
@@ -301,12 +278,11 @@ static void present(const V3Frame *frame)
     VIDEO_Flush();
     VIDEO_WaitVSync();
     xfb_next ^= 1;
-    if (++frames % 600 == 0)
-    {
+    if (++frames % 600 == 0) {
         const struct mallinfo m = mallinfo();
         v3_log("host memory: %u KB in use, %u KB free in the heap, MEM1 %u KB and MEM2 %u KB left",
-               (unsigned)(m.uordblks >> 10), (unsigned)(m.fordblks >> 10),
-               (unsigned)(SYS_GetArena1Size() >> 10), (unsigned)(SYS_GetArena2Size() >> 10));
+               (unsigned)(m.uordblks >> 10), (unsigned)(m.fordblks >> 10), (unsigned)(SYS_GetArena1Size() >> 10),
+               (unsigned)(SYS_GetArena2Size() >> 10));
     }
 }
 
@@ -340,8 +316,7 @@ static uint64_t wave_played(void)
 
 /* --- input -------------------------------------------------------------------------------- */
 
-static const struct
-{
+static const struct {
     uint32_t button;
     unsigned scan_code;
 } pad_keys[] = {{WPAD_BUTTON_UP, 0xc8},    {WPAD_BUTTON_DOWN, 0xd0}, {WPAD_BUTTON_LEFT, 0xcb},
@@ -350,20 +325,18 @@ static const struct
 
 /* A USB keyboard: USB HID usage codes to DirectInput scan codes. */
 static const uint8_t usb_scan_codes[0xe8] = {
-    [0x04] = 0x1e, [0x05] = 0x30, [0x06] = 0x2e, [0x07] = 0x20, [0x08] = 0x12, [0x09] = 0x21,
-    [0x0a] = 0x22, [0x0b] = 0x23, [0x0c] = 0x17, [0x0d] = 0x24, [0x0e] = 0x25, [0x0f] = 0x26,
-    [0x10] = 0x32, [0x11] = 0x31, [0x12] = 0x18, [0x13] = 0x19, [0x14] = 0x10, [0x15] = 0x13,
-    [0x16] = 0x1f, [0x17] = 0x14, [0x18] = 0x16, [0x19] = 0x2f, [0x1a] = 0x11, [0x1b] = 0x2d,
-    [0x1c] = 0x15, [0x1d] = 0x2c, [0x1e] = 0x02, [0x1f] = 0x03, [0x20] = 0x04, [0x21] = 0x05,
-    [0x22] = 0x06, [0x23] = 0x07, [0x24] = 0x08, [0x25] = 0x09, [0x26] = 0x0a, [0x27] = 0x0b,
-    [0x28] = 0x1c, [0x29] = 0x01, [0x2a] = 0x0e, [0x2b] = 0x0f, [0x2c] = 0x39, [0x2d] = 0x0c,
-    [0x2e] = 0x0d, [0x2f] = 0x1a, [0x30] = 0x1b, [0x31] = 0x2b, [0x33] = 0x27, [0x34] = 0x28,
-    [0x35] = 0x29, [0x36] = 0x33, [0x37] = 0x34, [0x38] = 0x35, [0x39] = 0x3a, [0x3a] = 0x3b,
-    [0x3b] = 0x3c, [0x3c] = 0x3d, [0x3d] = 0x3e, [0x3e] = 0x3f, [0x3f] = 0x40, [0x40] = 0x41,
-    [0x41] = 0x42, [0x42] = 0x43, [0x43] = 0x44, [0x44] = 0x57, [0x45] = 0x58, [0x48] = 0xc5,
-    [0x49] = 0xd2, [0x4a] = 0xc7, [0x4b] = 0xc9, [0x4c] = 0xd3, [0x4d] = 0xcf, [0x4e] = 0xd1,
-    [0x4f] = 0xcd, [0x50] = 0xcb, [0x51] = 0xd0, [0x52] = 0xc8, [0x58] = 0x9c, [0xe0] = 0x1d,
-    [0xe1] = 0x2a, [0xe2] = 0x38, [0xe4] = 0x9d, [0xe5] = 0x36, [0xe6] = 0xb8};
+    [0x04] = 0x1e, [0x05] = 0x30, [0x06] = 0x2e, [0x07] = 0x20, [0x08] = 0x12, [0x09] = 0x21, [0x0a] = 0x22,
+    [0x0b] = 0x23, [0x0c] = 0x17, [0x0d] = 0x24, [0x0e] = 0x25, [0x0f] = 0x26, [0x10] = 0x32, [0x11] = 0x31,
+    [0x12] = 0x18, [0x13] = 0x19, [0x14] = 0x10, [0x15] = 0x13, [0x16] = 0x1f, [0x17] = 0x14, [0x18] = 0x16,
+    [0x19] = 0x2f, [0x1a] = 0x11, [0x1b] = 0x2d, [0x1c] = 0x15, [0x1d] = 0x2c, [0x1e] = 0x02, [0x1f] = 0x03,
+    [0x20] = 0x04, [0x21] = 0x05, [0x22] = 0x06, [0x23] = 0x07, [0x24] = 0x08, [0x25] = 0x09, [0x26] = 0x0a,
+    [0x27] = 0x0b, [0x28] = 0x1c, [0x29] = 0x01, [0x2a] = 0x0e, [0x2b] = 0x0f, [0x2c] = 0x39, [0x2d] = 0x0c,
+    [0x2e] = 0x0d, [0x2f] = 0x1a, [0x30] = 0x1b, [0x31] = 0x2b, [0x33] = 0x27, [0x34] = 0x28, [0x35] = 0x29,
+    [0x36] = 0x33, [0x37] = 0x34, [0x38] = 0x35, [0x39] = 0x3a, [0x3a] = 0x3b, [0x3b] = 0x3c, [0x3c] = 0x3d,
+    [0x3d] = 0x3e, [0x3e] = 0x3f, [0x3f] = 0x40, [0x40] = 0x41, [0x41] = 0x42, [0x42] = 0x43, [0x43] = 0x44,
+    [0x44] = 0x57, [0x45] = 0x58, [0x48] = 0xc5, [0x49] = 0xd2, [0x4a] = 0xc7, [0x4b] = 0xc9, [0x4c] = 0xd3,
+    [0x4d] = 0xcf, [0x4e] = 0xd1, [0x4f] = 0xcd, [0x50] = 0xcb, [0x51] = 0xd0, [0x52] = 0xc8, [0x58] = 0x9c,
+    [0xe0] = 0x1d, [0xe1] = 0x2a, [0xe2] = 0x38, [0xe4] = 0x9d, [0xe5] = 0x36, [0xe6] = 0xb8};
 
 /* The game moves its own cursor from DirectInput's relative motion, two pixels per unit,
  * clamped to the screen, starting at the centre. The pointer is absolute, so the driver tracks
@@ -378,8 +351,7 @@ static int click_button;
 static void cursor_to(int x, int y)
 {
     const int dx = (x - cursor_x) / 2, dy = (y - cursor_y) / 2;
-    if (dx || dy)
-    {
+    if (dx || dy) {
         v3_input_mouse_move(dx, dy);
         cursor_x += 2 * dx;
         cursor_y += 2 * dy;
@@ -388,51 +360,42 @@ static void cursor_to(int x, int y)
 
 static void pointer(uint32_t pads_down, uint32_t pads_up)
 {
-    if (INPUT_CursorActive())
-    {
+    if (INPUT_CursorActive()) {
         int x, y;
         INPUT_CursorPosition(&x, &y);
         target_x = x < 0 ? 0 : x >= WIDTH ? WIDTH - 1 : x;
         target_y = y < 0 ? 0 : y >= HEIGHT ? HEIGHT - 1 : y;
     }
     const u8 mouse_down = INPUT_MouseButtonsPressed(), mouse_up = INPUT_MouseButtonsReleased();
-    if (click_phase == 0 && ((pads_down & WPAD_BUTTON_A) || (mouse_down & INPUT_MOUSE_LEFT)))
-    {
+    if (click_phase == 0 && ((pads_down & WPAD_BUTTON_A) || (mouse_down & INPUT_MOUSE_LEFT))) {
         click_phase = 1;
         click_button = 0;
         v3_input_mouse_move(-WIDTH, -HEIGHT);
         cursor_x = cursor_y = 0;
         return;
     }
-    if (click_phase == 1)
-    {
+    if (click_phase == 1) {
         cursor_to(target_x, target_y);
         click_phase = 2;
         return;
     }
-    if (click_phase == 2)
-    {
+    if (click_phase == 2) {
         v3_input_mouse_button((unsigned)click_button, 1);
         click_phase = 3;
         return;
     }
-    if (click_phase == 3 && ((pads_up & WPAD_BUTTON_A) || (mouse_up & INPUT_MOUSE_LEFT)))
-    {
+    if (click_phase == 3 && ((pads_up & WPAD_BUTTON_A) || (mouse_up & INPUT_MOUSE_LEFT))) {
+        v3_input_mouse_button((unsigned)click_button, 0);
+        click_phase = 0;
+    } else if (click_phase == 3 && !(INPUT_PadsHeld() & WPAD_BUTTON_A) &&
+               !(INPUT_MouseButtonsHeld() & INPUT_MOUSE_LEFT)) {
         v3_input_mouse_button((unsigned)click_button, 0);
         click_phase = 0;
     }
-    else if (click_phase == 3 && !(INPUT_PadsHeld() & WPAD_BUTTON_A) &&
-             !(INPUT_MouseButtonsHeld() & INPUT_MOUSE_LEFT))
-    {
-        v3_input_mouse_button((unsigned)click_button, 0);
-        click_phase = 0;
-    }
-    if (mouse_down & INPUT_MOUSE_RIGHT)
-    {
+    if (mouse_down & INPUT_MOUSE_RIGHT) {
         v3_input_mouse_button(1, 1);
     }
-    if (mouse_up & INPUT_MOUSE_RIGHT)
-    {
+    if (mouse_up & INPUT_MOUSE_RIGHT) {
         v3_input_mouse_button(1, 0);
     }
     cursor_to(target_x, target_y);
@@ -443,8 +406,7 @@ static uint32_t stick_directions(void)
 {
     float x, y;
     uint32_t held = 0;
-    if (INPUT_Stick(INPUT_STICK_LEFT, &x, &y, NULL) > 0.5f)
-    {
+    if (INPUT_Stick(INPUT_STICK_LEFT, &x, &y, NULL) > 0.5f) {
         held |= x < -0.5f ? WPAD_BUTTON_LEFT : x > 0.5f ? WPAD_BUTTON_RIGHT : 0;
         held |= y < -0.5f ? WPAD_BUTTON_DOWN : y > 0.5f ? WPAD_BUTTON_UP : 0;
     }
@@ -460,17 +422,14 @@ static int run_script(void)
     static const char *script = V3_WII_SCRIPT;
     static double late; /* a step the game was too busy to take delays the ones after it */
     const double now = (double)(v3_microseconds() - 1000000u) / 1e6;
-    while (*script)
-    {
+    while (*script) {
         double at;
         char kind[16];
         int a = 0, b = 0, used = 0;
-        if (sscanf(script, " %lf %15s %d %d%n", &at, kind, &a, &b, &used) < 4 || at + late > now)
-        {
+        if (sscanf(script, " %lf %15s %d %d%n", &at, kind, &a, &b, &used) < 4 || at + late > now) {
             return 0;
         }
-        if (now - (at + late) > 0.05)
-        {
+        if (now - (at + late) > 0.05) {
             late = now - at;
         }
         if (!strcmp(kind, "key"))
@@ -495,8 +454,7 @@ static int run_script(void)
 static int poll(void)
 {
 #ifdef V3_WII_SCRIPT
-    if (run_script())
-    {
+    if (run_script()) {
         return 1;
     }
 #endif
@@ -505,33 +463,26 @@ static int poll(void)
     const uint32_t held = INPUT_PadsHeld() | stick_directions();
     const uint32_t down = held & ~before, up = before & ~held;
     before = held;
-    if (down & WPAD_BUTTON_HOME)
-    {
+    if (down & WPAD_BUTTON_HOME) {
         return 1;
     }
     /* Several buttons may share a key: a key is down while any of them is held. */
     uint8_t want[256] = {0};
     uint8_t touched[256] = {0};
-    for (unsigned k = 0; k < sizeof pad_keys / sizeof pad_keys[0]; ++k)
-    {
+    for (unsigned k = 0; k < sizeof pad_keys / sizeof pad_keys[0]; ++k) {
         touched[pad_keys[k].scan_code] |= (down | up) & pad_keys[k].button ? 1 : 0;
         want[pad_keys[k].scan_code] |= held & pad_keys[k].button ? 1 : 0;
     }
-    for (unsigned code = 0; code < 256; ++code)
-    {
-        if (touched[code])
-        {
+    for (unsigned code = 0; code < 256; ++code) {
+        if (touched[code]) {
             v3_input_key(code, want[code]);
         }
     }
-    for (unsigned code = 0; code < sizeof usb_scan_codes; ++code)
-    {
-        if (usb_scan_codes[code] && INPUT_KeyPressed((u8)code))
-        {
+    for (unsigned code = 0; code < sizeof usb_scan_codes; ++code) {
+        if (usb_scan_codes[code] && INPUT_KeyPressed((u8)code)) {
             v3_input_key(usb_scan_codes[code], 1);
         }
-        if (usb_scan_codes[code] && INPUT_KeyReleased((u8)code))
-        {
+        if (usb_scan_codes[code] && INPUT_KeyReleased((u8)code)) {
             v3_input_key(usb_scan_codes[code], 0);
         }
     }
@@ -545,10 +496,7 @@ static int poll(void)
 
 static V3Platform platform = {NULL, present, poll, wave_open, wave_write, wave_played};
 
-enum
-{
-    GAME_STACK = 4 * 1024 * 1024
-};
+enum { GAME_STACK = 4 * 1024 * 1024 };
 
 static volatile int game_done;
 static int game_code;
@@ -570,11 +518,9 @@ int main(int argc, char **argv)
     /* Debug builds: the build machine's diagnostic variables, as "NAME=VALUE;NAME=VALUE". */
     {
         static char env[] = V3_WII_ENV;
-        for (char *item = strtok(env, ";"); item; item = strtok(NULL, ";"))
-        {
+        for (char *item = strtok(env, ";"); item; item = strtok(NULL, ";")) {
             char *equals = strchr(item, '=');
-            if (equals)
-            {
+            if (equals) {
                 *equals = 0;
                 setenv(item, equals + 1, 1);
             }
@@ -584,13 +530,11 @@ int main(int argc, char **argv)
     video_init();
     LWP_MutexInit(&log_lock, false);
     snprintf(directory, sizeof directory, "%s", vertrix_app_directory(""));
-    if (directory[0] == 0)
-    {
+    if (directory[0] == 0) {
         snprintf(directory, sizeof directory, "sd:/apps/%s", v3_wii_folder);
     }
     platform.directory = directory;
-    if (fatInitDefault())
-    {
+    if (fatInitDefault()) {
         char path[96];
         snprintf(path, sizeof path, "%s/%s.log", directory, v3_wii_folder);
         log_file = fopen(path, "w");
@@ -605,19 +549,15 @@ int main(int argc, char **argv)
     char path[96];
     snprintf(path, sizeof path, "%s/%s", directory, v3_archive);
     FILE *archive = fopen(path, "rb");
-    if (!archive)
-    {
+    if (!archive) {
         v3_log("no %s: copy the game's %s there", path, v3_archive);
-    }
-    else
-    {
+    } else {
         fclose(archive);
     }
     lwp_t thread;
     void *stack = memalign(32, GAME_STACK);
     LWP_CreateThread(&thread, game, NULL, stack, GAME_STACK, 48);
-    while (!game_done)
-    {
+    while (!game_done) {
         usleep(100 * 1000);
 #ifdef V3_WATCHDOG
         /* Debug builds: when no frame has come for 10 seconds, the host calls since the last
@@ -625,14 +565,12 @@ int main(int argc, char **argv)
         static unsigned last_frames, still, calls_then;
         still = frames == last_frames ? still + 1 : 0;
         last_frames = frames;
-        if (still && still % 100 == 0)
-        {
+        if (still && still % 100 == 0) {
             const unsigned calls = v3_watch_count;
-            v3_log("watchdog: no frame for %u s (frame %u), %u host calls since", still / 10,
-                   frames, calls - calls_then);
+            v3_log("watchdog: no frame for %u s (frame %u), %u host calls since", still / 10, frames,
+                   calls - calls_then);
             calls_then = calls;
-            for (unsigned k = 1; k <= 8 && k <= calls; ++k)
-            {
+            for (unsigned k = 1; k <= 8 && k <= calls; ++k) {
                 const V3WatchCall *w = &v3_watch_ring[(calls - k) % V3_WATCH_RING];
                 v3_log("watchdog:   %s from %08x", w->name, w->caller);
             }
@@ -645,11 +583,11 @@ int main(int argc, char **argv)
     /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
      * still deliver events for it, which crashes in libogc's __wpad_eventCB.
      * Disconnect the remotes first and let their events drain. */
-    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++)
+        WPAD_Disconnect(ch);
     usleep(300000);
     INPUT_Shutdown();
-    if (log_file)
-    {
+    if (log_file) {
         FILE *f = log_file;
         log_file = NULL;
         fclose(f);

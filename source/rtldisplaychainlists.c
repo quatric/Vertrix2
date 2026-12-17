@@ -2,8 +2,7 @@
 
 /* Rebuilds the global image record list (0x532c04) from an object's display chain. */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot: a callee fills the name string by address. */
     BELOW = 0x3c,
     NAME = 0x20,
@@ -68,16 +67,13 @@ uint32_t vertrix_port_display_chain_list_rebuild_48c4a0(PORT_SIGNATURE)
     port_call(&port, LIST_CLEAR, LIST, 0, 0, 0);
     port_call_stack(&port, ENTER_CRITICAL_SECTION, 0, 0, 0, 0, &lock, 1);
     const uint32_t count = port_call(&port, CHAIN_COUNT, object, 0, 0, 0);
-    for (uint32_t index = 0; index < count && !port.env.failed; index++)
-    {
+    for (uint32_t index = 0; index < count && !port.env.failed; index++) {
         const uint32_t member = port_call(&port, CHAIN_MEMBER, object, index, 0, 0);
-        if (member == 0)
-        {
+        if (member == 0) {
             continue;
         }
         uint32_t record = port_call(&port, GET_MEMORY, RECORD_BYTES, 0, 0, 0);
-        if (record != 0)
-        {
+        if (record != 0) {
             record = port_call(&port, RECORD_START, record, 1, 0, 0);
         }
         port_set32(&port, record, RECORD_KIND, (member_flags(&port, member) & 0x180) >> 7);

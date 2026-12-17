@@ -2,24 +2,17 @@
 
 /* A surface region faded towards its blur. */
 
-enum
-{
-    FORM_DWORD,
-    FORM_565,
-    FORM_555
-};
+enum { FORM_DWORD, FORM_565, FORM_555 };
 
 /* The pixel at address as 0xRRGGBB (16-bit forms widened by eight bits a channel). */
 static uint32_t pixel(Port *port, uint32_t address, int form)
 {
     uint32_t word;
-    if (form == FORM_DWORD)
-    {
+    if (form == FORM_DWORD) {
         return port_u32(port, address, 0) & 0xffffff;
     }
     word = port_u16(port, address, 0);
-    if (form == FORM_565)
-    {
+    if (form == FORM_565) {
         return (((word & 0xf800) << 5) | ((word & 0x7e0) << 2) | (word & 0x1f)) << 3;
     }
     return (((word & 0x7c00) << 6) | ((word & 0x3e0) << 3) | (word & 0x1f)) << 3;
@@ -50,10 +43,7 @@ static void add_pixel(Port *port, uint32_t address, int form, uint32_t *sum, uin
  * returned). */
 uint32_t vertrix_port_surface_fade_47a040(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0xbc
-    };
+    enum { BELOW = 0xbc };
     Port port;
     uint8_t stack[BELOW + 8 + 2 * 4];
     uint32_t ebp = entry->esp - 4;
@@ -89,8 +79,7 @@ uint32_t vertrix_port_surface_fade_47a040(PORT_SIGNATURE)
     format = port_u8(&port, source, 0xd);
     port_set8(&port, 0, 0x558a79, format);
     pitch = port_u32(&port, source, 4);
-    if (depth == 1)
-    {
+    if (depth == 1) {
         return port_return(&port, (pitch & 0xffff00ffu) | 0x100, entry->edx);
     }
     copy = port_call_with(&port, 0x478d10, width, height, depth, width, source, entry->edi, ebp);
@@ -104,10 +93,8 @@ uint32_t vertrix_port_surface_fade_47a040(PORT_SIGNATURE)
     edx = pitch * y;
     ebx = height - 1;
     ecx = ((width - 1) & 0xffffff00u) | depth;
-    if (depth != 4 && depth != 2)
-    {
-        return port_return(&port,
-                           port_call_with(&port, 0x478d80, copy, edx, ebx, ecx, source, copy, ebp),
+    if (depth != 4 && depth != 2) {
+        return port_return(&port, port_call_with(&port, 0x478d80, copy, edx, ebx, ecx, source, copy, ebp),
                            vertrix_lift_edx);
     }
     port_set32(&port, 0, 0x55f1f0, mix);
@@ -117,12 +104,10 @@ uint32_t vertrix_port_surface_fade_47a040(PORT_SIGNATURE)
     start = port_u32(&port, source, 0) + edx * size + x * size;
     copy_row = port_u32(&port, copy, 0);
     target = start;
-    for (row = 0; row < height && !port.env.failed; row++)
-    {
+    for (row = 0; row < height && !port.env.failed; row++) {
         uint32_t walk = copy_row;
         uint32_t out = target;
-        for (column = 0; column < width && !port.env.failed; column++)
-        {
+        for (column = 0; column < width && !port.env.failed; column++) {
             uint32_t sum[3] = {0, 0, 0};
             uint32_t count = 0;
             uint32_t centre;
@@ -131,46 +116,30 @@ uint32_t vertrix_port_surface_fade_47a040(PORT_SIGNATURE)
             uint32_t green;
             uint32_t blue;
             uint32_t value;
-            if (row > 0)
-            {
+            if (row > 0) {
                 add_pixel(&port, walk - width * size, form, sum, &count);
             }
-            if (row < height - 1)
-            {
+            if (row < height - 1) {
                 add_pixel(&port, walk + width * size, form, sum, &count);
             }
-            if (column > 0)
-            {
+            if (column > 0) {
                 add_pixel(&port, walk - size, form, sum, &count);
             }
-            if (column < width - 1)
-            {
+            if (column < width - 1) {
                 add_pixel(&port, walk + size, form, sum, &count);
             }
-            blur = (average(sum[0], count) << 16) | (average(sum[1], count) << 8) |
-                   average(sum[2], count);
+            blur = (average(sum[0], count) << 16) | (average(sum[1], count) << 8) | average(sum[2], count);
             centre = pixel(&port, walk, form);
-            red = port_u8(&port, mix, (centre >> 16) & 0xff) +
-                  port_u8(&port, rest, (blur >> 16) & 0xff);
-            green = port_u8(&port, mix, (centre >> 8) & 0xff) +
-                    port_u8(&port, rest, ((blur & 0xffff) >> 8) & 0xff);
+            red = port_u8(&port, mix, (centre >> 16) & 0xff) + port_u8(&port, rest, (blur >> 16) & 0xff);
+            green = port_u8(&port, mix, (centre >> 8) & 0xff) + port_u8(&port, rest, ((blur & 0xffff) >> 8) & 0xff);
             blue = port_u8(&port, mix, centre & 0xff) + port_u8(&port, rest, blur & 0xff);
             value = (red << 16) | (green << 8) | blue;
-            if (form == FORM_DWORD)
-            {
+            if (form == FORM_DWORD) {
                 port_set32(&port, out, 0, value);
-            }
-            else if (form == FORM_565)
-            {
-                port_set16(&port, out, 0,
-                           (((value & 0xf80000) >> 5) | ((value & 0xfc00) >> 2) | (value & 0xf8)) >>
-                               3);
-            }
-            else
-            {
-                port_set16(&port, out, 0,
-                           (((value & 0xf80000) >> 6) | ((value & 0xf800) >> 3) | (value & 0xf8)) >>
-                               3);
+            } else if (form == FORM_565) {
+                port_set16(&port, out, 0, (((value & 0xf80000) >> 5) | ((value & 0xfc00) >> 2) | (value & 0xf8)) >> 3);
+            } else {
+                port_set16(&port, out, 0, (((value & 0xf80000) >> 6) | ((value & 0xf800) >> 3) | (value & 0xf8)) >> 3);
             }
             out += size;
             walk += size;
@@ -179,25 +148,19 @@ uint32_t vertrix_port_surface_fade_47a040(PORT_SIGNATURE)
         target += pitch * size;
     }
     /* The registers the original leaves for 0x478d80 on each way out. */
-    if (form == FORM_DWORD)
-    {
+    if (form == FORM_DWORD) {
         edx = height != 0 ? width : start;
         ebx = height != 0 ? target : height - 1;
         ecx = height != 0 ? copy_row : ecx;
-    }
-    else if (form == FORM_565)
-    {
+    } else if (form == FORM_565) {
         edx = height != 0 && width != 0 ? copy_row : 0;
         ebx = height != 0 ? target : height - 1;
         ecx = height != 0 ? copy_row : 0;
-    }
-    else
-    {
+    } else {
         edx = height != 0 ? copy_row : (start & 0xffffff00u) | port_u8(&port, 0, 0x558a79);
         ebx = height != 0 ? height : height - 1;
         ecx = height != 0 ? target : ecx;
     }
-    return port_return(&port,
-                       port_call_with(&port, 0x478d80, copy, edx, ebx, ecx, source, copy, ebp),
+    return port_return(&port, port_call_with(&port, 0x478d80, copy, edx, ebx, ecx, source, copy, ebp),
                        vertrix_lift_edx);
 }

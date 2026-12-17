@@ -15,8 +15,7 @@ int vertrix_table_object_construct(void *storage, size_t size, uint32_t default_
 
 /* Original0x482750: minimum + draw(maximum - minimum + 1) with 16-bit operands. The original
  * faults when the width wraps to zero; that reports 0 and leaves *value untouched. */
-int vertrix_random_inclusive(VertrixRandom *random, uint16_t minimum, uint16_t maximum,
-                             uint32_t *value);
+int vertrix_random_inclusive(VertrixRandom *random, uint16_t minimum, uint16_t maximum, uint32_t *value);
 
 /* Original0x481420: size of the run-length encoding of the first count bytes (PCX style:
  * runs of up to 63 equal bytes take two bytes, a single byte below 0xc0 takes one and
@@ -24,8 +23,7 @@ int vertrix_random_inclusive(VertrixRandom *random, uint16_t minimum, uint16_t m
 uint32_t vertrix_rle_encoded_length(const uint8_t *data, uint32_t count);
 
 /* Original0x4ae170: a cell cursor (original globals 0x5bb73c and 0x5bb740..0x5bb746). */
-typedef struct
-{
+typedef struct {
     int32_t index;
     int16_t x;
     int16_t y;

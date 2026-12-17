@@ -2,8 +2,7 @@
 #include <stddef.h>
 
 /* Exact unsigned magnitude in units of the smallest single subnormal, 2^-149. */
-typedef struct
-{
+typedef struct {
     uint64_t word[5];
 } Magnitude;
 
@@ -13,14 +12,12 @@ static Magnitude magnitude(uint32_t bits)
     unsigned exponent = (bits >> 23) & 255;
     uint32_t fraction = bits & 0x7fffff;
     unsigned shift = exponent ? exponent - 1 : 0;
-    if (exponent)
-    {
+    if (exponent) {
         fraction |= 0x800000;
     }
     unsigned index = shift / 64, position = shift % 64;
     result.word[index] = (uint64_t)fraction << position;
-    if (position > 40)
-    {
+    if (position > 40) {
         result.word[index + 1] = (uint64_t)fraction >> (64 - position);
     }
     return result;
@@ -28,10 +25,8 @@ static Magnitude magnitude(uint32_t bits)
 
 static int compare(const Magnitude *a, const Magnitude *b)
 {
-    for (unsigned i = 5; i-- > 0;)
-    {
-        if (a->word[i] != b->word[i])
-        {
+    for (unsigned i = 5; i-- > 0;) {
+        if (a->word[i] != b->word[i]) {
             return a->word[i] > b->word[i] ? 1 : -1;
         }
     }
@@ -42,18 +37,14 @@ static Magnitude combine(const Magnitude *a, const Magnitude *b, int subtract)
 {
     Magnitude result;
     uint64_t carry = 0;
-    for (unsigned i = 0; i < 5; i++)
-    {
+    for (unsigned i = 0; i < 5; i++) {
         uint64_t first = a->word[i], second = b->word[i];
-        if (subtract)
-        {
+        if (subtract) {
             uint64_t value = first - second;
             uint64_t borrow = first < second;
             result.word[i] = value - carry;
             carry = borrow || value < carry;
-        }
-        else
-        {
+        } else {
             uint64_t value = first + second;
             uint64_t overflow = value < first;
             result.word[i] = value + carry;
@@ -65,10 +56,8 @@ static Magnitude combine(const Magnitude *a, const Magnitude *b, int subtract)
 
 static int highest(const Magnitude *a)
 {
-    for (unsigned i = 320; i-- > 0;)
-    {
-        if ((a->word[i / 64] >> (i % 64)) & 1)
-        {
+    for (unsigned i = 320; i-- > 0;) {
+        if ((a->word[i / 64] >> (i % 64)) & 1) {
             return (int)i;
         }
     }
@@ -82,17 +71,14 @@ static unsigned bit(const Magnitude *a, unsigned position)
 
 static void round_magnitude(Magnitude *a, unsigned shift, unsigned sign, unsigned mode)
 {
-    if (!shift)
-    {
+    if (!shift) {
         return;
     }
     unsigned remainder = 0, sticky = 0;
-    for (unsigned i = 0; i < shift; i++)
-    {
+    for (unsigned i = 0; i < shift; i++) {
         unsigned set = bit(a, i);
         remainder |= set;
-        if (i + 1 < shift)
-        {
+        if (i + 1 < shift) {
             sticky |= set;
         }
     }
@@ -100,19 +86,15 @@ static void round_magnitude(Magnitude *a, unsigned shift, unsigned sign, unsigne
                          : mode == 1 ? remainder && sign
                          : mode == 2 ? remainder && !sign
                                      : 0;
-    for (unsigned i = 0; i < shift; i++)
-    {
+    for (unsigned i = 0; i < shift; i++) {
         a->word[i / 64] &= ~(UINT64_C(1) << (i % 64));
     }
-    if (increment)
-    {
-        for (unsigned i = shift; i < 320; i++)
-        {
+    if (increment) {
+        for (unsigned i = shift; i < 320; i++) {
             uint64_t mask = UINT64_C(1) << (i % 64);
             unsigned set = bit(a, i);
             a->word[i / 64] ^= mask;
-            if (!set)
-            {
+            if (!set) {
                 break;
             }
         }
@@ -123,56 +105,39 @@ static uint32_t hardware_add(uint32_t a, uint32_t b, uint32_t control)
 {
     unsigned ea = (a >> 23) & 255, eb = (b >> 23) & 255;
     uint32_t fa = a & 0x7fffff, fb = b & 0x7fffff;
-    if ((ea == 255 && fa) || (eb == 255 && fb))
-    {
+    if ((ea == 255 && fa) || (eb == 255 && fb)) {
         uint32_t chosen;
-        if (ea != 255 || !fa)
-        {
+        if (ea != 255 || !fa) {
             chosen = b;
-        }
-        else if (eb != 255 || !fb)
-        {
+        } else if (eb != 255 || !fb) {
             chosen = a;
-        }
-        else
-        {
+        } else {
             unsigned qa = (fa >> 22) & 1, qb = (fb >> 22) & 1;
-            if (qa != qb)
-            {
+            if (qa != qb) {
                 chosen = qa ? a : b;
-            }
-            else
-            {
+            } else {
                 chosen = fa > fb ? a : fb > fa ? b : a & b;
             }
         }
         return chosen | 0x00400000;
     }
-    if (ea == 255 || eb == 255)
-    {
+    if (ea == 255 || eb == 255) {
         return ea == 255 && eb == 255 && ((a ^ b) >> 31) ? 0xffc00000 : ea == 255 ? a : b;
     }
     Magnitude left = magnitude(a), right = magnitude(b), result;
     unsigned sign = a >> 31;
-    if ((a ^ b) >> 31)
-    {
+    if ((a ^ b) >> 31) {
         int order = compare(&left, &right);
-        if (order == 0)
-        {
+        if (order == 0) {
             return 0;
         }
-        if (order < 0)
-        {
+        if (order < 0) {
             result = combine(&right, &left, 1);
             sign = b >> 31;
-        }
-        else
-        {
+        } else {
             result = combine(&left, &right, 1);
         }
-    }
-    else
-    {
+    } else {
         result = combine(&left, &right, 0);
     }
     unsigned precision_code = (control >> 8) & 3;
@@ -183,19 +148,16 @@ static uint32_t hardware_add(uint32_t a, uint32_t b, uint32_t control)
     top = highest(&result);
     round_magnitude(&result, top > 23 ? (unsigned)top - 23 : 0, sign, mode);
     top = highest(&result);
-    if (top < 0)
-    {
+    if (top < 0) {
         return 0;
     }
-    if (top > 276)
-    {
+    if (top > 276) {
         unsigned infinity = mode == 0 || (mode == 1 && sign) || (mode == 2 && !sign);
         return (sign << 31) | (infinity ? 0x7f800000 : 0x7f7fffff);
     }
     unsigned shift = top > 23 ? (unsigned)top - 23 : 0;
     uint32_t fraction = 0;
-    for (unsigned i = 0; i < 24; i++)
-    {
+    for (unsigned i = 0; i < 24; i++) {
         fraction |= bit(&result, shift + i) << i;
     }
     uint32_t exponent = top >= 23 ? (uint32_t)top - 22 : 0;
@@ -205,16 +167,14 @@ static uint32_t hardware_add(uint32_t a, uint32_t b, uint32_t control)
 static int software_add(VertrixRtlFloatState *s, VertrixRtlFloatCall call, void *context)
 {
     uint32_t a, b;
-    if (vertrix_rtl_single_add_values(s->eax, s->edx, &a, &b))
-    {
+    if (vertrix_rtl_single_add_values(s->eax, s->edx, &a, &b)) {
         s->eax = a;
         s->edx = b;
         return 1;
     }
     s->eax = a;
     s->edx = b;
-    if (!call)
-    {
+    if (!call) {
         return 0;
     }
     uint32_t saved = a;
@@ -225,54 +185,40 @@ static int software_add(VertrixRtlFloatState *s, VertrixRtlFloatCall call, void 
     return 1;
 }
 
-static int single(VertrixRtlFloatState *state, VertrixRtlFloatCall call, void *context,
-                  int subtract)
+static int single(VertrixRtlFloatState *state, VertrixRtlFloatCall call, void *context, int subtract)
 {
-    if (!state)
-    {
+    if (!state) {
         return 0;
     }
     VertrixRtlFloatState s = *state;
-    if (subtract && s.edx)
-    {
+    if (subtract && s.edx) {
         s.edx ^= 0x80000000u;
     }
-    if (!s.edx || !s.eax)
-    {
-        if (!s.eax)
-        {
+    if (!s.edx || !s.eax) {
+        if (!s.eax) {
             s.eax = s.edx;
         }
         *state = s;
         return 1;
     }
-    if (s.helper == 0x4d82a5)
-    {
+    if (s.helper == 0x4d82a5) {
         s.helper = s.hardware ? 0x4d80b7 : 0x4d80d5;
         s.multiply = s.hardware ? 0x4d8188 : 0x4d8198;
         s.divide = !s.hardware ? 0x4d8227 : (s.capability & 1) ? 0x4d8204 : 0x4d8217;
     }
-    if (s.helper == 0x4d80d5)
-    {
-        if (!software_add(&s, call, context))
-        {
+    if (s.helper == 0x4d80d5) {
+        if (!software_add(&s, call, context)) {
             return 0;
         }
-    }
-    else if (s.helper == 0x4d80b7)
-    {
-        if ((s.control & 63) != 63 || ((s.control >> 8) & 3) == 1)
-        {
+    } else if (s.helper == 0x4d80b7) {
+        if ((s.control & 63) != 63 || ((s.control >> 8) & 3) == 1) {
             return 0;
         }
         s.eax = hardware_add(s.eax, s.edx, s.control);
-        if (s.eax == 0x80000000u)
-        {
+        if (s.eax == 0x80000000u) {
             s.eax = 0;
         }
-    }
-    else
-    {
+    } else {
         return 0;
     }
     *state = s;
@@ -284,14 +230,12 @@ int vertrix_rtl_single_add_software(VertrixRtlFloatState *state, int subtract)
     return vertrix_rtl_single_add_quick(state->eax, state->edx, subtract, &state->eax, &state->edx);
 }
 
-int vertrix_rtl_single_subtract_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call,
-                                     void *context)
+int vertrix_rtl_single_subtract_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call, void *context)
 {
     return single(state, call, context, 1);
 }
 
-int vertrix_rtl_single_add_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call,
-                                void *context)
+int vertrix_rtl_single_add_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call, void *context)
 {
     return single(state, call, context, 0);
 }

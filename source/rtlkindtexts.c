@@ -7,13 +7,9 @@
  * keeps the first. eax the string. */
 uint32_t vertrix_port_error_kind_text_488d80(PORT_SIGNATURE)
 {
-    static const uint32_t texts[15] = {0x510755, 0x510768, 0x510787, 0x5107a6, 0x5107ca,
-                                       0x5107fb, 0x51081b, 0x51084f, 0x510880, 0x5108a5,
-                                       0x5108d8, 0x5108f4, 0x51092d, 0x51096d, 0x51097f};
-    enum
-    {
-        BELOW = 0x28
-    };
+    static const uint32_t texts[15] = {0x510755, 0x510768, 0x510787, 0x5107a6, 0x5107ca, 0x5107fb, 0x51081b, 0x51084f,
+                                       0x510880, 0x5108a5, 0x5108d8, 0x5108f4, 0x51092d, 0x51096d, 0x51097f};
+    enum { BELOW = 0x28 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t record = ebp - 0x24;
@@ -33,8 +29,7 @@ uint32_t vertrix_port_error_kind_text_488d80(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x18u, 0);
     port_call_with(&port, 0x4ca280, text, 0x510737, error, text, 0x5170bc, 0, ebp);
     kind = port_u32(&port, error, 8);
-    if (kind < 15)
-    {
+    if (kind < 15) {
         port_call_with(&port, 0x4ca370, text, texts[kind], error, text, 0x5170bc, 0, ebp);
     }
     port.env.chain = port_u32(&port, record, 0);

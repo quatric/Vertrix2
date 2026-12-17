@@ -9,10 +9,7 @@
  * second pixel's address. */
 uint32_t vertrix_port_render_palette_weighted_pixel_490340(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint32_t first;
     uint32_t second;
@@ -35,21 +32,15 @@ uint32_t vertrix_port_render_palette_weighted_pixel_490340(PORT_SIGNATURE)
     first = port_u32(&port, 0, 0x5bb764);
     pixel = port_u32(&port, first, 0);
     palette = port_u32(&port, 0, 0x54b800);
-    one = port_u32(
-        &port,
-        palette +
-            ((((pixel & 0xfc0000u) >> 4) | ((pixel & 0xfc00u) >> 2) | (pixel & 0xfc)) >> 2) * 4,
-        0);
+    one = port_u32(&port, palette + ((((pixel & 0xfc0000u) >> 4) | ((pixel & 0xfc00u) >> 2) | (pixel & 0xfc)) >> 2) * 4,
+                   0);
     port_set32(&port, 0, 0x54d5d4, one);
     row = port_u32(&port, (port_u8(&port, 0, 0x54d5d4)) * 4 + port_u32(&port, 0, 0x54cdc8), 0);
     port_set32(&port, 0, 0x54d5d0, row);
     second = port_u32(&port, 0, 0x5bb768);
     pixel = port_u32(&port, second, 0);
-    two = port_u32(
-        &port,
-        palette +
-            ((((pixel & 0xfc0000u) >> 4) | ((pixel & 0xfc00u) >> 2) | (pixel & 0xfc)) >> 2) * 4,
-        0);
+    two = port_u32(&port, palette + ((((pixel & 0xfc0000u) >> 4) | ((pixel & 0xfc00u) >> 2) | (pixel & 0xfc)) >> 2) * 4,
+                   0);
     port_set32(&port, 0, 0x54d5d8, two);
     one = port_u32(&port, 0, 0x54d5d4);
     left = port_u32(&port, 0, 0x55f1f0);

@@ -7,9 +7,8 @@
  * preserving caller ebx and setting ecx to actor. Otherwise use the normal release callback.
  * Returns the original actor handle, or zero for invalid storage or a failed normal callback.
  * Runtime cleanup/free are supplied boundaries; flag 4 does not write the actor's class. */
-uint32_t vertrix_actor_base_destroy_full(void *actor, size_t size, uint32_t actor_handle,
-                                         uint32_t flags, VertrixPlayerActorDestroy release,
-                                         void *context, const VertrixCalls *runtime,
+uint32_t vertrix_actor_base_destroy_full(void *actor, size_t size, uint32_t actor_handle, uint32_t flags,
+                                         VertrixPlayerActorDestroy release, void *context, const VertrixCalls *runtime,
                                          uint32_t caller_ebx, uint32_t caller_ecx);
 
 /* Original0x42ab10: complete parent destructor. Flag 4 runs the same cleanup/free pair
@@ -17,11 +16,10 @@ uint32_t vertrix_actor_base_destroy_full(void *actor, size_t size, uint32_t acto
  * destroy nonzero children in slot order, reading each slot when reached, run the base
  * destructor, then release the parent when flag 2 is set. Returns the parent handle, or
  * zero for invalid input or failed normal callbacks. Earlier callback effects are retained. */
-uint32_t vertrix_piece_actor_destroy_full(void *parent, size_t size, uint32_t parent_handle,
-                                          uint32_t flags, VertrixPlayerActorDestroy destroy_child,
-                                          void *child_context, VertrixPlayerActorDestroy release,
-                                          void *release_context, const VertrixCalls *runtime,
-                                          uint32_t caller_ebx, uint32_t caller_ecx);
+uint32_t vertrix_piece_actor_destroy_full(void *parent, size_t size, uint32_t parent_handle, uint32_t flags,
+                                          VertrixPlayerActorDestroy destroy_child, void *child_context,
+                                          VertrixPlayerActorDestroy release, void *release_context,
+                                          const VertrixCalls *runtime, uint32_t caller_ebx, uint32_t caller_ecx);
 
 /* Original fragment 0x4ac130: base actor destructor. Without flag4, store class517af4 at
  * 0x158, then release the storage through release() when flag2 is set. Flag4
@@ -45,9 +43,8 @@ typedef int (*VertrixActorSlot2)(uint32_t handle, uint32_t vtable, uint32_t arg,
  * change later slots or child vtables. A failed resolver or callback returns zero while
  * retaining preceding calls and their effects. Needs 0x178 bytes. */
 typedef int (*VertrixActorVtable)(uint32_t handle, uint32_t *vtable, void *context);
-int vertrix_piece_actor_forward_slot2(void *parent, size_t size, uint32_t arg,
-                                      VertrixActorVtable vtable_of, void *vtable_context,
-                                      VertrixActorSlot2 call, void *context);
+int vertrix_piece_actor_forward_slot2(void *parent, size_t size, uint32_t arg, VertrixActorVtable vtable_of,
+                                      void *vtable_context, VertrixActorSlot2 call, void *context);
 /* Original 0x42ac30: call this actor's own slot 2 with the caller's edx. Needs
  * 0x15c bytes and a callback. */
 int vertrix_piece_actor_self_slot2(const void *parent, size_t size, uint32_t handle, uint32_t arg,

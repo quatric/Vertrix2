@@ -4,8 +4,7 @@
 #include "fixed_point.h"
 #include "word_transition.h"
 
-enum
-{
+enum {
     MODE = 0x04,
     POSITION_X = 0x08,
     POSITION_Y = 0x0a,
@@ -40,14 +39,13 @@ static void put(uint8_t *actor, size_t offset, unsigned width, uint32_t value)
 /* The shared body of 0x459be0 and 0x45a290. *parked is 1 when the frame was due and the old
  * radius was zero. Returns 0 for short storage, a zero limit with a radius not above it or an
  * angle outside 0..359. */
-static int count_core(uint8_t *actor, size_t size, uint32_t elapsed,
-                      const VertrixAngleTables *tables, VertrixRotationTrace *trace, int *parked)
+static int count_core(uint8_t *actor, size_t size, uint32_t elapsed, const VertrixAngleTables *tables,
+                      VertrixRotationTrace *trace, int *parked)
 {
     *parked = 0;
     uint32_t limit = (uint32_t)(int32_t)(int16_t)get(actor, LIMIT, 2);
     put(actor, COUNTER, 4, get(actor, COUNTER, 4) + elapsed);
-    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4))
-    {
+    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4)) {
         return 1;
     }
     uint32_t quotient = 0;
@@ -58,33 +56,27 @@ static int count_core(uint8_t *actor, size_t size, uint32_t elapsed,
     put(actor, ANGLE, 2, (uint16_t)angle);
     uint16_t x = 0;
     uint16_t y = 0;
-    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y))
-    {
+    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y)) {
         return 0;
     }
     uint32_t radius = (uint32_t)(int32_t)(int16_t)get(actor, RADIUS, 2);
-    if (radius > limit)
-    {
+    if (radius > limit) {
         put(actor, LEVEL, 1, 0);
         put(actor, EFFECT, 2, 0);
-    }
-    else
-    {
-        if (limit == 0)
-        {
+    } else {
+        if (limit == 0) {
             return 0;
         }
         uint32_t level = 0x10 - (radius << 4) / limit;
         put(actor, LEVEL, 1, (int32_t)level >= 0x10 ? 0x10 : level & 0xff);
     }
     put(actor, RADIUS, 2, get(actor, RADIUS, 2) - get(actor, RADIUS_STEP, 2) * quotient);
-    if ((int16_t)get(actor, RADIUS, 2) < 0)
-    {
+    if ((int16_t)get(actor, RADIUS, 2) < 0) {
         put(actor, RADIUS, 2, 0);
     }
     int16_t effect = (int16_t)get(actor, EFFECT, 2);
-    vertrix_word_transition(&effect, (int16_t)get(actor, EFFECT_TARGET, 2),
-                            (int16_t)get(actor, EFFECT_STEP, 2), quotient);
+    vertrix_word_transition(&effect, (int16_t)get(actor, EFFECT_TARGET, 2), (int16_t)get(actor, EFFECT_STEP, 2),
+                            quotient);
     put(actor, EFFECT, 2, (uint16_t)effect);
     put(actor, POSITION_X, 2, x);
     put(actor, POSITION_Y, 2, y);
@@ -92,24 +84,20 @@ static int count_core(uint8_t *actor, size_t size, uint32_t elapsed,
     return 1;
 }
 
-int vertrix_title_letter_count(uint8_t *actor, size_t size, uint32_t elapsed,
-                               const VertrixAngleTables *tables, VertrixRotationTrace *trace,
-                               uint32_t voice_base, const VertrixResourceDimensions *descriptor,
-                               uint8_t screen_unscaled, uint8_t screen_mode,
-                               VertrixLetterVoice *voice)
+int vertrix_title_letter_count(uint8_t *actor, size_t size, uint32_t elapsed, const VertrixAngleTables *tables,
+                               VertrixRotationTrace *trace, uint32_t voice_base,
+                               const VertrixResourceDimensions *descriptor, uint8_t screen_unscaled,
+                               uint8_t screen_mode, VertrixLetterVoice *voice)
 {
-    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace || !voice)
-    {
+    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace || !voice) {
         return 0;
     }
     voice->played = 0;
     int parked = 0;
-    if (!count_core(actor, size, elapsed, tables, trace, &parked))
-    {
+    if (!count_core(actor, size, elapsed, tables, trace, &parked)) {
         return 0;
     }
-    if (parked)
-    {
+    if (parked) {
         put(actor, POSITION_X, 2, get(actor, ORIGIN_X, 2));
         put(actor, LEVEL, 1, 0x10);
         put(actor, POSITION_Y, 2, get(actor, ORIGIN_Y, 2));
@@ -121,66 +109,53 @@ int vertrix_title_letter_count(uint8_t *actor, size_t size, uint32_t elapsed,
     return vertrix_ui_center_on_anchor(actor, size, descriptor, screen_unscaled, screen_mode);
 }
 
-uint32_t vertrix_title_letter_count_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                         uint32_t object, uint32_t elapsed,
-                                         const VertrixAngleTables *tables,
-                                         const uint32_t *voice_base, uint32_t previous_exception)
+uint32_t vertrix_title_letter_count_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                         uint32_t elapsed, const VertrixAngleTables *tables, const uint32_t *voice_base,
+                                         uint32_t previous_exception)
 {
-    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables ||
-        !voice_base)
-    {
+    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !voice_base) {
         return 0;
     }
     uint32_t edx = 0x4ec1ec;
     uint32_t ebx = 0x51536c;
     uint32_t counter = get(actor, COUNTER, 4) + elapsed;
-    if (counter >= get(actor, PERIOD, 4))
-    {
+    if (counter >= get(actor, PERIOD, 4)) {
         edx = (uint32_t)(int32_t)(int16_t)get(actor, EFFECT_TARGET, 2);
         ebx = (uint32_t)(int32_t)(int16_t)get(actor, RADIUS, 2);
     }
     int parked = 0;
     VertrixRotationTrace trace = {0};
-    if (!count_core(actor, size, elapsed, tables, &trace, &parked))
-    {
+    if (!count_core(actor, size, elapsed, tables, &trace, &parked)) {
         return 0;
     }
-    if (parked)
-    {
+    if (parked) {
         put(actor, POSITION_X, 2, get(actor, ORIGIN_X, 2));
         put(actor, LEVEL, 1, 0x10);
         put(actor, POSITION_Y, 2, get(actor, ORIGIN_Y, 2));
         uint32_t target = get(actor, MODE, 4) == 1 ? 0x417290 : 0x417260;
         edx = *voice_base + get(actor, VOICE_INDEX, 4);
-        VertrixCallSite voice = {
-            .target = target, .eax = edx - 1u, .edx = edx, .ebx = ebx, .ecx = object};
+        VertrixCallSite voice = {.target = target, .eax = edx - 1u, .edx = edx, .ebx = ebx, .ecx = object};
         calls->call(&voice, calls->context);
         edx = VERTRIX_LETTER_HANDLER_DONE;
         put(actor, 0x154, 4, edx);
     }
-    VertrixCallSite center = {
-        .target = 0x457890, .eax = object, .edx = edx, .ebx = ebx, .ecx = object};
+    VertrixCallSite center = {.target = 0x457890, .eax = object, .edx = edx, .ebx = ebx, .ecx = object};
     calls->call(&center, calls->context);
     return previous_exception;
 }
 
-int vertrix_title_letter_fight_count(uint8_t *actor, size_t size, uint32_t elapsed,
-                                     const VertrixAngleTables *tables, VertrixRotationTrace *trace,
-                                     const VertrixResourceDimensions *descriptor,
-                                     uint8_t screen_unscaled, uint8_t screen_mode,
-                                     const VertrixFightServices *services)
+int vertrix_title_letter_fight_count(uint8_t *actor, size_t size, uint32_t elapsed, const VertrixAngleTables *tables,
+                                     VertrixRotationTrace *trace, const VertrixResourceDimensions *descriptor,
+                                     uint8_t screen_unscaled, uint8_t screen_mode, const VertrixFightServices *services)
 {
-    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace || !services)
-    {
+    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace || !services) {
         return 0;
     }
     int parked = 0;
-    if (!count_core(actor, size, elapsed, tables, trace, &parked))
-    {
+    if (!count_core(actor, size, elapsed, tables, trace, &parked)) {
         return 0;
     }
-    if (parked)
-    {
+    if (parked) {
         put(actor, POSITION_X, 2, get(actor, ORIGIN_X, 2));
         put(actor, POSITION_Y, 2, get(actor, ORIGIN_Y, 2));
         put(actor, LEVEL, 1, 0x10);
@@ -196,13 +171,11 @@ int vertrix_title_letter_fight_count(uint8_t *actor, size_t size, uint32_t elaps
 static int effect_step(uint8_t *actor, size_t size, uint32_t elapsed, int *arrived)
 {
     *arrived = 0;
-    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE)
-    {
+    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE) {
         return 0;
     }
     put(actor, COUNTER, 4, get(actor, COUNTER, 4) + elapsed);
-    if (get(actor, COUNTER, 4) >= get(actor, PERIOD, 4))
-    {
+    if (get(actor, COUNTER, 4) >= get(actor, PERIOD, 4)) {
         uint32_t quotient = 0;
         vertrix_actor_counter_quotient(actor, size, &quotient);
         vertrix_actor_counter_wrap(actor, size);
@@ -216,16 +189,14 @@ static int effect_step(uint8_t *actor, size_t size, uint32_t elapsed, int *arriv
 }
 
 int vertrix_title_letter_settle(uint8_t *actor, size_t size, uint32_t elapsed,
-                                const VertrixResourceDimensions *descriptor,
-                                uint8_t screen_unscaled, uint8_t screen_mode)
+                                const VertrixResourceDimensions *descriptor, uint8_t screen_unscaled,
+                                uint8_t screen_mode)
 {
     int arrived = 0;
-    if (!effect_step(actor, size, elapsed, &arrived))
-    {
+    if (!effect_step(actor, size, elapsed, &arrived)) {
         return 0;
     }
-    if (arrived)
-    {
+    if (arrived) {
         put(actor, EFFECT_TARGET, 2, 0);
         put(actor, EFFECT_STEP, 2, 5);
         put(actor, 0x154, 4, 0x459e00);
@@ -234,16 +205,14 @@ int vertrix_title_letter_settle(uint8_t *actor, size_t size, uint32_t elapsed,
 }
 
 int vertrix_title_letter_restart(uint8_t *actor, size_t size, uint32_t elapsed,
-                                 const VertrixResourceDimensions *descriptor,
-                                 uint8_t screen_unscaled, uint8_t screen_mode)
+                                 const VertrixResourceDimensions *descriptor, uint8_t screen_unscaled,
+                                 uint8_t screen_mode)
 {
     int arrived = 0;
-    if (!effect_step(actor, size, elapsed, &arrived))
-    {
+    if (!effect_step(actor, size, elapsed, &arrived)) {
         return 0;
     }
-    if (arrived)
-    {
+    if (arrived) {
         put(actor, RADIUS, 2, 1);
         put(actor, ORIGIN_X, 2, get(actor, POSITION_X, 2));
         put(actor, ORIGIN_Y, 2, get(actor, POSITION_Y, 2));
@@ -257,28 +226,23 @@ int vertrix_title_letter_restart(uint8_t *actor, size_t size, uint32_t elapsed,
     return vertrix_ui_center_on_anchor(actor, size, descriptor, screen_unscaled, screen_mode);
 }
 
-static uint32_t letter_effect_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                   uint32_t object, uint32_t elapsed, uint32_t previous_exception,
-                                   int restart)
+static uint32_t letter_effect_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                   uint32_t elapsed, uint32_t previous_exception, int restart)
 {
-    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE)
-    {
+    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE) {
         return 0;
     }
     uint32_t edx = 0x4ec1ec;
     uint32_t ebx = restart ? 0 : 0x515370;
     uint32_t ecx = restart ? 0x515374 : object;
     uint32_t counter = get(actor, COUNTER, 4) + elapsed;
-    if (counter >= get(actor, PERIOD, 4))
-    {
+    if (counter >= get(actor, PERIOD, 4)) {
         edx = (uint32_t)(int32_t)(int16_t)get(actor, EFFECT_TARGET, 2);
     }
     int arrived = 0;
     effect_step(actor, size, elapsed, &arrived);
-    if (arrived)
-    {
-        if (restart)
-        {
+    if (arrived) {
+        if (restart) {
             ebx = (uint32_t)(int32_t)(int16_t)get(actor, POSITION_X, 2);
             ecx = (uint32_t)(int32_t)(int16_t)get(actor, POSITION_Y, 2);
             put(actor, RADIUS, 2, 1);
@@ -290,9 +254,7 @@ static uint32_t letter_effect_call(const VertrixCalls *calls, uint8_t *actor, si
             put(actor, EFFECT_TARGET, 2, 0x96);
             put(actor, EFFECT_STEP, 2, 1);
             edx = VERTRIX_LETTER_HANDLER_DONE;
-        }
-        else
-        {
+        } else {
             put(actor, EFFECT_TARGET, 2, 0);
             put(actor, EFFECT_STEP, 2, 5);
             edx = 0x459e00;
@@ -304,16 +266,14 @@ static uint32_t letter_effect_call(const VertrixCalls *calls, uint8_t *actor, si
     return previous_exception;
 }
 
-uint32_t vertrix_title_letter_settle_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                          uint32_t object, uint32_t elapsed,
-                                          uint32_t previous_exception)
+uint32_t vertrix_title_letter_settle_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                          uint32_t elapsed, uint32_t previous_exception)
 {
     return letter_effect_call(calls, actor, size, object, elapsed, previous_exception, 0);
 }
 
-uint32_t vertrix_title_letter_restart_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                           uint32_t object, uint32_t elapsed,
-                                           uint32_t previous_exception)
+uint32_t vertrix_title_letter_restart_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                           uint32_t elapsed, uint32_t previous_exception)
 {
     return letter_effect_call(calls, actor, size, object, elapsed, previous_exception, 1);
 }
@@ -321,14 +281,13 @@ uint32_t vertrix_title_letter_restart_call(const VertrixCalls *calls, uint8_t *a
 /* The shared body of 0x459ec0 and 0x45a4f0. *level_zero is 1 when the frame was due and the level
  * byte ended zero (the transition tail then runs). */
 static int fly_core(uint8_t *actor, size_t size, uint32_t elapsed, const VertrixAngleTables *tables,
-                    VertrixRotationTrace *trace, const VertrixResourceDimensions *descriptor,
-                    uint8_t screen_unscaled, uint8_t screen_mode, int *level_zero)
+                    VertrixRotationTrace *trace, const VertrixResourceDimensions *descriptor, uint8_t screen_unscaled,
+                    uint8_t screen_mode, int *level_zero)
 {
     *level_zero = 0;
     uint32_t limit = (uint32_t)(int32_t)(int16_t)get(actor, LIMIT, 2);
     put(actor, COUNTER, 4, get(actor, COUNTER, 4) + elapsed);
-    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4))
-    {
+    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4)) {
         return 1;
     }
     uint32_t quotient = 0;
@@ -339,112 +298,87 @@ static int fly_core(uint8_t *actor, size_t size, uint32_t elapsed, const Vertrix
     put(actor, ANGLE, 2, (uint16_t)angle);
     uint16_t x = 0;
     uint16_t y = 0;
-    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y))
-    {
+    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y)) {
         return 0;
     }
     uint32_t radius = (uint32_t)(int32_t)(int16_t)get(actor, RADIUS, 2);
-    if (radius > limit)
-    {
+    if (radius > limit) {
         put(actor, LEVEL, 1, 0);
         put(actor, EFFECT, 2, 0);
-    }
-    else
-    {
-        if (limit == 0)
-        {
+    } else {
+        if (limit == 0) {
             return 0;
         }
         uint32_t level = 0x10 - (radius << 4) / limit;
         put(actor, LEVEL, 1, (int32_t)level >= 0x10 ? 0x10 : level & 0xff);
     }
-    VertrixResourceDimensions fallback = {(uint16_t)get(actor, 0xf4, 2),
-                                          (uint16_t)get(actor, 0xf8, 2)};
+    VertrixResourceDimensions fallback = {(uint16_t)get(actor, 0xf4, 2), (uint16_t)get(actor, 0xf8, 2)};
     int32_t width = 0;
     int32_t height = 0;
-    vertrix_resource_measure_state(descriptor, fallback, (uint8_t)get(actor, LEVEL, 1),
-                                   (uint8_t)get(actor, 0x91, 1), screen_unscaled, screen_mode,
-                                   &width, &height);
+    vertrix_resource_measure_state(descriptor, fallback, (uint8_t)get(actor, LEVEL, 1), (uint8_t)get(actor, 0x91, 1),
+                                   screen_unscaled, screen_mode, &width, &height);
     put(actor, 0xe, 2, (uint16_t)((int32_t)x - (int32_t)((uint32_t)width >> 1)));
     put(actor, 0x16, 2, (uint16_t)((int32_t)y - (int32_t)((uint32_t)height >> 1)));
     put(actor, RADIUS, 2, get(actor, RADIUS, 2) + get(actor, RADIUS_STEP, 2) * quotient);
     int16_t effect = (int16_t)get(actor, EFFECT, 2);
-    vertrix_word_transition(&effect, (int16_t)get(actor, EFFECT_TARGET, 2),
-                            (int16_t)get(actor, EFFECT_STEP, 2), quotient);
+    vertrix_word_transition(&effect, (int16_t)get(actor, EFFECT_TARGET, 2), (int16_t)get(actor, EFFECT_STEP, 2),
+                            quotient);
     put(actor, EFFECT, 2, (uint16_t)effect);
     *level_zero = get(actor, LEVEL, 1) == 0;
     return 1;
 }
 
-int vertrix_title_letter_fight_fly(uint8_t *actor, size_t size, uint32_t elapsed,
-                                   const VertrixAngleTables *tables, VertrixRotationTrace *trace,
-                                   const VertrixResourceDimensions *descriptor,
+int vertrix_title_letter_fight_fly(uint8_t *actor, size_t size, uint32_t elapsed, const VertrixAngleTables *tables,
+                                   VertrixRotationTrace *trace, const VertrixResourceDimensions *descriptor,
                                    uint8_t screen_unscaled, uint8_t screen_mode, uint32_t *finished)
 {
-    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace || !finished)
-    {
+    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace || !finished) {
         return 0;
     }
     int level_zero = 0;
-    if (!fly_core(actor, size, elapsed, tables, trace, descriptor, screen_unscaled, screen_mode,
-                  &level_zero))
-    {
+    if (!fly_core(actor, size, elapsed, tables, trace, descriptor, screen_unscaled, screen_mode, &level_zero)) {
         return 0;
     }
-    if (level_zero)
-    {
+    if (level_zero) {
         put(actor, 0x154, 4, 0);
         *finished = 1;
     }
     return 1;
 }
 
-int vertrix_title_letter_digit(uint8_t *actor, size_t size, uint32_t elapsed,
-                               const VertrixAngleTables *tables, VertrixRotationTrace *trace,
-                               const VertrixResourceDimensions *descriptor, uint8_t screen_unscaled,
-                               uint8_t screen_mode, int8_t glyph_level,
+int vertrix_title_letter_digit(uint8_t *actor, size_t size, uint32_t elapsed, const VertrixAngleTables *tables,
+                               VertrixRotationTrace *trace, const VertrixResourceDimensions *descriptor,
+                               uint8_t screen_unscaled, uint8_t screen_mode, int8_t glyph_level,
                                const VertrixLetterServices *services, uint32_t *finished)
 {
-    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace || !services || !finished)
-    {
+    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace || !services || !finished) {
         return 0;
     }
     int level_zero = 0;
-    if (!fly_core(actor, size, elapsed, tables, trace, descriptor, screen_unscaled, screen_mode,
-                  &level_zero))
-    {
+    if (!fly_core(actor, size, elapsed, tables, trace, descriptor, screen_unscaled, screen_mode, &level_zero)) {
         return 0;
     }
-    if (!level_zero)
-    {
+    if (!level_zero) {
         return 1;
     }
     uint32_t moving = 0;
     vertrix_actor_dword_transition(actor, size, VERTRIX_TRANSITION_FIRST, 1, &moving);
-    if (moving)
-    {
+    if (moving) {
         char digits[12];
         uint32_t value = get(actor, VOICE_INDEX, 4);
         int length = 0;
-        do
-        {
+        do {
             digits[length++] = (char)('0' + value % 10);
             value /= 10;
         } while (value);
-        uint32_t descriptor_value =
-            services->glyph(services->context, (uint8_t)digits[length - 1], glyph_level);
+        uint32_t descriptor_value = services->glyph(services->context, (uint8_t)digits[length - 1], glyph_level);
         put(actor, 0xb4, 4, descriptor_value);
-        if (get(actor, 0xb0, 4) != 0)
-        {
-            put(actor, 0xb4, 4,
-                services->bind(services->context, get(actor, 0xb0, 4), get(actor, 0xb8, 4)));
+        if (get(actor, 0xb0, 4) != 0) {
+            put(actor, 0xb4, 4, services->bind(services->context, get(actor, 0xb0, 4), get(actor, 0xb8, 4)));
         }
         put(actor, 0x154, 4, 0x459be0);
-    }
-    else
-    {
-        if (!services->related(services->context, get(actor, MODE, 4)))
-        {
+    } else {
+        if (!services->related(services->context, get(actor, MODE, 4))) {
             *finished = 1;
         }
         put(actor, 0x154, 4, 0);
@@ -453,16 +387,14 @@ int vertrix_title_letter_digit(uint8_t *actor, size_t size, uint32_t elapsed,
 }
 
 int vertrix_title_letter_fight_settle(uint8_t *actor, size_t size, uint32_t elapsed,
-                                      const VertrixResourceDimensions *descriptor,
-                                      uint8_t screen_unscaled, uint8_t screen_mode)
+                                      const VertrixResourceDimensions *descriptor, uint8_t screen_unscaled,
+                                      uint8_t screen_mode)
 {
     int arrived = 0;
-    if (!effect_step(actor, size, elapsed, &arrived))
-    {
+    if (!effect_step(actor, size, elapsed, &arrived)) {
         return 0;
     }
-    if (arrived)
-    {
+    if (arrived) {
         put(actor, EFFECT_TARGET, 2, 0);
         put(actor, EFFECT_STEP, 2, 5);
         put(actor, 0x154, 4, 0x45a440);
@@ -471,17 +403,14 @@ int vertrix_title_letter_fight_settle(uint8_t *actor, size_t size, uint32_t elap
 }
 
 int vertrix_title_letter_fight_restart(uint8_t *actor, size_t size, uint32_t elapsed,
-                                       const VertrixResourceDimensions *descriptor,
-                                       uint8_t screen_unscaled, uint8_t screen_mode,
-                                       const VertrixFightServices *services)
+                                       const VertrixResourceDimensions *descriptor, uint8_t screen_unscaled,
+                                       uint8_t screen_mode, const VertrixFightServices *services)
 {
     int arrived = 0;
-    if (!services || !effect_step(actor, size, elapsed, &arrived))
-    {
+    if (!services || !effect_step(actor, size, elapsed, &arrived)) {
         return 0;
     }
-    if (arrived)
-    {
+    if (arrived) {
         put(actor, 0x30, 2, 0xa0);
         put(actor, RADIUS, 2, 1);
         put(actor, ORIGIN_X, 2, get(actor, POSITION_X, 2));
@@ -494,8 +423,8 @@ int vertrix_title_letter_fight_restart(uint8_t *actor, size_t size, uint32_t ela
     return vertrix_ui_center_on_anchor(actor, size, descriptor, screen_unscaled, screen_mode);
 }
 
-static void letter_prepare_fly(const VertrixCalls *calls, uint8_t *actor, uint32_t *ebx,
-                               uint32_t *ecx, uint32_t handler)
+static void letter_prepare_fly(const VertrixCalls *calls, uint8_t *actor, uint32_t *ebx, uint32_t *ecx,
+                               uint32_t handler)
 {
     *ebx = (uint32_t)(int32_t)(int16_t)get(actor, POSITION_X, 2);
     *ecx = (uint32_t)(int32_t)(int16_t)get(actor, POSITION_Y, 2);
@@ -503,79 +432,65 @@ static void letter_prepare_fly(const VertrixCalls *calls, uint8_t *actor, uint32
     put(actor, RADIUS, 2, 1);
     put(actor, ORIGIN_X, 2, *ebx);
     put(actor, ORIGIN_Y, 2, *ecx);
-    VertrixCallSite draw = {
-        .target = 0x4826c0, .eax = 0x598d30, .edx = 0x168, .ebx = *ebx, .ecx = *ecx};
+    VertrixCallSite draw = {.target = 0x4826c0, .eax = 0x598d30, .edx = 0x168, .ebx = *ebx, .ecx = *ecx};
     uint32_t angle = calls->call(&draw, calls->context);
     put(actor, ANGLE, 2, angle);
-    draw =
-        (VertrixCallSite){.target = 0x4826c0, .eax = 0x598d30, .edx = 10, .ebx = *ebx, .ecx = *ecx};
+    draw = (VertrixCallSite){.target = 0x4826c0, .eax = 0x598d30, .edx = 10, .ebx = *ebx, .ecx = *ecx};
     uint32_t rate = calls->call(&draw, calls->context);
     put(actor, ANGLE_STEP, 2, rate + 10u);
     put(actor, RADIUS_STEP, 2, 2);
     put(actor, 0x154, 4, handler);
 }
 
-static uint32_t fight_effect_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                  uint32_t object, uint32_t elapsed, uint32_t edx, uint32_t ebx,
-                                  uint32_t ecx, int restart)
+static uint32_t fight_effect_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                  uint32_t elapsed, uint32_t edx, uint32_t ebx, uint32_t ecx, int restart)
 {
-    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE)
-    {
+    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE) {
         return 0;
     }
     uint32_t counter = get(actor, COUNTER, 4) + elapsed;
-    if (counter >= get(actor, PERIOD, 4))
-    {
+    if (counter >= get(actor, PERIOD, 4)) {
         edx = (uint32_t)(int32_t)(int16_t)get(actor, EFFECT_TARGET, 2);
     }
     int arrived = 0;
     effect_step(actor, size, elapsed, &arrived);
-    if (arrived)
-    {
-        if (restart)
-        {
+    if (arrived) {
+        if (restart) {
             letter_prepare_fly(calls, actor, &ebx, &ecx, 0x45a4f0);
             edx = 0x45a4f0;
-        }
-        else
-        {
+        } else {
             put(actor, EFFECT_TARGET, 2, 0);
             put(actor, EFFECT_STEP, 2, 5);
             edx = 0x45a440;
             put(actor, 0x154, 4, edx);
         }
     }
-    VertrixCallSite center = {
-        .target = 0x457890, .eax = object, .edx = edx, .ebx = ebx, .ecx = ecx};
+    VertrixCallSite center = {.target = 0x457890, .eax = object, .edx = edx, .ebx = ebx, .ecx = ecx};
     return calls->call(&center, calls->context);
 }
 
-uint32_t vertrix_title_letter_fight_settle_call(const VertrixCalls *calls, uint8_t *actor,
-                                                size_t size, uint32_t object, uint32_t elapsed,
-                                                uint32_t edx, uint32_t ebx)
+uint32_t vertrix_title_letter_fight_settle_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                                uint32_t elapsed, uint32_t edx, uint32_t ebx)
 {
     return fight_effect_call(calls, actor, size, object, elapsed, edx, ebx, object, 0);
 }
 
-uint32_t vertrix_title_letter_fight_restart_call(const VertrixCalls *calls, uint8_t *actor,
-                                                 size_t size, uint32_t object, uint32_t elapsed,
-                                                 uint32_t edx, uint32_t ebx, uint32_t ecx)
+uint32_t vertrix_title_letter_fight_restart_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
+                                                 uint32_t object, uint32_t elapsed, uint32_t edx, uint32_t ebx,
+                                                 uint32_t ecx)
 {
     return fight_effect_call(calls, actor, size, object, elapsed, edx, ebx, ecx, 1);
 }
 
-int vertrix_title_letter_fly_out(uint8_t *actor, size_t size, uint32_t elapsed,
-                                 const VertrixAngleTables *tables, VertrixRotationTrace *trace,
-                                 const VertrixResourceDimensions *descriptor,
+int vertrix_title_letter_fly_out(uint8_t *actor, size_t size, uint32_t elapsed, const VertrixAngleTables *tables,
+                                 VertrixRotationTrace *trace, const VertrixResourceDimensions *descriptor,
                                  uint8_t screen_unscaled, uint8_t screen_mode)
 {
-    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace)
-    {
+    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace) {
         return 0;
     }
     put(actor, COUNTER, 4, get(actor, COUNTER, 4) + elapsed);
-    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4))
-    {
+    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4)) {
         return 1;
     }
     uint32_t quotient = 0;
@@ -586,60 +501,51 @@ int vertrix_title_letter_fly_out(uint8_t *actor, size_t size, uint32_t elapsed,
     put(actor, ANGLE, 2, (uint16_t)angle);
     uint16_t x = 0;
     uint16_t y = 0;
-    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y))
-    {
+    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y)) {
         return 0;
     }
-    VertrixResourceDimensions fallback = {(uint16_t)get(actor, 0xf4, 2),
-                                          (uint16_t)get(actor, 0xf8, 2)};
+    VertrixResourceDimensions fallback = {(uint16_t)get(actor, 0xf4, 2), (uint16_t)get(actor, 0xf8, 2)};
     int32_t width = 0;
     int32_t height = 0;
-    vertrix_resource_measure_state(descriptor, fallback, (uint8_t)get(actor, LEVEL, 1),
-                                   (uint8_t)get(actor, 0x91, 1), screen_unscaled, screen_mode,
-                                   &width, &height);
+    vertrix_resource_measure_state(descriptor, fallback, (uint8_t)get(actor, LEVEL, 1), (uint8_t)get(actor, 0x91, 1),
+                                   screen_unscaled, screen_mode, &width, &height);
     put(actor, 0xe, 2, (uint16_t)((int32_t)x - (int32_t)((uint32_t)width >> 1)));
     put(actor, 0x16, 2, (uint16_t)((int32_t)y - (int32_t)((uint32_t)height >> 1)));
     put(actor, RADIUS_STEP, 2, get(actor, RADIUS_STEP, 2) + quotient);
     uint32_t unfinished = 0;
     vertrix_actor_dword_transition(actor, size, 0x64, quotient, &unfinished);
-    if (unfinished)
-    {
+    if (unfinished) {
         return 1;
     }
     put(actor, 0x64, 4, 0);
     int16_t radius = (int16_t)get(actor, RADIUS, 2);
-    int moving = vertrix_word_transition(&radius, (int16_t)get(actor, LIMIT, 2),
-                                         (int16_t)get(actor, RADIUS_STEP, 2), 1);
+    int moving =
+        vertrix_word_transition(&radius, (int16_t)get(actor, LIMIT, 2), (int16_t)get(actor, RADIUS_STEP, 2), 1);
     put(actor, RADIUS, 2, (uint16_t)radius);
-    if (!moving)
-    {
+    if (!moving) {
         put(actor, 0x154, 4, 0);
     }
     return 1;
 }
 
-int vertrix_title_letter_launch(uint8_t *actor, size_t size,
-                                const uint16_t heading_table[VERTRIX_RATIO_TABLE_SIZE],
+int vertrix_title_letter_launch(uint8_t *actor, size_t size, const uint16_t heading_table[VERTRIX_RATIO_TABLE_SIZE],
                                 void (*play)(void *context, uint32_t channel), void *context)
 {
-    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !heading_table || !play)
-    {
+    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !heading_table || !play) {
         return 0;
     }
     uint16_t x = (uint16_t)get(actor, POSITION_X, 2);
     uint16_t y = (uint16_t)get(actor, POSITION_Y, 2);
     int valid = 1;
     uint32_t distance = vertrix_point_distance(x, y, 0x140, 0xf0, &valid);
-    if (!valid)
-    {
+    if (!valid) {
         return 0;
     }
     put(actor, RADIUS, 2, distance);
     put(actor, ORIGIN_X, 2, 0x140);
     put(actor, ORIGIN_Y, 2, 0xf0);
     uint16_t heading = vertrix_point_heading(heading_table, 0x140, 0xf0, x, y, &valid);
-    if (!valid)
-    {
+    if (!valid) {
         return 0;
     }
     put(actor, ANGLE_STEP, 2, 0);
@@ -657,22 +563,18 @@ int vertrix_title_letter_launch(uint8_t *actor, size_t size,
     return 1;
 }
 
-int vertrix_title_letter_wave_count(uint8_t *actor, size_t size, uint32_t elapsed,
-                                    const VertrixAngleTables *tables, VertrixRotationTrace *trace,
-                                    const VertrixResourceDimensions *descriptor,
+int vertrix_title_letter_wave_count(uint8_t *actor, size_t size, uint32_t elapsed, const VertrixAngleTables *tables,
+                                    VertrixRotationTrace *trace, const VertrixResourceDimensions *descriptor,
                                     uint8_t screen_unscaled, uint8_t screen_mode)
 {
-    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace)
-    {
+    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace) {
         return 0;
     }
     int parked = 0;
-    if (!count_core(actor, size, elapsed, tables, trace, &parked))
-    {
+    if (!count_core(actor, size, elapsed, tables, trace, &parked)) {
         return 0;
     }
-    if (parked)
-    {
+    if (parked) {
         put(actor, LEVEL, 1, 0x10);
         put(actor, EFFECT, 2, 0);
         put(actor, POSITION_X, 2, get(actor, ORIGIN_X, 2));
@@ -684,36 +586,29 @@ int vertrix_title_letter_wave_count(uint8_t *actor, size_t size, uint32_t elapse
     return vertrix_ui_center_on_anchor(actor, size, descriptor, screen_unscaled, screen_mode);
 }
 
-int vertrix_title_letter_wave(uint8_t *actor, size_t size, uint32_t elapsed, int second,
-                              uint32_t running, const VertrixResourceDimensions *descriptor,
-                              uint8_t screen_unscaled, uint8_t screen_mode,
+int vertrix_title_letter_wave(uint8_t *actor, size_t size, uint32_t elapsed, int second, uint32_t running,
+                              const VertrixResourceDimensions *descriptor, uint8_t screen_unscaled, uint8_t screen_mode,
                               const VertrixFightServices *services)
 {
-    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !services)
-    {
+    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !services) {
         return 0;
     }
     put(actor, COUNTER, 4, get(actor, COUNTER, 4) + elapsed);
-    if (get(actor, COUNTER, 4) >= get(actor, PERIOD, 4))
-    {
+    if (get(actor, COUNTER, 4) >= get(actor, PERIOD, 4)) {
         uint32_t quotient = 0;
         vertrix_actor_counter_quotient(actor, size, &quotient);
         vertrix_actor_counter_wrap(actor, size);
-        if (running)
-        {
+        if (running) {
             int16_t effect = (int16_t)get(actor, EFFECT, 2);
             int moving = vertrix_word_transition(&effect, (int16_t)get(actor, EFFECT_TARGET, 2),
                                                  (int16_t)get(actor, EFFECT_STEP, 2), quotient);
             put(actor, EFFECT, 2, (uint16_t)effect);
-            if (!moving)
-            {
+            if (!moving) {
                 put(actor, EFFECT_TARGET, 2, second ? 0x32 : 0xffec);
                 put(actor, EFFECT_STEP, 2, 2);
                 put(actor, 0x154, 4, second ? 0x45a750 : 0x45a830);
             }
-        }
-        else
-        {
+        } else {
             put(actor, EFFECT_TARGET, 2, 0);
             put(actor, EFFECT_STEP, 2, 5);
             put(actor, 0x30, 2, 0xa0);
@@ -729,107 +624,85 @@ int vertrix_title_letter_wave(uint8_t *actor, size_t size, uint32_t elapsed, int
     return vertrix_ui_center_on_anchor(actor, size, descriptor, screen_unscaled, screen_mode);
 }
 
-uint32_t vertrix_title_letter_wave_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                        uint32_t object, uint32_t elapsed, unsigned second,
-                                        const uint32_t *running, uint32_t edx, uint32_t ebx,
-                                        uint32_t ecx)
+uint32_t vertrix_title_letter_wave_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                        uint32_t elapsed, unsigned second, const uint32_t *running, uint32_t edx,
+                                        uint32_t ebx, uint32_t ecx)
 {
-    if (!calls || !calls->call || !running || second > 1 || !actor ||
-        size < VERTRIX_LETTER_STORAGE_SIZE)
-    {
+    if (!calls || !calls->call || !running || second > 1 || !actor || size < VERTRIX_LETTER_STORAGE_SIZE) {
         return 0;
     }
     put(actor, COUNTER, 4, get(actor, COUNTER, 4) + elapsed);
-    if (get(actor, COUNTER, 4) >= get(actor, PERIOD, 4))
-    {
+    if (get(actor, COUNTER, 4) >= get(actor, PERIOD, 4)) {
         uint32_t quotient = 0;
         vertrix_actor_counter_quotient(actor, size, &quotient);
         vertrix_actor_counter_wrap(actor, size);
-        if (*running)
-        {
+        if (*running) {
             int16_t effect = (int16_t)get(actor, EFFECT, 2);
             int16_t target = (int16_t)get(actor, EFFECT_TARGET, 2);
             edx = (uint32_t)(int32_t)target;
-            int moving = vertrix_word_transition(&effect, target,
-                                                 (int16_t)get(actor, EFFECT_STEP, 2), quotient);
+            int moving = vertrix_word_transition(&effect, target, (int16_t)get(actor, EFFECT_STEP, 2), quotient);
             put(actor, EFFECT, 2, (uint16_t)effect);
-            if (!moving)
-            {
+            if (!moving) {
                 put(actor, EFFECT_TARGET, 2, second ? 0x32 : 0xffec);
                 put(actor, EFFECT_STEP, 2, 2);
                 edx = second ? 0x45a750 : 0x45a830;
                 put(actor, 0x154, 4, edx);
             }
-        }
-        else
-        {
+        } else {
             put(actor, EFFECT_TARGET, 2, 0);
             put(actor, EFFECT_STEP, 2, 5);
             letter_prepare_fly(calls, actor, &ebx, &ecx, 0x45a910);
             edx = 0x45a910;
         }
     }
-    VertrixCallSite center = {
-        .target = 0x457890, .eax = object, .edx = edx, .ebx = ebx, .ecx = ecx};
+    VertrixCallSite center = {.target = 0x457890, .eax = object, .edx = edx, .ebx = ebx, .ecx = ecx};
     return calls->call(&center, calls->context);
 }
 
-int vertrix_title_letter_wave_fly(uint8_t *actor, size_t size, uint32_t elapsed,
-                                  const VertrixAngleTables *tables, VertrixRotationTrace *trace,
-                                  const VertrixResourceDimensions *descriptor,
+int vertrix_title_letter_wave_fly(uint8_t *actor, size_t size, uint32_t elapsed, const VertrixAngleTables *tables,
+                                  VertrixRotationTrace *trace, const VertrixResourceDimensions *descriptor,
                                   uint8_t screen_unscaled, uint8_t screen_mode)
 {
-    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace)
-    {
+    if (!actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !trace) {
         return 0;
     }
     int level_zero = 0;
-    if (!fly_core(actor, size, elapsed, tables, trace, descriptor, screen_unscaled, screen_mode,
-                  &level_zero))
-    {
+    if (!fly_core(actor, size, elapsed, tables, trace, descriptor, screen_unscaled, screen_mode, &level_zero)) {
         return 0;
     }
-    if (level_zero)
-    {
+    if (level_zero) {
         put(actor, 0x154, 4, 0);
     }
     return 1;
 }
 
-static uint32_t family_count_boundary(const VertrixCalls *calls, uint32_t target, uint32_t eax,
-                                      uint32_t edx, uint32_t ebx, uint32_t ecx)
+static uint32_t family_count_boundary(const VertrixCalls *calls, uint32_t target, uint32_t eax, uint32_t edx,
+                                      uint32_t ebx, uint32_t ecx)
 {
     VertrixCallSite site = {.target = target, .eax = eax, .edx = edx, .ebx = ebx, .ecx = ecx};
     return calls->call(&site, calls->context);
 }
 
-static uint32_t family_count_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                  uint32_t object, uint32_t elapsed,
-                                  const VertrixAngleTables *tables, const uint32_t *sound_base,
+static uint32_t family_count_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                  uint32_t elapsed, const VertrixAngleTables *tables, const uint32_t *sound_base,
                                   uint32_t edx, uint32_t ebx, int fight)
 {
-    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables ||
-        (fight && !sound_base))
-    {
+    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || (fight && !sound_base)) {
         return 0;
     }
     uint32_t ecx = object;
-    if (get(actor, COUNTER, 4) + elapsed >= get(actor, PERIOD, 4))
-    {
+    if (get(actor, COUNTER, 4) + elapsed >= get(actor, PERIOD, 4)) {
         ecx = object;
         edx = (uint32_t)(int32_t)(int16_t)get(actor, EFFECT_TARGET, 2);
         ebx = (uint32_t)(int32_t)(int16_t)get(actor, RADIUS, 2);
     }
     int parked = 0;
     VertrixRotationTrace trace = {0};
-    if (!count_core(actor, size, elapsed, tables, &trace, &parked))
-    {
+    if (!count_core(actor, size, elapsed, tables, &trace, &parked)) {
         return 0;
     }
-    if (parked)
-    {
-        if (fight)
-        {
+    if (parked) {
+        if (fight) {
             put(actor, POSITION_X, 2, get(actor, ORIGIN_X, 2));
             put(actor, POSITION_Y, 2, get(actor, ORIGIN_Y, 2));
             put(actor, LEVEL, 1, 0x10);
@@ -839,9 +712,7 @@ static uint32_t family_count_call(const VertrixCalls *calls, uint8_t *actor, siz
             put(actor, EFFECT_TARGET, 2, 0x96);
             put(actor, EFFECT_STEP, 2, 5);
             edx = 0x45a3e0;
-        }
-        else
-        {
+        } else {
             put(actor, LEVEL, 1, 0x10);
             put(actor, EFFECT, 2, 0);
             put(actor, POSITION_X, 2, get(actor, ORIGIN_X, 2));
@@ -855,37 +726,30 @@ static uint32_t family_count_call(const VertrixCalls *calls, uint8_t *actor, siz
     return family_count_boundary(calls, 0x457890, object, edx, ebx, ecx);
 }
 
-uint32_t vertrix_title_letter_fight_count_call(const VertrixCalls *calls, uint8_t *actor,
-                                               size_t size, uint32_t object, uint32_t elapsed,
-                                               const VertrixAngleTables *tables,
-                                               const uint32_t *sound_base, uint32_t edx,
-                                               uint32_t ebx)
+uint32_t vertrix_title_letter_fight_count_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                               uint32_t elapsed, const VertrixAngleTables *tables,
+                                               const uint32_t *sound_base, uint32_t edx, uint32_t ebx)
 {
     return family_count_call(calls, actor, size, object, elapsed, tables, sound_base, edx, ebx, 1);
 }
 
-uint32_t vertrix_title_letter_wave_count_call(const VertrixCalls *calls, uint8_t *actor,
-                                              size_t size, uint32_t object, uint32_t elapsed,
-                                              const VertrixAngleTables *tables, uint32_t edx,
+uint32_t vertrix_title_letter_wave_count_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                              uint32_t elapsed, const VertrixAngleTables *tables, uint32_t edx,
                                               uint32_t ebx)
 {
     return family_count_call(calls, actor, size, object, elapsed, tables, 0, edx, ebx, 0);
 }
 
-static uint32_t family_fly_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                uint32_t object, uint32_t frame, uint32_t elapsed,
-                                const VertrixAngleTables *tables, VertrixMemoryWrite write,
+static uint32_t family_fly_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object, uint32_t frame,
+                                uint32_t elapsed, const VertrixAngleTables *tables, VertrixMemoryWrite write,
                                 void *context, int fight)
 {
-    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables ||
-        (fight && !write))
-    {
+    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || (fight && !write)) {
         return 0;
     }
     uint32_t limit = (uint32_t)(int32_t)(int16_t)get(actor, LIMIT, 2);
     put(actor, COUNTER, 4, get(actor, COUNTER, 4) + elapsed);
-    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4))
-    {
+    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4)) {
         return 0;
     }
     uint32_t quotient = 0;
@@ -896,20 +760,15 @@ static uint32_t family_fly_call(const VertrixCalls *calls, uint8_t *actor, size_
     vertrix_rotation_advance(&angle, (int16_t)get(actor, ANGLE_STEP, 2), quotient, &trace);
     put(actor, ANGLE, 2, (uint16_t)angle);
     uint16_t x = 0, y = 0;
-    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y))
-    {
+    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y)) {
         return 0;
     }
     uint32_t radius = (uint32_t)(int32_t)(int16_t)get(actor, RADIUS, 2);
-    if (radius > limit)
-    {
+    if (radius > limit) {
         put(actor, LEVEL, 1, 0);
         put(actor, EFFECT, 2, 0);
-    }
-    else
-    {
-        if (!limit)
-        {
+    } else {
+        if (!limit) {
             return 0;
         }
         uint32_t level = 0x10 - (radius << 4) / limit;
@@ -925,48 +784,40 @@ static uint32_t family_fly_call(const VertrixCalls *calls, uint8_t *actor, size_
     uint32_t moving = vertrix_word_transition(&effect, (int16_t)get(actor, EFFECT_TARGET, 2),
                                               (int16_t)get(actor, EFFECT_STEP, 2), quotient);
     put(actor, EFFECT, 2, (uint16_t)effect);
-    if (get(actor, LEVEL, 1))
-    {
+    if (get(actor, LEVEL, 1)) {
         return moving;
     }
     put(actor, 0x154, 4, 0);
-    if (fight && !write(0x532a40, 4, 1, context))
-    {
+    if (fight && !write(0x532a40, 4, 1, context)) {
         return 0;
     }
     return object;
 }
 
-uint32_t vertrix_title_letter_fight_fly_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                             uint32_t object, uint32_t frame, uint32_t elapsed,
-                                             const VertrixAngleTables *tables,
+uint32_t vertrix_title_letter_fight_fly_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                             uint32_t frame, uint32_t elapsed, const VertrixAngleTables *tables,
                                              VertrixMemoryWrite write, void *context)
 {
     return family_fly_call(calls, actor, size, object, frame, elapsed, tables, write, context, 1);
 }
 
-uint32_t vertrix_title_letter_wave_fly_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                            uint32_t object, uint32_t frame, uint32_t elapsed,
-                                            const VertrixAngleTables *tables)
+uint32_t vertrix_title_letter_wave_fly_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                            uint32_t frame, uint32_t elapsed, const VertrixAngleTables *tables)
 {
     return family_fly_call(calls, actor, size, object, frame, elapsed, tables, 0, 0, 0);
 }
 
-uint32_t vertrix_title_letter_digit_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                         uint32_t object, uint32_t frame, uint32_t elapsed,
-                                         const VertrixAngleTables *tables,
-                                         uint32_t previous_exception, VertrixMemoryRead read,
-                                         VertrixMemoryWrite write, void *context)
+uint32_t vertrix_title_letter_digit_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                         uint32_t frame, uint32_t elapsed, const VertrixAngleTables *tables,
+                                         uint32_t previous_exception, VertrixMemoryRead read, VertrixMemoryWrite write,
+                                         void *context)
 {
-    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables ||
-        !read || !write)
-    {
+    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables || !read || !write) {
         return 0;
     }
     uint32_t limit = (uint32_t)(int32_t)(int16_t)get(actor, LIMIT, 2);
     put(actor, COUNTER, 4, get(actor, COUNTER, 4) + elapsed);
-    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4))
-    {
+    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4)) {
         return previous_exception;
     }
     uint32_t quotient = 0;
@@ -977,20 +828,15 @@ uint32_t vertrix_title_letter_digit_call(const VertrixCalls *calls, uint8_t *act
     vertrix_rotation_advance(&angle, (int16_t)get(actor, ANGLE_STEP, 2), quotient, &trace);
     put(actor, ANGLE, 2, (uint16_t)angle);
     uint16_t x = 0, y = 0;
-    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y))
-    {
+    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y)) {
         return 0;
     }
     uint32_t radius = (uint32_t)(int32_t)(int16_t)get(actor, RADIUS, 2);
-    if (radius > limit)
-    {
+    if (radius > limit) {
         put(actor, LEVEL, 1, 0);
         put(actor, EFFECT, 2, 0);
-    }
-    else
-    {
-        if (!limit)
-        {
+    } else {
+        if (!limit) {
             return 0;
         }
         uint32_t level = 0x10 - (radius << 4) / limit;
@@ -1003,21 +849,18 @@ uint32_t vertrix_title_letter_digit_call(const VertrixCalls *calls, uint8_t *act
     put(actor, 0x16, 2, (uint16_t)(y - (measure.out_ebx >> 1)));
     put(actor, RADIUS, 2, get(actor, RADIUS, 2) + get(actor, RADIUS_STEP, 2) * quotient);
     int16_t effect = (int16_t)get(actor, EFFECT, 2);
-    vertrix_word_transition(&effect, (int16_t)get(actor, EFFECT_TARGET, 2),
-                            (int16_t)get(actor, EFFECT_STEP, 2), quotient);
+    vertrix_word_transition(&effect, (int16_t)get(actor, EFFECT_TARGET, 2), (int16_t)get(actor, EFFECT_STEP, 2),
+                            quotient);
     put(actor, EFFECT, 2, (uint16_t)effect);
 
-    if (get(actor, LEVEL, 1))
-    {
+    if (get(actor, LEVEL, 1)) {
         return previous_exception;
     }
     uint32_t digit_moving = 0;
     vertrix_actor_dword_transition(actor, size, VERTRIX_TRANSITION_FIRST, 1, &digit_moving);
-    if (digit_moving)
-    {
+    if (digit_moving) {
         uint32_t local = frame - 0x20;
-        VertrixCallSite init = {
-            .target = 0x4ca070, .eax = local, .edx = 1, .ebx = frame - 0x24, .ecx = object};
+        VertrixCallSite init = {.target = 0x4ca070, .eax = local, .edx = 1, .ebx = frame - 0x24, .ecx = object};
         calls->call(&init, calls->context);
         uint32_t value = get(actor, VOICE_INDEX, 4);
         VertrixCallSite format = {.target = 0x4cdfb0,
@@ -1030,8 +873,7 @@ uint32_t vertrix_title_letter_digit_call(const VertrixCalls *calls, uint8_t *act
                                   .stack_third = value};
         calls->call(&format, calls->context);
         uint32_t character, level;
-        if (!read(format.out_value, 1, &character, context) || !read(0x4f9c02, 4, &level, context))
-        {
+        if (!read(format.out_value, 1, &character, context) || !read(0x4f9c02, 4, &level, context)) {
             return 0;
         }
         VertrixCallSite glyph = {.target = 0x43f420,
@@ -1040,8 +882,7 @@ uint32_t vertrix_title_letter_digit_call(const VertrixCalls *calls, uint8_t *act
                                  .ebx = value,
                                  .ecx = object};
         put(actor, 0xb4, 4, calls->call(&glyph, calls->context));
-        if (get(actor, 0xb0, 4))
-        {
+        if (get(actor, 0xb0, 4)) {
             VertrixCallSite bind = {.target = 0x4877f0,
                                     .eax = get(actor, 0xb0, 4),
                                     .edx = get(actor, 0xb8, 4),
@@ -1050,21 +891,15 @@ uint32_t vertrix_title_letter_digit_call(const VertrixCalls *calls, uint8_t *act
             put(actor, 0xb4, 4, calls->call(&bind, calls->context));
         }
         put(actor, 0x154, 4, 0x459be0);
-        VertrixCallSite release = {
-            .target = 0x4ca210, .eax = local, .edx = 0, .ebx = value, .ecx = object};
+        VertrixCallSite release = {.target = 0x4ca210, .eax = local, .edx = 0, .ebx = value, .ecx = object};
         calls->call(&release, calls->context);
-    }
-    else
-    {
+    } else {
         uint32_t entry;
-        if (!read(0x540f88u + 4u * get(actor, MODE, 4), 4, &entry, context))
-        {
+        if (!read(0x540f88u + 4u * get(actor, MODE, 4), 4, &entry, context)) {
             return 0;
         }
-        VertrixCallSite related = {
-            .target = 0x450f80, .eax = entry, .edx = 1, .ebx = frame - 0x24, .ecx = object};
-        if (!calls->call(&related, calls->context) && !write(0x532a3c, 4, 1, context))
-        {
+        VertrixCallSite related = {.target = 0x450f80, .eax = entry, .edx = 1, .ebx = frame - 0x24, .ecx = object};
+        if (!calls->call(&related, calls->context) && !write(0x532a3c, 4, 1, context)) {
             return 0;
         }
         put(actor, 0x154, 4, 0);
@@ -1072,11 +907,10 @@ uint32_t vertrix_title_letter_digit_call(const VertrixCalls *calls, uint8_t *act
     return previous_exception;
 }
 
-uint32_t vertrix_title_letter_launch_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                          uint32_t object, VertrixMemoryRead read, void *context)
+uint32_t vertrix_title_letter_launch_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                          VertrixMemoryRead read, void *context)
 {
-    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !read)
-    {
+    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !read) {
         return 0;
     }
     uint32_t x = (uint32_t)(int32_t)(int16_t)get(actor, POSITION_X, 2);
@@ -1097,12 +931,10 @@ uint32_t vertrix_title_letter_launch_call(const VertrixCalls *calls, uint8_t *ac
     put(actor, ANGLE, 2, (heading & 0xffffu) % 0x168);
     put(actor, PERIOD, 4, 10);
     put(actor, COUNTER, 4, 0);
-    for (uint32_t channel = 0; channel <= 4; channel += 4)
-    {
+    for (uint32_t channel = 0; channel <= 4; channel += 4) {
         uint32_t index, volume, entry;
         if (!read(0x4f81b0, 4, &index, context) || !read(0x532b9c, 4, &volume, context) ||
-            !read(0x533164u + 4u * index, 4, &entry, context))
-        {
+            !read(0x533164u + 4u * index, 4, &entry, context)) {
             return 0;
         }
         family_count_boundary(calls, 0x482a60, channel, entry, volume, 0x168);
@@ -1111,17 +943,14 @@ uint32_t vertrix_title_letter_launch_call(const VertrixCalls *calls, uint8_t *ac
     return object;
 }
 
-uint32_t vertrix_title_letter_fly_out_call(const VertrixCalls *calls, uint8_t *actor, size_t size,
-                                           uint32_t object, uint32_t frame, uint32_t elapsed,
-                                           const VertrixAngleTables *tables)
+uint32_t vertrix_title_letter_fly_out_call(const VertrixCalls *calls, uint8_t *actor, size_t size, uint32_t object,
+                                           uint32_t frame, uint32_t elapsed, const VertrixAngleTables *tables)
 {
-    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables)
-    {
+    if (!calls || !calls->call || !actor || size < VERTRIX_LETTER_STORAGE_SIZE || !tables) {
         return 0;
     }
     put(actor, COUNTER, 4, get(actor, COUNTER, 4) + elapsed);
-    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4))
-    {
+    if (get(actor, COUNTER, 4) < get(actor, PERIOD, 4)) {
         return 0;
     }
     uint32_t quotient = 0;
@@ -1132,8 +961,7 @@ uint32_t vertrix_title_letter_fly_out_call(const VertrixCalls *calls, uint8_t *a
     vertrix_rotation_advance(&angle, (int16_t)get(actor, ANGLE_STEP, 2), quotient, &trace);
     put(actor, ANGLE, 2, (uint16_t)angle);
     uint16_t x = 0, y = 0;
-    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y))
-    {
+    if (!vertrix_actor_orbit_point(actor, size, tables, &x, &y)) {
         return 0;
     }
     VertrixCallSite measure = {
@@ -1144,17 +972,15 @@ uint32_t vertrix_title_letter_fly_out_call(const VertrixCalls *calls, uint8_t *a
     put(actor, RADIUS_STEP, 2, get(actor, RADIUS_STEP, 2) + quotient);
     uint32_t unfinished = 0;
     vertrix_actor_dword_transition(actor, size, 0x64, quotient, &unfinished);
-    if (unfinished)
-    {
+    if (unfinished) {
         return unfinished;
     }
     put(actor, 0x64, 4, 0);
     int16_t radius = (int16_t)get(actor, RADIUS, 2);
-    uint32_t moving = vertrix_word_transition(&radius, (int16_t)get(actor, LIMIT, 2),
-                                              (int16_t)get(actor, RADIUS_STEP, 2), 1);
+    uint32_t moving =
+        vertrix_word_transition(&radius, (int16_t)get(actor, LIMIT, 2), (int16_t)get(actor, RADIUS_STEP, 2), 1);
     put(actor, RADIUS, 2, (uint16_t)radius);
-    if (moving)
-    {
+    if (moving) {
         return moving;
     }
     put(actor, 0x154, 4, 0);

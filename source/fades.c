@@ -10,10 +10,7 @@
  * place (0x4ad260) by its size (0x4b14c0) and turned (0x4ac8a0). The registers but eax kept. */
 uint32_t vertrix_port_piece_fade_44ee20(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t piece = entry->eax;
@@ -34,14 +31,12 @@ uint32_t vertrix_port_piece_fade_44ee20(PORT_SIGNATURE)
     port_set8(&port, piece, 0x93, 1);
     port_call_with(&port, 0x4ac1f0, piece, entry->edx, entry->ebx, piece, entry->esi, edi, ebp);
     port_call_with(&port, 0x4ac600, piece, vertrix_lift_edx, ebx, piece, entry->esi, edi, ebp);
-    if (port_call_with(&port, 0x4ac620, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp) == 1)
-    {
+    if (port_call_with(&port, 0x4ac620, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp) == 1) {
         ebx = port_call_with(&port, 0x4ac640, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
         port_call_with(&port, 0x4ac6b0, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
     }
     port_call_with(&port, 0x4ac500, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
-    if (port_call_with(&port, 0x4ac520, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp) == 1)
-    {
+    if (port_call_with(&port, 0x4ac520, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp) == 1) {
         esi = port_call_with(&port, 0x4ac540, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
         port_call_with(&port, 0x4ac5b0, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
     }
@@ -51,8 +46,7 @@ uint32_t vertrix_port_piece_fade_44ee20(PORT_SIGNATURE)
     port_set8(&port, piece, 0x4f, 0x64);
     port_set16(&port, piece, 0x50, 8);
     fading = port_call_with(&port, 0x4ad580, piece, esi, ebx, piece, esi, edi, ebp);
-    if (moving == 0 && fading == 0)
-    {
+    if (moving == 0 && fading == 0) {
         port_call_with(&port, 0x4ac8f0, piece, 0x44c860, ebx, piece, esi, edi, ebp);
         port_set8(&port, piece, 0x93, 0);
     }
@@ -66,10 +60,8 @@ uint32_t vertrix_port_piece_fade_44ee20(PORT_SIGNATURE)
     port_call_with(&port, 0x4b14c0, piece, ebp - 0x24, ebp - 0x20, piece, esi, edi, ebp);
     port_call_with(&port, 0x4ad260, piece, ebp - 0x18, ebp - 0x1c, piece, esi, edi, ebp);
     port_set16(&port, piece, 0xe,
-               (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0x18u) -
-                   (port_u32(&port, ebp, -0x24u) >> 1));
-    edx = (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0x1cu) -
-          (port_u32(&port, ebp, -0x20u) >> 1);
+               (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0x18u) - (port_u32(&port, ebp, -0x24u) >> 1));
+    edx = (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0x1cu) - (port_u32(&port, ebp, -0x20u) >> 1);
     port_set16(&port, piece, 0x16, edx);
     eax = port_call_with(&port, 0x4ac8a0, piece, edx, ebp - 0x1c, piece, esi, edi, ebp);
     return port_return(&port, eax, entry->edx);

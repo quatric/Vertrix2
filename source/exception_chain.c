@@ -2,8 +2,7 @@
 
 #include "actor_storage.h"
 
-enum
-{
+enum {
     DWORD_WIDTH = 4,
     FETCH = 0x4e0f8b,
     DESCRIBE = 0x4e0a95,
@@ -20,8 +19,7 @@ enum
     DESCRIPTOR_FIELD = 4
 };
 
-typedef struct Chain
-{
+typedef struct Chain {
     const VertrixFactoryServices *services;
     int ok;
 } Chain;
@@ -32,8 +30,7 @@ static uint32_t get(Chain *c, uint32_t handle, size_t offset)
     size_t size;
     uint32_t value = 0;
     if (!c->services->resolve(handle, &storage, &size, c->services->context) ||
-        !vertrix_actor_storage_read(storage, size, offset, DWORD_WIDTH, &value))
-    {
+        !vertrix_actor_storage_read(storage, size, offset, DWORD_WIDTH, &value)) {
         c->ok = 0;
     }
     return value;
@@ -44,15 +41,13 @@ static void put(Chain *c, uint32_t handle, size_t offset, uint32_t value)
     void *storage;
     size_t size;
     if (!c->services->resolve(handle, &storage, &size, c->services->context) ||
-        !vertrix_actor_storage_write(storage, size, offset, DWORD_WIDTH, value))
-    {
+        !vertrix_actor_storage_write(storage, size, offset, DWORD_WIDTH, value)) {
         c->ok = 0;
     }
 }
 
-int vertrix_exception_chain_step(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                                 uint32_t entry_esp, uint32_t eax, uint32_t edx, uint32_t ebx,
-                                 uint32_t ecx, uint32_t *result)
+int vertrix_exception_chain_step(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t entry_esp,
+                                 uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx, uint32_t *result)
 {
     Chain chain = {services, 1};
     Chain *c = &chain;
@@ -62,8 +57,7 @@ int vertrix_exception_chain_step(const VertrixCalls *calls, const VertrixFactory
     put(c, frame, LOCAL_HEAD, head);
     field = get(c, head, RECORD_FIELD);
     put(c, frame, LOCAL_FIELD, field);
-    descriptor =
-        vertrix_call(calls, DESCRIBE, field, get(c, head, RECORD_NEXT_FIELD), ebx, head, 0);
+    descriptor = vertrix_call(calls, DESCRIBE, field, get(c, head, RECORD_NEXT_FIELD), ebx, head, 0);
     ebx = get(c, descriptor, DESCRIPTOR_FIELD) - 1;
     prepared = vertrix_call(calls, PREPARE, frame + LOCAL_VALUE, head, ebx, head, 0);
     vertrix_call(calls, UNWIND, prepared, frame + LOCAL_VALUE, ebx, head, 0);

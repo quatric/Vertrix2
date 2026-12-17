@@ -1,7 +1,6 @@
 #include "blend.h"
 
-enum
-{
+enum {
     SOURCE_PIXEL = 0x5bb764,
     TARGET_PIXEL = 0x5bb768,
     COLOUR_ENTRIES = 0x54b800,
@@ -58,33 +57,27 @@ static PortWindow blend_globals;
  * one of them runs and NULL otherwise; blend_u8 to blend_set32 go through it when it is set. */
 static const PortWindows *blend_reach;
 
-__attribute__((noinline)) static uint32_t reach_get(Port *port, uint32_t base, uint32_t offset,
-                                                    unsigned size)
+__attribute__((noinline)) static uint32_t reach_get(Port *port, uint32_t base, uint32_t offset, unsigned size)
 {
     return port_windows_get(port, blend_reach, base, offset, size);
 }
 
-__attribute__((noinline)) static void reach_put(Port *port, uint32_t base, uint32_t offset,
-                                                unsigned size, uint32_t value)
+__attribute__((noinline)) static void reach_put(Port *port, uint32_t base, uint32_t offset, unsigned size,
+                                                uint32_t value)
 {
     port_windows_put(port, blend_reach, base, offset, size, value);
 }
 
 static inline uint32_t blend_get(Port *port, uint32_t base, uint32_t offset, unsigned size)
 {
-    return blend_reach != NULL ? reach_get(port, base, offset, size)
-                               : lift_load(&port->env, base, offset, size);
+    return blend_reach != NULL ? reach_get(port, base, offset, size) : lift_load(&port->env, base, offset, size);
 }
 
-static inline void blend_put(Port *port, uint32_t base, uint32_t offset, unsigned size,
-                             uint32_t value)
+static inline void blend_put(Port *port, uint32_t base, uint32_t offset, unsigned size, uint32_t value)
 {
-    if (blend_reach != NULL)
-    {
+    if (blend_reach != NULL) {
         reach_put(port, base, offset, size, value);
-    }
-    else
-    {
+    } else {
         lift_store(&port->env, base, offset, size, value);
     }
 }
@@ -132,8 +125,7 @@ static uint32_t remap_entry(Port *port, uint32_t entry)
     uint32_t red;
     uint32_t green;
     port_window_set32(port, &blend_globals, 0, ENTRY, entry);
-    map =
-        blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), (entry & 0xff) * 4);
+    map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), (entry & 0xff) * 4);
     port_window_set32(port, &blend_globals, 0, MAP, map);
     red = blend_u8(port, map, entry >> 24) << 16;
     green = blend_u8(port, map, (entry >> 16) & 0xff) << 8;
@@ -148,10 +140,8 @@ static uint32_t remap(Port *port, uint32_t colour)
 
 static uint32_t remap_tint(Port *port, uint32_t colour)
 {
-    uint32_t select = blend_u8(port, port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES),
-                               entry_index(colour) * 4);
-    uint32_t map =
-        blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
+    uint32_t select = blend_u8(port, port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES), entry_index(colour) * 4);
+    uint32_t map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
     uint32_t red = blend_u8(port, map, port_window_u16(port, &blend_globals, 0, TINT_RED)) << 16;
     uint32_t green;
     port_window_set32(port, &blend_globals, 0, MAP, map);
@@ -370,20 +360,15 @@ static uint32_t half_tint(Port *port, uint32_t colour)
     uint32_t red;
     uint32_t green;
     uint32_t blue;
-    entry_value = blend_u32(port, port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES),
-                            entry_index(colour) * 4);
+    entry_value = blend_u32(port, port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES), entry_index(colour) * 4);
     port_window_set32(port, &blend_globals, 0, ENTRY, entry_value);
-    map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS),
-                    (entry_value & 0xff) * 4);
+    map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), (entry_value & 0xff) * 4);
     port_window_set32(port, &blend_globals, 0, MAP, map);
-    red = blend_u8(port, map,
-                   ((entry_value >> 24) + port_window_u16(port, &blend_globals, 0, TINT_RED)) >> 1);
-    green = blend_u8(
-        port, map,
-        (((entry_value >> 16) & 0xff) + port_window_u16(port, &blend_globals, 0, TINT_GREEN)) >> 1);
-    blue = blend_u8(
-        port, map,
-        (((entry_value >> 8) & 0xff) + port_window_u16(port, &blend_globals, 0, TINT_BLUE)) >> 1);
+    red = blend_u8(port, map, ((entry_value >> 24) + port_window_u16(port, &blend_globals, 0, TINT_RED)) >> 1);
+    green =
+        blend_u8(port, map, (((entry_value >> 16) & 0xff) + port_window_u16(port, &blend_globals, 0, TINT_GREEN)) >> 1);
+    blue =
+        blend_u8(port, map, (((entry_value >> 8) & 0xff) + port_window_u16(port, &blend_globals, 0, TINT_BLUE)) >> 1);
     return (red << 16) | (green << 8) | blue;
 }
 
@@ -409,8 +394,7 @@ uint32_t vertrix_port_blend_half_tint(PORT_SIGNATURE)
  * boundary cost more than the blend. Anything else is called as before. */
 typedef uint32_t (*PixelBody)(Port *port);
 
-typedef struct PixelOperation
-{
+typedef struct PixelOperation {
     uint32_t target; /* the routine looked up last (0: none yet) */
     PixelBody body;
     unsigned index; /* the frame index the dispatcher would set for it */
@@ -418,21 +402,18 @@ typedef struct PixelOperation
 
 static PixelBody pixel_body(LiftRoutine routine);
 
-static uint32_t pixel_call(Port *port, PixelOperation *operation, uint32_t eax, uint32_t edx,
-                           uint32_t ebx, uint32_t ecx)
+static uint32_t pixel_call(Port *port, PixelOperation *operation, uint32_t eax, uint32_t edx, uint32_t ebx,
+                           uint32_t ecx)
 {
     uint32_t target = port_window_u32(port, &blend_globals, 0, PIXEL_OPERATION);
-    if (target != operation->target)
-    {
-        LiftRoutine routine =
-            vertrix_lift_routine_hook != NULL
-                ? vertrix_lift_routine_hook(port->env.calls, target, &operation->index)
-                : NULL;
+    if (target != operation->target) {
+        LiftRoutine routine = vertrix_lift_routine_hook != NULL
+                                  ? vertrix_lift_routine_hook(port->env.calls, target, &operation->index)
+                                  : NULL;
         operation->target = target;
         operation->body = routine != NULL ? pixel_body(routine) : NULL;
     }
-    if (operation->body != NULL)
-    {
+    if (operation->body != NULL) {
         vertrix_lift_frame_index = operation->index;
         eax = operation->body(port);
         vertrix_lift_edx = edx; /* as the blend's port_return leaves it */
@@ -443,8 +424,7 @@ static uint32_t pixel_call(Port *port, PixelOperation *operation, uint32_t eax, 
         PortWindows *reach = (PortWindows *)blend_reach;
         blend_reach = NULL;
         eax = port_call(port, target, eax, edx, ebx, ecx);
-        if (reach != NULL)
-        {
+        if (reach != NULL) {
             port_windows_flat(port, reach);
             blend_reach = reach;
         }
@@ -468,8 +448,7 @@ static uint32_t render_row32_at(PORT_SIGNATURE, uint32_t target_pixel, uint32_t 
     port_windows_flat(&port, &flat);
     blend_reach = &flat;
     count = port_window_u16(&port, &blend_globals, 0, ROW_COUNT);
-    while (count != 0)
-    {
+    while (count != 0) {
         port_window_set16(&port, &blend_globals, 0, ROW_COUNT, count);
         eax = pixel_call(&port, &operation, eax, (edx & 0xffff0000u) | count, ebx, ecx);
         edx = vertrix_lift_edx;
@@ -507,12 +486,11 @@ static uint32_t levels_mix_values(Port *port, uint32_t source, uint32_t target)
 {
     uint32_t source_levels = port_window_u32(port, &blend_globals, 0, SOURCE_LEVELS);
     uint32_t target_levels = port_window_u32(port, &blend_globals, 0, TARGET_LEVELS);
-    uint32_t red = blend_u8(port, source_levels, (source >> 16) & 0xff) +
-                   blend_u8(port, target_levels, (target >> 16) & 0xff);
-    uint32_t green = blend_u8(port, source_levels, (source >> 8) & 0xff) +
-                     blend_u8(port, target_levels, (target >> 8) & 0xff);
-    uint32_t blue =
-        blend_u8(port, source_levels, source & 0xff) + blend_u8(port, target_levels, target & 0xff);
+    uint32_t red =
+        blend_u8(port, source_levels, (source >> 16) & 0xff) + blend_u8(port, target_levels, (target >> 16) & 0xff);
+    uint32_t green =
+        blend_u8(port, source_levels, (source >> 8) & 0xff) + blend_u8(port, target_levels, (target >> 8) & 0xff);
+    uint32_t blue = blend_u8(port, source_levels, source & 0xff) + blend_u8(port, target_levels, target & 0xff);
     return (red << 16) | (green << 8) | blue;
 }
 
@@ -530,8 +508,7 @@ static uint32_t blend_levels_remap_body(Port *port)
     mixed = levels_mix(port, port_window_u32(port, &blend_globals, 0, SOURCE_PIXEL), target);
     entries = port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES);
     blend_set32(port, target, 0, mixed);
-    blend_set32(port, target, 0,
-                remap_entry(port, blend_u32(port, entries, entry_index(mixed) * 4)));
+    blend_set32(port, target, 0, remap_entry(port, blend_u32(port, entries, entry_index(mixed) * 4)));
     return target;
 }
 
@@ -547,8 +524,7 @@ static uint32_t blend_levels_body(Port *port)
 {
     uint32_t target;
     target = port_window_u32(port, &blend_globals, 0, TARGET_PIXEL);
-    blend_set32(port, target, 0,
-                levels_mix(port, port_window_u32(port, &blend_globals, 0, SOURCE_PIXEL), target));
+    blend_set32(port, target, 0, levels_mix(port, port_window_u32(port, &blend_globals, 0, SOURCE_PIXEL), target));
     return target;
 }
 
@@ -575,8 +551,7 @@ static uint32_t blend_shade_body(Port *port)
     port_window_set32(port, &blend_globals, 0, ENTRY, colour_entry);
     target = port_window_u32(port, &blend_globals, 0, TARGET_PIXEL);
     shade = blend_u8(port, entries, entry_index(blend_u32(port, target, 0)) * 4);
-    level = blend_u16(port, port_window_u32(port, &blend_globals, 0, SHADE_LEVELS),
-                      (colour_entry & 0xff) * 2) +
+    level = blend_u16(port, port_window_u32(port, &blend_globals, 0, SHADE_LEVELS), (colour_entry & 0xff) * 2) +
             blend_u16(port, port_window_u32(port, &blend_globals, 0, SHADE_STEPS), shade * 2);
     map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS),
                     (uint32_t)((int32_t)(int16_t)level * 4));
@@ -611,20 +586,16 @@ static uint32_t render_sampled_row32_at(PORT_SIGNATURE, uint32_t target_pixel, u
     blend_reach = &flat;
     source = port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL);
     count = port_window_u16(&port, &blend_globals, 0, ROW_COUNT);
-    do
-    {
+    do {
         eax = blend_u32(&port, source, 0);
         port_window_set32(&port, &blend_globals, 0, SOURCE_PIXEL, source);
         eax >>= 24;
         port_window_set16(&port, &blend_globals, 0, ROW_COUNT, count);
-        if (eax != 0)
-        {
-            eax =
-                pixel_call(&port, &operation, eax, edx, (entry->ebx & 0xffff0000u) | count, source);
+        if (eax != 0) {
+            eax = pixel_call(&port, &operation, eax, edx, (entry->ebx & 0xffff0000u) | count, source);
         }
         eax = port_window_u32(&port, &blend_globals, 0, SAMPLE_STEPS);
-        source = port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL) +
-                 (blend_u8(&port, eax, 0) << 2);
+        source = port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL) + (blend_u8(&port, eax, 0) << 2);
         count = port_window_u16(&port, &blend_globals, 0, ROW_COUNT);
         edx = port_window_u32(&port, &blend_globals, 0, target_pixel) + step;
         eax++;
@@ -669,16 +640,13 @@ static uint32_t render_keyed_row32_at(PORT_SIGNATURE, uint32_t target_pixel, uin
     blend_reach = &flat;
     source = port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL);
     count = port_window_u16(&port, &blend_globals, 0, ROW_COUNT);
-    while (count != 0)
-    {
+    while (count != 0) {
         eax = blend_u32(&port, source, 0);
         port_window_set16(&port, &blend_globals, 0, ROW_COUNT, count);
         eax >>= 24;
         port_window_set32(&port, &blend_globals, 0, SOURCE_PIXEL, source);
-        if (eax != 0)
-        {
-            eax =
-                pixel_call(&port, &operation, eax, (edx & 0xffff0000u) | count, entry->ebx, source);
+        if (eax != 0) {
+            eax = pixel_call(&port, &operation, eax, (edx & 0xffff0000u) | count, entry->ebx, source);
         }
         edx = port_window_u32(&port, &blend_globals, 0, target_pixel) + step;
         source = port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL);
@@ -715,8 +683,7 @@ static uint32_t high_word(Port *port, uint32_t address)
 
 /* 0x492980's rows with the target pixel and row at `target_pixel` and `row_global`, `step` bytes
  * each. */
-static uint32_t render_image_rows_at(PORT_SIGNATURE, uint32_t target_pixel, uint32_t row_global,
-                                     uint32_t step)
+static uint32_t render_image_rows_at(PORT_SIGNATURE, uint32_t target_pixel, uint32_t row_global, uint32_t step)
 {
     Port port;
     uint32_t routine = entry->eax;
@@ -730,8 +697,7 @@ static uint32_t render_image_rows_at(PORT_SIGNATURE, uint32_t target_pixel, uint
     port_open(&port, calls, services, globals, entry);
     blend_globals = port_window(&port, GLOBALS_LOW, GLOBALS_HIGH - GLOBALS_LOW);
     last = high_word(&port, ROWS) - 1;
-    mask =
-        port_window_u32(&port, &blend_globals, 0, MASK_ROW) + high_word(&port, MASK_STRIDE) * last;
+    mask = port_window_u32(&port, &blend_globals, 0, MASK_ROW) + high_word(&port, MASK_STRIDE) * last;
     source_step = high_word(&port, SOURCE_STRIDE) * last;
     eax = last * port_window_u32(&port, &blend_globals, 0, TARGET_STRIDE);
     source_step = port_window_u32(&port, &blend_globals, 0, SOURCE_ROW) + (source_step << 2);
@@ -740,8 +706,7 @@ static uint32_t render_image_rows_at(PORT_SIGNATURE, uint32_t target_pixel, uint
     port_window_set32(&port, &blend_globals, 0, SOURCE_ROW, source_step);
     port_window_set32(&port, &blend_globals, 0, row_global, target_row + eax);
     rows = port_window_u16(&port, &blend_globals, 0, ROWS);
-    while (rows != 0)
-    {
+    while (rows != 0) {
         uint32_t width = port_window_u16(&port, &blend_globals, 0, WIDTH);
         uint32_t target = port_window_u32(&port, &blend_globals, 0, row_global);
         uint32_t source;
@@ -798,8 +763,7 @@ static uint32_t render_indexed_rows_at(PORT_SIGNATURE, uint32_t target_pixel, ui
     blend_globals = port_window(&port, GLOBALS_LOW, GLOBALS_HIGH - GLOBALS_LOW);
     ebx = port_window_u32(&port, &blend_globals, 0, target_row);
     esi = port_window_u32(&port, &blend_globals, 0, SOURCE_ROW);
-    do
-    {
+    do {
         uint32_t index = port_window_u32(&port, &blend_globals, 0, ROW_INDEX);
         edi = port_window_u32(&port, &blend_globals, 0, ROW_SCALE);
         edx = blend_u8(&port, index, 0) * edi;
@@ -850,8 +814,7 @@ uint32_t vertrix_port_render_indexed_rows_4aa3c0(PORT_SIGNATURE)
 static void mask_skip_step(Port *port, MaskRegisters *r, uint32_t target_pixel)
 {
     uint32_t start;
-    r->edx = port_window_u32(port, &blend_globals, 0, SOURCE_PIXEL) -
-             (high_word(port, SOURCE_STRIDE) << 2);
+    r->edx = port_window_u32(port, &blend_globals, 0, SOURCE_PIXEL) - (high_word(port, SOURCE_STRIDE) << 2);
     r->ecx = port_window_u32(port, &blend_globals, 0, target_pixel);
     port_window_set32(port, &blend_globals, 0, SOURCE_PIXEL, r->edx);
     r->ecx -= port_window_u32(port, &blend_globals, 0, TARGET_STRIDE);
@@ -869,11 +832,9 @@ static void mask_draw_step(Port *port, MaskRegisters *r, uint32_t target_pixel)
 {
     uint32_t target;
     r->edx = port_window_u32(port, &blend_globals, 0, MASK_PIXEL);
-    r->ebx = port_window_u32(port, &blend_globals, 0, SOURCE_PIXEL) -
-             (high_word(port, SOURCE_STRIDE) << 2);
+    r->ebx = port_window_u32(port, &blend_globals, 0, SOURCE_PIXEL) - (high_word(port, SOURCE_STRIDE) << 2);
     target = port_window_u32(port, &blend_globals, 0, target_pixel);
-    port_window_set16(port, &blend_globals, 0, ROW_COUNT,
-                      port_window_u16(port, &blend_globals, 0, ROW_COUNT) - 1);
+    port_window_set16(port, &blend_globals, 0, ROW_COUNT, port_window_u16(port, &blend_globals, 0, ROW_COUNT) - 1);
     target -= port_window_u32(port, &blend_globals, 0, TARGET_STRIDE);
     r->eax = high_word(port, MASK_STRIDE);
     port_window_set32(port, &blend_globals, 0, SOURCE_PIXEL, r->ebx);
@@ -895,37 +856,29 @@ static uint32_t mask_row(Port *port, const LiftEntry *entry, int alpha, uint32_t
     port_windows_flat(port, &flat);
     blend_reach = &flat;
     r.edx = port_window_u32(port, &blend_globals, 0, MASK_PIXEL);
-    for (;;)
-    {
+    for (;;) {
         r.eax = port_window_u32(port, &blend_globals, 0, ROW_START);
-        if (blend_u16(port, r.eax, 0) == 0)
-        {
+        if (blend_u16(port, r.eax, 0) == 0) {
             break;
         }
         r.ebx = (r.ebx & 0xffffff00u) | blend_u8(port, r.edx, 0);
         port_window_set32(port, &blend_globals, 0, MASK_PIXEL, r.edx);
-        if ((r.ebx & 1) == 0)
-        {
-            if (alpha)
-            {
+        if ((r.ebx & 1) == 0) {
+            if (alpha) {
                 r.eax = source_alpha(port);
             }
-            if (!alpha || r.eax != 0)
-            {
+            if (!alpha || r.eax != 0) {
                 r.eax = pixel_call(port, &operation, r.eax, r.edx, r.ebx, r.ecx);
             }
         }
         mask_skip_step(port, &r, target_pixel);
     }
-    while (port_window_u16(port, &blend_globals, 0, ROW_COUNT) != 0)
-    {
-        if (alpha)
-        {
+    while (port_window_u16(port, &blend_globals, 0, ROW_COUNT) != 0) {
+        if (alpha) {
             r.eax = source_alpha(port);
         }
         port_window_set32(port, &blend_globals, 0, MASK_PIXEL, r.edx);
-        if (!alpha || r.eax != 0)
-        {
+        if (!alpha || r.eax != 0) {
             r.eax = pixel_call(port, &operation, r.eax, r.edx, r.ebx, r.ecx);
         }
         mask_draw_step(port, &r, target_pixel);
@@ -994,20 +947,17 @@ static uint32_t mask_row_back(PORT_SIGNATURE, uint32_t target_pixel)
     port_windows_flat(&port, &flat);
     blend_reach = &flat;
     ecx = port_window_u32(&port, &blend_globals, 0, MASK_PIXEL);
-    for (;;)
-    {
+    for (;;) {
         uint32_t steps;
         uint32_t target;
         uint32_t start;
         eax = port_window_u32(&port, &blend_globals, 0, ROW_START);
-        if (blend_u16(&port, eax, 0) == 0)
-        {
+        if (blend_u16(&port, eax, 0) == 0) {
             break;
         }
         edx = (edx & 0xffffff00u) | blend_u8(&port, ecx, 0);
         port_window_set32(&port, &blend_globals, 0, MASK_PIXEL, ecx);
-        if ((edx & 1) == 0)
-        {
+        if ((edx & 1) == 0) {
             eax = pixel_call(&port, &operation, eax, edx, ebx, ecx);
             edx = vertrix_lift_edx;
         }
@@ -1025,8 +975,7 @@ static uint32_t mask_row_back(PORT_SIGNATURE, uint32_t target_pixel)
         port_window_set32(&port, &blend_globals, 0, target_pixel, target);
         blend_set16(&port, start, 0, ebx);
     }
-    while (port_window_u16(&port, &blend_globals, 0, ROW_COUNT) != 0)
-    {
+    while (port_window_u16(&port, &blend_globals, 0, ROW_COUNT) != 0) {
         uint32_t steps;
         uint32_t count;
         port_window_set32(&port, &blend_globals, 0, MASK_PIXEL, ecx);
@@ -1105,11 +1054,9 @@ uint32_t vertrix_port_blit_copy(PORT_SIGNATURE)
     target = port_window_u32(&port, &blend_globals, 0, TARGET_PIXEL);
     target_skip = port_window_u32(&port, &blend_globals, 0, TARGET_SKIP);
     source_skip = port_window_u32(&port, &blend_globals, 0, SOURCE_SKIP) << 2;
-    for (; runs != 0; runs = (runs - 1) & 0xffff)
-    {
+    for (; runs != 0; runs = (runs - 1) & 0xffff) {
         uint32_t left;
-        for (left = run; left != 0; left = (left - 1) & 0xffff)
-        {
+        for (left = run; left != 0; left = (left - 1) & 0xffff) {
             target += PIXEL_SIZE;
             blend_set32(&port, target, -4u, blend_u32(&port, source, 0));
             source += PIXEL_SIZE;
@@ -1137,17 +1084,14 @@ uint32_t vertrix_port_blit_keyed(PORT_SIGNATURE)
     target = port_window_u32(&port, &blend_globals, 0, TARGET_PIXEL);
     source_skip = port_window_u32(&port, &blend_globals, 0, SOURCE_SKIP) << 2;
     target_skip = port_window_u32(&port, &blend_globals, 0, TARGET_SKIP);
-    for (; runs != 0; runs = (runs - 1) & 0xffff)
-    {
+    for (; runs != 0; runs = (runs - 1) & 0xffff) {
         /* Each row's pixels in place where they can be. */
         PortWindow from = port_window(&port, source, (uint64_t)run * PIXEL_SIZE);
         PortWindow to = port_window(&port, target, (uint64_t)run * PIXEL_SIZE);
         uint32_t left;
-        for (left = run; left != 0; left = (left - 1) & 0xffff)
-        {
+        for (left = run; left != 0; left = (left - 1) & 0xffff) {
             uint32_t pixel = port_window_u32(&port, &from, source, 0);
-            if ((pixel >> KEY_SHIFT) != 0)
-            {
+            if ((pixel >> KEY_SHIFT) != 0) {
                 port_window_set32(&port, &to, target, 0, pixel);
             }
             source += PIXEL_SIZE;
@@ -1172,9 +1116,7 @@ static uint32_t blend_remap_levels_body(Port *port)
     colour = remap(port, source_colour(port));
     target = port_window_u32(port, &blend_globals, 0, TARGET_PIXEL);
     port_window_set32(port, &blend_globals, 0, REMAPPED, colour);
-    blend_set32(
-        port, target, 0,
-        levels_mix_colour(port, port_window_u32(port, &blend_globals, 0, REMAPPED), target));
+    blend_set32(port, target, 0, levels_mix_colour(port, port_window_u32(port, &blend_globals, 0, REMAPPED), target));
     return target;
 }
 
@@ -1193,9 +1135,7 @@ static uint32_t blend_tint_levels_body(Port *port)
     colour = remap_tint(port, source_colour(port));
     target = port_window_u32(port, &blend_globals, 0, TARGET_PIXEL);
     port_window_set32(port, &blend_globals, 0, REMAPPED, colour);
-    blend_set32(
-        port, target, 0,
-        levels_mix_colour(port, port_window_u32(port, &blend_globals, 0, REMAPPED), target));
+    blend_set32(port, target, 0, levels_mix_colour(port, port_window_u32(port, &blend_globals, 0, REMAPPED), target));
     return target;
 }
 
@@ -1210,8 +1150,7 @@ uint32_t vertrix_port_blend_tint_levels(PORT_SIGNATURE)
 uint32_t vertrix_port_rectangle_half32(PORT_SIGNATURE)
 {
     PortWindows flat;
-    enum
-    {
+    enum {
         COUNT = 0x5bc016,
         PIXEL = 0x5bb768,
         COLOR = 0x54d5ec,
@@ -1236,10 +1175,8 @@ uint32_t vertrix_port_rectangle_half32(PORT_SIGNATURE)
     width = port_window_u16(&port, &blend_globals, 0, WIDTH);
     rows = port_window_u16(&port, &blend_globals, 0, HEIGHT);
     /* Each pixel becomes half itself plus the colour (already halved). */
-    for (; rows != 0; rows = (rows - 1) & 0xffff)
-    {
-        for (count = width; count != 0; count = (count - 1) & 0xffff)
-        {
+    for (; rows != 0; rows = (rows - 1) & 0xffff) {
+        for (count = width; count != 0; count = (count - 1) & 0xffff) {
             eax = pixel;
             blend_set32(&port, pixel, 0, ((blend_u32(&port, pixel, 0) >> 1) & 0x7f7f7f) + color);
             pixel += 4;
@@ -1259,13 +1196,7 @@ uint32_t vertrix_port_rectangle_half32(PORT_SIGNATURE)
 uint32_t vertrix_port_surface_mask32(PORT_SIGNATURE)
 {
     PortWindows flat;
-    enum
-    {
-        BELOW = 0x1c,
-        DISPLAY = 0x544070,
-        SOURCE = 0x5bb764,
-        SOURCE_PITCH = 0x5bb79c
-    };
+    enum { BELOW = 0x1c, DISPLAY = 0x544070, SOURCE = 0x5bb764, SOURCE_PITCH = 0x5bb79c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -1282,35 +1213,27 @@ uint32_t vertrix_port_surface_mask32(PORT_SIGNATURE)
     blend_set32(&port, ebp, -0xcu, (uint32_t)(int32_t)(int16_t)entry->eax);
     source = port_window_u32(&port, &blend_globals, 0, SOURCE);
     /* The mask bytes at the position (0x478eb0 on the display's mask surface +0x274). */
-    mask = port_call(&port, 0x478eb0,
-                     blend_u32(&port, port_window_u32(&port, &blend_globals, 0, DISPLAY), 0x274),
-                     (uint32_t)(int32_t)(int16_t)entry->eax, (uint32_t)(int32_t)(int16_t)entry->edx,
-                     source);
+    mask = port_call(&port, 0x478eb0, blend_u32(&port, port_window_u32(&port, &blend_globals, 0, DISPLAY), 0x274),
+                     (uint32_t)(int32_t)(int16_t)entry->eax, (uint32_t)(int32_t)(int16_t)entry->edx, source);
     pitch = port_window_u32(&port, &blend_globals, 0, SOURCE_PITCH);
     blend_set32(&port, ebp, -0x18u, pitch);
     blend_set32(&port, ebp, -0xcu, (uint32_t)(int32_t)(int16_t)width);
-    skip =
-        blend_u32(&port,
-                  blend_u32(&port, port_window_u32(&port, &blend_globals, 0, DISPLAY), 0x274), 4) -
-        (uint32_t)(int32_t)(int16_t)width;
+    skip = blend_u32(&port, blend_u32(&port, port_window_u32(&port, &blend_globals, 0, DISPLAY), 0x274), 4) -
+           (uint32_t)(int32_t)(int16_t)width;
     blend_set32(&port, ebp, -0x10u, skip);
     edx = skip;
-    if ((rows & 0xffff) == 0)
-    {
+    if ((rows & 0xffff) == 0) {
         return port_return(&port, mask, edx);
     }
     blend_set32(&port, ebp, -0x14u, pitch << 2);
     port_windows_flat(&port, &flat);
     blend_reach = &flat;
     /* Each source pixel with alpha sets bit 0 of its mask byte. */
-    for (rows &= 0xffff; rows != 0; rows = (rows - 1) & 0xffff)
-    {
-        for (count = width & 0xffff; count != 0; count = (count - 1) & 0xffff)
-        {
+    for (rows &= 0xffff; rows != 0; rows = (rows - 1) & 0xffff) {
+        for (count = width & 0xffff; count != 0; count = (count - 1) & 0xffff) {
             uint32_t alpha = blend_u32(&port, source, 0) >> 24;
             blend_set32(&port, ebp, -0xcu, alpha);
-            if (alpha != 0)
-            {
+            if (alpha != 0) {
                 blend_set8(&port, mask, 0, blend_u8(&port, mask, 0) | 1);
             }
             source += 4;
@@ -1327,24 +1250,16 @@ uint32_t vertrix_port_surface_mask32(PORT_SIGNATURE)
 /* The narrow pixel formats: 16-bit 5-5-5 and 5-6-5 pixels at [0x5bb780] and 8-bit 3-3-2 pixels at
  * [0x5bb778]. Each family of narrow pixel operations has the same routines in the same order: the
  * 5-5-5 ones from 0x4933e0, the 5-6-5 ones from 0x49b4a0 and the 3-3-2 ones from 0x4a3540. */
-enum
-{
-    PIXEL_555 = 0,
-    PIXEL_565 = 1,
-    PIXEL_332 = 2,
-    TARGET_PIXEL_8 = 0x5bb778
-};
+enum { PIXEL_555 = 0, PIXEL_565 = 1, PIXEL_332 = 2, TARGET_PIXEL_8 = 0x5bb778 };
 
 /* A narrow pixel spread to eight bits a channel; and a colour narrowed back the same way (0x4974c0,
  * 0x49f580 and 0x4a73b0). */
 static uint32_t widen16(uint32_t pixel, int format)
 {
-    if (format == PIXEL_332)
-    {
+    if (format == PIXEL_332) {
         return ((pixel & 0xe0) << 16) | ((pixel & 0x1c) << 11) | ((pixel & 3) << 6);
     }
-    if (format == PIXEL_565)
-    {
+    if (format == PIXEL_565) {
         return ((pixel & 0xf800) << 8) | ((pixel & 0x7e0) << 5) | ((pixel & 0x1f) << 3);
     }
     return ((pixel & 0x7c00) << 9) | ((pixel & 0x3e0) << 6) | ((pixel & 0x1f) << 3);
@@ -1352,12 +1267,10 @@ static uint32_t widen16(uint32_t pixel, int format)
 
 static uint32_t narrow16(uint32_t colour, int format)
 {
-    if (format == PIXEL_332)
-    {
+    if (format == PIXEL_332) {
         return (((colour & 0xe00000) >> 10) | ((colour & 0xe000) >> 5) | (colour & 0xc0)) >> 6;
     }
-    if (format == PIXEL_565)
-    {
+    if (format == PIXEL_565) {
         return (((colour & 0xf80000) >> 5) | ((colour & 0xfc00) >> 2) | (colour & 0xf8)) >> 3;
     }
     return (((colour & 0xf80000) >> 6) | ((colour & 0xf800) >> 3) | (colour & 0xf8)) >> 3;
@@ -1366,14 +1279,12 @@ static uint32_t narrow16(uint32_t colour, int format)
 /* The address of the narrow target pixel. */
 static uint32_t target_pointer(Port *port, int format)
 {
-    return port_window_u32(port, &blend_globals, 0,
-                           format == PIXEL_332 ? TARGET_PIXEL_8 : TARGET_PIXEL_16);
+    return port_window_u32(port, &blend_globals, 0, format == PIXEL_332 ? TARGET_PIXEL_8 : TARGET_PIXEL_16);
 }
 
 static uint32_t read_narrow(Port *port, uint32_t address, int format)
 {
-    if (format == PIXEL_332)
-    {
+    if (format == PIXEL_332) {
         return blend_u8(port, address, 0);
     }
     return blend_u16(port, address, 0);
@@ -1381,12 +1292,9 @@ static uint32_t read_narrow(Port *port, uint32_t address, int format)
 
 static void write_narrow(Port *port, uint32_t address, int format, uint32_t pixel)
 {
-    if (format == PIXEL_332)
-    {
+    if (format == PIXEL_332) {
         blend_set8(port, address, 0, pixel);
-    }
-    else
-    {
+    } else {
         blend_set16(port, address, 0, pixel);
     }
 }
@@ -1401,9 +1309,8 @@ static uint32_t blend_levels16(PORT_SIGNATURE, int format)
     port_open(&port, calls, services, globals, entry);
     blend_globals = port_window(&port, GLOBALS_LOW, GLOBALS_HIGH - GLOBALS_LOW);
     target = target_pointer(&port, format);
-    mixed = levels_mix_values(
-        &port, blend_u32(&port, port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL), 0),
-        widen16(read_narrow(&port, target, format), format));
+    mixed = levels_mix_values(&port, blend_u32(&port, port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL), 0),
+                              widen16(read_narrow(&port, target, format), format));
     port_window_set32(&port, &blend_globals, 0, WIDE_TARGET, mixed);
     write_narrow(&port, target, format, narrow16(mixed, format));
     return port_return(&port, target, entry->edx);
@@ -1429,10 +1336,7 @@ uint32_t vertrix_port_blend_levels16_49f880(PORT_SIGNATURE)
     return blend_levels16(calls, services, globals, entry, 1);
 }
 
-enum
-{
-    ADDED_COLOUR = 0x54d5ec
-};
+enum { ADDED_COLOUR = 0x54d5ec };
 
 /* Store a colour narrowed to the 16-bit target pixel at [0x5bb780]; the narrowed pixel. */
 static uint32_t put16(Port *port, uint32_t colour, int format)
@@ -1865,29 +1769,22 @@ static uint32_t pixel16_half_plus_remap(PORT_SIGNATURE, int format)
     return port_return(&port, pixel, entry->edx);
 }
 
-enum
-{
-    FIXED_ENTRIES = 0x54cdcc,
-    FIXED_ENTRY = 0x54d5f0
-};
+enum { FIXED_ENTRIES = 0x54cdcc, FIXED_ENTRY = 0x54d5f0 };
 
 /* The map `colour`'s entry selects (stored at 0x54d5d0) applied to the bytes 3, 2 and 1 of the
  * dword the pointer at entry [0x54d5f0] of the table at [0x54cdcc] points to (stored at 0x54d5d4).
  */
 static uint32_t fixed_entry_remap(Port *port, uint32_t colour)
 {
-    uint32_t select = blend_u8(port, port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES),
-                               entry_index(colour) * 4);
-    uint32_t map =
-        blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
+    uint32_t select = blend_u8(port, port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES), entry_index(colour) * 4);
+    uint32_t map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
     uint32_t fixed;
     port_window_set32(port, &blend_globals, 0, MAP, map);
     fixed = blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES),
                       port_window_u8(port, &blend_globals, 0, FIXED_ENTRY) * 4);
     fixed = blend_u32(port, fixed, 0);
     port_window_set32(port, &blend_globals, 0, ENTRY, fixed);
-    return (blend_u8(port, map, fixed >> 24) << 16) |
-           (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
+    return (blend_u8(port, map, fixed >> 24) << 16) | (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
            blend_u8(port, map, (fixed >> 8) & 0xff);
 }
 
@@ -1947,11 +1844,7 @@ static uint32_t pixel16_remap_invert(PORT_SIGNATURE, int format)
     return port_return(&port, target_pointer(&port, format), entry->edx);
 }
 
-enum
-{
-    ENTRY_INDEX = 0x54d5e4,
-    FIXED_SELECTS = 0x54b804
-};
+enum { ENTRY_INDEX = 0x54d5e4, FIXED_SELECTS = 0x54b804 };
 
 /* A colour remapped through its entry index twice (described at 0x498470 in blend.h). */
 static uint32_t paired_remap(Port *port, uint32_t colour)
@@ -1964,9 +1857,7 @@ static uint32_t paired_remap(Port *port, uint32_t colour)
     map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), map * 4);
     port_window_set32(port, &blend_globals, 0, MAP, map);
     fixed = blend_u8(port, port_window_u32(port, &blend_globals, 0, FIXED_SELECTS), index);
-    fixed = blend_u32(
-        port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4),
-        0);
+    fixed = blend_u32(port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4), 0);
     port_window_set32(port, &blend_globals, 0, ENTRY, fixed);
     colour = blend_u8(port, map, fixed >> 24) << 16;
     colour |= blend_u8(port, map, (fixed >> 16) & 0xff) << 8;
@@ -2169,11 +2060,9 @@ static uint32_t cross_tint(Port *port, uint32_t map_colour, uint32_t entry_colou
 {
     uint32_t entries = port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES);
     uint32_t select = blend_u8(port, entries, entry_index(map_colour) * 4);
-    uint32_t map =
-        blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
+    uint32_t map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
     port_window_set32(port, &blend_globals, 0, MAP, map);
-    port_window_set32(port, &blend_globals, 0, ENTRY,
-                      blend_u32(port, entries, entry_index(entry_colour) * 4));
+    port_window_set32(port, &blend_globals, 0, ENTRY, blend_u32(port, entries, entry_index(entry_colour) * 4));
     return (blend_u8(port, map, port_window_u16(port, &blend_globals, 0, TINT_RED)) << 16) |
            (blend_u8(port, map, port_window_u16(port, &blend_globals, 0, TINT_GREEN)) << 8) |
            blend_u8(port, map, port_window_u16(port, &blend_globals, 0, TINT_BLUE));
@@ -2280,14 +2169,12 @@ static uint32_t cross_remap(Port *port, uint32_t map_colour, uint32_t entry_colo
 {
     uint32_t entries = port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES);
     uint32_t select = blend_u8(port, entries, entry_index(map_colour) * 4);
-    uint32_t map =
-        blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
+    uint32_t map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
     uint32_t value;
     port_window_set32(port, &blend_globals, 0, MAP, map);
     value = blend_u32(port, entries, entry_index(entry_colour) * 4);
     port_window_set32(port, &blend_globals, 0, ENTRY, value);
-    return (blend_u8(port, map, value >> 24) << 16) |
-           (blend_u8(port, map, (value >> 16) & 0xff) << 8) |
+    return (blend_u8(port, map, value >> 24) << 16) | (blend_u8(port, map, (value >> 16) & 0xff) << 8) |
            blend_u8(port, map, (value >> 8) & 0xff);
 }
 
@@ -2379,8 +2266,7 @@ static uint32_t pixel16_mean_map_tint(PORT_SIGNATURE, int format)
     entries = port_window_u32(&port, &blend_globals, 0, COLOUR_ENTRIES);
     select = blend_u8(&port, entries, entry_index(source_colour(&port)) * 4);
     select += blend_u8(&port, entries, entry_index(target16(&port, format)) * 4);
-    map = blend_u32(&port, port_window_u32(&port, &blend_globals, 0, CHANNEL_MAPS),
-                    (select >> 1) * 4);
+    map = blend_u32(&port, port_window_u32(&port, &blend_globals, 0, CHANNEL_MAPS), (select >> 1) * 4);
     port_window_set32(&port, &blend_globals, 0, MAP, map);
     colour = (blend_u8(&port, map, port_window_u16(&port, &blend_globals, 0, TINT_RED)) << 16) |
              (blend_u8(&port, map, port_window_u16(&port, &blend_globals, 0, TINT_GREEN)) << 8) |
@@ -2428,10 +2314,7 @@ uint32_t vertrix_port_pixel16_source_tint_49e000(PORT_SIGNATURE)
     return pixel16_source_tint(calls, services, globals, entry, 1);
 }
 
-enum
-{
-    LEVEL_BIAS = 0x54d5e8
-};
+enum { LEVEL_BIAS = 0x54d5e8 };
 
 /* Each channel half the sum of the source's level, the target's level and the channel's byte at
  * 0x54d5e8, 0x54d5e9 or 0x54d5ea (the halves or-ed into place). */
@@ -2445,8 +2328,7 @@ static uint32_t levels_bias_values(Port *port, uint32_t source, uint32_t target)
     uint32_t green = blend_u8(port, source_levels, (source >> 8) & 0xff) +
                      blend_u8(port, target_levels, (target >> 8) & 0xff) +
                      port_window_u8(port, &blend_globals, 0, LEVEL_BIAS + 1);
-    uint32_t blue = blend_u8(port, source_levels, source & 0xff) +
-                    blend_u8(port, target_levels, target & 0xff) +
+    uint32_t blue = blend_u8(port, source_levels, source & 0xff) + blend_u8(port, target_levels, target & 0xff) +
                     port_window_u8(port, &blend_globals, 0, LEVEL_BIAS + 2);
     return ((red >> 1) << 16) | ((green >> 1) << 8) | (blue >> 1);
 }
@@ -2460,8 +2342,7 @@ static uint32_t pixel16_levels_bias(PORT_SIGNATURE, int format)
     blend_globals = port_window(&port, GLOBALS_LOW, GLOBALS_HIGH - GLOBALS_LOW);
     target = target16(&port, format);
     port_window_set32(&port, &blend_globals, 0, WIDE_TARGET, target);
-    colour = levels_bias_values(&port, source_colour(&port),
-                                port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
+    colour = levels_bias_values(&port, source_colour(&port), port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
     return port_return(&port, keep16(&port, colour, format), entry->edx);
 }
 
@@ -2703,11 +2584,10 @@ static uint32_t pixel16_mean_map_remap(PORT_SIGNATURE, int format)
     value = blend_u32(&port, entries, entry_index(source_colour(&port)) * 4);
     port_window_set32(&port, &blend_globals, 0, ENTRY, value);
     select = blend_u8(&port, entries, entry_index(target16(&port, format)) * 4);
-    map = blend_u32(&port, port_window_u32(&port, &blend_globals, 0, CHANNEL_MAPS),
-                    (((value & 0xff) + select) >> 1) * 4);
+    map =
+        blend_u32(&port, port_window_u32(&port, &blend_globals, 0, CHANNEL_MAPS), (((value & 0xff) + select) >> 1) * 4);
     port_window_set32(&port, &blend_globals, 0, MAP, map);
-    colour = (blend_u8(&port, map, value >> 24) << 16) |
-             (blend_u8(&port, map, (value >> 16) & 0xff) << 8) |
+    colour = (blend_u8(&port, map, value >> 24) << 16) | (blend_u8(&port, map, (value >> 16) & 0xff) << 8) |
              blend_u8(&port, map, (value >> 8) & 0xff);
     return port_return(&port, keep16(&port, colour, format), entry->edx);
 }
@@ -2764,28 +2644,18 @@ uint32_t vertrix_port_pixel16_target_cross_remap_half_plus_49e540(PORT_SIGNATURE
     return pixel16_target_cross_remap_half_plus(calls, services, globals, entry, 1);
 }
 
-enum
-{
-    MIX_ADD,
-    MIX_SUBTRACT,
-    MIX_SUBTRACT_FROM
-};
+enum { MIX_ADD, MIX_SUBTRACT, MIX_SUBTRACT_FROM };
 
 /* Keep `colour` at 0x5bc018 and store the target mixed with it (`mix`), its low 24 bits kept at
  * 0x5bb774; the narrowed pixel. */
 static uint32_t mix16(Port *port, uint32_t target, uint32_t colour, int mix, int format)
 {
     port_window_set32(port, &blend_globals, 0, REMAPPED, colour);
-    if (mix == MIX_ADD)
-    {
+    if (mix == MIX_ADD) {
         colour = add_saturated(port, target, colour);
-    }
-    else if (mix == MIX_SUBTRACT)
-    {
+    } else if (mix == MIX_SUBTRACT) {
         colour = subtract_saturated(port, target, colour);
-    }
-    else
-    {
+    } else {
         colour = subtract_saturated(port, colour, target);
     }
     return put16_channels(port, colour, format);
@@ -2873,19 +2743,15 @@ static uint32_t pixel16_paired_subtract_from(PORT_SIGNATURE, int format)
  * entry index of `fixed_colour`; the entry index is not stored. */
 static uint32_t paired_cross(Port *port, uint32_t map_colour, uint32_t fixed_colour)
 {
-    uint32_t map = blend_u8(port, port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES),
-                            entry_index(map_colour) * 4);
+    uint32_t map =
+        blend_u8(port, port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES), entry_index(map_colour) * 4);
     uint32_t fixed;
     map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), map * 4);
     port_window_set32(port, &blend_globals, 0, MAP, map);
-    fixed = blend_u8(port, port_window_u32(port, &blend_globals, 0, FIXED_SELECTS),
-                     entry_index(fixed_colour));
-    fixed = blend_u32(
-        port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4),
-        0);
+    fixed = blend_u8(port, port_window_u32(port, &blend_globals, 0, FIXED_SELECTS), entry_index(fixed_colour));
+    fixed = blend_u32(port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4), 0);
     port_window_set32(port, &blend_globals, 0, ENTRY, fixed);
-    return (blend_u8(port, map, fixed >> 24) << 16) |
-           (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
+    return (blend_u8(port, map, fixed >> 24) << 16) | (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
            blend_u8(port, map, (fixed >> 8) & 0xff);
 }
 
@@ -2945,8 +2811,7 @@ static uint32_t cross_half_tint(Port *port, uint32_t map_colour, uint32_t entry_
 {
     uint32_t entries = port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES);
     uint32_t select = blend_u8(port, entries, entry_index(map_colour) * 4);
-    uint32_t map =
-        blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
+    uint32_t map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
     uint32_t value;
     uint32_t red;
     uint32_t green;
@@ -2954,14 +2819,9 @@ static uint32_t cross_half_tint(Port *port, uint32_t map_colour, uint32_t entry_
     port_window_set32(port, &blend_globals, 0, MAP, map);
     value = blend_u32(port, entries, entry_index(entry_colour) * 4);
     port_window_set32(port, &blend_globals, 0, ENTRY, value);
-    red = blend_u8(port, map,
-                   ((value >> 24) + port_window_u16(port, &blend_globals, 0, TINT_RED)) >> 1);
-    green = blend_u8(
-        port, map,
-        (((value >> 16) & 0xff) + port_window_u16(port, &blend_globals, 0, TINT_GREEN)) >> 1);
-    blue = blend_u8(port, map,
-                    (((value >> 8) & 0xff) + port_window_u16(port, &blend_globals, 0, TINT_BLUE)) >>
-                        1);
+    red = blend_u8(port, map, ((value >> 24) + port_window_u16(port, &blend_globals, 0, TINT_RED)) >> 1);
+    green = blend_u8(port, map, (((value >> 16) & 0xff) + port_window_u16(port, &blend_globals, 0, TINT_GREEN)) >> 1);
+    blue = blend_u8(port, map, (((value >> 8) & 0xff) + port_window_u16(port, &blend_globals, 0, TINT_BLUE)) >> 1);
     return (red << 16) | (green << 8) | blue;
 }
 
@@ -3034,17 +2894,13 @@ static uint32_t mean_map_paired(Port *port, uint32_t source, uint32_t target)
     uint32_t fixed;
     port_window_set32(port, &blend_globals, 0, ENTRY, value);
     select = blend_u8(port, entries, entry_index(target) * 4);
-    map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS),
-                    ((select + (value & 0xff)) >> 1) * 4);
+    map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), ((select + (value & 0xff)) >> 1) * 4);
     port_window_set32(port, &blend_globals, 0, MAP, map);
     fixed = blend_u8(port, port_window_u32(port, &blend_globals, 0, FIXED_SELECTS), index);
-    fixed = blend_u32(
-        port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4),
-        0);
+    fixed = blend_u32(port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4), 0);
     port_window_set32(port, &blend_globals, 0, ENTRY, fixed);
     port_window_set32(port, &blend_globals, 0, ENTRY_INDEX, index);
-    return (blend_u8(port, map, fixed >> 24) << 16) |
-           (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
+    return (blend_u8(port, map, fixed >> 24) << 16) | (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
            blend_u8(port, map, (fixed >> 8) & 0xff);
 }
 
@@ -3141,14 +2997,12 @@ static uint32_t pixel16_shade(PORT_SIGNATURE, int format)
     value = blend_u32(&port, entries, entry_index(source_colour(&port)) * 4);
     port_window_set32(&port, &blend_globals, 0, ENTRY, value);
     level = blend_u8(&port, entries, entry_index(target16(&port, format)) * 4);
-    level = blend_u16(&port, port_window_u32(&port, &blend_globals, 0, SHADE_LEVELS),
-                      (value & 0xff) * 2) +
+    level = blend_u16(&port, port_window_u32(&port, &blend_globals, 0, SHADE_LEVELS), (value & 0xff) * 2) +
             blend_u16(&port, port_window_u32(&port, &blend_globals, 0, SHADE_STEPS), level * 2);
     map = blend_u32(&port, port_window_u32(&port, &blend_globals, 0, CHANNEL_MAPS),
                     (uint32_t)((int32_t)(int16_t)level * 4));
     port_window_set32(&port, &blend_globals, 0, MAP, map);
-    colour = (blend_u8(&port, map, value >> 24) << 16) |
-             (blend_u8(&port, map, (value >> 16) & 0xff) << 8) |
+    colour = (blend_u8(&port, map, value >> 24) << 16) | (blend_u8(&port, map, (value >> 16) & 0xff) << 8) |
              blend_u8(&port, map, (value >> 8) & 0xff);
     return port_return(&port, keep16(&port, colour, format), entry->edx);
 }
@@ -3233,8 +3087,7 @@ static uint32_t pixel16_tint_levels(PORT_SIGNATURE, int format)
     port_window_set32(&port, &blend_globals, 0, WIDE_TARGET, target);
     colour = remap_tint(&port, source_colour(&port));
     port_window_set32(&port, &blend_globals, 0, REMAPPED, colour);
-    colour =
-        levels_mix_values(&port, colour, port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
+    colour = levels_mix_values(&port, colour, port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
     return port_return(&port, keep16(&port, colour, format), entry->edx);
 }
 
@@ -3255,19 +3108,15 @@ static uint32_t shade_paired(Port *port, uint32_t source, uint32_t target)
     value = blend_u32(port, entries, index * 4);
     port_window_set32(port, &blend_globals, 0, ENTRY, value);
     level = blend_u8(port, entries, entry_index(target) * 4);
-    level = blend_u16(port, port_window_u32(port, &blend_globals, 0, SHADE_LEVELS),
-                      (value & 0xff) * 2) +
+    level = blend_u16(port, port_window_u32(port, &blend_globals, 0, SHADE_LEVELS), (value & 0xff) * 2) +
             blend_u16(port, port_window_u32(port, &blend_globals, 0, SHADE_STEPS), level * 2);
     map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS),
                     (uint32_t)((int32_t)(int16_t)level * 4));
     port_window_set32(port, &blend_globals, 0, MAP, map);
     fixed = blend_u8(port, port_window_u32(port, &blend_globals, 0, FIXED_SELECTS), index);
-    fixed = blend_u32(
-        port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4),
-        0);
+    fixed = blend_u32(port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4), 0);
     port_window_set32(port, &blend_globals, 0, ENTRY, fixed);
-    colour = (blend_u8(port, map, fixed >> 24) << 16) |
-             (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
+    colour = (blend_u8(port, map, fixed >> 24) << 16) | (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
              blend_u8(port, map, (fixed >> 8) & 0xff);
     port_window_set32(port, &blend_globals, 0, ENTRY_INDEX, index);
     return colour;
@@ -3305,10 +3154,7 @@ uint32_t vertrix_port_pixel16_shade_paired_4a1920(PORT_SIGNATURE)
     return pixel16_shade_paired(calls, services, globals, entry, 1);
 }
 
-enum
-{
-    TARGET_ENTRY = 0x54d5d8
-};
+enum { TARGET_ENTRY = 0x54d5d8 };
 
 /* The source's colour entry and the widened target's (the entry stored at 0x54d5d4, the target's
  * at 0x54d5d8) and the map of the source's (stored at 0x54d5d0) for the entry means; `target` is
@@ -3319,8 +3165,7 @@ static uint32_t entry_pair(Port *port, uint32_t target, uint32_t *other)
     uint32_t value = blend_u32(port, entries, entry_index(source_colour(port)) * 4);
     uint32_t map;
     port_window_set32(port, &blend_globals, 0, ENTRY, value);
-    map =
-        blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), (value & 0xff) * 4);
+    map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), (value & 0xff) * 4);
     port_window_set32(port, &blend_globals, 0, MAP, map);
     *other = blend_u32(port, entries, entry_index(target) * 4);
     port_window_set32(port, &blend_globals, 0, TARGET_ENTRY, *other);
@@ -3354,14 +3199,10 @@ static uint32_t half_tint_fixed(Port *port, uint32_t colour)
     uint32_t fixed;
     colour = half_tint(port, colour);
     map = port_window_u32(port, &blend_globals, 0, MAP);
-    fixed = blend_u8(port, port_window_u32(port, &blend_globals, 0, FIXED_SELECTS),
-                     entry_index(colour));
-    fixed = blend_u32(
-        port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4),
-        0);
+    fixed = blend_u8(port, port_window_u32(port, &blend_globals, 0, FIXED_SELECTS), entry_index(colour));
+    fixed = blend_u32(port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4), 0);
     port_window_set32(port, &blend_globals, 0, ENTRY, fixed);
-    return (blend_u8(port, map, fixed >> 24) << 16) |
-           (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
+    return (blend_u8(port, map, fixed >> 24) << 16) | (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
            blend_u8(port, map, (fixed >> 8) & 0xff);
 }
 
@@ -3402,13 +3243,9 @@ static uint32_t entry_mean_tint(Port *port, uint32_t map, uint32_t value, uint32
     uint32_t red = ((value >> 24) + (other >> 24)) >> 1;
     uint32_t green = (((value >> 16) & 0xff) + ((other >> 16) & 0xff)) >> 1;
     uint32_t blue = (((value >> 8) & 0xff) + ((other >> 8) & 0xff)) >> 1;
-    uint32_t colour =
-        blend_u8(port, map, (red + port_window_u16(port, &blend_globals, 0, TINT_RED)) >> 1) << 16;
-    colour |=
-        blend_u8(port, map, (green + port_window_u16(port, &blend_globals, 0, TINT_GREEN)) >> 1)
-        << 8;
-    return colour |
-           blend_u8(port, map, (blue + port_window_u16(port, &blend_globals, 0, TINT_BLUE)) >> 1);
+    uint32_t colour = blend_u8(port, map, (red + port_window_u16(port, &blend_globals, 0, TINT_RED)) >> 1) << 16;
+    colour |= blend_u8(port, map, (green + port_window_u16(port, &blend_globals, 0, TINT_GREEN)) >> 1) << 8;
+    return colour | blend_u8(port, map, (blue + port_window_u16(port, &blend_globals, 0, TINT_BLUE)) >> 1);
 }
 
 static uint32_t pixel16_entry_mean_tint(PORT_SIGNATURE, int format)
@@ -3435,8 +3272,7 @@ static uint32_t pixel16_levels_remap(PORT_SIGNATURE, int format)
     blend_globals = port_window(&port, GLOBALS_LOW, GLOBALS_HIGH - GLOBALS_LOW);
     target = target16(&port, format);
     port_window_set32(&port, &blend_globals, 0, WIDE_TARGET, target);
-    colour = levels_mix_values(&port, source_colour(&port),
-                               port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
+    colour = levels_mix_values(&port, source_colour(&port), port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
     colour = remap(&port, colour);
     return port_return(&port, keep16(&port, colour, format), entry->edx);
 }
@@ -3472,8 +3308,7 @@ static uint32_t pixel16_remap_levels(PORT_SIGNATURE, int format)
     port_window_set32(&port, &blend_globals, 0, WIDE_TARGET, target);
     colour = remap(&port, source_colour(&port));
     port_window_set32(&port, &blend_globals, 0, REMAPPED, colour);
-    colour =
-        levels_mix_values(&port, colour, port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
+    colour = levels_mix_values(&port, colour, port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
     return port_return(&port, keep16(&port, colour, format), entry->edx);
 }
 
@@ -3490,13 +3325,10 @@ static uint32_t fixed_entry_mean(Port *port, uint32_t source, uint32_t target)
     uint32_t other;
     uint32_t colour;
     port_window_set32(port, &blend_globals, 0, ENTRY, value);
-    map =
-        blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), (value & 0xff) * 4);
+    map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), (value & 0xff) * 4);
     port_window_set32(port, &blend_globals, 0, MAP, map);
     fixed = blend_u8(port, port_window_u32(port, &blend_globals, 0, FIXED_SELECTS), index);
-    fixed = blend_u32(
-        port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4),
-        0);
+    fixed = blend_u32(port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4), 0);
     port_window_set32(port, &blend_globals, 0, ENTRY, fixed);
     other = blend_u32(port, entries, entry_index(target) * 4);
     port_window_set32(port, &blend_globals, 0, TARGET_ENTRY, other);
@@ -3542,12 +3374,10 @@ static uint32_t cross_remap_unstored(Port *port, uint32_t map_colour, uint32_t e
 {
     uint32_t entries = port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES);
     uint32_t select = blend_u8(port, entries, entry_index(map_colour) * 4);
-    uint32_t map =
-        blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
+    uint32_t map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), select * 4);
     uint32_t value = blend_u32(port, entries, entry_index(entry_colour) * 4);
     port_window_set32(port, &blend_globals, 0, ENTRY, value);
-    return (blend_u8(port, map, value >> 24) << 16) |
-           (blend_u8(port, map, (value >> 16) & 0xff) << 8) |
+    return (blend_u8(port, map, value >> 24) << 16) | (blend_u8(port, map, (value >> 16) & 0xff) << 8) |
            blend_u8(port, map, (value >> 8) & 0xff);
 }
 
@@ -3559,12 +3389,9 @@ static uint32_t cross_half_plus_remap(PORT_SIGNATURE, int target_map, int format
     port_open(&port, calls, services, globals, entry);
     blend_globals = port_window(&port, GLOBALS_LOW, GLOBALS_HIGH - GLOBALS_LOW);
     target = target16(&port, format);
-    if (target_map)
-    {
+    if (target_map) {
         colour = cross_remap_unstored(&port, target, source_colour(&port));
-    }
-    else
-    {
+    } else {
         colour = cross_remap_unstored(&port, source_colour(&port), target);
     }
     colour = half_plus(&port, colour);
@@ -3598,10 +3425,9 @@ static uint32_t pixel16_entry_levels(PORT_SIGNATURE, int format)
     value = port_window_u32(&port, &blend_globals, 0, ENTRY);
     source_levels = port_window_u32(&port, &blend_globals, 0, SOURCE_LEVELS);
     target_levels = port_window_u32(&port, &blend_globals, 0, TARGET_LEVELS);
-    colour = blend_u8(&port, map,
-                      blend_u8(&port, source_levels, value >> 24) +
-                          blend_u8(&port, target_levels, other >> 24))
-             << 16;
+    colour =
+        blend_u8(&port, map, blend_u8(&port, source_levels, value >> 24) + blend_u8(&port, target_levels, other >> 24))
+        << 16;
     colour |= blend_u8(&port, map,
                        blend_u8(&port, source_levels, (value >> 16) & 0xff) +
                            blend_u8(&port, target_levels, (other >> 16) & 0xff))
@@ -3653,8 +3479,7 @@ static uint32_t pixel16_levels_paired(PORT_SIGNATURE, int format)
     blend_globals = port_window(&port, GLOBALS_LOW, GLOBALS_HIGH - GLOBALS_LOW);
     target = target16(&port, format);
     port_window_set32(&port, &blend_globals, 0, WIDE_TARGET, target);
-    colour = levels_mix_values(&port, source_colour(&port),
-                               port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
+    colour = levels_mix_values(&port, source_colour(&port), port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
     port_window_set32(&port, &blend_globals, 0, WIDE_TARGET, colour);
     colour = paired_remap(&port, colour);
     return port_return(&port, keep16(&port, colour, format), entry->edx);
@@ -3671,8 +3496,7 @@ static uint32_t pixel16_paired_levels(PORT_SIGNATURE, int format)
     port_window_set32(&port, &blend_globals, 0, WIDE_TARGET, target);
     colour = paired_remap(&port, source_colour(&port));
     port_window_set32(&port, &blend_globals, 0, REMAPPED, colour);
-    colour =
-        levels_mix_values(&port, colour, port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
+    colour = levels_mix_values(&port, colour, port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
     return port_return(&port, keep16(&port, colour, format), entry->edx);
 }
 
@@ -3705,8 +3529,7 @@ static uint32_t pixel16_levels_bias_remap(PORT_SIGNATURE, int format)
     blend_globals = port_window(&port, GLOBALS_LOW, GLOBALS_HIGH - GLOBALS_LOW);
     target = target16(&port, format);
     port_window_set32(&port, &blend_globals, 0, WIDE_TARGET, target);
-    colour = levels_bias_values(&port, source_colour(&port),
-                                port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
+    colour = levels_bias_values(&port, source_colour(&port), port_window_u32(&port, &blend_globals, 0, WIDE_TARGET));
     return port_return(&port, keep16(&port, remap(&port, colour), format), entry->edx);
 }
 
@@ -3716,19 +3539,14 @@ static uint32_t entry_levels_tint(Port *port, uint32_t map, uint32_t value, uint
 {
     uint32_t source_levels = port_window_u32(port, &blend_globals, 0, SOURCE_LEVELS);
     uint32_t target_levels = port_window_u32(port, &blend_globals, 0, TARGET_LEVELS);
-    uint32_t red =
-        blend_u8(port, source_levels, value >> 24) + blend_u8(port, target_levels, other >> 24);
-    uint32_t green = blend_u8(port, source_levels, (value >> 16) & 0xff) +
-                     blend_u8(port, target_levels, (other >> 16) & 0xff);
-    uint32_t blue = blend_u8(port, source_levels, (value >> 8) & 0xff) +
-                    blend_u8(port, target_levels, (other >> 8) & 0xff);
-    uint32_t colour =
-        blend_u8(port, map, (red + port_window_u16(port, &blend_globals, 0, TINT_RED)) >> 1) << 16;
-    colour |=
-        blend_u8(port, map, (green + port_window_u16(port, &blend_globals, 0, TINT_GREEN)) >> 1)
-        << 8;
-    return colour |
-           blend_u8(port, map, (blue + port_window_u16(port, &blend_globals, 0, TINT_BLUE)) >> 1);
+    uint32_t red = blend_u8(port, source_levels, value >> 24) + blend_u8(port, target_levels, other >> 24);
+    uint32_t green =
+        blend_u8(port, source_levels, (value >> 16) & 0xff) + blend_u8(port, target_levels, (other >> 16) & 0xff);
+    uint32_t blue =
+        blend_u8(port, source_levels, (value >> 8) & 0xff) + blend_u8(port, target_levels, (other >> 8) & 0xff);
+    uint32_t colour = blend_u8(port, map, (red + port_window_u16(port, &blend_globals, 0, TINT_RED)) >> 1) << 16;
+    colour |= blend_u8(port, map, (green + port_window_u16(port, &blend_globals, 0, TINT_GREEN)) >> 1) << 8;
+    return colour | blend_u8(port, map, (blue + port_window_u16(port, &blend_globals, 0, TINT_BLUE)) >> 1);
 }
 
 static uint32_t pixel16_entry_levels_tint(PORT_SIGNATURE, int format)
@@ -3765,22 +3583,18 @@ static uint32_t fixed_entry_levels(Port *port, uint32_t source, uint32_t target)
     port_window_set32(port, &blend_globals, 0, ENTRY_INDEX, index);
     value = blend_u32(port, entries, index * 4);
     port_window_set32(port, &blend_globals, 0, ENTRY, value);
-    map =
-        blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), (value & 0xff) * 4);
+    map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), (value & 0xff) * 4);
     port_window_set32(port, &blend_globals, 0, MAP, map);
     fixed = blend_u8(port, port_window_u32(port, &blend_globals, 0, FIXED_SELECTS), index);
-    fixed = blend_u32(
-        port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4),
-        0);
+    fixed = blend_u32(port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4), 0);
     port_window_set32(port, &blend_globals, 0, ENTRY, fixed);
     other = blend_u32(port, entries, entry_index(target) * 4);
     port_window_set32(port, &blend_globals, 0, TARGET_ENTRY, other);
     source_levels = port_window_u32(port, &blend_globals, 0, SOURCE_LEVELS);
     target_levels = port_window_u32(port, &blend_globals, 0, TARGET_LEVELS);
-    colour = blend_u8(port, map,
-                      blend_u8(port, source_levels, fixed >> 24) +
-                          blend_u8(port, target_levels, other >> 24))
-             << 16;
+    colour =
+        blend_u8(port, map, blend_u8(port, source_levels, fixed >> 24) + blend_u8(port, target_levels, other >> 24))
+        << 16;
     colour |= blend_u8(port, map,
                        blend_u8(port, source_levels, (fixed >> 16) & 0xff) +
                            blend_u8(port, target_levels, (other >> 16) & 0xff))
@@ -4010,10 +3824,9 @@ uint32_t vertrix_port_blend_target_remap_invert(PORT_SIGNATURE)
 static uint32_t mean_map_tint(Port *port, uint32_t first, uint32_t second)
 {
     uint32_t entries = port_window_u32(port, &blend_globals, 0, COLOUR_ENTRIES);
-    uint32_t select = blend_u8(port, entries, entry_index(first) * 4) +
-                      blend_u8(port, entries, entry_index(second) * 4);
-    uint32_t map =
-        blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), (select >> 1) * 4);
+    uint32_t select =
+        blend_u8(port, entries, entry_index(first) * 4) + blend_u8(port, entries, entry_index(second) * 4);
+    uint32_t map = blend_u32(port, port_window_u32(port, &blend_globals, 0, CHANNEL_MAPS), (select >> 1) * 4);
     port_window_set32(port, &blend_globals, 0, MAP, map);
     return (blend_u8(port, map, port_window_u16(port, &blend_globals, 0, TINT_RED)) << 16) |
            (blend_u8(port, map, port_window_u16(port, &blend_globals, 0, TINT_GREEN)) << 8) |
@@ -4069,39 +3882,26 @@ uint32_t vertrix_port_blend_entry_mean_tint(PORT_SIGNATURE)
     return port_return(&port, blend_entry_mean_tint_body(&port), entry->edx);
 }
 
-enum
-{
-    COLOUR_HALF_PLUS,
-    COLOUR_TINT,
-    COLOUR_HALF_TINT,
-    COLOUR_REMAP,
-    COLOUR_HALF_PLUS_REMAP,
-    COLOUR_PAIRED
-};
+enum { COLOUR_HALF_PLUS, COLOUR_TINT, COLOUR_HALF_TINT, COLOUR_REMAP, COLOUR_HALF_PLUS_REMAP, COLOUR_PAIRED };
 
 /* `colour` halved plus 0x54d5ec, remapped through fixed channels, remapped half way to them,
  * remapped, halved plus 0x54d5ec and remapped, or remapped as paired_remap does, as `kind` names.
  */
 static uint32_t made_from(Port *port, uint32_t colour, int kind)
 {
-    if (kind == COLOUR_HALF_PLUS)
-    {
+    if (kind == COLOUR_HALF_PLUS) {
         return half_plus(port, colour);
     }
-    if (kind == COLOUR_TINT)
-    {
+    if (kind == COLOUR_TINT) {
         return remap_tint(port, colour);
     }
-    if (kind == COLOUR_HALF_TINT)
-    {
+    if (kind == COLOUR_HALF_TINT) {
         return half_tint(port, colour);
     }
-    if (kind == COLOUR_HALF_PLUS_REMAP)
-    {
+    if (kind == COLOUR_HALF_PLUS_REMAP) {
         return remap(port, half_plus(port, colour));
     }
-    if (kind == COLOUR_PAIRED)
-    {
+    if (kind == COLOUR_PAIRED) {
         return paired_remap(port, colour);
     }
     return remap(port, colour);
@@ -4119,16 +3919,11 @@ static uint32_t made_mix32(PORT_SIGNATURE, int kind, int mix)
     colour = made_from(&port, source_colour(&port), kind);
     port_window_set32(&port, &blend_globals, 0, REMAPPED, colour);
     target = target32(&port);
-    if (mix == MIX_ADD)
-    {
+    if (mix == MIX_ADD) {
         colour = add_saturated(&port, target, colour);
-    }
-    else if (mix == MIX_SUBTRACT)
-    {
+    } else if (mix == MIX_SUBTRACT) {
         colour = subtract_saturated(&port, target, colour);
-    }
-    else
-    {
+    } else {
         colour = subtract_saturated(&port, colour, target);
     }
     return port_return(&port, put32(&port, colour & CHANNELS), entry->edx);
@@ -4210,12 +4005,7 @@ uint32_t vertrix_port_blend_invert_target_half_tint(PORT_SIGNATURE)
     return inverted_made32(calls, services, globals, entry, 1, COLOUR_HALF_TINT, 0);
 }
 
-enum
-{
-    CROSS_TINT,
-    CROSS_REMAP_HALF_PLUS,
-    CROSS_HALF_TINT
-};
+enum { CROSS_TINT, CROSS_REMAP_HALF_PLUS, CROSS_HALF_TINT };
 
 /* The 32-bit target becomes the colour that the cross remap named by `kind` makes, with the map
  * from the target (`target_map`) or the source and the entry from the other; the target's address.
@@ -4230,16 +4020,11 @@ static uint32_t cross32(PORT_SIGNATURE, int kind, int target_map)
     blend_globals = port_window(&port, GLOBALS_LOW, GLOBALS_HIGH - GLOBALS_LOW);
     map_colour = target_map ? target32(&port) : source_colour(&port);
     entry_colour = target_map ? source_colour(&port) : target32(&port);
-    if (kind == CROSS_TINT)
-    {
+    if (kind == CROSS_TINT) {
         colour = cross_tint(&port, map_colour, entry_colour);
-    }
-    else if (kind == CROSS_HALF_TINT)
-    {
+    } else if (kind == CROSS_HALF_TINT) {
         colour = cross_half_tint(&port, map_colour, entry_colour);
-    }
-    else
-    {
+    } else {
         colour = cross_remap(&port, map_colour, entry_colour);
         port_window_set32(&port, &blend_globals, 0, REMAPPED, colour);
         colour = half_plus(&port, colour);
@@ -4351,12 +4136,9 @@ static uint32_t cross_half_plus_remap32(PORT_SIGNATURE, int target_map)
     uint32_t colour;
     port_open(&port, calls, services, globals, entry);
     blend_globals = port_window(&port, GLOBALS_LOW, GLOBALS_HIGH - GLOBALS_LOW);
-    if (target_map)
-    {
+    if (target_map) {
         colour = cross_remap_unstored(&port, target32(&port), source_colour(&port));
-    }
-    else
-    {
+    } else {
         colour = cross_remap_unstored(&port, source_colour(&port), target32(&port));
     }
     colour = half_plus(&port, colour);
@@ -4467,14 +4249,10 @@ static uint32_t blend_half_tint_fixed_body(Port *port)
     target = put32(port, colour);
     /* The entry index is taken from the stored pixel but for its red bits. */
     colour = (colour & 0xfc0000) | (blend_u32(port, target, 0) & 0xfcfc);
-    fixed = blend_u8(port, port_window_u32(port, &blend_globals, 0, FIXED_SELECTS),
-                     entry_index(colour));
-    fixed = blend_u32(
-        port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4),
-        0);
+    fixed = blend_u8(port, port_window_u32(port, &blend_globals, 0, FIXED_SELECTS), entry_index(colour));
+    fixed = blend_u32(port, blend_u32(port, port_window_u32(port, &blend_globals, 0, FIXED_ENTRIES), fixed * 4), 0);
     port_window_set32(port, &blend_globals, 0, ENTRY, fixed);
-    colour = (blend_u8(port, map, fixed >> 24) << 16) |
-             (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
+    colour = (blend_u8(port, map, fixed >> 24) << 16) | (blend_u8(port, map, (fixed >> 16) & 0xff) << 8) |
              blend_u8(port, map, (fixed >> 8) & 0xff);
     blend_set32(port, target, 0, colour);
     return colour;
@@ -4692,15 +4470,11 @@ uint32_t vertrix_port_blend_paired_levels(PORT_SIGNATURE)
     return port_return(&port, blend_paired_levels_body(&port), entry->edx);
 }
 
-enum
-{
-    FIRST_ROW = 0x5bb7e0
-};
+enum { FIRST_ROW = 0x5bb7e0 };
 
 /* 0x492a70's rows with the target pixel and row at `target_pixel` and `row_global`, the target
  * moving `step` bytes a row. */
-static uint32_t render_sampled_rows_at(PORT_SIGNATURE, uint32_t target_pixel, uint32_t row_global,
-                                       uint32_t step)
+static uint32_t render_sampled_rows_at(PORT_SIGNATURE, uint32_t target_pixel, uint32_t row_global, uint32_t step)
 {
     Port port;
     uint32_t routine = entry->eax;
@@ -4716,21 +4490,18 @@ static uint32_t render_sampled_rows_at(PORT_SIGNATURE, uint32_t target_pixel, ui
     last = rows - 1;
     port_window_set32(&port, &blend_globals, 0, ROW_INDEX,
                       port_window_u32(&port, &blend_globals, 0, ROW_INDEX) + rows - 2);
-    source = port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL) +
-             ((port_window_u16(&port, &blend_globals, 0, FIRST_ROW) *
-               port_window_u32(&port, &blend_globals, 0, ROW_SCALE))
-              << 2);
+    source =
+        port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL) +
+        ((port_window_u16(&port, &blend_globals, 0, FIRST_ROW) * port_window_u32(&port, &blend_globals, 0, ROW_SCALE))
+         << 2);
     port_window_set32(&port, &blend_globals, 0, row_global,
                       port_window_u32(&port, &blend_globals, 0, row_global) +
                           port_window_u32(&port, &blend_globals, 0, TARGET_STRIDE) * last);
     port_window_set32(&port, &blend_globals, 0, SOURCE_PIXEL, source);
-    port_window_set32(
-        &port, &blend_globals, 0, MASK_ROW,
-        port_window_u32(&port, &blend_globals, 0, MASK_ROW) +
-            last *
-                (uint32_t)((int32_t)port_window_u32(&port, &blend_globals, 0, MASK_STRIDE) >> 16));
-    do
-    {
+    port_window_set32(&port, &blend_globals, 0, MASK_ROW,
+                      port_window_u32(&port, &blend_globals, 0, MASK_ROW) +
+                          last * (uint32_t)((int32_t)port_window_u32(&port, &blend_globals, 0, MASK_STRIDE) >> 16));
+    do {
         uint32_t steps;
         uint32_t target;
         uint32_t mask;
@@ -4738,12 +4509,10 @@ static uint32_t render_sampled_rows_at(PORT_SIGNATURE, uint32_t target_pixel, ui
         port_window_set32(&port, &blend_globals, 0, ROW_START, start);
         port_window_set16(&port, &blend_globals, 0, ROW_COUNT, count);
         steps = port_window_u32(&port, &blend_globals, 0, NEXT_SAMPLE_STEPS);
-        source = port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL) +
-                 (blend_u8(&port, steps, 0) << 2);
+        source = port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL) + (blend_u8(&port, steps, 0) << 2);
         port_window_set32(&port, &blend_globals, 0, NEXT_SAMPLE_STEPS, steps + 1);
         port_window_set32(&port, &blend_globals, 0, SOURCE_ROW, source);
-        port_window_set32(&port, &blend_globals, 0, SAMPLE_STEPS,
-                          port_window_u32(&port, &blend_globals, 0, ROW_INDEX));
+        port_window_set32(&port, &blend_globals, 0, SAMPLE_STEPS, port_window_u32(&port, &blend_globals, 0, ROW_INDEX));
         target = port_window_u32(&port, &blend_globals, 0, row_global);
         mask = port_window_u32(&port, &blend_globals, 0, MASK_ROW);
         port_window_set32(&port, &blend_globals, 0, target_pixel, target);
@@ -4798,23 +4567,19 @@ static uint32_t keyed_mask_row_back(PORT_SIGNATURE, uint32_t target_pixel)
     port_windows_flat(&port, &flat);
     blend_reach = &flat;
     ecx = port_window_u32(&port, &blend_globals, 0, MASK_PIXEL);
-    for (;;)
-    {
+    for (;;) {
         uint32_t steps;
         uint32_t target;
         uint32_t start;
         eax = port_window_u32(&port, &blend_globals, 0, ROW_START);
-        if (blend_u16(&port, eax, 0) == 0)
-        {
+        if (blend_u16(&port, eax, 0) == 0) {
             break;
         }
         edx = (edx & 0xffffff00u) | blend_u8(&port, ecx, 0);
         port_window_set32(&port, &blend_globals, 0, MASK_PIXEL, ecx);
-        if ((edx & 1) == 0)
-        {
+        if ((edx & 1) == 0) {
             eax = source_alpha_byte(&port);
-            if ((eax & 0xff) != 0)
-            {
+            if ((eax & 0xff) != 0) {
                 eax = pixel_call(&port, &operation, eax, edx, ebx, ecx);
                 edx = vertrix_lift_edx;
             }
@@ -4833,14 +4598,12 @@ static uint32_t keyed_mask_row_back(PORT_SIGNATURE, uint32_t target_pixel)
         port_window_set32(&port, &blend_globals, 0, target_pixel, target);
         blend_set16(&port, start, 0, ebx);
     }
-    while (port_window_u16(&port, &blend_globals, 0, ROW_COUNT) != 0)
-    {
+    while (port_window_u16(&port, &blend_globals, 0, ROW_COUNT) != 0) {
         uint32_t steps;
         uint32_t count;
         eax = source_alpha_byte(&port);
         port_window_set32(&port, &blend_globals, 0, MASK_PIXEL, ecx);
-        if ((eax & 0xff) != 0)
-        {
+        if ((eax & 0xff) != 0) {
             eax = pixel_call(&port, &operation, eax, edx, ebx, ecx);
             edx = vertrix_lift_edx;
         }
@@ -4899,8 +4662,7 @@ uint32_t vertrix_port_render_mask_alpha_row_4a20e0(PORT_SIGNATURE)
     return render_mask_alpha_row_at(calls, services, globals, entry, 0x5bb780);
 }
 
-enum
-{
+enum {
     RECTANGLE_ACROSS = 0x5bb750,
     RECTANGLE_ROWS = 0x5bb752,
     RECTANGLE_REMAP = 0,
@@ -4918,18 +4680,17 @@ enum
 
 static uint32_t rectangle_colour(Port *port, int kind, uint32_t colour)
 {
-    switch (kind)
-    {
-        case RECTANGLE_REMAP:
-            return remap(port, colour);
-        case RECTANGLE_TINT:
-            return remap_tint(port, colour);
-        case RECTANGLE_HALF_PLUS:
-            return half_plus(port, colour);
-        case RECTANGLE_HALF_TINT:
-            return half_tint(port, colour);
-        default:
-            return remap(port, half_plus(port, colour));
+    switch (kind) {
+    case RECTANGLE_REMAP:
+        return remap(port, colour);
+    case RECTANGLE_TINT:
+        return remap_tint(port, colour);
+    case RECTANGLE_HALF_PLUS:
+        return half_plus(port, colour);
+    case RECTANGLE_HALF_TINT:
+        return half_tint(port, colour);
+    default:
+        return remap(port, half_plus(port, colour));
     }
 }
 
@@ -4949,8 +4710,7 @@ static uint32_t rectangle_fill(PORT_SIGNATURE, int kind, int narrow, int format,
     uint32_t across;
     uint32_t colour;
     uint32_t map;
-    if (narrow)
-    {
+    if (narrow) {
         pointer_global = format == PIXEL_332 ? TARGET_PIXEL_8 : TARGET_PIXEL_16;
     }
     port_open(&port, calls, services, globals, entry);
@@ -4960,27 +4720,19 @@ static uint32_t rectangle_fill(PORT_SIGNATURE, int kind, int narrow, int format,
     pixel = port_window_u32(&port, &blend_globals, 0, pointer_global);
     map = port_window_u32(&port, &blend_globals, 0, MAP);
     rows = port_window_u16(&port, &blend_globals, 0, RECTANGLE_ROWS);
-    if (rows == 0)
-    {
+    if (rows == 0) {
         blend_reach = NULL;
         return port_return(&port, eax, entry->edx);
     }
     colour = port_window_u32(&port, &blend_globals, 0, WIDE_TARGET);
-    for (; rows != 0; rows = (rows - 1) & 0xffff)
-    {
+    for (; rows != 0; rows = (rows - 1) & 0xffff) {
         uint32_t skip;
-        for (across = port_window_u16(&port, &blend_globals, 0, RECTANGLE_ACROSS); across != 0;
-             across--)
-        {
-            if (narrow)
-            {
-                colour = rectangle_colour(&port, kind,
-                                          widen16(read_narrow(&port, pixel, format), format));
+        for (across = port_window_u16(&port, &blend_globals, 0, RECTANGLE_ACROSS); across != 0; across--) {
+            if (narrow) {
+                colour = rectangle_colour(&port, kind, widen16(read_narrow(&port, pixel, format), format));
                 write_narrow(&port, pixel, format, narrow16(colour, format));
                 pixel += format == PIXEL_332 ? 1 : 2;
-            }
-            else if (kind == RECTANGLE_HALF_PLUS_REMAP)
-            {
+            } else if (kind == RECTANGLE_HALF_PLUS_REMAP) {
                 /* The half plus is stored first and its green and blue index bits read back; the
                  * map stays in hand until the end. */
                 colour = half_plus(&port, blend_u32(&port, pixel, 0));
@@ -4994,45 +4746,38 @@ static uint32_t rectangle_fill(PORT_SIGNATURE, int kind, int narrow, int format,
                 colour = port_window_u32(&port, &blend_globals, 0, ENTRY);
                 colour = (blend_u8(&port, map, colour >> 24) << 16) |
                          (blend_u8(&port, map, (colour >> 16) & 0xff) << 8) |
-                         blend_u8(&port, map,
-                                  (port_window_u16(&port, &blend_globals, 0, ENTRY) >> 8) & 0xff);
+                         blend_u8(&port, map, (port_window_u16(&port, &blend_globals, 0, ENTRY) >> 8) & 0xff);
                 blend_set32(&port, pixel, 0, colour);
                 pixel += 4;
-            }
-            else
-            {
-                blend_set32(&port, pixel, 0,
-                            rectangle_colour(&port, kind, blend_u32(&port, pixel, 0)));
+            } else {
+                blend_set32(&port, pixel, 0, rectangle_colour(&port, kind, blend_u32(&port, pixel, 0)));
                 pixel += 4;
             }
         }
         skip = port_window_u32(&port, &blend_globals, 0, TARGET_SKIP);
-        switch (left)
-        {
-            case LEFT_ROW_END:
-                eax = pixel;
-                break;
-            case LEFT_ROW_END_HIGH:
-                eax = pixel & 0xffff0000;
-                break;
-            case LEFT_SKIP:
-                eax = skip;
-                break;
-            default:
-                eax = skip & 0xffff0000;
-                break;
+        switch (left) {
+        case LEFT_ROW_END:
+            eax = pixel;
+            break;
+        case LEFT_ROW_END_HIGH:
+            eax = pixel & 0xffff0000;
+            break;
+        case LEFT_SKIP:
+            eax = skip;
+            break;
+        default:
+            eax = skip & 0xffff0000;
+            break;
         }
         pixel += skip;
         port_window_set16(&port, &blend_globals, 0, RECTANGLE_ROWS, rows - 1);
     }
-    if (!narrow && kind == RECTANGLE_HALF_PLUS_REMAP)
-    {
+    if (!narrow && kind == RECTANGLE_HALF_PLUS_REMAP) {
         port_window_set32(&port, &blend_globals, 0, MAP, map);
     }
     port_window_set32(&port, &blend_globals, 0, pointer_global, pixel);
     port_window_set16(&port, &blend_globals, 0, ROW_COUNT, 0);
-    if (narrow)
-    {
+    if (narrow) {
         port_window_set32(&port, &blend_globals, 0, WIDE_TARGET, colour);
     }
     blend_reach = NULL;
@@ -5056,8 +4801,7 @@ uint32_t vertrix_port_rectangle_half_tint32_492e40(PORT_SIGNATURE)
 
 uint32_t vertrix_port_rectangle_half_plus_remap32_492f90(PORT_SIGNATURE)
 {
-    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS_REMAP, 0, 0,
-                          LEFT_ROW_END);
+    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS_REMAP, 0, 0, LEFT_ROW_END);
 }
 
 uint32_t vertrix_port_rectangle_remap16_49a8a0(PORT_SIGNATURE)
@@ -5082,14 +4826,12 @@ uint32_t vertrix_port_rectangle_tint16_4a2af0(PORT_SIGNATURE)
 
 uint32_t vertrix_port_rectangle_half_plus16_49abb0(PORT_SIGNATURE)
 {
-    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS, 1, 0,
-                          LEFT_ROW_END_HIGH);
+    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS, 1, 0, LEFT_ROW_END_HIGH);
 }
 
 uint32_t vertrix_port_rectangle_half_plus16_4a2c60(PORT_SIGNATURE)
 {
-    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS, 1, 1,
-                          LEFT_ROW_END_HIGH);
+    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS, 1, 1, LEFT_ROW_END_HIGH);
 }
 
 uint32_t vertrix_port_rectangle_half_tint16_49aca0(PORT_SIGNATURE)
@@ -5104,14 +4846,12 @@ uint32_t vertrix_port_rectangle_half_tint16_4a2d50(PORT_SIGNATURE)
 
 uint32_t vertrix_port_rectangle_half_plus_remap16_49ae50(PORT_SIGNATURE)
 {
-    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS_REMAP, 1, 0,
-                          LEFT_SKIP_HIGH);
+    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS_REMAP, 1, 0, LEFT_SKIP_HIGH);
 }
 
 uint32_t vertrix_port_rectangle_half_plus_remap16_4a2ef0(PORT_SIGNATURE)
 {
-    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS_REMAP, 1, 1,
-                          LEFT_ROW_END);
+    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS_REMAP, 1, 1, LEFT_ROW_END);
 }
 
 uint32_t vertrix_port_pixel8_copy_4a3540(PORT_SIGNATURE)
@@ -5586,41 +5326,30 @@ uint32_t vertrix_port_render_sampled_rows8_4aa540(PORT_SIGNATURE)
 
 uint32_t vertrix_port_rectangle_remap8_4aa660(PORT_SIGNATURE)
 {
-    return rectangle_fill(calls, services, globals, entry, RECTANGLE_REMAP, 1, PIXEL_332,
-                          LEFT_ROW_END);
+    return rectangle_fill(calls, services, globals, entry, RECTANGLE_REMAP, 1, PIXEL_332, LEFT_ROW_END);
 }
 
 uint32_t vertrix_port_rectangle_tint8_4aa7f0(PORT_SIGNATURE)
 {
-    return rectangle_fill(calls, services, globals, entry, RECTANGLE_TINT, 1, PIXEL_332,
-                          LEFT_SKIP_HIGH);
+    return rectangle_fill(calls, services, globals, entry, RECTANGLE_TINT, 1, PIXEL_332, LEFT_SKIP_HIGH);
 }
 
 uint32_t vertrix_port_rectangle_half_plus8_4aa950(PORT_SIGNATURE)
 {
-    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS, 1, PIXEL_332,
-                          LEFT_ROW_END_HIGH);
+    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS, 1, PIXEL_332, LEFT_ROW_END_HIGH);
 }
 
 uint32_t vertrix_port_rectangle_half_tint8_4aaa40(PORT_SIGNATURE)
 {
-    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_TINT, 1, PIXEL_332,
-                          LEFT_SKIP);
+    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_TINT, 1, PIXEL_332, LEFT_SKIP);
 }
 
 uint32_t vertrix_port_rectangle_half_plus_remap8_4aabe0(PORT_SIGNATURE)
 {
-    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS_REMAP, 1, PIXEL_332,
-                          LEFT_ROW_END);
+    return rectangle_fill(calls, services, globals, entry, RECTANGLE_HALF_PLUS_REMAP, 1, PIXEL_332, LEFT_ROW_END);
 }
 
-enum
-{
-    PIXEL_32 = 3,
-    ALPHA_TABLES = 0x588600,
-    COLUMNS = 0x5bb750,
-    COLUMN_HEIGHT = 0x5bb752
-};
+enum { PIXEL_32 = 3, ALPHA_TABLES = 0x588600, COLUMNS = 0x5bb750, COLUMN_HEIGHT = 0x5bb752 };
 
 /* A source colour over a target colour by the source's alpha: each target channel looked up in the
  * alpha's 256-byte table (from 0x588600, kept at 0x55f1f4) plus the source channel, the three sums
@@ -5642,25 +5371,16 @@ static void alpha_pixel(Port *port, uint32_t source, uint32_t target, int format
 {
     uint32_t colour = blend_u32(port, source, 0);
     uint32_t wide;
-    if (colour >> 24 == 0xff)
-    {
-        if (format == PIXEL_32)
-        {
+    if (colour >> 24 == 0xff) {
+        if (format == PIXEL_32) {
             blend_set32(port, target, 0, colour);
-        }
-        else
-        {
+        } else {
             write_narrow(port, target, format, narrow16(colour, format));
         }
-    }
-    else if (colour >> 24 != 0)
-    {
-        if (format == PIXEL_32)
-        {
+    } else if (colour >> 24 != 0) {
+        if (format == PIXEL_32) {
             blend_set32(port, target, 0, alpha_over(port, colour, blend_u32(port, target, 0)));
-        }
-        else
-        {
+        } else {
             wide = widen16(read_narrow(port, target, format), format);
             port_window_set32(port, &blend_globals, 0, WIDE_TARGET, wide);
             wide = alpha_over(port, colour, wide);
@@ -5689,14 +5409,11 @@ static uint32_t alpha_columns(PORT_SIGNATURE, int format)
     uint32_t target;
     uint32_t columns;
     uint32_t start;
-    if (format == PIXEL_332)
-    {
+    if (format == PIXEL_332) {
         target_global = TARGET_PIXEL_8;
         row_global = TARGET_PIXEL_8 + 4;
         step = 1;
-    }
-    else if (format != PIXEL_32)
-    {
+    } else if (format != PIXEL_32) {
         target_global = TARGET_PIXEL_16;
         row_global = TARGET_PIXEL_16 + 4;
         step = 2;
@@ -5711,8 +5428,7 @@ static uint32_t alpha_columns(PORT_SIGNATURE, int format)
     below = ((int32_t)port_window_u32(&port, &blend_globals, 0, COLUMNS) >> 16) - 1;
     port_window_set32(&port, &blend_globals, 0, MASK_ROW,
                       port_window_u32(&port, &blend_globals, 0, MASK_ROW) +
-                          ((int32_t)port_window_u32(&port, &blend_globals, 0, MASK_STRIDE) >> 16) *
-                              below);
+                          ((int32_t)port_window_u32(&port, &blend_globals, 0, MASK_STRIDE) >> 16) * below);
     eax = below * port_window_u32(&port, &blend_globals, 0, TARGET_STRIDE);
     below = port_window_u32(&port, &blend_globals, 0, SOURCE_ROW) +
             ((int32_t)port_window_u32(&port, &blend_globals, 0, SOURCE_STRIDE) >> 16) * below * 4;
@@ -5721,24 +5437,19 @@ static uint32_t alpha_columns(PORT_SIGNATURE, int format)
                       port_window_u32(&port, &blend_globals, 0, row_global) + eax);
     port_window_set32(&port, &blend_globals, 0, SOURCE_ROW, below);
     for (columns = port_window_u16(&port, &blend_globals, 0, COLUMNS); columns != 0;
-         columns = port_window_u16(&port, &blend_globals, 0, COLUMNS))
-    {
+         columns = port_window_u16(&port, &blend_globals, 0, COLUMNS)) {
         start = port_window_u32(&port, &blend_globals, 0, ROW_START);
         mask = port_window_u32(&port, &blend_globals, 0, MASK_ROW);
         port_window_set32(&port, &blend_globals, 0, MASK_ROW, mask + 1);
         port_window_set16(&port, &blend_globals, 0, ROW_COUNT,
-                          port_window_u16(&port, &blend_globals, 0, COLUMN_HEIGHT) -
-                              blend_u16(&port, start, 0));
+                          port_window_u16(&port, &blend_globals, 0, COLUMN_HEIGHT) - blend_u16(&port, start, 0));
         source = port_window_u32(&port, &blend_globals, 0, SOURCE_ROW);
         target = port_window_u32(&port, &blend_globals, 0, row_global);
         port_window_set32(&port, &blend_globals, 0, SOURCE_ROW, source + 4);
         port_window_set32(&port, &blend_globals, 0, row_global, target + step);
-        for (eax = port_window_u32(&port, &blend_globals, 0, ROW_START);
-             blend_u16(&port, eax, 0) != 0;
-             eax = port_window_u32(&port, &blend_globals, 0, ROW_START))
-        {
-            if ((blend_u8(&port, mask, 0) & 1) == 0)
-            {
+        for (eax = port_window_u32(&port, &blend_globals, 0, ROW_START); blend_u16(&port, eax, 0) != 0;
+             eax = port_window_u32(&port, &blend_globals, 0, ROW_START)) {
+            if ((blend_u8(&port, mask, 0) & 1) == 0) {
                 alpha_pixel(&port, source, target, format);
             }
             source -= ((int32_t)port_window_u32(&port, &blend_globals, 0, SOURCE_STRIDE) >> 16) * 4;
@@ -5747,10 +5458,8 @@ static uint32_t alpha_columns(PORT_SIGNATURE, int format)
             blend_set16(&port, start, 0, blend_u16(&port, start, 0) - 1);
             mask -= (int32_t)port_window_u32(&port, &blend_globals, 0, MASK_STRIDE) >> 16;
         }
-        while (port_window_u16(&port, &blend_globals, 0, ROW_COUNT) != 0)
-        {
-            if ((blend_u8(&port, mask, 0) & 1) == 0)
-            {
+        while (port_window_u16(&port, &blend_globals, 0, ROW_COUNT) != 0) {
+            if ((blend_u8(&port, mask, 0) & 1) == 0) {
                 alpha_pixel(&port, source, target, format);
             }
             source -= ((int32_t)port_window_u32(&port, &blend_globals, 0, SOURCE_STRIDE) >> 16) * 4;
@@ -5762,8 +5471,7 @@ static uint32_t alpha_columns(PORT_SIGNATURE, int format)
         }
         port_window_set32(&port, &blend_globals, 0, ROW_START,
                           port_window_u32(&port, &blend_globals, 0, ROW_START) + 2);
-        port_window_set16(&port, &blend_globals, 0, COLUMNS,
-                          port_window_u16(&port, &blend_globals, 0, COLUMNS) - 1);
+        port_window_set16(&port, &blend_globals, 0, COLUMNS, port_window_u16(&port, &blend_globals, 0, COLUMNS) - 1);
     }
     port_window_set32(&port, &blend_globals, 0, SOURCE_PIXEL, source);
     port_window_set32(&port, &blend_globals, 0, MASK_PIXEL, mask);
@@ -5792,12 +5500,7 @@ uint32_t vertrix_port_alpha_columns8_4aad90(PORT_SIGNATURE)
     return alpha_columns(calls, services, globals, entry, PIXEL_332);
 }
 
-enum
-{
-    IMAGE_COPY,
-    IMAGE_KEYED,
-    IMAGE_ALPHA
-};
+enum { IMAGE_COPY, IMAGE_KEYED, IMAGE_ALPHA };
 
 /* The image blits: a 0x5bb750 by 0x5bb752 image of 32-bit source pixels at [0x5bb764] onto the
  * target, the source rows 0x5bb79c pixels and the target rows 0x5bb7c8 bytes apart past their ends;
@@ -5822,13 +5525,10 @@ static uint32_t image_blit(PORT_SIGNATURE, int kind, int format)
     uint32_t colour;
     uint32_t alpha;
     uint32_t wide;
-    if (format == PIXEL_332)
-    {
+    if (format == PIXEL_332) {
         target_global = TARGET_PIXEL_8;
         step = 1;
-    }
-    else if (format != PIXEL_32)
-    {
+    } else if (format != PIXEL_32) {
         target_global = TARGET_PIXEL_16;
         step = 2;
     }
@@ -5842,33 +5542,21 @@ static uint32_t image_blit(PORT_SIGNATURE, int kind, int format)
     source_skip = port_window_u32(&port, &blend_globals, 0, SOURCE_SKIP) * 4;
     target_skip = port_window_u32(&port, &blend_globals, 0, TARGET_SKIP);
     source = port_window_u32(&port, &blend_globals, 0, SOURCE_PIXEL);
-    for (; rows != 0; rows--)
-    {
-        for (across = width; across != 0; across--)
-        {
+    for (; rows != 0; rows--) {
+        for (across = width; across != 0; across--) {
             colour = blend_u32(&port, source, 0);
             alpha = colour >> 24;
-            if (kind == IMAGE_COPY || alpha == 0xff || (kind == IMAGE_KEYED && alpha != 0))
-            {
-                if (format == PIXEL_32)
-                {
+            if (kind == IMAGE_COPY || alpha == 0xff || (kind == IMAGE_KEYED && alpha != 0)) {
+                if (format == PIXEL_32) {
                     blend_set32(&port, target, 0, colour);
-                }
-                else
-                {
+                } else {
                     write_narrow(&port, target, format, narrow16(colour, format));
                 }
-            }
-            else if (alpha != 0 && format == PIXEL_32)
-            {
-                blend_set32(&port, target, 0,
-                            alpha_over(&port, colour, blend_u32(&port, target, 0)));
-            }
-            else if (alpha != 0)
-            {
+            } else if (alpha != 0 && format == PIXEL_32) {
+                blend_set32(&port, target, 0, alpha_over(&port, colour, blend_u32(&port, target, 0)));
+            } else if (alpha != 0) {
                 wide = widen16(read_narrow(&port, target, format), format);
-                write_narrow(&port, target, format,
-                             narrow16(alpha_over(&port, colour, wide), format));
+                write_narrow(&port, target, format, narrow16(alpha_over(&port, colour, wide), format));
             }
             source += 4;
             target += step;
@@ -5932,8 +5620,7 @@ uint32_t vertrix_port_image_alpha8_4abbd0(PORT_SIGNATURE)
 
 static PixelBody pixel_body(LiftRoutine routine)
 {
-    static const struct
-    {
+    static const struct {
         LiftRoutine routine;
         PixelBody body;
     } bodies[] = {
@@ -5968,8 +5655,7 @@ static PixelBody pixel_body(LiftRoutine routine)
         {vertrix_port_blend_entry_mean_tint, blend_entry_mean_tint_body},
         {vertrix_port_blend_quarters_plus_remap, blend_quarters_plus_remap_body},
         {vertrix_port_blend_invert_half_plus_remap, blend_invert_half_plus_remap_body},
-        {vertrix_port_blend_invert_target_half_plus_remap,
-         blend_invert_target_half_plus_remap_body},
+        {vertrix_port_blend_invert_target_half_plus_remap, blend_invert_target_half_plus_remap_body},
         {vertrix_port_blend_levels_bias, blend_levels_bias_body},
         {vertrix_port_blend_entry_levels_tint, blend_entry_levels_tint_body},
         {vertrix_port_blend_paired, blend_paired_body},
@@ -5990,10 +5676,8 @@ static PixelBody pixel_body(LiftRoutine routine)
         {vertrix_port_blend_paired_levels, blend_paired_levels_body},
     };
     unsigned i;
-    for (i = 0; i < sizeof bodies / sizeof bodies[0]; i++)
-    {
-        if (bodies[i].routine == routine)
-        {
+    for (i = 0; i < sizeof bodies / sizeof bodies[0]; i++) {
+        if (bodies[i].routine == routine) {
             return bodies[i].body;
         }
     }

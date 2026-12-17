@@ -43,8 +43,7 @@ void v3_unlock(void)
 static pthread_mutex_t event_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t event_changed = PTHREAD_COND_INITIALIZER;
 
-struct V3Event
-{
+struct V3Event {
     int manual;
     int signalled;
 };
@@ -74,30 +73,22 @@ void v3_event_reset(V3Event *e)
 
 static int ready(V3Event **events, unsigned count, int all)
 {
-    if (all)
-    {
-        for (unsigned i = 0; i < count; ++i)
-        {
-            if (!events[i]->signalled)
-            {
+    if (all) {
+        for (unsigned i = 0; i < count; ++i) {
+            if (!events[i]->signalled) {
                 return -1;
             }
         }
-        for (unsigned i = 0; i < count; ++i)
-        {
-            if (!events[i]->manual)
-            {
+        for (unsigned i = 0; i < count; ++i) {
+            if (!events[i]->manual) {
                 events[i]->signalled = 0;
             }
         }
         return 0;
     }
-    for (unsigned i = 0; i < count; ++i)
-    {
-        if (events[i]->signalled)
-        {
-            if (!events[i]->manual)
-            {
+    for (unsigned i = 0; i < count; ++i) {
+        if (events[i]->signalled) {
+            if (!events[i]->manual) {
                 events[i]->signalled = 0;
             }
             return (int)i;
@@ -116,35 +107,28 @@ int v3_event_wait(V3Event **events, unsigned count, int all, uint32_t timeout_ms
     until.tv_nsec = (long)(ns % 1000000000u);
     pthread_mutex_lock(&event_lock);
     int got;
-    while ((got = ready(events, count, all)) < 0)
-    {
-        if (timeout_ms == 0)
-        {
+    while ((got = ready(events, count, all)) < 0) {
+        if (timeout_ms == 0) {
             break;
         }
-        if (timeout_ms == 0xffffffffu)
-        {
+        if (timeout_ms == 0xffffffffu) {
             pthread_cond_wait(&event_changed, &event_lock);
         }
 #ifdef __WIIU__
         /* wut's timed wait leaves an alarm that can fire after the wait returned (it crashed
          * Cemu in OSFastCond_Signal): the events are polled every millisecond instead. */
-        else
-        {
+        else {
             pthread_mutex_unlock(&event_lock);
             usleep(1000);
             pthread_mutex_lock(&event_lock);
             gettimeofday(&now, NULL);
-            if (now.tv_sec > until.tv_sec ||
-                (now.tv_sec == until.tv_sec && now.tv_usec * 1000L >= until.tv_nsec))
-            {
+            if (now.tv_sec > until.tv_sec || (now.tv_sec == until.tv_sec && now.tv_usec * 1000L >= until.tv_nsec)) {
                 got = ready(events, count, all);
                 break;
             }
         }
 #else
-        else if (pthread_cond_timedwait(&event_changed, &event_lock, &until) == ETIMEDOUT)
-        {
+        else if (pthread_cond_timedwait(&event_changed, &event_lock, &until) == ETIMEDOUT) {
             got = ready(events, count, all);
             break;
         }
@@ -154,8 +138,7 @@ int v3_event_wait(V3Event **events, unsigned count, int all, uint32_t timeout_ms
     return got;
 }
 
-struct V3Mutex
-{
+struct V3Mutex {
     pthread_mutex_t mutex;
 };
 
@@ -184,8 +167,7 @@ void v3_mutex_unlock(V3Mutex *m)
     pthread_mutex_unlock(&m->mutex);
 }
 
-typedef struct
-{
+typedef struct {
     void (*entry)(void *);
     void *argument;
 } Start;

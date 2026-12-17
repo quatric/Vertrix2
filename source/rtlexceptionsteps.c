@@ -4,8 +4,7 @@
  * with the state its catch block was at, through the runtime's raise steps on a record in the
  * frame. The frame's state is then the one the raise left. */
 
-enum
-{
+enum {
     /* The locals from esp up: the raise record (its +4 the new state) and at +0x10 the exception,
      * the frame and the frame's handler table. */
     BELOW = 0x28,
@@ -34,8 +33,7 @@ uint32_t vertrix_port_exception_chain_step_4da6b6(PORT_SIGNATURE)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     const uint32_t locals = entry->esp - BELOW;
     const uint32_t thrown = locals + THROWN;
-    port_set32(&port, thrown, 0,
-               port_call(&port, NEW_EXCEPTION, entry->eax, entry->edx, entry->ebx, entry->ecx));
+    port_set32(&port, thrown, 0, port_call(&port, NEW_EXCEPTION, entry->eax, entry->edx, entry->ebx, entry->ecx));
     const uint32_t frame = port.env.chain;
     port_set32(&port, locals, THROWN_FRAME, frame);
     port_set32(&port, locals, THROWN_TABLE, port_u32(&port, frame, FRAME_TABLE));

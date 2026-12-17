@@ -5,8 +5,7 @@
  * splittable box while that at most doubles the count and the largest one after, and cutting it
  * at the midpoint of its longest scaled axis. Each box's mean colour then fills the colormap. */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_MEM = 4,
     CINFO_ACTUAL_NUMBER_OF_COLORS = 0x84,
@@ -86,12 +85,10 @@ static uint32_t biggest_population(Port *port, uint32_t boxlist, int32_t numboxe
 {
     uint32_t which = 0;
     int32_t most = 0;
-    for (int32_t i = 0; i < numboxes && !port->env.failed; i++)
-    {
+    for (int32_t i = 0; i < numboxes && !port->env.failed; i++) {
         const uint32_t box = box_at(boxlist, i);
         const int32_t count = (int32_t)port_u32(port, box, BOX_COLORCOUNT);
-        if (count > most && (int32_t)port_u32(port, box, BOX_VOLUME) > 0)
-        {
+        if (count > most && (int32_t)port_u32(port, box, BOX_VOLUME) > 0) {
             which = box;
             most = count;
         }
@@ -104,12 +101,10 @@ static uint32_t biggest_volume(Port *port, uint32_t boxlist, int32_t numboxes)
 {
     uint32_t which = 0;
     int32_t most = 0;
-    for (int32_t i = 0; i < numboxes && !port->env.failed; i++)
-    {
+    for (int32_t i = 0; i < numboxes && !port->env.failed; i++) {
         const uint32_t box = box_at(boxlist, i);
         const int32_t volume = (int32_t)port_u32(port, box, BOX_VOLUME);
-        if (volume > most)
-        {
+        if (volume > most) {
             which = box;
             most = volume;
         }
@@ -121,29 +116,22 @@ static uint32_t biggest_volume(Port *port, uint32_t boxlist, int32_t numboxes)
  * then c0) and give the upper part to b2. */
 static void split(Port *port, uint32_t b1, uint32_t b2)
 {
-    static const uint32_t bounds[] = {BOX_C0MAX, BOX_C1MAX, BOX_C2MAX,
-                                      BOX_C0MIN, BOX_C1MIN, BOX_C2MIN};
-    for (size_t i = 0; i < sizeof bounds / sizeof bounds[0]; i++)
-    {
+    static const uint32_t bounds[] = {BOX_C0MAX, BOX_C1MAX, BOX_C2MAX, BOX_C0MIN, BOX_C1MIN, BOX_C2MIN};
+    for (size_t i = 0; i < sizeof bounds / sizeof bounds[0]; i++) {
         port_set32(port, b2, bounds[i], port_u32(port, b1, bounds[i]));
     }
 
     /* The axis lengths in sample units, with the distance scales 2, 3 and 1. */
-    const int32_t c0 =
-        (int32_t)((port_u32(port, b1, BOX_C0MAX) - port_u32(port, b1, BOX_C0MIN)) << 4);
-    const int32_t c1 =
-        (int32_t)((port_u32(port, b1, BOX_C1MAX) - port_u32(port, b1, BOX_C1MIN)) * 12u);
-    const int32_t c2 =
-        (int32_t)((port_u32(port, b1, BOX_C2MAX) - port_u32(port, b1, BOX_C2MIN)) << 3);
+    const int32_t c0 = (int32_t)((port_u32(port, b1, BOX_C0MAX) - port_u32(port, b1, BOX_C0MIN)) << 4);
+    const int32_t c1 = (int32_t)((port_u32(port, b1, BOX_C1MAX) - port_u32(port, b1, BOX_C1MIN)) * 12u);
+    const int32_t c2 = (int32_t)((port_u32(port, b1, BOX_C2MAX) - port_u32(port, b1, BOX_C2MIN)) << 3);
     int32_t longest = c1;
     uint32_t axis = 1;
-    if (c0 > longest)
-    {
+    if (c0 > longest) {
         longest = c0;
         axis = 0;
     }
-    if (c2 > longest)
-    {
+    if (c2 > longest) {
         axis = 2;
     }
 
@@ -163,32 +151,25 @@ static void compute_color(Port *port, uint32_t cinfo, uint32_t box, uint32_t ico
     const int32_t c1max = (int32_t)port_u32(port, box, BOX_C1MAX);
     const int32_t c2min = (int32_t)port_u32(port, box, BOX_C2MIN);
     const int32_t c2max = (int32_t)port_u32(port, box, BOX_C2MAX);
-    const uint32_t histogram =
-        port_u32(port, port_u32(port, cinfo, CINFO_CQUANTIZE), CQUANTIZE_HISTOGRAM);
+    const uint32_t histogram = port_u32(port, port_u32(port, cinfo, CINFO_CQUANTIZE), CQUANTIZE_HISTOGRAM);
 
     uint32_t total = 0;
     uint32_t c0total = 0;
     uint32_t c1total = 0;
     uint32_t c2total = 0;
-    for (int32_t c0 = c0min; c0 <= c0max && !port->env.failed; c0 = next(c0))
-    {
-        if (c1min > c1max)
-        {
+    for (int32_t c0 = c0min; c0 <= c0max && !port->env.failed; c0 = next(c0)) {
+        if (c1min > c1max) {
             continue;
         }
         const uint32_t row = port_u32(port, histogram + (uint32_t)c0 * 4u, 0);
         int32_t c1 = c1min;
-        do
-        {
-            if (c2min <= c2max)
-            {
+        do {
+            if (c2min <= c2max) {
                 uint32_t at = row + (uint32_t)c1 * ROW_BYTES + (uint32_t)c2min * CELL_BYTES;
                 int32_t c2 = c2min;
-                do
-                {
+                do {
                     const uint32_t count = port_u16(port, at, 0);
-                    if (count != 0)
-                    {
+                    if (count != 0) {
                         total += count;
                         c0total += centre(c0, C0_SHIFT) * count;
                         c1total += centre(c1, C1_SHIFT) * count;
@@ -204,12 +185,9 @@ static void compute_color(Port *port, uint32_t cinfo, uint32_t box, uint32_t ico
 
     const uint32_t half = (uint32_t)((int32_t)total >> 1);
     const uint32_t totals[] = {c0total, c1total, c2total};
-    for (uint32_t component = 0; component < 3; component++)
-    {
-        const uint32_t samples =
-            port_u32(port, port_u32(port, cinfo, CINFO_COLORMAP), component * 4u);
-        port_set8(port, samples + icolor, 0,
-                  (uint32_t)quotient((int32_t)(totals[component] + half), (int32_t)total));
+    for (uint32_t component = 0; component < 3; component++) {
+        const uint32_t samples = port_u32(port, port_u32(port, cinfo, CINFO_COLORMAP), component * 4u);
+        port_set8(port, samples + icolor, 0, (uint32_t)quotient((int32_t)(totals[component] + half), (int32_t)total));
     }
 }
 
@@ -224,8 +202,8 @@ uint32_t vertrix_port_jpeg_quant2_select_colors_4c90e0(PORT_SIGNATURE)
 
     /* One box over the whole space, shrunk to the cells in use. */
     const uint32_t mem = port_u32(&port, cinfo, CINFO_MEM);
-    const uint32_t boxlist = port_call(&port, port_u32(&port, mem, MEM_ALLOC_SMALL), cinfo,
-                                       JPOOL_IMAGE, (uint32_t)desired << 5, mem);
+    const uint32_t boxlist =
+        port_call(&port, port_u32(&port, mem, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE, (uint32_t)desired << 5, mem);
     port_set32(&port, boxlist, BOX_C0MIN, 0);
     port_set32(&port, boxlist, BOX_C0MAX, 0xff >> C0_SHIFT);
     port_set32(&port, boxlist, BOX_C1MIN, 0);
@@ -235,13 +213,10 @@ uint32_t vertrix_port_jpeg_quant2_select_colors_4c90e0(PORT_SIGNATURE)
     port_call(&port, UPDATE_BOX, cinfo, boxlist, 0, 0);
 
     int32_t numboxes = 1;
-    while (numboxes < desired && !port.env.failed)
-    {
-        const uint32_t b1 = (int32_t)((uint32_t)numboxes * 2u) <= desired
-                                ? biggest_population(&port, boxlist, numboxes)
-                                : biggest_volume(&port, boxlist, numboxes);
-        if (b1 == 0)
-        {
+    while (numboxes < desired && !port.env.failed) {
+        const uint32_t b1 = (int32_t)((uint32_t)numboxes * 2u) <= desired ? biggest_population(&port, boxlist, numboxes)
+                                                                          : biggest_volume(&port, boxlist, numboxes);
+        if (b1 == 0) {
             break;
         }
         const uint32_t b2 = box_at(boxlist, numboxes);
@@ -251,8 +226,7 @@ uint32_t vertrix_port_jpeg_quant2_select_colors_4c90e0(PORT_SIGNATURE)
         numboxes++;
     }
 
-    for (int32_t i = 0; i < numboxes && !port.env.failed; i++)
-    {
+    for (int32_t i = 0; i < numboxes && !port.env.failed; i++) {
         compute_color(&port, cinfo, box_at(boxlist, i), (uint32_t)i);
     }
     port_set32(&port, cinfo, CINFO_ACTUAL_NUMBER_OF_COLORS, (uint32_t)numboxes);
@@ -261,8 +235,7 @@ uint32_t vertrix_port_jpeg_quant2_select_colors_4c90e0(PORT_SIGNATURE)
     port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE, JTRC_QUANT_SELECTED);
     port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM, (uint32_t)numboxes);
     const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
-    port_call(&port, port_u32(&port, err, ERR_EMIT_MESSAGE), cinfo, TRACE_LEVEL,
-              box_at(boxlist, numboxes), err);
+    port_call(&port, port_u32(&port, err, ERR_EMIT_MESSAGE), cinfo, TRACE_LEVEL, box_at(boxlist, numboxes), err);
 
     /* A method, called through cquantize->finish_pass: eax is left at cquantize and edx is saved.
      */

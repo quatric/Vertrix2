@@ -12,6 +12,6 @@
  * the word 0x4f8a4c or 0x4f8a54 plus 0x108, 0x4ac8f0 (handler 0x44c860) and 0x4b5e70. The
  * original returns the saved exception chain head; this returns one, zero when an actor does
  * not resolve. */
-int vertrix_slide_pair(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                       const VertrixGlobals *globals, uint32_t value);
+int vertrix_slide_pair(const VertrixCalls *calls, const VertrixFactoryServices *services, const VertrixGlobals *globals,
+                       uint32_t value);
 #endif

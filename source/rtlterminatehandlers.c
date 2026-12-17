@@ -1,7 +1,6 @@
 #include "rtlterminatehandlers.h"
 
-enum
-{
+enum {
     THREAD_DATA = 0x507c9c, /* a procedure variable: the thread data's offset */
     STACK_BASE = 0x5c5c54,
     TERMINATE_HANDLER = 0x14,
@@ -39,15 +38,12 @@ static uint32_t report(Port *port, const LiftEntry *entry, uint32_t text, uint32
 uint32_t vertrix_rtl_exit(Port *port, uint32_t code, uint32_t edx, uint32_t ecx)
 {
     uint32_t eax = code;
-    if (port_u32(port, QUIET_EXIT, 0) == 0)
-    {
+    if (port_u32(port, QUIET_EXIT, 0) == 0) {
         port_call(port, ERROR_BANNER, code, edx, code, ecx);
         eax = port_call(port, ERROR_TEXT, 0, 0xf, code, ecx);
         eax = port_call(port, port_u32(port, MESSAGE_HOOK, 0), eax, vertrix_lift_edx, code, ecx);
         edx = vertrix_lift_edx;
-    }
-    else if (port_u32(port, EXIT_HOOK, 0) != 0)
-    {
+    } else if (port_u32(port, EXIT_HOOK, 0) != 0) {
         eax = port_call(port, port_u32(port, EXIT_HOOK, 0), 0, 0xff, code, ecx);
         edx = vertrix_lift_edx;
     }
@@ -55,15 +51,13 @@ uint32_t vertrix_rtl_exit(Port *port, uint32_t code, uint32_t edx, uint32_t ecx)
     const uint32_t kept_edx = vertrix_lift_edx;
     uint32_t ebx = code;
     const uint32_t first = port_u32(port, BUFFER_FIRST, 0);
-    if (first != 0)
-    {
+    if (first != 0) {
         ebx = 0;
         eax = port_call(port, FREE, first, first, ebx, ecx);
         port_set32(port, BUFFER_FIRST, 0, ebx);
     }
     const uint32_t second = port_u32(port, BUFFER_SECOND, 0);
-    if (second != 0)
-    {
+    if (second != 0) {
         eax = port_call(port, FREE, second, vertrix_lift_edx, ebx, second);
         port_set32(port, BUFFER_SECOND, 0, 0);
     }
@@ -79,21 +73,17 @@ uint32_t vertrix_port_rtl_terminate_4e6c37(PORT_SIGNATURE)
 {
     Port port;
     port_open(&port, calls, services, globals, entry);
-    const uint32_t offset = port_call(&port, port_u32(&port, THREAD_DATA, 0), entry->eax,
-                                      entry->edx, entry->ebx, entry->ecx);
-    const uint32_t handler =
-        port_u32(&port, offset + port_u32(&port, STACK_BASE, 0), TERMINATE_HANDLER);
-    if (handler != 0)
-    {
+    const uint32_t offset =
+        port_call(&port, port_u32(&port, THREAD_DATA, 0), entry->eax, entry->edx, entry->ebx, entry->ecx);
+    const uint32_t handler = port_u32(&port, offset + port_u32(&port, STACK_BASE, 0), TERMINATE_HANDLER);
+    if (handler != 0) {
         port_call(&port, handler, handler, vertrix_lift_edx, entry->ebx, entry->ecx);
         return report(&port, entry, RETURNED_TEXT, vertrix_lift_edx);
     }
-    const uint32_t exception =
-        port_call(&port, CURRENT_EXCEPTION, 0, vertrix_lift_edx, entry->ebx, entry->ecx);
+    const uint32_t exception = port_call(&port, CURRENT_EXCEPTION, 0, vertrix_lift_edx, entry->ebx, entry->ecx);
     const uint32_t edx = vertrix_lift_edx;
     const uint32_t text = port_u32(&port, exception, EXCEPTION_TEXT);
-    if (text != 0)
-    {
+    if (text != 0) {
         return report(&port, entry, text, edx);
     }
     return vertrix_rtl_exit(&port, 1, edx, entry->ecx);

@@ -1,9 +1,6 @@
 #include "rtltzoffsets.h"
 
-enum
-{
-    LONGEST_NAME = 0x80
-};
+enum { LONGEST_NAME = 0x80 };
 
 static int is_digit(uint32_t byte)
 {
@@ -14,9 +11,7 @@ static int is_digit(uint32_t byte)
 static uint32_t decimal(Port *port, uint32_t *text)
 {
     uint32_t value = 0;
-    for (uint32_t byte = port_u8(port, *text, 0); is_digit(byte) && !port->env.failed;
-         byte = port_u8(port, *text, 0))
-    {
+    for (uint32_t byte = port_u8(port, *text, 0); is_digit(byte) && !port->env.failed; byte = port_u8(port, *text, 0)) {
         value = value * 10 + byte - '0';
         *text += 1;
     }
@@ -35,40 +30,32 @@ uint32_t vertrix_port_rtl_tz_offset_4e969c(PORT_SIGNATURE)
     const uint32_t name = entry->edx;
     const uint32_t offset = entry->ebx;
     uint32_t text = entry->eax;
-    if (port_u8(&port, text, 0) == ':')
-    {
+    if (port_u8(&port, text, 0) == ':') {
         text++;
     }
     const uint32_t start = text;
     uint32_t stop = port_u8(&port, text, 0);
-    while (stop != 0 && stop != ',' && stop != '-' && stop != '+' && !is_digit(stop) &&
-           !port.env.failed)
-    {
+    while (stop != 0 && stop != ',' && stop != '-' && stop != '+' && !is_digit(stop) && !port.env.failed) {
         stop = port_u8(&port, ++text, 0);
     }
     int32_t length = (int32_t)(text - start);
-    if (length > LONGEST_NAME)
-    {
+    if (length > LONGEST_NAME) {
         length = LONGEST_NAME;
     }
     port_copy(&port, name, start, (uint32_t)length);
     port_set8(&port, name, (uint32_t)length, 0);
     const int negative = stop == '-';
-    if (stop == '-' || stop == '+')
-    {
+    if (stop == '-' || stop == '+') {
         text++;
     }
-    if (is_digit(port_u8(&port, text, 0)))
-    {
+    if (is_digit(port_u8(&port, text, 0))) {
         const uint32_t hours = decimal(&port, &text);
         uint32_t minutes = 0;
         uint32_t seconds = 0;
-        if (port_u8(&port, text, 0) == ':')
-        {
+        if (port_u8(&port, text, 0) == ':') {
             text++;
             minutes = decimal(&port, &text);
-            if (port_u8(&port, text, 0) == ':')
-            {
+            if (port_u8(&port, text, 0) == ':') {
                 text++;
                 seconds = decimal(&port, &text);
             }

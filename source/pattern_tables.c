@@ -2,8 +2,7 @@
 
 #include "actor_storage.h"
 
-enum
-{
+enum {
     DWORD_WIDTH = 4,
     BYTE_WIDTH = 1,
     SURFACE_LENGTH = 4,
@@ -30,35 +29,30 @@ enum
     BYTE_MASK = 0xff
 };
 
-typedef struct Patterns
-{
+typedef struct Patterns {
     const VertrixCalls *calls;
     const VertrixFactoryServices *services;
     int ok;
 } Patterns;
 
-static uint32_t table_read(Patterns *p, uint32_t handle, uint32_t address, uint32_t base,
-                           unsigned width)
+static uint32_t table_read(Patterns *p, uint32_t handle, uint32_t address, uint32_t base, unsigned width)
 {
     void *storage;
     size_t size;
     uint32_t value = 0;
     if (!p->services->resolve(handle, &storage, &size, p->services->context) ||
-        !vertrix_actor_storage_read(storage, size, address - base, width, &value))
-    {
+        !vertrix_actor_storage_read(storage, size, address - base, width, &value)) {
         p->ok = 0;
     }
     return value;
 }
 
-static void table_write(Patterns *p, uint32_t handle, uint32_t address, uint32_t base,
-                        unsigned width, uint32_t value)
+static void table_write(Patterns *p, uint32_t handle, uint32_t address, uint32_t base, unsigned width, uint32_t value)
 {
     void *storage;
     size_t size;
     if (!p->services->resolve(handle, &storage, &size, p->services->context) ||
-        !vertrix_actor_storage_write(storage, size, address - base, width, value))
-    {
+        !vertrix_actor_storage_write(storage, size, address - base, width, value)) {
         p->ok = 0;
     }
 }
@@ -75,16 +69,13 @@ static void target_write(Patterns *p, uint32_t address, unsigned width, uint32_t
 
 static void expand(Patterns *p)
 {
-    for (uint32_t i = 0; i < EXPANDED_ENTRIES && p->ok; i++)
-    {
+    for (uint32_t i = 0; i < EXPANDED_ENTRIES && p->ok; i++) {
         uint32_t entry = 0, pointer, size;
-        while (entry < SOURCE_ENTRIES && table_read(p, VERTRIX_PATTERN_SOURCE, SOURCE_TABLE + entry,
-                                                    SOURCE_TABLE, BYTE_WIDTH) != i)
-        {
+        while (entry < SOURCE_ENTRIES &&
+               table_read(p, VERTRIX_PATTERN_SOURCE, SOURCE_TABLE + entry, SOURCE_TABLE, BYTE_WIDTH) != i) {
             entry++;
         }
-        if (entry == SOURCE_ENTRIES)
-        {
+        if (entry == SOURCE_ENTRIES) {
             entry = MISSING_ENTRY;
         }
         pointer = target_read(p, POINTER_TABLE + entry * DWORD_WIDTH, DWORD_WIDTH);
@@ -94,8 +85,7 @@ static void expand(Patterns *p)
     }
 }
 
-int vertrix_pattern_tables(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                           uint32_t surface)
+int vertrix_pattern_tables(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t surface)
 {
     Patterns patterns = {calls, services, 1};
     Patterns *p = &patterns;
@@ -104,73 +94,57 @@ int vertrix_pattern_tables(const VertrixCalls *calls, const VertrixFactoryServic
     void *storage;
     size_t size;
     if (!services->resolve(surface, &storage, &size, services->context) ||
-        !vertrix_actor_storage_read(storage, size, SURFACE_LENGTH, DWORD_WIDTH, &length))
-    {
+        !vertrix_actor_storage_read(storage, size, SURFACE_LENGTH, DWORD_WIDTH, &length)) {
         return 0;
     }
     target_write(p, MAX_RUN, BYTE_WIDTH, 0);
     target_write(p, MIN_RUN, BYTE_WIDTH, INITIAL_MIN_RUN);
-    while (p->ok && pass < PASSES)
-    {
-        while (p->ok && pos < length)
-        {
+    while (p->ok && pass < PASSES) {
+        while (p->ok && pos < length) {
             uint32_t column = start, zeros = 0, run;
-            do
-            {
+            do {
                 ebx = column;
-                if (vertrix_call(calls, PIXEL_READ, surface, pos, ebx, column, 0) != 0)
-                {
+                if (vertrix_call(calls, PIXEL_READ, surface, pos, ebx, column, 0) != 0) {
                     break;
                 }
                 ebx = limit;
                 column++;
                 zeros++;
             } while (column < limit);
-            if (zeros != COLUMNS)
-            {
-                if (state == 0)
-                {
+            if (zeros != COLUMNS) {
+                if (state == 0) {
                     state = 1;
                     marked = pos & WORD_MASK;
                 }
                 pos++;
                 continue;
             }
-            if (state != 1)
-            {
+            if (state != 1) {
                 pos++;
                 continue;
             }
             run = (pos - marked) & BYTE_MASK;
-            if (run > target_read(p, MAX_RUN, BYTE_WIDTH))
-            {
+            if (run > target_read(p, MAX_RUN, BYTE_WIDTH)) {
                 target_write(p, MAX_RUN, BYTE_WIDTH, run);
             }
-            if (run < target_read(p, MIN_RUN, BYTE_WIDTH))
-            {
+            if (run < target_read(p, MIN_RUN, BYTE_WIDTH)) {
                 target_write(p, MIN_RUN, BYTE_WIDTH, run);
             }
             target_write(p, SIZE_TABLE + (index & WORD_MASK), BYTE_WIDTH, run);
             {
-                uint32_t buffer = vertrix_call(calls, ALLOCATE, run * COLUMNS, ALLOCATE_EDX, ebx,
-                                               index & WORD_MASK, 0);
+                uint32_t buffer = vertrix_call(calls, ALLOCATE, run * COLUMNS, ALLOCATE_EDX, ebx, index & WORD_MASK, 0);
                 uint32_t out = buffer, copy = start;
-                target_write(p, POINTER_TABLE + (index & WORD_MASK) * DWORD_WIDTH, DWORD_WIDTH,
-                             buffer);
-                do
-                {
-                    for (uint32_t i = 0; i < run; i++)
-                    {
+                target_write(p, POINTER_TABLE + (index & WORD_MASK) * DWORD_WIDTH, DWORD_WIDTH, buffer);
+                do {
+                    for (uint32_t i = 0; i < run; i++) {
                         void *out_storage;
                         size_t out_size;
                         uint32_t pixel;
                         ebx = copy;
                         pixel = vertrix_call(calls, PIXEL_READ, surface, marked + i, ebx, i, 0);
-                        if (!services->resolve(buffer, &out_storage, &out_size,
-                                               services->context) ||
-                            !vertrix_actor_storage_write(out_storage, out_size, out - buffer,
-                                                         BYTE_WIDTH, pixel & BYTE_MASK))
-                        {
+                        if (!services->resolve(buffer, &out_storage, &out_size, services->context) ||
+                            !vertrix_actor_storage_write(out_storage, out_size, out - buffer, BYTE_WIDTH,
+                                                         pixel & BYTE_MASK)) {
                             return 0;
                         }
                         out++;

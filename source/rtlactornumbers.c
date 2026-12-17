@@ -3,8 +3,7 @@
 /* Sets a number actor's value and shows it as text: plain or zero-padded to a width, with 0 shown
  * as nothing unless the actor asks for it. */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot: its two strings are passed by address. */
     BELOW = 0x30,
     TEXT = 0x18,
@@ -71,35 +70,27 @@ uint32_t vertrix_port_actor_set_number_text_4b58a0(PORT_SIGNATURE)
 
     port_call(&port, STRING_INIT, text, 0, 0, 0);
     port_set32(&port, actor, ACTOR_NUMBER, entry->edx);
-    if (port_u32(&port, actor, ACTOR_ZERO_PADDED) != 1)
-    {
-        print(&port, text, FORMAT_UNSIGNED, port_u32(&port, actor, ACTOR_NUMBER),
-              port_u32(&port, actor, ACTOR_NUMBER));
-    }
-    else
-    {
+    if (port_u32(&port, actor, ACTOR_ZERO_PADDED) != 1) {
+        print(&port, text, FORMAT_UNSIGNED, port_u32(&port, actor, ACTOR_NUMBER), port_u32(&port, actor, ACTOR_NUMBER));
+    } else {
         port_call(&port, STRING_INIT, padded, 0, 0, 0);
         print(&port, padded, FORMAT_UNSIGNED_PADDED, port_u32(&port, actor, ACTOR_NUMBER), HANDLER);
         port_call(&port, STRING_ASSIGN, text, EMPTY, 0, 0);
         const uint32_t length = port_u32(&port, port_u32(&port, padded, 0), STRING_LENGTH);
-        for (uint32_t digits = port_u32(&port, actor, ACTOR_DIGITS);
-             digits > length && !port.env.failed; digits--)
-        {
+        for (uint32_t digits = port_u32(&port, actor, ACTOR_DIGITS); digits > length && !port.env.failed; digits--) {
             port_call(&port, STRING_APPEND, text, ZERO, 0, 0);
         }
         port_call(&port, STRING_CONCAT, text, padded, 0, 0);
         port_call(&port, STRING_FREE, padded, 0, 0, 0);
     }
-    if (port_u32(&port, actor, ACTOR_SHOW_ZERO) == 0 && port_u32(&port, actor, ACTOR_NUMBER) == 0)
-    {
+    if (port_u32(&port, actor, ACTOR_SHOW_ZERO) == 0 && port_u32(&port, actor, ACTOR_NUMBER) == 0) {
         port_call(&port, STRING_ASSIGN, text, EMPTY_FOR_ZERO, 0, 0);
     }
-    const uint32_t rectangle[3] = {signed_word(&port, actor, ACTOR_Y),
-                                   signed_word(&port, actor, ACTOR_WIDTH),
+    const uint32_t rectangle[3] = {signed_word(&port, actor, ACTOR_Y), signed_word(&port, actor, ACTOR_WIDTH),
                                    signed_word(&port, actor, ACTOR_HEIGHT)};
     port_call_stack(&port, SET_TEXT, actor, port_u32(&port, text, 0),
-                    (uint32_t)(int32_t)(int8_t)port_u8(&port, actor, ACTOR_COLOR),
-                    signed_word(&port, actor, ACTOR_X), rectangle, 3);
+                    (uint32_t)(int32_t)(int8_t)port_u8(&port, actor, ACTOR_COLOR), signed_word(&port, actor, ACTOR_X),
+                    rectangle, 3);
     port_call(&port, STRING_FREE, text, 0, 0, 0);
     return port_return(&port, 0, 0);
 }

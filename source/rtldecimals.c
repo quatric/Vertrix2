@@ -8,10 +8,7 @@
  * last place copied. */
 uint32_t vertrix_port_format_decimal_4776a0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x24
-    };
+    enum { BELOW = 0x24 };
     Port port;
     uint32_t base = entry->esp - 0x20;
     uint32_t out = entry->edx;
@@ -24,22 +21,18 @@ uint32_t vertrix_port_format_decimal_4776a0(PORT_SIGNATURE)
     port_set32(&port, entry->esp, -4u, entry->ecx);
     port_set32(&port, entry->esp, -8u, entry->esi);
     port_set8(&port, base, 0x14, 0);
-    if ((int32_t)value < 0)
-    {
+    if ((int32_t)value < 0) {
         edx = (edx & 0xffffff00u) | 1;
         value = 0u - value;
         port_set8(&port, base, 0x14, 1);
         limit = (limit - 1) & 0xff;
     }
     port_set32(&port, base, -4u, entry->edi);
-    if (value != 0)
-    {
-        do
-        {
+    if (value != 0) {
+        do {
             int32_t quotient;
             uint32_t digit;
-            if (count >= limit)
-            {
+            if (count >= limit) {
                 break;
             }
             quotient = (int32_t)value / 10;
@@ -50,20 +43,17 @@ uint32_t vertrix_port_format_decimal_4776a0(PORT_SIGNATURE)
             value = (uint32_t)quotient;
         } while (value != 0);
     }
-    if (count == 0 && value == 0)
-    {
+    if (count == 0 && value == 0) {
         port_set8(&port, base, 0, 0x30);
         count = 1;
         edx = (edx & 0xffff00ffu) | 0x3000;
     }
-    if (port_u8(&port, base, 0x14) == 1)
-    {
+    if (port_u8(&port, base, 0x14) == 1) {
         port_set8(&port, base, count, 0x2d);
         count = (count + 1) & 0xff;
     }
     port_set8(&port, base, count, 0);
-    for (index = 0; count != 0; index++)
-    {
+    for (index = 0; count != 0; index++) {
         edx = index;
         port_set8(&port, out, index, port_u8(&port, base, count - 1));
         count--;

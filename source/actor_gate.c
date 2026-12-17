@@ -5,98 +5,97 @@
 /* Original render globals touched by 0x4ae3e0: type, name, executable address. Fields keep their
  * original widths; coordinates are stored as words and read signed where the original used
  * movsx/sar. Bytes of the block that are not listed here are preserved. */
-#define GATE_GLOBALS(F)                                                                            \
-    F(uint16_t, count, 0x5bb68a)                                                                   \
-    F(uint16_t, columns, 0x5bb68c)                                                                 \
-    F(uint16_t, saved_si, 0x5bb68e)                                                                \
-    F(uint16_t, sum, 0x5bb690)                                                                     \
-    F(uint32_t, indexed, 0x5bb694)                                                                 \
-    F(uint8_t, layer, 0x5bb730)                                                                    \
-    F(uint8_t, image_flag, 0x5bb731)                                                               \
-    F(uint8_t, depth, 0x5bb732)                                                                    \
-    F(uint8_t, surface_kind, 0x5bb733)                                                             \
-    F(uint32_t, image, 0x5bb734)                                                                   \
-    F(uint8_t, index, 0x5bb738)                                                                    \
-    F(uint8_t, actor_93, 0x5bb739)                                                                 \
-    F(uint8_t, actor_8c, 0x5bb73a)                                                                 \
-    F(uint32_t, cell, 0x5bb73c)                                                                    \
-    F(uint16_t, cell_x, 0x5bb740)                                                                  \
-    F(uint16_t, cell_y, 0x5bb742)                                                                  \
-    F(uint16_t, map_width, 0x5bb744)                                                               \
-    F(uint16_t, map_height, 0x5bb746)                                                              \
-    F(uint16_t, right, 0x5bb748)                                                                   \
-    F(uint16_t, bottom, 0x5bb74a)                                                                  \
-    F(uint16_t, scaled_width, 0x5bb74c)                                                            \
-    F(uint16_t, scaled_height, 0x5bb74e)                                                           \
-    F(uint16_t, clip_width, 0x5bb750)                                                              \
-    F(uint16_t, clip_height, 0x5bb752)                                                             \
-    F(uint32_t, destination_a, 0x5bb764)                                                           \
-    F(uint32_t, destination_b, 0x5bb76c)                                                           \
-    F(uint32_t, pixel_32_a, 0x5bb768)                                                              \
-    F(uint32_t, pixel_32_b, 0x5bb770)                                                              \
-    F(uint32_t, pixel_8_a, 0x5bb778)                                                               \
-    F(uint32_t, pixel_8_b, 0x5bb77c)                                                               \
-    F(uint32_t, pixel_16_a, 0x5bb780)                                                              \
-    F(uint32_t, pixel_16_b, 0x5bb784)                                                              \
-    F(uint32_t, skip, 0x5bb790)                                                                    \
-    F(uint32_t, slack, 0x5bb794)                                                                   \
-    F(uint16_t, surface_width, 0x5bb798)                                                           \
-    F(uint32_t, skipped_columns, 0x5bb79c)                                                         \
-    F(uint16_t, x, 0x5bb7a0)                                                                       \
-    F(uint16_t, y, 0x5bb7a2)                                                                       \
-    F(uint16_t, origin_x, 0x5bb7a4)                                                                \
-    F(uint16_t, origin_y, 0x5bb7a6)                                                                \
-    F(uint16_t, mask_top, 0x5bb7a8)                                                                \
-    F(uint16_t, mask_bottom, 0x5bb7aa)                                                             \
-    F(uint16_t, mask_rows, 0x5bb7ac)                                                               \
-    F(uint16_t, lift, 0x5bb7ae)                                                                    \
-    F(uint16_t, anchor_x, 0x5bb7b0)                                                                \
-    F(uint16_t, anchor_y, 0x5bb7b2)                                                                \
-    F(uint16_t, image_width, 0x5bb7b4)                                                             \
-    F(uint16_t, image_height, 0x5bb7b6)                                                            \
-    F(uint8_t, actor_80, 0x5bb7b8)                                                                 \
-    F(uint32_t, surface_columns, 0x5bb7bc)                                                         \
-    F(uint32_t, source_width, 0x5bb7c0)                                                            \
-    F(uint32_t, surface_pitch, 0x5bb7c4)                                                           \
-    F(uint32_t, row_base, 0x5bb7c8)                                                                \
-    F(uint32_t, cursor, 0x5bb7cc)                                                                  \
-    F(uint32_t, scan, 0x5bb7d0)                                                                    \
-    F(uint32_t, table_a, 0x5bb7d4)                                                                 \
-    F(uint32_t, table_b, 0x5bb7d8)                                                                 \
-    F(uint16_t, row_sum, 0x5bb7e0)                                                                 \
-    F(uint32_t, mask_source, 0x5bb7e4)                                                             \
-    F(uint32_t, mask_scan, 0x5bb7e8)                                                               \
-    F(uint32_t, mask_cursor, 0x5bbfec)                                                             \
-    F(uint8_t, mask_flag, 0x5bbff0)                                                                \
-    F(uint16_t, start_x, 0x5bbff2)                                                                 \
-    F(uint16_t, start_y, 0x5bbff4)                                                                 \
-    F(uint16_t, limit_left, 0x5bbff6)                                                              \
-    F(uint16_t, limit_right, 0x5bbff8)                                                             \
-    F(uint16_t, limit_top, 0x5bbffa)                                                               \
-    F(uint16_t, limit_bottom, 0x5bbffc)                                                            \
-    F(uint8_t, clip_kind, 0x5bbffe)                                                                \
-    F(uint8_t, image_mask, 0x5bbfff)                                                               \
-    F(uint8_t, shift, 0x5bc000)                                                                    \
-    F(uint16_t, shift_step, 0x5bc002)                                                              \
-    F(uint8_t, shift_code, 0x5bc004)                                                               \
-    F(uint8_t, no_mask, 0x5bc005)                                                                  \
-    F(uint8_t, actor_94, 0x5bc00c)                                                                 \
-    F(uint8_t, actor_95, 0x5bc00d)                                                                 \
-    F(uint8_t, power, 0x5bc00e)                                                                    \
-    F(uint32_t, surface, 0x5bc010)                                                                 \
-    F(uint8_t, clipped, 0x5bc014)                                                                  \
+#define GATE_GLOBALS(F)                                                                                                \
+    F(uint16_t, count, 0x5bb68a)                                                                                       \
+    F(uint16_t, columns, 0x5bb68c)                                                                                     \
+    F(uint16_t, saved_si, 0x5bb68e)                                                                                    \
+    F(uint16_t, sum, 0x5bb690)                                                                                         \
+    F(uint32_t, indexed, 0x5bb694)                                                                                     \
+    F(uint8_t, layer, 0x5bb730)                                                                                        \
+    F(uint8_t, image_flag, 0x5bb731)                                                                                   \
+    F(uint8_t, depth, 0x5bb732)                                                                                        \
+    F(uint8_t, surface_kind, 0x5bb733)                                                                                 \
+    F(uint32_t, image, 0x5bb734)                                                                                       \
+    F(uint8_t, index, 0x5bb738)                                                                                        \
+    F(uint8_t, actor_93, 0x5bb739)                                                                                     \
+    F(uint8_t, actor_8c, 0x5bb73a)                                                                                     \
+    F(uint32_t, cell, 0x5bb73c)                                                                                        \
+    F(uint16_t, cell_x, 0x5bb740)                                                                                      \
+    F(uint16_t, cell_y, 0x5bb742)                                                                                      \
+    F(uint16_t, map_width, 0x5bb744)                                                                                   \
+    F(uint16_t, map_height, 0x5bb746)                                                                                  \
+    F(uint16_t, right, 0x5bb748)                                                                                       \
+    F(uint16_t, bottom, 0x5bb74a)                                                                                      \
+    F(uint16_t, scaled_width, 0x5bb74c)                                                                                \
+    F(uint16_t, scaled_height, 0x5bb74e)                                                                               \
+    F(uint16_t, clip_width, 0x5bb750)                                                                                  \
+    F(uint16_t, clip_height, 0x5bb752)                                                                                 \
+    F(uint32_t, destination_a, 0x5bb764)                                                                               \
+    F(uint32_t, destination_b, 0x5bb76c)                                                                               \
+    F(uint32_t, pixel_32_a, 0x5bb768)                                                                                  \
+    F(uint32_t, pixel_32_b, 0x5bb770)                                                                                  \
+    F(uint32_t, pixel_8_a, 0x5bb778)                                                                                   \
+    F(uint32_t, pixel_8_b, 0x5bb77c)                                                                                   \
+    F(uint32_t, pixel_16_a, 0x5bb780)                                                                                  \
+    F(uint32_t, pixel_16_b, 0x5bb784)                                                                                  \
+    F(uint32_t, skip, 0x5bb790)                                                                                        \
+    F(uint32_t, slack, 0x5bb794)                                                                                       \
+    F(uint16_t, surface_width, 0x5bb798)                                                                               \
+    F(uint32_t, skipped_columns, 0x5bb79c)                                                                             \
+    F(uint16_t, x, 0x5bb7a0)                                                                                           \
+    F(uint16_t, y, 0x5bb7a2)                                                                                           \
+    F(uint16_t, origin_x, 0x5bb7a4)                                                                                    \
+    F(uint16_t, origin_y, 0x5bb7a6)                                                                                    \
+    F(uint16_t, mask_top, 0x5bb7a8)                                                                                    \
+    F(uint16_t, mask_bottom, 0x5bb7aa)                                                                                 \
+    F(uint16_t, mask_rows, 0x5bb7ac)                                                                                   \
+    F(uint16_t, lift, 0x5bb7ae)                                                                                        \
+    F(uint16_t, anchor_x, 0x5bb7b0)                                                                                    \
+    F(uint16_t, anchor_y, 0x5bb7b2)                                                                                    \
+    F(uint16_t, image_width, 0x5bb7b4)                                                                                 \
+    F(uint16_t, image_height, 0x5bb7b6)                                                                                \
+    F(uint8_t, actor_80, 0x5bb7b8)                                                                                     \
+    F(uint32_t, surface_columns, 0x5bb7bc)                                                                             \
+    F(uint32_t, source_width, 0x5bb7c0)                                                                                \
+    F(uint32_t, surface_pitch, 0x5bb7c4)                                                                               \
+    F(uint32_t, row_base, 0x5bb7c8)                                                                                    \
+    F(uint32_t, cursor, 0x5bb7cc)                                                                                      \
+    F(uint32_t, scan, 0x5bb7d0)                                                                                        \
+    F(uint32_t, table_a, 0x5bb7d4)                                                                                     \
+    F(uint32_t, table_b, 0x5bb7d8)                                                                                     \
+    F(uint16_t, row_sum, 0x5bb7e0)                                                                                     \
+    F(uint32_t, mask_source, 0x5bb7e4)                                                                                 \
+    F(uint32_t, mask_scan, 0x5bb7e8)                                                                                   \
+    F(uint32_t, mask_cursor, 0x5bbfec)                                                                                 \
+    F(uint8_t, mask_flag, 0x5bbff0)                                                                                    \
+    F(uint16_t, start_x, 0x5bbff2)                                                                                     \
+    F(uint16_t, start_y, 0x5bbff4)                                                                                     \
+    F(uint16_t, limit_left, 0x5bbff6)                                                                                  \
+    F(uint16_t, limit_right, 0x5bbff8)                                                                                 \
+    F(uint16_t, limit_top, 0x5bbffa)                                                                                   \
+    F(uint16_t, limit_bottom, 0x5bbffc)                                                                                \
+    F(uint8_t, clip_kind, 0x5bbffe)                                                                                    \
+    F(uint8_t, image_mask, 0x5bbfff)                                                                                   \
+    F(uint8_t, shift, 0x5bc000)                                                                                        \
+    F(uint16_t, shift_step, 0x5bc002)                                                                                  \
+    F(uint8_t, shift_code, 0x5bc004)                                                                                   \
+    F(uint8_t, no_mask, 0x5bc005)                                                                                      \
+    F(uint8_t, actor_94, 0x5bc00c)                                                                                     \
+    F(uint8_t, actor_95, 0x5bc00d)                                                                                     \
+    F(uint8_t, power, 0x5bc00e)                                                                                        \
+    F(uint32_t, surface, 0x5bc010)                                                                                     \
+    F(uint8_t, clipped, 0x5bc014)                                                                                      \
     F(uint16_t, saved_di, 0x5bc016)
 
-#define MASK_ARRAY 0x5bb7ecu
-#define MASK_WORDS 0x400u
-#define OBJECT_POINTER 0x544070u
-#define SCALE_TABLE 0x5c1b00u
-#define SKIP_TABLE 0x5c1c00u
+#define MASK_ARRAY       0x5bb7ecu
+#define MASK_WORDS       0x400u
+#define OBJECT_POINTER   0x544070u
+#define SCALE_TABLE      0x5c1b00u
+#define SKIP_TABLE       0x5c1c00u
 #define FLAG_CLEAR_LAYER 0x0d
 
 /* Actor storage offsets. */
-enum
-{
+enum {
     ACTOR_X = 0xe,
     ACTOR_Y = 0x16,
     ACTOR_LIFT = 0x1e,
@@ -122,8 +121,7 @@ enum
 };
 
 /* Image descriptor offsets. */
-enum
-{
+enum {
     IMAGE_PIXELS = 0x0,
     IMAGE_WIDTH = 0x4,
     IMAGE_HEIGHT = 0x8,
@@ -134,8 +132,7 @@ enum
 };
 
 /* Surface descriptor offsets. */
-enum
-{
+enum {
     SURFACE_PIXELS = 0x0,
     SURFACE_WIDTH = 0x4,
     SURFACE_HEIGHT = 0x8,
@@ -146,8 +143,7 @@ enum
 };
 
 /* Map object offsets (object pointer at 0x544070). */
-enum
-{
+enum {
     MAP_WIDTH = 0x208,
     MAP_HEIGHT = 0x20c,
     MAP_ORIGIN_X = 0x214,
@@ -164,8 +160,7 @@ enum
 };
 
 /* Surface kinds and clip kinds. */
-enum
-{
+enum {
     SURFACE_KIND_UNSUPPORTED = 3,
     CLIP_SURFACE_A = 0,
     CLIP_SURFACE_B = 1,
@@ -176,14 +171,12 @@ enum
 };
 
 #define DECLARE(type, name, address) type name;
-typedef struct
-{
+typedef struct {
     GATE_GLOBALS(DECLARE)
     uint16_t mask[MASK_WORDS];
 } Globals;
 
-typedef struct
-{
+typedef struct {
     Globals g;
     uint8_t actor[VERTRIX_ACTOR_BASE_SIZE];
     VertrixMemoryRead read;
@@ -198,8 +191,7 @@ typedef struct
 static uint32_t block_get(const uint8_t *block, uint32_t address, unsigned width)
 {
     uint32_t value = 0;
-    for (unsigned i = 0; i < width; ++i)
-    {
+    for (unsigned i = 0; i < width; ++i) {
         value |= (uint32_t)block[address - VERTRIX_GATE_BASE + i] << (8 * i);
     }
     return value;
@@ -207,20 +199,18 @@ static uint32_t block_get(const uint8_t *block, uint32_t address, unsigned width
 
 static void block_put(uint8_t *block, uint32_t address, unsigned width, uint32_t value)
 {
-    for (unsigned i = 0; i < width; ++i)
-    {
+    for (unsigned i = 0; i < width; ++i) {
         block[address - VERTRIX_GATE_BASE + i] = (uint8_t)(value >> (8 * i));
     }
 }
 
 #define UNPACK(type, name, address) g->name = (type)block_get(block, address, sizeof g->name);
-#define PACK(type, name, address) block_put(block, address, sizeof g->name, g->name);
+#define PACK(type, name, address)   block_put(block, address, sizeof g->name, g->name);
 
 static void globals_unpack(Globals *g, const uint8_t *block)
 {
     GATE_GLOBALS(UNPACK)
-    for (unsigned i = 0; i < MASK_WORDS; ++i)
-    {
+    for (unsigned i = 0; i < MASK_WORDS; ++i) {
         g->mask[i] = (uint16_t)block_get(block, MASK_ARRAY + 2 * i, 2);
     }
 }
@@ -228,8 +218,7 @@ static void globals_unpack(Globals *g, const uint8_t *block)
 static void globals_pack(const Globals *g, uint8_t *block)
 {
     GATE_GLOBALS(PACK)
-    for (unsigned i = 0; i < MASK_WORDS; ++i)
-    {
+    for (unsigned i = 0; i < MASK_WORDS; ++i) {
         block_put(block, MASK_ARRAY + 2 * i, 2, g->mask[i]);
     }
 }
@@ -245,8 +234,7 @@ static int in_globals(uint32_t address, unsigned width)
 static uint32_t load(Run *r, uint32_t address, unsigned width)
 {
     uint32_t value = 0;
-    if (in_globals(address, width) || !r->read || !r->read(address, width, &value, r->context))
-    {
+    if (in_globals(address, width) || !r->read || !r->read(address, width, &value, r->context)) {
         r->failed = 1;
         return 0;
     }
@@ -271,8 +259,7 @@ static uint32_t u32(Run *r, uint32_t address)
 static uint32_t actor_load(Run *r, size_t offset, unsigned width)
 {
     uint32_t value = 0;
-    if (!vertrix_actor_storage_read(r->actor, sizeof r->actor, offset, width, &value))
-    {
+    if (!vertrix_actor_storage_read(r->actor, sizeof r->actor, offset, width, &value)) {
         r->failed = 1;
     }
     return value;
@@ -282,8 +269,7 @@ static uint32_t actor_load(Run *r, size_t offset, unsigned width)
 static uint16_t *mask_slot(Run *r, uint32_t address)
 {
     uint32_t offset = address - MASK_ARRAY;
-    if (address < MASK_ARRAY || offset % 2 != 0 || offset / 2 >= MASK_WORDS)
-    {
+    if (address < MASK_ARRAY || offset % 2 != 0 || offset / 2 >= MASK_WORDS) {
         r->failed = 1;
         return &r->g.mask[0];
     }
@@ -327,23 +313,20 @@ static uint32_t pixel_address(Run *r, uint32_t surface, int32_t x, int32_t y)
 static int capture(Run *r)
 {
     Globals *g = &r->g;
-    if (actor_load(r, ACTOR_RECTANGLE_LOCKED, 4) == 0)
-    {
+    if (actor_load(r, ACTOR_RECTANGLE_LOCKED, 4) == 0) {
         set_rectangle(r, 0, 0, 0, 0);
     }
     r->di = g->saved_di;
     uint32_t image = actor_load(r, ACTOR_IMAGE, 4);
     r->si = g->saved_si;
     g->image = image;
-    if (image == 0 || g->surface == 0)
-    {
+    if (image == 0 || g->surface == 0) {
         return finish(r, 0);
     }
     g->image_flag = (uint8_t)u8(r, image + IMAGE_FLAG);
     g->depth = (uint8_t)u8(r, g->surface + SURFACE_DEPTH);
     g->surface_kind = (uint8_t)u8(r, g->surface + SURFACE_KIND);
-    if (g->surface_kind == SURFACE_KIND_UNSUPPORTED)
-    {
+    if (g->surface_kind == SURFACE_KIND_UNSUPPORTED) {
         return finish(r, 0);
     }
     g->origin_x = (uint16_t)actor_load(r, ACTOR_X, 2);
@@ -366,14 +349,12 @@ static int capture(Run *r)
     g->actor_95 = (uint8_t)actor_load(r, ACTOR_FLAG_95, 1);
     g->clip_kind = (uint8_t)actor_load(r, ACTOR_CLIP_KIND, 1);
     g->power = (uint8_t)actor_load(r, ACTOR_POWER, 1);
-    if (g->power == POWER_NO_FLAG)
-    {
+    if (g->power == POWER_NO_FLAG) {
         g->actor_93 = 0;
     }
     g->actor_8c = (uint8_t)actor_load(r, ACTOR_FLAG_8C, 1);
     g->actor_80 = (uint8_t)actor_load(r, ACTOR_FLAG_80, 1);
-    if (r->mode == 0)
-    {
+    if (r->mode == 0) {
         uint32_t object = u32(r, OBJECT_POINTER);
         g->map_width = (uint16_t)u16(r, object + MAP_WIDTH);
         g->map_height = (uint16_t)u16(r, object + MAP_HEIGHT);
@@ -387,8 +368,7 @@ static int capture(Run *r)
 /* Clamp one map cell coordinate to 0..size-1 as the original does (signed word compares). */
 static uint16_t clamp_cell(uint16_t value, uint16_t size)
 {
-    if (sword(value) < 0)
-    {
+    if (sword(value) < 0) {
         value = 0;
     }
     return sword(value) >= sword(size) ? word((int32_t)size - 1) : value;
@@ -406,13 +386,11 @@ static void locate_cell(Run *r)
 /* Image index: actor byte, map default, or the byte of the map's index cells (plus one). */
 static uint8_t choose_index(Run *r)
 {
-    if (r->mode == 1 || actor_load(r, ACTOR_MAP_INDEX, 1) == 0)
-    {
+    if (r->mode == 1 || actor_load(r, ACTOR_MAP_INDEX, 1) == 0) {
         return (uint8_t)actor_load(r, ACTOR_INDEX, 1);
     }
     uint32_t object = u32(r, OBJECT_POINTER);
-    if (u8(r, object + MAP_INDEX_FROM_CELL) == 0)
-    {
+    if (u8(r, object + MAP_INDEX_FROM_CELL) == 0) {
         return (uint8_t)u8(r, object + MAP_INDEX_DEFAULT);
     }
     uint32_t cells = u32(r, u32(r, object + MAP_INDEX_CELLS));
@@ -423,15 +401,13 @@ static uint8_t choose_index(Run *r)
 static void choose_shift(Run *r)
 {
     Globals *g = &r->g;
-    if (r->mode == 1 || actor_load(r, ACTOR_MAP_SHIFT, 1) == 0)
-    {
+    if (r->mode == 1 || actor_load(r, ACTOR_MAP_SHIFT, 1) == 0) {
         g->shift = (uint8_t)actor_load(r, ACTOR_SHIFT, 1);
         g->shift_step = (uint16_t)actor_load(r, ACTOR_SHIFT_STEP, 2);
         return;
     }
     uint32_t object = u32(r, OBJECT_POINTER);
-    if (u8(r, object + MAP_SHIFT_FROM_CELL) == 0)
-    {
+    if (u8(r, object + MAP_SHIFT_FROM_CELL) == 0) {
         g->shift_step = word((int32_t)(int8_t)u8(r, object + MAP_SHIFT_STEP_DEFAULT));
         g->shift = (uint8_t)u8(r, object + MAP_SHIFT_DEFAULT);
         return;
@@ -447,8 +423,7 @@ static void select_index(Run *r)
 {
     Globals *g = &r->g;
     g->layer = FLAG_CLEAR_LAYER;
-    if (r->mode == 0)
-    {
+    if (r->mode == 0) {
         locate_cell(r);
     }
     g->index = choose_index(r);
@@ -464,12 +439,9 @@ static int scale_size(Run *r)
     uint32_t row = (uint32_t)g->index << 4;
     uint32_t width = g->image_width;
     uint32_t height = g->image_height;
-    g->scaled_width =
-        word((int32_t)((width >> 4) * g->index + u8(r, SCALE_TABLE + row + (width & 0xf))));
-    g->scaled_height =
-        word((int32_t)((height >> 4) * g->index + u8(r, SCALE_TABLE + row + (height & 0xf))));
-    if (width == 0 || height == 0)
-    {
+    g->scaled_width = word((int32_t)((width >> 4) * g->index + u8(r, SCALE_TABLE + row + (width & 0xf))));
+    g->scaled_height = word((int32_t)((height >> 4) * g->index + u8(r, SCALE_TABLE + row + (height & 0xf))));
+    if (width == 0 || height == 0) {
         r->failed = 1;
         return 0;
     }
@@ -482,15 +454,12 @@ static int scale_size(Run *r)
 static void load_limits(Run *r)
 {
     Globals *g = &r->g;
-    if (g->clip_kind == CLIP_SURFACE_A || g->clip_kind == CLIP_SURFACE_B)
-    {
+    if (g->clip_kind == CLIP_SURFACE_A || g->clip_kind == CLIP_SURFACE_B) {
         g->limit_left = 0;
         g->limit_top = 0;
         g->limit_right = word((int32_t)u16(r, g->surface + SURFACE_WIDTH) - 1);
         g->limit_bottom = word((int32_t)u16(r, g->surface + SURFACE_HEIGHT) - 1);
-    }
-    else if (g->clip_kind == CLIP_ACTOR)
-    {
+    } else if (g->clip_kind == CLIP_ACTOR) {
         g->limit_left = (uint16_t)actor_load(r, ACTOR_LIMIT_LEFT, 2);
         g->limit_right = (uint16_t)actor_load(r, ACTOR_LIMIT_RIGHT, 2);
         g->limit_top = (uint16_t)actor_load(r, ACTOR_LIMIT_TOP, 2);
@@ -502,17 +471,13 @@ static void load_limits(Run *r)
 static int place_rectangle(Run *r)
 {
     Globals *g = &r->g;
-    if (g->indexed == 0)
-    {
+    if (g->indexed == 0) {
         g->scaled_width = g->image_width;
         g->scaled_height = g->image_height;
-    }
-    else if (!scale_size(r))
-    {
+    } else if (!scale_size(r)) {
         return 0;
     }
-    if (g->scaled_width == 0 || g->scaled_height == 0)
-    {
+    if (g->scaled_width == 0 || g->scaled_height == 0) {
         return finish(r, 0);
     }
     g->clip_width = g->scaled_width;
@@ -524,14 +489,12 @@ static int place_rectangle(Run *r)
     g->start_y = g->y;
     g->bottom = word((int32_t)g->y + g->scaled_height - 1);
     g->start_x = g->x;
-    if (g->clip_kind == CLIP_NONE)
-    {
+    if (g->clip_kind == CLIP_NONE) {
         return 1;
     }
     load_limits(r);
     if (sword(g->x) > sword(g->limit_right) || sword(g->right) < sword(g->limit_left) ||
-        sword(g->y) > sword(g->limit_bottom) || sword(g->bottom) < sword(g->limit_top))
-    {
+        sword(g->y) > sword(g->limit_bottom) || sword(g->bottom) < sword(g->limit_top)) {
         return finish(r, 0);
     }
     return 1;
@@ -542,46 +505,37 @@ static int clip(Run *r)
 {
     Globals *g = &r->g;
     g->clipped = 0;
-    if (g->clip_kind != CLIP_NONE)
-    {
-        if (sword(g->y) < sword(g->limit_top))
-        {
-            if (g->indexed == 0)
-            {
+    if (g->clip_kind != CLIP_NONE) {
+        if (sword(g->y) < sword(g->limit_top)) {
+            if (g->indexed == 0) {
                 int32_t rows = sword(g->limit_top) - sword(g->y);
                 g->skip += (uint32_t)(sword(g->scaled_width) * rows);
             }
             g->y = g->limit_top;
             g->clipped = 1;
         }
-        if (sword(g->x) < sword(g->limit_left))
-        {
-            if (g->indexed == 0)
-            {
+        if (sword(g->x) < sword(g->limit_left)) {
+            if (g->indexed == 0) {
                 g->skip += (uint32_t)(sword(g->limit_left) - sword(g->x));
             }
             g->x = g->limit_left;
             g->clipped = 1;
         }
-        if (sword(g->bottom) > sword(g->limit_bottom))
-        {
+        if (sword(g->bottom) > sword(g->limit_bottom)) {
             g->bottom = g->limit_bottom;
             g->clipped = 1;
         }
-        if (sword(g->right) > sword(g->limit_right))
-        {
+        if (sword(g->right) > sword(g->limit_right)) {
             g->right = g->limit_right;
             g->clipped = 1;
         }
     }
     g->skipped_columns = 0;
-    if (g->clipped)
-    {
+    if (g->clipped) {
         g->clip_width = word((int32_t)g->right - g->x + 1);
         g->clip_height = word((int32_t)g->bottom - g->y + 1);
         g->skipped_columns = (uint32_t)(sword(g->scaled_width) - sword(g->clip_width));
-        if (g->clip_width == 0 || g->clip_height == 0)
-        {
+        if (g->clip_width == 0 || g->clip_height == 0) {
             return finish(r, 0);
         }
     }
@@ -593,8 +547,7 @@ static uint16_t sum_table(Run *r, uint32_t *cursor, uint16_t count)
 {
     uint16_t sum = 0;
     r->g.count = count;
-    while (count != 0 && !r->failed)
-    {
+    while (count != 0 && !r->failed) {
         sum = word((int32_t)sum + (int32_t)u8(r, *cursor));
         *cursor += 1;
         count = word((int32_t)count - 1);
@@ -610,12 +563,10 @@ static void skip_table(Run *r)
     uint32_t table = SKIP_TABLE + ((uint32_t)g->index << 10);
     g->table_a = table;
     g->table_b = table;
-    if (g->clipped)
-    {
+    if (g->clipped) {
         uint16_t rows = word((int32_t)g->y - g->start_y);
         g->count = rows;
-        if (rows != 0)
-        {
+        if (rows != 0) {
             g->sum = 0;
             uint16_t sum = sum_table(r, &g->table_a, rows);
             g->sum = sum;
@@ -623,8 +574,7 @@ static void skip_table(Run *r)
         }
         uint16_t columns = word((int32_t)g->x - g->start_x);
         g->count = columns;
-        while (columns != 0 && !r->failed)
-        {
+        while (columns != 0 && !r->failed) {
             g->skip += u8(r, g->table_b);
             g->table_b += 1;
             columns = word((int32_t)columns - 1);
@@ -650,8 +600,7 @@ static uint32_t mask_row_start(Run *r, int32_t row)
     Globals *g = &r->g;
     uint32_t object = u32(r, OBJECT_POINTER);
     uint32_t cells = u32(r, u32(r, object + MAP_MASK_CELLS));
-    return cells + (uint32_t)sword(g->x) + u16(r, object + MAP_ORIGIN_X) +
-           (uint32_t)(row * sword(g->map_width));
+    return cells + (uint32_t)sword(g->x) + u16(r, object + MAP_ORIGIN_X) + (uint32_t)(row * sword(g->map_width));
 }
 
 /* Rows whose mask bits stay set when scanning upward from the cursor; returns the remaining count.
@@ -661,11 +610,9 @@ static uint16_t scan_up(Run *r, uint32_t cursor)
     Globals *g = &r->g;
     g->scan = cursor;
     r->si = g->mask_rows;
-    while (r->si != 0 && !r->failed)
-    {
+    while (r->si != 0 && !r->failed) {
         uint32_t scan = g->scan;
-        if ((u8(r, scan) & 3) == 0)
-        {
+        if ((u8(r, scan) & 3) == 0) {
             break;
         }
         g->scan = scan - (uint32_t)sword(g->map_width);
@@ -679,16 +626,14 @@ static void mask_columns(Run *r)
 {
     Globals *g = &r->g;
     int32_t bytes = 2 * sword(g->clip_width);
-    if (bytes < 0 || bytes > (int32_t)(2 * MASK_WORDS))
-    {
+    if (bytes < 0 || bytes > (int32_t)(2 * MASK_WORDS)) {
         r->failed = 1;
         return;
     }
     memset(g->mask, 0, (size_t)bytes);
     g->mask_bottom = word((int32_t)g->origin_y - g->anchor_y + g->scaled_height - 1);
     g->mask_top = word((int32_t)g->mask_bottom - g->lift);
-    if (sword(g->origin_y) < sword(g->mask_bottom))
-    {
+    if (sword(g->origin_y) < sword(g->mask_bottom)) {
         g->mask_bottom = g->origin_y;
     }
     r->di = g->saved_di;
@@ -698,16 +643,13 @@ static void mask_columns(Run *r)
     g->columns = 0;
     g->count = 0;
     g->cursor = mask_row_start(r, sword(g->mask_bottom));
-    while (sword(g->count) < sword(g->clip_width) && !r->failed)
-    {
+    while (sword(g->count) < sword(g->clip_width) && !r->failed) {
         uint32_t cursor = g->cursor;
         int covered = (u8(r, cursor) & 3) != 0;
-        if (covered && sword(g->mask_rows) > 1 && scan_up(r, cursor) != 0)
-        {
+        if (covered && sword(g->mask_rows) > 1 && scan_up(r, cursor) != 0) {
             covered = 0;
         }
-        if (covered)
-        {
+        if (covered) {
             g->columns = word((int32_t)g->columns + 1);
             *mask_slot(r, MASK_ARRAY + 2 * (uint32_t)sword(g->count)) = 1;
         }
@@ -716,8 +658,7 @@ static void mask_columns(Run *r)
     }
     g->saved_si = r->si;
     g->saved_di = r->di;
-    if (g->columns == g->clip_width || g->columns != 0)
-    {
+    if (g->columns == g->clip_width || g->columns != 0) {
         g->mask_flag = 1;
     }
     r->di = g->saved_di;
@@ -733,19 +674,15 @@ static void mask_rows(Run *r)
     g->mask_source = mask_row_start(r, bottom);
     g->mask_cursor = MASK_ARRAY;
     g->columns = g->clip_width;
-    while (g->columns != 0 && !r->failed)
-    {
+    while (g->columns != 0 && !r->failed) {
         uint16_t *slot = mask_slot(r, g->mask_cursor);
-        if (*slot != 0)
-        {
+        if (*slot != 0) {
             r->di = g->clip_height;
             *slot = 0;
             g->mask_scan = g->mask_source;
-            while (r->di != 0 && !r->failed)
-            {
+            while (r->di != 0 && !r->failed) {
                 uint32_t row = g->mask_scan;
-                if ((u8(r, row) & 3) == 0)
-                {
+                if ((u8(r, row) & 3) == 0) {
                     break;
                 }
                 g->mask_scan = row - (uint32_t)sword(g->map_width);
@@ -773,23 +710,17 @@ static void mask_start(Run *r)
 static void locate_pixel(Run *r)
 {
     Globals *g = &r->g;
-    if (g->depth != 1 && g->depth != 2 && g->depth != 4)
-    {
+    if (g->depth != 1 && g->depth != 2 && g->depth != 4) {
         return;
     }
     uint32_t address = pixel_address(r, g->surface, sword(g->x), sword(g->y));
-    if (g->depth == 4)
-    {
+    if (g->depth == 4) {
         g->pixel_32_a = address;
         g->pixel_32_b = address;
-    }
-    else if (g->depth == 2)
-    {
+    } else if (g->depth == 2) {
         g->pixel_16_a = address;
         g->pixel_16_b = address;
-    }
-    else
-    {
+    } else {
         g->pixel_8_a = address;
         g->pixel_8_b = address;
     }
@@ -813,10 +744,8 @@ static void publish(Run *r)
     g->saved_si = r->si;
     g->saved_di = r->di;
     locate_pixel(r);
-    if (actor_load(r, ACTOR_RECTANGLE_LOCKED, 4) == 0)
-    {
-        set_rectangle(r, g->x, g->y, (uint32_t)sword(g->clip_width),
-                      (uint32_t)sword(g->clip_height));
+    if (actor_load(r, ACTOR_RECTANGLE_LOCKED, 4) == 0) {
+        set_rectangle(r, g->x, g->y, (uint32_t)sword(g->clip_width), (uint32_t)sword(g->clip_height));
     }
     r->di = g->saved_di;
     r->si = g->saved_si;
@@ -826,43 +755,37 @@ static void publish(Run *r)
 static void run_gate(Run *r)
 {
     Globals *g = &r->g;
-    if (!capture(r))
-    {
+    if (!capture(r)) {
         return;
     }
     select_index(r);
-    if (!place_rectangle(r) || r->failed || !clip(r))
-    {
+    if (!place_rectangle(r) || r->failed || !clip(r)) {
         return;
     }
-    if (g->indexed == 1)
-    {
+    if (g->indexed == 1) {
         skip_table(r);
     }
     g->saved_si = r->si;
     g->mask_flag = 0;
     g->saved_di = r->di;
-    if (r->mode == 0 && u32(r, u32(r, OBJECT_POINTER) + MAP_MASK_CELLS) != 0 && g->no_mask == 0)
-    {
+    if (r->mode == 0 && u32(r, u32(r, OBJECT_POINTER) + MAP_MASK_CELLS) != 0 && g->no_mask == 0) {
         mask_columns(r);
     }
     r->di = g->saved_di;
     r->si = g->saved_si;
-    if (g->mask_flag != 0)
-    {
+    if (g->mask_flag != 0) {
         mask_rows(r);
         mask_start(r);
     }
     publish(r);
 }
 
-int vertrix_actor_gate(uint8_t *globals, void *actor, size_t actor_size, uint32_t mode,
-                       VertrixMemoryRead read, void *context, uint32_t *result)
+int vertrix_actor_gate(uint8_t *globals, void *actor, size_t actor_size, uint32_t mode, VertrixMemoryRead read,
+                       void *context, uint32_t *result)
 {
     Run run;
     uint8_t block[VERTRIX_GATE_SIZE];
-    if (!globals || !actor || !result || actor_size < VERTRIX_ACTOR_BASE_SIZE || !read)
-    {
+    if (!globals || !actor || !result || actor_size < VERTRIX_ACTOR_BASE_SIZE || !read) {
         return 0;
     }
     memcpy(block, globals, sizeof block);
@@ -878,8 +801,7 @@ int vertrix_actor_gate(uint8_t *globals, void *actor, size_t actor_size, uint32_
     run_gate(&run);
     run.g.saved_di = run.di;
     run.g.saved_si = run.si;
-    if (run.failed)
-    {
+    if (run.failed) {
         return 0;
     }
     globals_pack(&run.g, block);

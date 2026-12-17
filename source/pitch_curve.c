@@ -1,7 +1,6 @@
 #include "pitch_curve.h"
 
-enum
-{
+enum {
     ROUNDING = 0x400,
     FRACTION_SHIFT = 11,
     RESULT_SHIFT = 4,
@@ -35,8 +34,7 @@ int32_t vertrix_pitch_curve(uint32_t rate)
     int32_t scaled = (int32_t)(rate << VERTRIX_PITCH_SHIFT);
     int32_t x = scaled / VERTRIX_PITCH_BASE_RATE;
     int32_t exponent = EXPONENT_START;
-    while (x > VERTRIX_PITCH_LIMIT)
-    {
+    while (x > VERTRIX_PITCH_LIMIT) {
         x = add(x, 1) >> 1;
         exponent = add(exponent, EXPONENT_STEP);
     }

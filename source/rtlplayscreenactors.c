@@ -4,8 +4,7 @@
  * 0 for a local game, which also starts its music) and the local player (edx: 0 for both, else
  * 1 or 2). The panels' texts are built in a string at ebp - 0x30. */
 
-enum
-{
+enum {
     BELOW = 0x50, /* the locals, down to the exception record at ebp - 0x4c */
     TEXT = 0x30,
 
@@ -53,8 +52,7 @@ enum
     TIMER_COLOUR = 0x4f9bfb
 };
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t text;      /* the string's address */
     uint32_t networked; /* eax */
@@ -91,18 +89,16 @@ static void initialise(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint3
 }
 
 /* Bounds from the layout words at x, y, width and height. */
-static void bounds(Port *port, uint32_t actor, uint32_t text, uint32_t paint, uint32_t x_at,
-                   uint32_t y_at, uint32_t width_at, uint32_t height_at)
+static void bounds(Port *port, uint32_t actor, uint32_t text, uint32_t paint, uint32_t x_at, uint32_t y_at,
+                   uint32_t width_at, uint32_t height_at)
 {
     const uint32_t x = at(port, x_at);
     const uint32_t y = at(port, y_at);
-    const uint32_t stack[3] = {word(x + at(port, width_at) - 1), word(y),
-                               word(y + at(port, height_at) - 1)};
+    const uint32_t stack[3] = {word(x + at(port, width_at) - 1), word(y), word(y + at(port, height_at) - 1)};
     port_call_stack(port, SET_BOUNDS, actor, text, colour(port, paint), word(x), stack, 3);
 }
 
-typedef struct
-{
+typedef struct {
     uint32_t text, update, paint;
     uint32_t x_at, width_at;
     uint32_t y_at; /* 0 for the first row */
@@ -121,8 +117,7 @@ static void panel(Screen *s, const Panel *p, uint32_t number)
     const uint32_t x = at(port, p->x_at);
     const uint32_t y = p->y_at != 0 ? word(at(port, p->y_at)) : 1;
     const uint32_t stack[3] = {word(x + at(port, p->width_at) - 1), y, y};
-    port_call_stack(port, SET_BOUNDS, actor, port_u32(port, s->text, 0), colour(port, p->paint),
-                    word(x), stack, 3);
+    port_call_stack(port, SET_BOUNDS, actor, port_u32(port, s->text, 0), colour(port, p->paint), word(x), stack, 3);
     port_call(port, SET_LAYER, actor, 2, 0, 0);
     port_set8(port, actor, 0x52, 9);
     port_set8(port, actor, 0x4e, 0);
@@ -140,50 +135,20 @@ static void panels(Screen *s)
     const int one = port_u32(port, ONE_HUMAN, 0) == 1;
     const int two = port_u32(port, TWO_HUMAN, 0) == 1;
     Panel first, second;
-    if (s->networked == 0)
-    {
+    if (s->networked == 0) {
         first = timed ? (Panel){0x50e53b, 0x447af0, PANEL_COLOUR, 0x533d38, 0x4f8740, 0, 9}
-                      : (Panel){one ? 0x50e53c : 0x50e544,
-                                0x4479f0,
-                                PANEL_COLOUR,
-                                0x533d3c,
-                                0x4f8754,
-                                0x4f8750,
-                                9};
-    }
-    else
-    {
+                      : (Panel){one ? 0x50e53c : 0x50e544, 0x4479f0, PANEL_COLOUR, 0x533d3c, 0x4f8754, 0x4f8750, 9};
+    } else {
         first = timed ? (Panel){0x50e54d, 0x447af0, PANEL_COLOUR, 0x533d38, 0x4f8740, 0x4f8750, 9}
-                      : (Panel){one ? 0x50e54e : 0x50e556,
-                                0x4479f0,
-                                LABEL_COLOUR,
-                                0x533d38,
-                                0x4f8740,
-                                0x4f873c,
-                                0x10};
+                      : (Panel){one ? 0x50e54e : 0x50e556, 0x4479f0, LABEL_COLOUR, 0x533d38, 0x4f8740, 0x4f873c, 0x10};
     }
     panel(s, &first, 1);
-    if (s->networked == 0)
-    {
+    if (s->networked == 0) {
         second = timed ? (Panel){0x50e55f, 0x447af0, PANEL_COLOUR, 0x4f8744, 0x4f874c, 0, 9}
-                       : (Panel){two ? 0x50e560 : 0x50e568,
-                                 0x4479f0,
-                                 PANEL_COLOUR,
-                                 0x4f8758,
-                                 0x4f8760,
-                                 0x4f875c,
-                                 9};
-    }
-    else
-    {
+                       : (Panel){two ? 0x50e560 : 0x50e568, 0x4479f0, PANEL_COLOUR, 0x4f8758, 0x4f8760, 0x4f875c, 9};
+    } else {
         second = timed ? (Panel){0x50e571, 0x447af0, PANEL_COLOUR, 0x4f8744, 0x4f874c, 0x4f875c, 9}
-                       : (Panel){two ? 0x50e572 : 0x50e57a,
-                                 0x4479f0,
-                                 LABEL_COLOUR,
-                                 0x4f8744,
-                                 0x4f874c,
-                                 0x4f8748,
-                                 0x10};
+                       : (Panel){two ? 0x50e572 : 0x50e57a, 0x4479f0, LABEL_COLOUR, 0x4f8744, 0x4f874c, 0x4f8748, 0x10};
     }
     panel(s, &second, 2);
 }
@@ -202,12 +167,10 @@ static void clock(Screen *s)
     port_set8(port, label, 0x4e, 0);
     port_call(port, REGISTER, ACTORS, label, 0, 0);
 
-    const uint32_t width =
-        port_u32(port, 0x4f8810, 0) + port_u32(port, 0x4f8818, 0) - port_u32(port, 0x4f8800, 0);
+    const uint32_t width = port_u32(port, 0x4f8810, 0) + port_u32(port, 0x4f8818, 0) - port_u32(port, 0x4f8800, 0);
     const uint32_t field_stack[4] = {0x10, 0x50e58a, 0x56, colour(port, TIMER_COLOUR)};
-    const uint32_t field =
-        port_call_stack(port, NEW_FIELD, word(at(port, 0x4f8800)), word(at(port, 0x4f8804) - 0x18),
-                        word(width), 0x14, field_stack, 4);
+    const uint32_t field = port_call_stack(port, NEW_FIELD, word(at(port, 0x4f8800)), word(at(port, 0x4f8804) - 0x18),
+                                           word(width), 0x14, field_stack, 4);
     port_set32(port, field, 0x184, 0x416990);
     port_call(port, SET_UPDATE, field, 0x4451d0, 0, 0);
     port_call(port, FIELD_SELECT, field, 0, 0, 0);
@@ -228,20 +191,17 @@ static void meter(Screen *s, uint32_t rect, uint32_t text, uint32_t speed_at, in
     port_call(port, SET_LAYER, actor, 2, 0, 0);
     port_set8(port, actor, 0x44, 0);
     port_set8(port, actor, 0x4e, 0x50);
-    if (!first)
-    {
+    if (!first) {
         port_set8(port, actor, 0x93, 1);
     }
     port_set8(port, actor, 0x94, 0);
     port_set8(port, actor, 0x95, 3);
     port_set32(port, actor, 0x14c, port_u32(port, speed_at, 0));
-    if (first)
-    {
+    if (first) {
         port_set16(port, actor, 0x172, 1);
     }
     port_call(port, SET_VISIBLE, actor, 0, 0, 0);
-    if (first)
-    {
+    if (first) {
         port_set8(port, actor, 0x93, 1);
     }
     port_call(port, SET_TEXT_COLOUR, actor, colour(port, METER_COLOUR), 0, 0);
@@ -250,8 +210,8 @@ static void meter(Screen *s, uint32_t rect, uint32_t text, uint32_t speed_at, in
     port_call(port, SET_SHADOW_Y, actor, vertrix_lift_edx, 0, 0);
     port_set32(port, actor, 0x124, 1);
     const uint32_t hit[1] = {port_u32(port, rect + 0xc, 0) + 8};
-    port_call_stack(port, SET_HIT_AREA, actor, word(at(port, rect) - 4),
-                    word(at(port, rect + 4) - 4), port_u32(port, rect + 8, 0) + 8, hit, 1);
+    port_call_stack(port, SET_HIT_AREA, actor, word(at(port, rect) - 4), word(at(port, rect + 4) - 4),
+                    port_u32(port, rect + 8, 0) + 8, hit, 1);
     port_call(port, REGISTER, ACTORS, actor, 0, 0);
 }
 
@@ -320,24 +280,18 @@ static void player(Screen *s, uint32_t number, uint32_t rect, uint32_t handler, 
 
     /* Who moves it: in a networked game the local player moves fast (5), the other at the
      * network's pace (3, or 4 when both are local); else the computer's pace. */
-    if (s->networked != 1)
-    {
+    if (s->networked != 1) {
         port_set32(port, actor, 0x64, 0);
         port_set32(port, actor, 0x70, number);
         port_set32(port, actor, 0x58, port_u32(port, kind_at, 0));
         port_set32(port, actor, 0x68, 0);
         port_call(port, SET_SPEED, actor, 0x1f4, 0, 0);
-    }
-    else
-    {
-        if (s->local == number)
-        {
+    } else {
+        if (s->local == number) {
             port_call(port, SET_SPEED, actor, 0x64, 0, 0);
             port_set32(port, actor, 0x68, 5);
             port_set32(port, actor, 0x64, 1);
-        }
-        else
-        {
+        } else {
             port_set32(port, actor, 0x64, 2);
             const int both = s->local == 0;
             port_call(port, SET_SPEED, actor, both ? 0x64 : 0x640, 0, 0);
@@ -356,14 +310,12 @@ static void lives(Screen *s)
     Port *port = s->port;
     const uint32_t count = port_u32(port, LIVES, 0);
     const uint32_t x = word(at(port, 0x4f8800) - 2);
-    const uint32_t width = word(port_u32(port, 0x4f8810, 0) + port_u32(port, 0x4f8818, 0) -
-                                port_u32(port, 0x4f8800, 0) + 4);
+    const uint32_t width =
+        word(port_u32(port, 0x4f8810, 0) + port_u32(port, 0x4f8818, 0) - port_u32(port, 0x4f8800, 0) + 4);
     uint32_t y = at(port, 0x4f8804) - 2;
-    for (uint32_t i = 0; i < count; i++, y += 0x14)
-    {
+    for (uint32_t i = 0; i < count; i++, y += 0x14) {
         const uint32_t stack[5] = {0x50e596, 5, 0x10, 2, 0};
-        const uint32_t button =
-            port_call_stack(port, NEW_BUTTON, x, word(y), width, 0x18, stack, 5);
+        const uint32_t button = port_call_stack(port, NEW_BUTTON, x, word(y), width, 0x18, stack, 5);
         port_call(port, SET_UPDATE, button, 0x446500, 0, 0);
         port_set8(port, button, 0x110, 0);
         port_set32(port, button, 0x70, i);
@@ -387,8 +339,7 @@ uint32_t vertrix_port_play_screen_actors_build_469480(PORT_SIGNATURE)
     port_call(&port, STRING_INIT, s.text, 0, 0, 0);
     port_call(&port, RESET, 0x532c24, 0, 0, 0);
     panels(&s);
-    if (port_u32(&port, TIMED, 0) == 1)
-    {
+    if (port_u32(&port, TIMED, 0) == 1) {
         clock(&s);
     }
     meter(&s, 0x4f8794, 0x50e58c, 0x4f7bb8, 1);
@@ -396,12 +347,10 @@ uint32_t vertrix_port_play_screen_actors_build_469480(PORT_SIGNATURE)
     counter(&s);
     player(&s, 1, 0x4f8774, 0, PLAYER_ONE);
     player(&s, 2, 0x4f8784, 0x448ca0, PLAYER_TWO);
-    if (port_u32(&port, TIMED, 0) == 1)
-    {
+    if (port_u32(&port, TIMED, 0) == 1) {
         lives(&s);
     }
-    if (s.networked == 0)
-    {
+    if (s.networked == 0) {
         port_call(&port, START_MUSIC, 0, 0, 0, 0);
     }
     port_call(&port, STRING_RELEASE, s.text, 0, 0, 0);

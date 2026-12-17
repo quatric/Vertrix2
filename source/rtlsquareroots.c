@@ -3,8 +3,7 @@
 #include <math.h>
 #include <string.h>
 
-enum
-{
+enum {
     /* The value, under the saved ebp. */
     BELOW = 0xc,
     VALUE = 0xc,
@@ -30,14 +29,11 @@ uint32_t vertrix_port_rtl_square_root_4c9b10(PORT_SIGNATURE)
     const uint32_t value = entry->esp - VALUE;
     port_set32(&port, value, 0, low);
     port_set32(&port, value, 4, high);
-    if ((int32_t)high < 0)
-    {
-        const uint32_t result =
-            port_call(&port, MATH_ERROR, DOMAIN_ERROR, value, entry->ebx, entry->ecx);
+    if ((int32_t)high < 0) {
+        const uint32_t result = port_call(&port, MATH_ERROR, DOMAIN_ERROR, value, entry->ebx, entry->ecx);
         return port_return(&port, result, vertrix_lift_edx);
     }
-    if (port_u8(&port, COPROCESSOR, 0) != 0)
-    {
+    if (port_u8(&port, COPROCESSOR, 0) != 0) {
         const uint64_t bits = (uint64_t)high << 32 | low;
         double number;
         memcpy(&number, &bits, sizeof number);
@@ -46,8 +42,7 @@ uint32_t vertrix_port_rtl_square_root_4c9b10(PORT_SIGNATURE)
         memcpy(&root, &number, sizeof root);
         return port_return(&port, (uint32_t)root, (uint32_t)(root >> 32));
     }
-    if (high == 0)
-    {
+    if (high == 0) {
         return port_return(&port, low, high);
     }
     const uint32_t result = port_call(&port, SOFTWARE_ROOT, low, high, entry->ebx, entry->ecx);

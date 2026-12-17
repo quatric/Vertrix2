@@ -2,8 +2,7 @@
 
 /* libjpeg's skip_variable (jdmarker.c): skip a marker the decoder does not use. */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_SRC = 0x18,
     CINFO_UNREAD_MARKER = 0x1a0,
@@ -20,8 +19,7 @@ enum
     TRACE_LEVEL = 1
 };
 
-typedef struct
-{
+typedef struct {
     uint32_t next;
     uint32_t bytes;
 } Input;
@@ -34,13 +32,10 @@ static uint32_t method(Port *port, uint32_t function, uint32_t cinfo, uint32_t e
 }
 
 /* The next byte (INPUT_BYTE): refill an empty buffer first; 0 when that fails. */
-static int input_byte(Port *port, const LiftEntry *entry, uint32_t cinfo, uint32_t src,
-                      Input *input, uint32_t *byte)
+static int input_byte(Port *port, const LiftEntry *entry, uint32_t cinfo, uint32_t src, Input *input, uint32_t *byte)
 {
-    if (input->bytes == 0)
-    {
-        if (method(port, port_u32(port, src, SRC_FILL_INPUT_BUFFER), cinfo, entry->edx, src) == 0)
-        {
+    if (input->bytes == 0) {
+        if (method(port, port_u32(port, src, SRC_FILL_INPUT_BUFFER), cinfo, entry->edx, src) == 0) {
             return 0;
         }
         input->next = port_u32(port, src, SRC_NEXT_INPUT_BYTE);
@@ -62,29 +57,24 @@ uint32_t vertrix_port_jpeg_skip_variable_marker_4bf6a0(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t cinfo = entry->eax;
     const uint32_t src = port_u32(&port, cinfo, CINFO_SRC);
-    Input input = {port_u32(&port, src, SRC_NEXT_INPUT_BYTE),
-                   port_u32(&port, src, SRC_BYTES_IN_BUFFER)};
+    Input input = {port_u32(&port, src, SRC_NEXT_INPUT_BYTE), port_u32(&port, src, SRC_BYTES_IN_BUFFER)};
     uint32_t high;
     uint32_t low;
-    if (!input_byte(&port, entry, cinfo, src, &input, &high) ||
-        !input_byte(&port, entry, cinfo, src, &input, &low))
-    {
+    if (!input_byte(&port, entry, cinfo, src, &input, &high) || !input_byte(&port, entry, cinfo, src, &input, &low)) {
         return port_return(&port, 0, entry->edx);
     }
     const uint32_t length = (high << 8) + low - 2;
 
     const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
     port_set32(&port, err, ERR_MSG_CODE, JTRC_MISC_MARKER);
-    port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM,
-               port_u32(&port, cinfo, CINFO_UNREAD_MARKER));
+    port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM, port_u32(&port, cinfo, CINFO_UNREAD_MARKER));
     port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM + 4, length);
     const uint32_t emit = port_u32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_EMIT_MESSAGE);
     method(&port, emit, cinfo, TRACE_LEVEL, src);
 
     port_set32(&port, src, SRC_NEXT_INPUT_BYTE, input.next);
     port_set32(&port, src, SRC_BYTES_IN_BUFFER, input.bytes);
-    if ((int32_t)length > 0)
-    {
+    if ((int32_t)length > 0) {
         const uint32_t now = port_u32(&port, cinfo, CINFO_SRC);
         method(&port, port_u32(&port, now, SRC_SKIP_INPUT_DATA), cinfo, length, now);
     }

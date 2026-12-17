@@ -2,8 +2,7 @@
 #include "actor_fields.h"
 #include "actor_storage.h"
 
-enum
-{
+enum {
     CELL_SIZE = 24,
     CELL_CENTRE = 12,
     BOARD_X = 0xe,
@@ -50,8 +49,7 @@ static int put_field(void *storage, size_t size, size_t offset, unsigned width, 
     return vertrix_actor_storage_write(storage, size, offset, width, value);
 }
 
-typedef struct
-{
+typedef struct {
     uint32_t resource;
     uint32_t frame;
     uint32_t heading;
@@ -62,9 +60,8 @@ typedef struct
 } SparkSpec;
 
 /* The common body of the spark builders: allocate, build, place at the cell, bind and append. */
-static int make_spark(void *board, size_t board_size, uint32_t board_handle, int32_t cells_x,
-                      int32_t cells_y, const VertrixFactoryServices *services,
-                      const VertrixBurstHooks *hooks, const SparkSpec *spec)
+static int make_spark(void *board, size_t board_size, uint32_t board_handle, int32_t cells_x, int32_t cells_y,
+                      const VertrixFactoryServices *services, const VertrixBurstHooks *hooks, const SparkSpec *spec)
 {
     void *storage;
     size_t size;
@@ -72,75 +69,58 @@ static int make_spark(void *board, size_t board_size, uint32_t board_handle, int
     uint32_t handle = services->allocate(SPARK_SIZE, services->context);
     uint32_t x, y;
     if (!vertrix_actor_storage_read(board, board_size, BOARD_X, 2, &board_x) ||
-        !vertrix_actor_storage_read(board, board_size, BOARD_Y, 2, &board_y))
-    {
+        !vertrix_actor_storage_read(board, board_size, BOARD_Y, 2, &board_y)) {
         return 0;
     }
     x = board_x + (uint32_t)(cells_x * CELL_SIZE) + CELL_CENTRE;
     y = board_y + (uint32_t)(cells_y * CELL_SIZE) + CELL_CENTRE;
     if (handle == 0 || !services->resolve(handle, &storage, &size, services->context) ||
         !vertrix_actor_storage_construct(storage, size) ||
-        !vertrix_actor_initialize(storage, size, 0, 0, 0, 0, 0, 0, 0) ||
-        !put_field(storage, size, BOARD_X, 2, x) || !put_field(storage, size, BOARD_Y, 2, y) ||
-        !vertrix_actor_set_d0_steps(storage, size, SPARK_D0_STEPS) ||
+        !vertrix_actor_initialize(storage, size, 0, 0, 0, 0, 0, 0, 0) || !put_field(storage, size, BOARD_X, 2, x) ||
+        !put_field(storage, size, BOARD_Y, 2, y) || !vertrix_actor_set_d0_steps(storage, size, SPARK_D0_STEPS) ||
         !vertrix_actor_set_period_steps(storage, size, SPARK_PERIOD_STEPS) ||
         !vertrix_actor_attach_resource(storage, size, spec->resource) ||
-        !vertrix_actor_set_frame_index(storage, size, spec->frame) ||
-        !put_field(storage, size, FIELD_94, 1, 1))
-    {
+        !vertrix_actor_set_frame_index(storage, size, spec->frame) || !put_field(storage, size, FIELD_94, 1, 1)) {
         return 0;
     }
     hooks->bind_frame(handle, hooks->context);
-    if (!put_field(storage, size, FIELD_95, 1, VALUE_95) ||
-        !put_field(storage, size, FIELD_48, 2, 0) ||
-        !put_field(storage, size, FIELD_4E, 1, VALUE_4E) ||
-        !put_field(storage, size, FIELD_93, 1, 1) ||
-        !put_field(storage, size, FIELD_44, 1, VALUE_44) ||
-        !put_field(storage, size, FIELD_70, 4, VALUE_70) ||
+    if (!put_field(storage, size, FIELD_95, 1, VALUE_95) || !put_field(storage, size, FIELD_48, 2, 0) ||
+        !put_field(storage, size, FIELD_4E, 1, VALUE_4E) || !put_field(storage, size, FIELD_93, 1, 1) ||
+        !put_field(storage, size, FIELD_44, 1, VALUE_44) || !put_field(storage, size, FIELD_70, 4, VALUE_70) ||
         !put_field(storage, size, FIELD_30, 2, spec->value_30) ||
         !put_field(storage, size, FIELD_32, 2, spec->value_32) ||
         !put_field(storage, size, FIELD_HEADING, 2, (spec->heading & 0xffff) % HEADING_LIMIT) ||
         !put_field(storage, size, FIELD_SPEED, 2, spec->value_28) ||
         !vertrix_actor_set_words_2a(storage, size, VALUE_70, (uint16_t)x, (uint16_t)y) ||
-        !vertrix_actor_set_handler(storage, size, spec->handler))
-    {
+        !vertrix_actor_set_handler(storage, size, spec->handler)) {
         return 0;
     }
     hooks->append(board_handle + VERTRIX_BURST_LIST_OFFSET, handle, hooks->context);
     return 1;
 }
 
-int vertrix_board_burst(void *board, size_t board_size, uint32_t board_handle, int32_t cells_x,
-                        int32_t cells_y, const VertrixFactoryServices *services,
-                        const VertrixBurstHooks *hooks)
+int vertrix_board_burst(void *board, size_t board_size, uint32_t board_handle, int32_t cells_x, int32_t cells_y,
+                        const VertrixFactoryServices *services, const VertrixBurstHooks *hooks)
 {
     uint32_t heading = services->draw(HEADING_LIMIT, services->context);
-    uint32_t speed =
-        (uint32_t)(services->draw(SPEED_LIMIT, services->context) & 0xffff) + SPEED_BASE;
-    for (uint32_t spark = 0; spark < VERTRIX_BURST_COUNT; ++spark)
-    {
-        SparkSpec spec = {SPARK_RESOURCE, 0,        heading + HEADING_STEP * spark,
-                          speed,          VALUE_30, VALUE_32,
-                          SPARK_HANDLER};
+    uint32_t speed = (uint32_t)(services->draw(SPEED_LIMIT, services->context) & 0xffff) + SPEED_BASE;
+    for (uint32_t spark = 0; spark < VERTRIX_BURST_COUNT; ++spark) {
+        SparkSpec spec = {SPARK_RESOURCE, 0, heading + HEADING_STEP * spark, speed, VALUE_30, VALUE_32, SPARK_HANDLER};
         spec.frame = services->draw(FRAME_LIMIT, services->context);
-        if (!make_spark(board, board_size, board_handle, cells_x, cells_y, services, hooks, &spec))
-        {
+        if (!make_spark(board, board_size, board_handle, cells_x, cells_y, services, hooks, &spec)) {
             return 0;
         }
     }
     return 1;
 }
 
-int vertrix_board_rings(void *board, size_t board_size, uint32_t board_handle, int32_t cells_x,
-                        int32_t cells_y, const VertrixFactoryServices *services,
-                        const VertrixBurstHooks *hooks)
+int vertrix_board_rings(void *board, size_t board_size, uint32_t board_handle, int32_t cells_x, int32_t cells_y,
+                        const VertrixFactoryServices *services, const VertrixBurstHooks *hooks)
 {
     uint32_t framed = 1;
-    for (uint32_t ring = 0; ring < RING_COUNT; ++ring)
-    {
+    for (uint32_t ring = 0; ring < RING_COUNT; ++ring) {
         uint32_t heading = services->draw(HEADING_LIMIT, services->context);
-        for (uint32_t spark = 0; spark < RING_SPARKS; ++spark)
-        {
+        for (uint32_t spark = 0; spark < RING_SPARKS; ++spark) {
             SparkSpec spec = {framed ? SPARK_RESOURCE : RING_RESOURCE,
                               0,
                               heading + RING_HEADING_STEP * spark,
@@ -148,13 +128,10 @@ int vertrix_board_rings(void *board, size_t board_size, uint32_t board_handle, i
                               RING_FIRST_SPEED - RING_SPEED_STEP * ring,
                               RING_FIRST_LENGTH - ring,
                               RING_HANDLER};
-            if (framed)
-            {
+            if (framed) {
                 spec.frame = services->draw(FRAME_LIMIT, services->context);
             }
-            if (!make_spark(board, board_size, board_handle, cells_x, cells_y, services, hooks,
-                            &spec))
-            {
+            if (!make_spark(board, board_size, board_handle, cells_x, cells_y, services, hooks, &spec)) {
                 return 0;
             }
         }

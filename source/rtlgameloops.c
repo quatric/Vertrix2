@@ -2,8 +2,7 @@
 
 /* The game screen's frame handler: timing, the game keys, pause and the options. */
 
-enum
-{
+enum {
     /* Game globals. */
     NETWORK_MODE = 0x532a84,
     STARTED = 0x54061c,
@@ -148,8 +147,7 @@ enum
 
 /* The registers the original holds, which its callees read in places it does not set them
  * (ecx, ebx), and the eax and edx each call hands back. */
-typedef struct
-{
+typedef struct {
     Port *port;
     const LiftEntry *entry;
     uint32_t eax;
@@ -162,8 +160,7 @@ typedef struct
 
 static uint32_t call(Loop *l, uint32_t target)
 {
-    l->eax = port_call_with(l->port, target, l->eax, l->edx, l->ebx, l->ecx, l->self, l->edi,
-                            l->entry->ebp);
+    l->eax = port_call_with(l->port, target, l->eax, l->edx, l->ebx, l->ecx, l->self, l->edi, l->entry->ebp);
     l->edx = vertrix_lift_edx;
     return l->eax;
 }
@@ -215,8 +212,7 @@ static uint32_t done(Loop *l)
  * view, the game and its sounds. `network` adds the mouse flush. */
 static void frame_work(Loop *l, int network)
 {
-    if (call_with(l, MOUSE_MOVED, MOUSE) == 1)
-    {
+    if (call_with(l, MOUSE_MOVED, MOUSE) == 1) {
         call2(l, LAYER_CURSOR_MOVE, u32(l, CURSOR_X), u32(l, CURSOR_Y));
         call_with(l, LAYER_CURSOR, u32(l, CURSOR_X));
         call_with(l, MOUSE_ACKNOWLEDGE, MOUSE);
@@ -224,16 +220,14 @@ static void frame_work(Loop *l, int network)
     call_with(l, VIEW_SCROLL, l->self);
     call_with(l, MOUSE_TICK, MOUSE);
     call_with(l, LAYERS_DRAW, u32(l, SCREEN));
-    if (u32(l, MENU_LAYER) == 1)
-    {
+    if (u32(l, MENU_LAYER) == 1) {
         call_with(l, MENU_LAYER_DRAW, u32(l, SCREEN));
     }
     call_with(l, GAME_DRAW, l->self);
     call_with(l, GAME_ACTORS, l->self);
     call_with(l, MOUSE_DRAW, MOUSE);
     call_with(l, MOUSE_BUTTONS, MOUSE);
-    if (network)
-    {
+    if (network) {
         call_with(l, MOUSE_FLUSH, MOUSE);
     }
     call_with(l, GAME_SOUNDS, l->self);
@@ -242,8 +236,7 @@ static void frame_work(Loop *l, int network)
 
 static int key(Loop *l, uint32_t code)
 {
-    if (call2(l, KEY_DOWN, HUD, code) == 0)
-    {
+    if (call2(l, KEY_DOWN, HUD, code) == 0) {
         return 0;
     }
     call2(l, KEY_ACKNOWLEDGE, HUD, code);
@@ -254,8 +247,7 @@ static int key(Loop *l, uint32_t code)
  * before it acknowledges the key. */
 static int key_with(Loop *l, uint32_t code, uint32_t *reg)
 {
-    if (call2(l, KEY_DOWN, HUD, code) == 0)
-    {
+    if (call2(l, KEY_DOWN, HUD, code) == 0) {
         return 0;
     }
     *reg = 1;
@@ -274,8 +266,7 @@ static void option_players(Loop *l, uint32_t first, uint32_t second)
 /* A game left (an option key) switches to 0x425810. */
 static uint32_t leave_check(Loop *l)
 {
-    if (u32(l, LEFT) == 1)
-    {
+    if (u32(l, LEFT) == 1) {
         l->eax &= 0xffff00ffu;
         port_set8(l->port, STARTED, 0, 0);
         call2(l, MESSAGES_CLEAR, MESSAGES, STATE_LEFT);
@@ -289,10 +280,8 @@ static uint32_t leave_check(Loop *l)
 static uint32_t frame_keys(Loop *l)
 {
     l->edx = u32(l, FRAME_READY);
-    if (l->edx == 1)
-    {
-        if (key(l, KEY_ESCAPE))
-        {
+    if (l->edx == 1) {
+        if (key(l, KEY_ESCAPE)) {
             set32(l, ESCAPED, 1);
             l->ecx = 1;
             port_set8(l->port, STARTED, 0, 0);
@@ -309,8 +298,7 @@ static uint32_t frame_keys(Loop *l)
             call2(l, STATE_SET_FRAME, l->self, STATE_ESCAPED);
         }
         const uint32_t pause = port_u16(l->port, PAUSE_KEY, 0);
-        if (key(l, pause) && u32(l, NETWORK_SIDE) == 0 && u32(l, PLAYER_ONE_HUMAN) == 0)
-        {
+        if (key(l, pause) && u32(l, NETWORK_SIDE) == 0 && u32(l, PLAYER_ONE_HUMAN) == 0) {
             set32(l, PAUSE_REQUEST, 1);
             l->eax &= 0xffffff00u;
             port_set8(l->port, STARTED, 0, 0);
@@ -318,28 +306,22 @@ static uint32_t frame_keys(Loop *l)
             call(l, PAUSE_SHOW);
             call_with(l, STATE_SET_FRAME, l->self);
         }
-        if (u32(l, OPTIONS_ON) != 1 && u32(l, OPTIONS_SHOWN) != 1)
-        {
+        if (u32(l, OPTIONS_ON) != 1 && u32(l, OPTIONS_SHOWN) != 1) {
             return leave_check(l);
         }
-        if (key(l, KEY_F4))
-        {
+        if (key(l, KEY_F4)) {
             call(l, OPTION_SOUND);
         }
-        if (key(l, KEY_F8))
-        {
+        if (key(l, KEY_F8)) {
             call(l, OPTION_MUSIC);
         }
-        if (key_with(l, KEY_F5, &l->ebx))
-        {
+        if (key_with(l, KEY_F5, &l->ebx)) {
             option_players(l, 1, 0);
         }
-        if (key_with(l, KEY_F6, &l->edi))
-        {
+        if (key_with(l, KEY_F6, &l->edi)) {
             option_players(l, 0, 0);
         }
-        if (key(l, KEY_F7))
-        {
+        if (key(l, KEY_F7)) {
             option_players(l, 0, 1);
         }
     }
@@ -350,20 +332,16 @@ static uint32_t frame_keys(Loop *l)
  * asked, then the keys. */
 static uint32_t frame_end(Loop *l)
 {
-    if (u32(l, VIEW_DIRTY) == 1)
-    {
+    if (u32(l, VIEW_DIRTY) == 1) {
         call2(l, VIEW_REDRAW, l->self, 0);
         set32(l, LAYERS_SHOWN, l->edx);
     }
     l->ecx = u32(l, MENU_LAYER);
-    if (l->ecx == 1 && u32(l, MENU_CLOSE) == 1)
-    {
+    if (l->ecx == 1 && u32(l, MENU_CLOSE) == 1) {
         call(l, MENU_LAYER_REMOVE);
         l->eax = 0;
         set32(l, MENU_LAYER, 0);
-    }
-    else if (u32(l, MENU_LAYER) != 0)
-    {
+    } else if (u32(l, MENU_LAYER) != 0) {
         /* With the menu layer up the keys are not read. */
         return leave_check(l);
     }
@@ -372,8 +350,7 @@ static uint32_t frame_end(Loop *l)
 
 static uint32_t single_frame(Loop *l)
 {
-    if (port_u8(l->port, STARTED, 0) == 0)
-    {
+    if (port_u8(l->port, STARTED, 0) == 0) {
         call(l, GAME_START);
         set32(l, LAYERS_SHOWN, l->edx);
         set32(l, PAUSE_REQUEST, l->edx);
@@ -391,17 +368,14 @@ static uint32_t single_frame(Loop *l)
     port_set8(l->port, STARTED, 0, l->ecx);
     call(l, ACTORS_START);
     call(l, LAYERS_RESET);
-    if (u32(l, MENU_LAYER) == 1)
-    {
+    if (u32(l, MENU_LAYER) == 1) {
         call(l, MENU_LAYER_ADD);
     }
-    if (u32(l, MUSIC_ON) == 1)
-    {
+    if (u32(l, MUSIC_ON) == 1) {
         call(l, MUSIC_RESTART);
     }
     l->eax = u32(l, MUSIC_ON);
-    if (l->eax == 1 && l->eax == u32(l, MUSIC_ENDED))
-    {
+    if (l->eax == 1 && l->eax == u32(l, MUSIC_ENDED)) {
         call(l, SOUND_STOP);
         call(l, SOUND_CLOSE);
         call(l, MUSIC_STOP);
@@ -411,8 +385,7 @@ static uint32_t single_frame(Loop *l)
         port_set8(l->port, STARTED, 0, 0);
         return done(l);
     }
-    if (u32(l, LAYERS_SHOWN) == 0)
-    {
+    if (u32(l, LAYERS_SHOWN) == 0) {
         l->ebx = 1;
         call(l, LAYERS_SHOW);
         set32(l, LAYERS_SHOWN, l->ebx);
@@ -439,8 +412,7 @@ static void network_clock(Loop *l)
     l->eax = u32(l, FRAME_TIME);
     l->edi = u32(l, FRAME_BUDGET);
     set32(l, NET_LAG, l->ecx);
-    if (l->eax < l->edi)
-    {
+    if (l->eax < l->edi) {
         l->edx = u32(l, FRAME_TIME);
         call_with(l, WAIT, l->edi - l->edx);
     }
@@ -469,34 +441,29 @@ static void network_period(Loop *l)
     divide(l, l->edi);
     l->eax += 1;
     set32(l, NET_SPEED, l->eax);
-    if (l->eax >= SPEED_LIMIT)
-    {
+    if (l->eax >= SPEED_LIMIT) {
         l->eax = SPEED_LIMIT;
     }
     set32(l, NET_SPEED, l->eax);
     call_with(l, PACKET_SEND, NET_SEND);
-    for (uint32_t i = 0; i < 8; i++)
-    {
+    for (uint32_t i = 0; i < 8; i++) {
         l->eax = (l->eax & 0xffffff00u) | port_u8(l->port, NET_LOCAL_PACKET + i, 0);
         port_set8(l->port, NET_SEND + i, 0, l->eax);
     }
-    for (uint32_t i = 0; i < 8; i++)
-    {
+    for (uint32_t i = 0; i < 8; i++) {
         l->eax = (l->eax & 0xffffff00u) | port_u8(l->port, NET_REMOTE_BYTES + i, 0);
         port_set8(l->port, NET_SEND + 8 + i, 0, l->eax);
     }
     l->edx = u32(l, NET_FRAMES_MIN);
     l->eax = u32(l, NET_LOCAL_PERIOD);
-    if (l->eax <= l->edx)
-    {
+    if (l->eax <= l->edx) {
         l->eax = l->edx;
     }
     l->edx = u32(l, NET_LOCAL_PERIOD) * u32(l, NET_LOCAL_PERIOD_STEP);
     l->ebx = u32(l, NET_REMOTE_FRAMES);
     set32(l, NET_PERIOD, l->eax);
     l->eax = u32(l, NET_FRAMES_MIN) * l->ebx;
-    if (l->edx > l->eax)
-    {
+    if (l->edx > l->eax) {
         l->eax = l->edx;
     }
     l->ebx = u32(l, NET_PERIOD);
@@ -505,14 +472,12 @@ static void network_period(Loop *l)
     divide(l, l->ebx);
     set32(l, NET_FRAMES, l->eax);
     l->eax *= l->ebx;
-    if (l->eax > PERIOD_LIMIT)
-    {
+    if (l->eax > PERIOD_LIMIT) {
         l->eax = 1;
         set32(l, NET_PERIOD, 1);
         set32(l, NET_FRAMES, 1);
     }
-    if (u32(l, PROFILE) == 1)
-    {
+    if (u32(l, PROFILE) == 1) {
         l->eax = u32(l, NET_SENT);
         l->ebx = u32(l, NET_PERIOD);
         set32(l, PROFILE_LAG, l->eax);
@@ -524,8 +489,7 @@ static void network_period(Loop *l)
 
 static uint32_t network_frame(Loop *l)
 {
-    if (port_u8(l->port, STARTED, 0) == 0)
-    {
+    if (port_u8(l->port, STARTED, 0) == 0) {
         l->eax = l->self;
         l->ecx = 0;
         call(l, GAME_START);
@@ -533,8 +497,7 @@ static uint32_t network_frame(Loop *l)
         set32(l, PAUSE_REQUEST, l->ecx);
         call(l, MUSIC_LEVEL);
         call_with(l, GAME_KEYS_SETUP, l->self);
-        if (u32(l, ESCAPED) == 0)
-        {
+        if (u32(l, ESCAPED) == 0) {
             call_with(l, RECEIVE_RESET, NET_SEND);
             call_with(l, RECEIVE_RESET, NET_RECEIVE);
         }
@@ -546,12 +509,9 @@ static uint32_t network_frame(Loop *l)
     call(l, MUSIC_TICK);
     call_with(l, GAME_TICK, l->self);
     call_with(l, GAME_INPUT, l->self);
-    if (u32(l, NET_FRAME) != 0)
-    {
+    if (u32(l, NET_FRAME) != 0) {
         set32(l, NET_LAST, now(l));
-    }
-    else
-    {
+    } else {
         call2(l, PACKET_SET, NET_LOCAL_PACKET, NET_RECEIVE);
         call(l, NET_START_FRAME);
         l->eax = NET_RECEIVE;
@@ -567,8 +527,7 @@ static uint32_t network_frame(Loop *l)
 
     l->eax = u32(l, NET_FRAMES) >> 1;
     l->ecx = u32(l, NET_FRAME);
-    if (l->eax == l->ecx)
-    {
+    if (l->eax == l->ecx) {
         call(l, NET_HALFWAY);
     }
     l->eax = NETWORK;
@@ -577,12 +536,10 @@ static uint32_t network_frame(Loop *l)
     call(l, ACTORS_START);
     set32(l, NET_READY, l->ebx);
     call(l, LAYERS_RESET);
-    if (l->ebx == u32(l, MENU_LAYER))
-    {
+    if (l->ebx == u32(l, MENU_LAYER)) {
         call(l, MENU_LAYER_ADD);
     }
-    if (u32(l, LAYERS_SHOWN) == 0)
-    {
+    if (u32(l, LAYERS_SHOWN) == 0) {
         l->edx = 1;
         call(l, LAYERS_SHOW);
         set32(l, LAYERS_SHOWN, l->edx);
@@ -591,20 +548,17 @@ static uint32_t network_frame(Loop *l)
     network_clock(l);
 
     l->eax = u32(l, NET_FRAME);
-    if (l->eax != u32(l, NET_FRAMES))
-    {
+    if (l->eax != u32(l, NET_FRAMES)) {
         l->ebx = 0;
         set32(l, FRAME_READY, 0);
         return frame_end(l);
     }
-    if (call_with(l, REMOTE_ALIVE, l->self) == 0)
-    {
+    if (call_with(l, REMOTE_ALIVE, l->self) == 0) {
         l->ebx &= 0xffffff00u;
         port_set8(l->port, STARTED, 0, 0);
         return done(l);
     }
-    if (call_with(l, REMOTE_FRAME, l->self) == 0)
-    {
+    if (call_with(l, REMOTE_FRAME, l->self) == 0) {
         l->edx &= 0xffff00ffu;
         port_set8(l->port, STARTED, 0, 0);
         return done(l);
@@ -627,8 +581,7 @@ uint32_t vertrix_port_game_loop_run_424990(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     Loop l = {&port, entry, entry->eax, entry->edx, entry->ebx, entry->ecx, entry->edi, entry->eax};
     l.edx = port_u32(&port, NETWORK_MODE, 0);
-    if (l.edx != 0)
-    {
+    if (l.edx != 0) {
         return network_frame(&l);
     }
     return single_frame(&l);

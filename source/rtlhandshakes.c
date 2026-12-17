@@ -4,9 +4,9 @@
 
 /* A call (with count stack arguments, nearest first) that leaves its eax and
  * edx in *eax and *edx; the eax. */
-static uint32_t shake_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                           uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                           uint32_t ebp, const uint32_t *stack, unsigned count)
+static uint32_t shake_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                           uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack,
+                           unsigned count)
 {
     *eax = port_call_registers(port, target, a, d, ebx, ecx, esi, edi, ebp, stack, count);
     *edx = vertrix_lift_edx;
@@ -27,10 +27,7 @@ static uint32_t shake_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t ta
  * the ways out that kept it. eax the restored chain, edx kept. */
 uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x5c
-    };
+    enum { BELOW = 0x5c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -42,9 +39,8 @@ uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
     uint32_t esi = entry->esi;
     uint32_t edi = entry->edi;
     uint32_t text;
-#define CALL(target, a, d)                                                                         \
-    shake_call(&port, &eax, &edx, target, a, d, ebx, ecx, esi, edi, ebp, NULL, 0)
-#define STATE(value) port_set32(&port, ebp, -0x4cu, value)
+#define CALL(target, a, d) shake_call(&port, &eax, &edx, target, a, d, ebx, ecx, esi, edi, ebp, NULL, 0)
+#define STATE(value)       port_set32(&port, ebp, -0x4cu, value)
     port_open_stack(&port, stack, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, 0, entry->ebp);
     port_set32(&port, ebp, -4u, entry->ebx);
@@ -59,8 +55,7 @@ uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
     STATE(ebx);
     CALL(0x417260, port_u32(&port, 0, 0x4f819c), edx);
     CALL(0x417290, port_u32(&port, 0, 0x4f819c), edx);
-    if (CALL(0x47f410, 0x5bb254, edx) != 1)
-    {
+    if (CALL(0x47f410, 0x5bb254, edx) != 1) {
         esi = 0x14;
         text = CALL(0x4ca280, ebp - 0x18, 0x50d622);
         STATE(esi);
@@ -75,8 +70,7 @@ uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
     ebx = 1;
     CALL(0x4ca070, ebp - 0x44, text);
     STATE(ebx);
-    if (ecx == 0)
-    {
+    if (ecx == 0) {
         text = CALL(0x4ca280, ebp - 0x40, 0x50d53f);
         STATE(2);
         CALL(0x4b76d0, 0x532c24, text);
@@ -88,8 +82,7 @@ uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
         STATE(ebx);
         goto done;
     }
-    if (edx == 0xffffffffu)
-    {
+    if (edx == 0xffffffffu) {
         ecx = 4;
         text = CALL(0x4ca280, ebp - 0x3c, 0x50d557);
         esi = 0;
@@ -105,8 +98,7 @@ uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
     eax = CALL(0x48c680, 0x5bb254, edx);
     ebx = port_u32(&port, 0, 0x4f7b40);
     ecx = eax;
-    if (CALL(0x418150, eax, ebx) != 0)
-    {
+    if (CALL(0x418150, eax, ebx) != 0) {
         uint32_t args[4];
         CALL(0x418170, ebp - 0x38, ecx);
         STATE(6);
@@ -119,8 +111,7 @@ uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
         args[1] = 0x50d576;
         args[2] = esi;
         args[3] = ebx;
-        shake_call(&port, &eax, &edx, 0x4cdfb0, ebp - 0x44, ebp - 0x44, ebx, ecx, esi, edi, ebp,
-                   args, 4);
+        shake_call(&port, &eax, &edx, 0x4cdfb0, ebp - 0x44, ebp - 0x44, ebx, ecx, esi, edi, ebp, args, 4);
         edi = 8;
         text = CALL(0x4ca090, ebp - 0x30, edx);
         STATE(edi);
@@ -131,8 +122,7 @@ uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
         CALL(0x4cda10, eax, edx);
         goto done;
     }
-    if (CALL(0x48c390, 0x5bb254, edx) != 1)
-    {
+    if (CALL(0x48c390, 0x5bb254, edx) != 1) {
         esi = 0x12;
         edi = 1;
         text = CALL(0x4ca280, ebp - 0x1c, 0x50d605);
@@ -141,9 +131,7 @@ uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
         STATE(edi);
         CALL(0x4ca210, ebp - 0x1c, 0);
         STATE(edi);
-    }
-    else if (CALL(0x48c460, 0x5bb254, edx) != 1)
-    {
+    } else if (CALL(0x48c460, 0x5bb254, edx) != 1) {
         ecx = 0x10;
         ebx = 1;
         text = CALL(0x4ca280, ebp - 0x20, 0x50d5e9);
@@ -152,12 +140,9 @@ uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
         STATE(ebx);
         CALL(0x4ca210, ebp - 0x20, 0);
         STATE(ebx);
-    }
-    else
-    {
+    } else {
         CALL(0x47f3d0, 0x5bb254, edx);
-        if (CALL(0x48b7e0, 0x5bb254, edx) != 1)
-        {
+        if (CALL(0x48b7e0, 0x5bb254, edx) != 1) {
             edi = 0xe;
             text = CALL(0x4ca280, ebp - 0x24, 0x50d5cb);
             STATE(edi);
@@ -165,9 +150,7 @@ uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
             STATE(1);
             CALL(0x4ca210, ebp - 0x24, 0);
             STATE(1);
-        }
-        else if (CALL(0x48c610, 0x5bb254, edx) == 1)
-        {
+        } else if (CALL(0x48c610, 0x5bb254, edx) == 1) {
             ecx = 0xa;
             ebx = 1;
             text = CALL(0x4ca280, ebp - 0x2c, 0x50d59f);
@@ -182,9 +165,7 @@ uint32_t vertrix_port_network_handshake_416500(PORT_SIGNATURE)
             CALL(0x4ca210, ebp - 0x44, 0);
             STATE(edi);
             goto done;
-        }
-        else
-        {
+        } else {
             ecx = 0xc;
             ebx = 1;
             text = CALL(0x4ca280, ebp - 0x28, 0x50d5af);

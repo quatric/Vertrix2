@@ -10,8 +10,7 @@
  * 0x531f44, the signature at 0x531fc4 and a sample header copy at 0x531fc8) and the table of the
  * 20 module signatures with their channel counts (0x4f7594, 8 bytes each): the services resolve
  * both handles to their storage. */
-enum
-{
+enum {
     VERTRIX_MODULE_SCRATCH = 0x531b8c,
     VERTRIX_MODULE_SCRATCH_SIZE = 0x460,
     VERTRIX_MODULE_SIGNATURES = 0x4f7594,
@@ -41,8 +40,7 @@ enum
  * samples and 0x40acd0 registers them. Finally 0x40c1e0 runs, the object is stored through the
  * result pointer and zero is returned. *result is the original's eax. Returns zero when memory
  * cannot be accessed. */
-int vertrix_module_load(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                        uint32_t eax, uint32_t stream, uint32_t result_pointer, uint32_t ecx,
-                        uint32_t *result);
+int vertrix_module_load(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t eax,
+                        uint32_t stream, uint32_t result_pointer, uint32_t ecx, uint32_t *result);
 
 #endif

@@ -5,8 +5,7 @@
 /* Per-group offsets from anchor points. Each group has an anchor (x, y) and a count of items;
  * an item's offset is the anchor minus the item's own position. Offsets with a negative
  * component are not stored. */
-typedef struct
-{
+typedef struct {
     uint32_t groups;         /* number of groups */
     uint32_t stride;         /* dwords reserved per group in the item arrays */
     const uint32_t *counts;  /* items per group */
@@ -18,8 +17,7 @@ typedef struct
     int32_t *offset_y;       /* groups * stride */
 } VertrixAnchorSet;
 
-enum
-{
+enum {
     VERTRIX_ANCHOR_WIDE_GROUPS = 19,
     VERTRIX_ANCHOR_WIDE_STRIDE = 60,
     VERTRIX_ANCHOR_NARROW_GROUPS = 5,

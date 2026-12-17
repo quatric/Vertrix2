@@ -3,11 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum
-{
-    VERTRIX_RECORD_SIZE = 12,
-    VERTRIX_RECORD_CURRENT = 0x5c0
-};
+enum { VERTRIX_RECORD_SIZE = 12, VERTRIX_RECORD_CURRENT = 0x5c0 };
 
 /* Original0x412650: copy the 12 byte record `index` (storage + index * 12) to storage + 0x5c0,
  * as three forward dword moves. Returns 0 and changes nothing when the first or last dword of
@@ -17,8 +13,7 @@ int vertrix_record_load_current(uint8_t *storage, size_t size, uint32_t index);
 /* Original0x412690: the reverse, storage + 0x5c0 into record `index`. */
 int vertrix_record_store_current(uint8_t *storage, size_t size, uint32_t index);
 
-enum
-{
+enum {
     VERTRIX_RECORD_SLOTS = 122,
     VERTRIX_RECORD_COUNT_OFFSET = 0x5b8,
     VERTRIX_RECORD_OWNER_OFFSET = 0x5bc,
@@ -30,8 +25,7 @@ enum
 
 /* Record layout: signed byte +0, signed byte +1, byte +2, signed word +4, byte +6, signed byte
  * +7, signed byte +8, word +0xa. */
-typedef enum
-{
+typedef enum {
     VERTRIX_RECORD_FIELD_0 = 0,
     VERTRIX_RECORD_FIELD_1 = 1,
     VERTRIX_RECORD_FIELD_2 = 2,
@@ -52,8 +46,7 @@ int vertrix_record_table_init(uint8_t *storage, size_t size, uint32_t owner);
 /* Original0x4125e0: read one field of record `index` (storage + index * 12). Selector 6 and 7
  * are tried after 5 in the original; unknown selectors give 0. Returns 0 when the bytes lie
  * outside storage (the original reads the dwords at +2, +4 and +5 for fields 4, 7 and 8). */
-int vertrix_record_field(const uint8_t *storage, size_t size, uint32_t index, uint32_t field,
-                         int32_t *value);
+int vertrix_record_field(const uint8_t *storage, size_t size, uint32_t index, uint32_t field, int32_t *value);
 
 /* Original0x412430 (increase) and 0x412510 (decrease): step one field of record `index`, within
  * limits. Field 0: signed, up only below 1; field 1: signed, up below 10; field 2: unsigned, up
@@ -62,6 +55,5 @@ int vertrix_record_field(const uint8_t *storage, size_t size, uint32_t index, ui
  * 254 else wraps to 0, down above 0 else wraps to 254. All fields go down only above zero
  * (fields 4 and A as stated). The field enumerators are those of vertrix_record_field. Returns
  * 0 when the bytes lie outside storage; unknown fields change nothing and return 1. */
-int vertrix_record_step(uint8_t *storage, size_t size, uint32_t index, uint32_t field,
-                        int increase);
+int vertrix_record_step(uint8_t *storage, size_t size, uint32_t index, uint32_t field, int increase);
 #endif

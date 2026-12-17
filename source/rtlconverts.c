@@ -11,10 +11,7 @@
  * 0x4ac380; the old with 0x44e4a0) and the new handed on (0x4ac8f0). */
 uint32_t vertrix_port_boards_convert_counts_436b40(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t ebp = entry->esp - 4;
@@ -36,17 +33,13 @@ uint32_t vertrix_port_boards_convert_counts_436b40(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x14u, ecx);
     port_set32(&port, ebp, -0xcu, 0);
     edi = first;
-    if (ecx != 0)
-    {
-        do
-        {
+    if (ecx != 0) {
+        do {
             ecx = ebp - 0x20;
             ebx = ebp - 0x24;
             CALL(0x4360b0, first, 0);
             slot = first + port_u32(&port, ebp, -0x24u) * 0x34 + port_u32(&port, ebp, -0x20u) * 4;
-            port_set8(&port,
-                      first + port_u32(&port, ebp, -0x24u) * 0xd + port_u32(&port, ebp, -0x20u),
-                      0xb94, 2);
+            port_set8(&port, first + port_u32(&port, ebp, -0x24u) * 0xd + port_u32(&port, ebp, -0x20u), 0xb94, 2);
             old = port_u32(&port, slot, 0x220);
             ecx = old;
             port_set32(&port, slot, 0x87c, old);
@@ -78,12 +71,10 @@ uint32_t vertrix_port_boards_convert_counts_436b40(PORT_SIGNATURE)
     }
     eax = port_u32(&port, ebp, 8);
     edi = 0;
-    if (eax == 0)
-    {
+    if (eax == 0) {
         return port_return(&port, eax, edx);
     }
-    do
-    {
+    do {
         ecx = ebp - 0x18;
         ebx = ebp - 0x1c;
         CALL(0x4360b0, second, 0);
@@ -126,9 +117,8 @@ uint32_t vertrix_port_boards_convert_counts_436b40(PORT_SIGNATURE)
  * kind (0x430800) put in its place, placed, shown with its frame, both started (the old with
  * 0x44e590), the new handed on and its layer +0x44 0. Returns eax; *ebx (left the old
  * piece), *ecx and *edx updated. */
-static uint32_t convert_one(Port *port, const LiftEntry *entry, uint32_t board, uint32_t count,
-                            uint32_t rowslot, uint32_t colslot, uint32_t *ebx, uint32_t esi,
-                            uint32_t edi, uint32_t *ecx, uint32_t *edx)
+static uint32_t convert_one(Port *port, const LiftEntry *entry, uint32_t board, uint32_t count, uint32_t rowslot,
+                            uint32_t colslot, uint32_t *ebx, uint32_t esi, uint32_t edi, uint32_t *ecx, uint32_t *edx)
 {
     uint32_t ebp = entry->esp - 4;
     uint32_t pick;
@@ -151,8 +141,7 @@ static uint32_t convert_one(Port *port, const LiftEntry *entry, uint32_t board, 
     port_call_with(port, 0x4ac8f0, old, 0x44e510, old, *ecx, esi, edi, ebp);
     port_set8(port, old, 0x4e, 0x64);
     port_call_with(port, 0x4ac7b0, old, 5, old, *ecx, esi, edi, ebp);
-    fresh =
-        port_call_with(port, 0x430800, board, port_u32(port, ebp, -0xcu), old, *ecx, esi, edi, ebp);
+    fresh = port_call_with(port, 0x430800, board, port_u32(port, ebp, -0xcu), old, *ecx, esi, edi, ebp);
     row = port_u32(port, ebp + rowslot, 0);
     port_set32(port, ebp, -0x14u, board + row * 0x34);
     slot = port_u32(port, ebp + colslot, 0) * 4 + board + row * 0x34;
@@ -177,10 +166,7 @@ static uint32_t convert_one(Port *port, const LiftEntry *entry, uint32_t board, 
  * 0x436030 counts (convert_one) into pieces of the kind ebx. */
 uint32_t vertrix_port_boards_convert_random_436d80(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x2c
-    };
+    enum { BELOW = 0x2c };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t ebp = entry->esp - 4;
@@ -199,16 +185,12 @@ uint32_t vertrix_port_boards_convert_random_436d80(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x10u, entry->ecx);
     ecx = port_u32(&port, ebp, 8);
     port_set32(&port, ebp, -0x18u, 0);
-    if (ecx != 0)
-    {
-        do
-        {
+    if (ecx != 0) {
+        do {
             eax = port_call_with(&port, 0x436030, first, edx, ebx, ecx, first, second, ebp);
             edx = eax;
-            if (eax != 0)
-            {
-                eax = convert_one(&port, entry, first, edx, -0x28u, -0x24u, &ebx, first, second,
-                                  &ecx, &edx);
+            if (eax != 0) {
+                eax = convert_one(&port, entry, first, edx, -0x28u, -0x24u, &ebx, first, second, &ecx, &edx);
             }
             ebx = port_u32(&port, ebp, -0x18u) + 1;
             edx = port_u32(&port, ebp, 8);
@@ -217,16 +199,12 @@ uint32_t vertrix_port_boards_convert_random_436d80(PORT_SIGNATURE)
     }
     ecx = port_u32(&port, ebp, -0x10u);
     esi = 0;
-    if (ecx != 0)
-    {
-        do
-        {
+    if (ecx != 0) {
+        do {
             eax = port_call_with(&port, 0x436030, second, edx, ebx, ecx, esi, second, ebp);
             edx = eax;
-            if (eax != 0)
-            {
-                eax = convert_one(&port, entry, second, edx, -0x20u, -0x1cu, &ebx, esi, second,
-                                  &ecx, &edx);
+            if (eax != 0) {
+                eax = convert_one(&port, entry, second, edx, -0x20u, -0x1cu, &ebx, esi, second, &ecx, &edx);
             }
             ecx = port_u32(&port, ebp, -0x10u);
             esi++;

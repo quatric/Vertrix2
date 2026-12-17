@@ -2,8 +2,7 @@
 #define VERTRIX_WII_VIDEO_H
 #include "wii_frame_present.h"
 
-typedef struct
-{
+typedef struct {
     GXRModeObj mode;
     void *framebuffer_allocations[2];
     void *fifo;

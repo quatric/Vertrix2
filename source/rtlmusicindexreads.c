@@ -2,8 +2,7 @@
 
 /* Reads a music file's index: a version 10 header, then for each entry two dwords and a name. */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot: the header, an entry and a string, all filled
      * by address. */
     BELOW = 0x40,
@@ -59,12 +58,10 @@ uint32_t vertrix_port_music_index_table_read_487be0(PORT_SIGNATURE)
     uint32_t result = 0;
 
     port_call(&port, STRING_INIT, name, 0, 0, 0);
-    if (port_call(&port, FILE_OPEN, file, entry->edx, 0, 0) == 1)
-    {
+    if (port_call(&port, FILE_OPEN, file, entry->edx, 0, 0) == 1) {
         read_record(&port, file, header);
         const uint32_t version = port_u32(&port, header, 0);
-        if (version != INDEX_VERSION)
-        {
+        if (version != INDEX_VERSION) {
             const uint32_t vmt = port_u32(&port, file, 0);
             port_call(&port, port_u32(&port, vmt, FILE_VMT_ERROR), file, vmt, 1, RECORD_BYTES);
             port_call(&port, STRING_FREE, name, 0, 0, 0);
@@ -72,21 +69,16 @@ uint32_t vertrix_port_music_index_table_read_487be0(PORT_SIGNATURE)
         }
         port_set32(&port, file, FILE_VERSION, version);
         port_set32(&port, file, FILE_COUNT, port_u32(&port, header, 4));
-        if (port_u32(&port, file, FILE_COUNT) != 0)
-        {
+        if (port_u32(&port, file, FILE_COUNT) != 0) {
             port_set32(&port, file, FILE_NAMES, array(&port, file));
             port_set32(&port, file, FILE_SECONDS, array(&port, file));
             port_set32(&port, file, FILE_FIRSTS, array(&port, file));
-            for (uint32_t index = 0; index < port_u32(&port, file, FILE_COUNT) && !port.env.failed;
-                 index++)
-            {
+            for (uint32_t index = 0; index < port_u32(&port, file, FILE_COUNT) && !port.env.failed; index++) {
                 read_record(&port, file, record);
                 const uint32_t text = port_call(&port, FILE_READ_TEXT, file, 0, 0, 0);
                 port_set32(&port, port_u32(&port, file, FILE_NAMES), index * 4, text);
-                port_set32(&port, port_u32(&port, file, FILE_SECONDS), index * 4,
-                           port_u32(&port, record, 4));
-                port_set32(&port, port_u32(&port, file, FILE_FIRSTS), index * 4,
-                           port_u32(&port, record, 0));
+                port_set32(&port, port_u32(&port, file, FILE_SECONDS), index * 4, port_u32(&port, record, 4));
+                port_set32(&port, port_u32(&port, file, FILE_FIRSTS), index * 4, port_u32(&port, record, 0));
             }
         }
         result = 1;

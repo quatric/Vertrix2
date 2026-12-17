@@ -1,7 +1,6 @@
 #include "rtlrenderweights.h"
 
-enum
-{
+enum {
     /* Byte table: value * percent / 100 for 101 percents of 256 values. */
     PERCENT_BYTES = 0x558cf0,
     /* Word table: value * percent / 100 for 101 percents of 512 values. */
@@ -20,24 +19,18 @@ uint32_t vertrix_port_render_weights_build_480730(PORT_SIGNATURE)
 {
     Port port;
     port_open(&port, calls, services, globals, entry);
-    for (uint32_t percent = 0; percent < PERCENTS && !port.env.failed; percent++)
-    {
-        for (uint32_t value = 0; value < 0x100; value++)
-        {
+    for (uint32_t percent = 0; percent < PERCENTS && !port.env.failed; percent++) {
+        for (uint32_t value = 0; value < 0x100; value++) {
             port_set8(&port, PERCENT_BYTES + percent * 0x100, value, value * percent / 100);
         }
     }
-    for (uint32_t percent = 0; percent < PERCENTS && !port.env.failed; percent++)
-    {
-        for (uint32_t value = 0; value < 0x200; value++)
-        {
+    for (uint32_t percent = 0; percent < PERCENTS && !port.env.failed; percent++) {
+        for (uint32_t value = 0; value < 0x200; value++) {
             port_set16(&port, PERCENT_WORDS + percent * 0x400, value * 2, value * percent / 100);
         }
     }
-    for (uint32_t level = 0; level < LEVELS && !port.env.failed; level++)
-    {
-        for (uint32_t value = 0; value < 0x100; value++)
-        {
+    for (uint32_t level = 0; level < LEVELS && !port.env.failed; level++) {
+        for (uint32_t value = 0; value < 0x100; value++) {
             const uint32_t weight = value * level / 0xff;
             port_set8(&port, LEVEL_BYTES + level * 0x100, value, weight);
             port_set8(&port, LEVEL_BYTES_REVERSED + (0xff - level) * 0x100, value, weight);

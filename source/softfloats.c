@@ -1,7 +1,6 @@
 #include "softfloats.h"
 
-enum
-{
+enum {
     EXPONENT = 0x7ff00000,
     SIGN = 0x80000000u,
     SINGLE_MAGNITUDE = 0x7fffffff,
@@ -52,25 +51,21 @@ enum
     TRIG_SINE = 0x518770
 };
 
-uint32_t vertrix_soft_double_compare(uint32_t low, uint32_t high, uint32_t other_low,
-                                     uint32_t other_high, uint32_t *edx, LiftFlags *flags)
+uint32_t vertrix_soft_double_compare(uint32_t low, uint32_t high, uint32_t other_low, uint32_t other_high,
+                                     uint32_t *edx, LiftFlags *flags)
 {
     LiftFlags fl = {0, 0, 0, 0, 0, 0};
     uint32_t negative;
     uint32_t answer;
-    if ((high & EXPONENT) == 0)
-    {
+    if ((high & EXPONENT) == 0) {
         high = 0;
     }
-    if ((other_high & EXPONENT) == 0)
-    {
+    if ((other_high & EXPONENT) == 0) {
         other_high = 0;
     }
-    if (((high ^ other_high) & SIGN) == 0)
-    {
+    if (((high ^ other_high) & SIGN) == 0) {
         uint32_t below;
-        if (high == other_high && low == other_low)
-        {
+        if (high == other_high && low == other_low) {
             /* The flags of the equal low dwords' subtraction: zero and parity. */
             fl.zf = 1;
             fl.pf = 1;
@@ -101,8 +96,7 @@ uint32_t vertrix_port_double_compare(PORT_SIGNATURE)
     uint32_t edx;
     uint32_t answer;
     port_open(&port, calls, services, globals, entry);
-    answer = vertrix_soft_double_compare(entry->eax, entry->edx, entry->ebx, entry->ecx, &edx,
-                                         &vertrix_lift_fl);
+    answer = vertrix_soft_double_compare(entry->eax, entry->edx, entry->ebx, entry->ecx, &edx, &vertrix_lift_fl);
     return port_return(&port, answer, edx);
 }
 
@@ -110,22 +104,18 @@ uint32_t vertrix_soft_single_to_double(uint32_t low, uint32_t *edx)
 {
     uint32_t high = low & SINGLE_MAGNITUDE;
     uint32_t sign;
-    if (high == 0)
-    {
+    if (high == 0) {
         *edx = 0;
         return low;
     }
-    if (high == SINGLE_INFINITY)
-    {
+    if (high == SINGLE_INFINITY) {
         *edx = low | EXPONENT;
         return 0;
     }
-    if ((high & SINGLE_INFINITY) == 0)
-    {
+    if ((high & SINGLE_INFINITY) == 0) {
         uint32_t scale = 0;
         low ^= high;
-        do
-        {
+        do {
             scale += SINGLE_HIDDEN;
             high <<= 1;
         } while ((high & SINGLE_HIDDEN) == 0);
@@ -157,25 +147,21 @@ uint32_t vertrix_soft_float_to_integer(uint32_t bits, uint32_t limit)
 {
     uint32_t exponent;
     uint32_t significand;
-    if (bits == 0)
-    {
+    if (bits == 0) {
         return 0;
     }
     bits <<= 1;
     bits = (bits << 8) | (bits >> 24);
     exponent = bits & 0xff;
-    if (exponent < 0x7f)
-    {
+    if (exponent < 0x7f) {
         return 0;
     }
     significand = (SIGN | (bits >> 1)) >> 8;
     limit &= 0xff;
-    if (exponent >= limit)
-    {
+    if (exponent >= limit) {
         return port_shr(0xffffffffu, (0x9f - limit) & 0xff);
     }
-    if (exponent >= 0x96)
-    {
+    if (exponent >= 0x96) {
         return port_shl(significand, exponent - 0x96);
     }
     return port_shr(significand, (0x96 - exponent) & 0xff);
@@ -193,10 +179,8 @@ uint32_t vertrix_port_float_to_signed(PORT_SIGNATURE)
     Port port;
     uint32_t value;
     port_open(&port, calls, services, globals, entry);
-    if ((int32_t)entry->eax >= 0)
-    {
-        return port_return(&port, vertrix_soft_float_to_integer(entry->eax, entry->ecx),
-                           entry->edx);
+    if ((int32_t)entry->eax >= 0) {
+        return port_return(&port, vertrix_soft_float_to_integer(entry->eax, entry->ecx), entry->edx);
     }
     value = port_call(&port, FLOAT_TO_INTEGER, entry->eax, entry->edx, entry->ebx, entry->ecx);
     return port_return(&port, 0u - value, vertrix_lift_edx);
@@ -207,8 +191,8 @@ uint32_t vertrix_port_float_to_int32(PORT_SIGNATURE)
     Port port;
     uint32_t value;
     port_open(&port, calls, services, globals, entry);
-    value = port_call(&port, FLOAT_TO_SIGNED, entry->eax, entry->edx, entry->ebx,
-                      (entry->ecx & 0xffffff00u) | INT32_LIMIT);
+    value =
+        port_call(&port, FLOAT_TO_SIGNED, entry->eax, entry->edx, entry->ebx, (entry->ecx & 0xffffff00u) | INT32_LIMIT);
     return port_return(&port, value, vertrix_lift_edx);
 }
 
@@ -220,13 +204,11 @@ uint32_t vertrix_port_int_to_double(PORT_SIGNATURE)
     uint32_t top;
     uint32_t high;
     port_open(&port, calls, services, globals, entry);
-    if ((int32_t)value < 0)
-    {
+    if ((int32_t)value < 0) {
         value = 0u - value;
         biased = 0xbff;
     }
-    if (value == 0)
-    {
+    if (value == 0) {
         return port_return(&port, 0, 0);
     }
     top = 31 - (uint32_t)__builtin_clz(value);
@@ -241,8 +223,7 @@ uint32_t vertrix_port_double_absolute(PORT_SIGNATURE)
     Port port;
     uint32_t high = entry->edx;
     port_open(&port, calls, services, globals, entry);
-    if ((int32_t)high < 0)
-    {
+    if ((int32_t)high < 0) {
         high ^= SIGN;
     }
     return port_return(&port, entry->eax, high);
@@ -276,19 +257,16 @@ uint32_t vertrix_port_double_to_single(PORT_SIGNATURE)
     uint32_t sign = entry->edx & SIGN;
     uint32_t high;
     port_open(&port, calls, services, globals, entry);
-    if ((entry->edx & EXPONENT) == 0)
-    {
+    if ((entry->edx & EXPONENT) == 0) {
         return port_return(&port, 0, entry->edx);
     }
     /* Shift the sign out and round: the mantissa's 24th bit is bit 29 of the low dword. */
     value = (value << 1) + 0x20000000u;
     high = (uint32_t)(value >> 32);
-    if (high == 0 || high >= 0x8fe00000u)
-    {
+    if (high == 0 || high >= 0x8fe00000u) {
         return port_return(&port, SINGLE_INFINITY | sign, high);
     }
-    if (high < 0x70200000u)
-    {
+    if (high < 0x70200000u) {
         return port_return(&port, 0, high);
     }
     value -= (uint64_t)0x70000000u << 32;
@@ -305,12 +283,10 @@ uint32_t vertrix_port_double_to_int(PORT_SIGNATURE)
     uint32_t top;
     uint32_t value;
     port_open(&port, calls, services, globals, entry);
-    if (shift < 0)
-    {
+    if (shift < 0) {
         return port_return(&port, 0, high);
     }
-    if (shift >= 0x20)
-    {
+    if (shift >= 0x20) {
         return port_return(&port, SIGN, high);
     }
     /* The implicit one and the 31 mantissa bits after it. */
@@ -324,8 +300,7 @@ static uint32_t unsigned_to_single(uint32_t value)
 {
     uint32_t top;
     uint32_t turn;
-    if (value == 0)
-    {
+    if (value == 0) {
         return 0;
     }
     top = 31 - (uint32_t)__builtin_clz(value);
@@ -347,12 +322,10 @@ uint32_t vertrix_port_signed_to_single(PORT_SIGNATURE)
     Port port;
     uint32_t value;
     port_open(&port, calls, services, globals, entry);
-    if ((int32_t)entry->eax >= 0)
-    {
+    if ((int32_t)entry->eax >= 0) {
         return port_return(&port, unsigned_to_single(entry->eax), entry->edx);
     }
-    value =
-        port_call(&port, UNSIGNED_TO_SINGLE, 0u - entry->eax, entry->edx, entry->ebx, entry->ecx);
+    value = port_call(&port, UNSIGNED_TO_SINGLE, 0u - entry->eax, entry->edx, entry->ebx, entry->ecx);
     return port_return(&port, value | SIGN, vertrix_lift_edx);
 }
 
@@ -362,31 +335,24 @@ uint32_t vertrix_port_double_normalize(PORT_SIGNATURE)
     uint64_t mantissa = ((uint64_t)entry->edx << 32) | entry->eax;
     uint32_t exponent = entry->edi;
     port_open(&port, calls, services, globals, entry);
-    if (mantissa == 0)
-    {
+    if (mantissa == 0) {
         return port_return(&port, 0, 0);
     }
-    if ((mantissa >> 52) == 0)
-    {
-        while ((mantissa >> 52) == 0)
-        {
+    if ((mantissa >> 52) == 0) {
+        while ((mantissa >> 52) == 0) {
             exponent -= EXPONENT_UNIT;
             mantissa <<= 1;
         }
-    }
-    else if ((mantissa >> 53) != 0)
-    {
+    } else if ((mantissa >> 53) != 0) {
         uint32_t last = 0;
-        while ((mantissa >> 53) != 0)
-        {
+        while ((mantissa >> 53) != 0) {
             exponent += EXPONENT_UNIT;
             last = (uint32_t)mantissa & 1;
             mantissa >>= 1;
         }
         mantissa += last;
     }
-    return port_return(&port, (uint32_t)mantissa,
-                       ((uint32_t)(mantissa >> 32) & MANTISSA_HIGH) | exponent);
+    return port_return(&port, (uint32_t)mantissa, ((uint32_t)(mantissa >> 32) & MANTISSA_HIGH) | exponent);
 }
 
 uint32_t vertrix_port_double_split(PORT_SIGNATURE)
@@ -408,15 +374,13 @@ uint32_t vertrix_port_double_split(PORT_SIGNATURE)
     port_set32(&port, whole, 0, low);
     port_set32(&port, whole, 4, high);
     field = high & EXPONENT;
-    if (field >= 0x43300000u)
-    {
+    if (field >= 0x43300000u) {
         /* From 2^52 there are no fraction bits: the fraction is 0. */
         port_set32(&port, value, 4, 0);
         port_set32(&port, value, 0, 0);
         return port_return(&port, 0, high);
     }
-    if (field < 0x3ff00000u)
-    {
+    if (field < 0x3ff00000u) {
         /* Below 1 (or a zero exponent) the integer part is 0 and the double is the fraction. */
         port_set32(&port, whole, 4, 0);
         port_set32(&port, whole, 0, 0);
@@ -424,12 +388,9 @@ uint32_t vertrix_port_double_split(PORT_SIGNATURE)
     }
     /* The masks keep the sign, the exponent and the integer bits of the mantissa. */
     power = (field >> 20) - 0x3ff;
-    if (power <= 20)
-    {
+    if (power <= 20) {
         keep_high = (uint32_t)((int32_t)0xfff00000u >> power);
-    }
-    else
-    {
+    } else {
         power -= 21;
         keep_high = 0xffffffffu;
         keep_low = (uint32_t)((int32_t)0x80000000u >> power);
@@ -438,11 +399,9 @@ uint32_t vertrix_port_double_split(PORT_SIGNATURE)
     port_set32(&port, whole, 0, port_u32(&port, whole, 0) & keep_low);
     fraction_high = ~keep_high & port_u32(&port, value, 4);
     fraction = ~keep_low & port_u32(&port, value, 0);
-    fraction = port_call_with(&port, DOUBLE_NORMALIZE, fraction, fraction_high, entry->ebx, power,
-                              value, field, value);
+    fraction = port_call_with(&port, DOUBLE_NORMALIZE, fraction, fraction_high, entry->ebx, power, value, field, value);
     fraction_high = vertrix_lift_edx;
-    if (fraction_high != 0)
-    {
+    if (fraction_high != 0) {
         fraction_high |= high & SIGN;
     }
     port_set32(&port, value, 4, fraction_high);
@@ -478,28 +437,23 @@ uint32_t vertrix_port_double_scale(PORT_SIGNATURE)
     int32_t exponent;
     uint32_t top;
     port_open(&port, calls, services, globals, entry);
-    if (high == 0)
-    {
+    if (high == 0) {
         return port_return(&port, low, high);
     }
     top = high >> 16;
     exponent = (int32_t)((top & 0x7ff0) >> 4);
     power = power > scale_limit ? scale_limit : power < -scale_limit ? -scale_limit : power;
     exponent += power;
-    if (exponent <= 0)
-    {
+    if (exponent <= 0) {
         return port_return(&port, 0, 0);
     }
-    if (exponent >= 0x7ff)
-    {
+    if (exponent >= 0x7ff) {
         uint32_t edx;
-        port_call(&port, SCALE_OVERFLOW, (uint32_t)exponent, high, (uint32_t)power,
-                  (entry->ecx << 16) | top);
+        port_call(&port, SCALE_OVERFLOW, (uint32_t)exponent, high, (uint32_t)power, (entry->ecx << 16) | top);
         low = port_u32(&port, 0, DOUBLE_INFINITY);
         edx = port_u32(&port, 0, DOUBLE_INFINITY + 4);
         /* The sign test reads cx, the high dword's top 16 bits (lifted callers keep ecx). */
-        if ((int16_t)top > 0)
-        {
+        if ((int16_t)top > 0) {
             return port_return(&port, low, edx);
         }
         low = port_call(&port, DOUBLE_NEGATE, low, edx, (uint32_t)power, (entry->ecx << 16) | top);
@@ -516,8 +470,7 @@ uint32_t vertrix_port_double_exponent_split(PORT_SIGNATURE)
     uint32_t high = entry->edx;
     uint32_t exponent = 0;
     port_open(&port, calls, services, globals, entry);
-    if (high != 0)
-    {
+    if (high != 0) {
         exponent = ((high >> 20) & 0x7ff) - 0x3fe;
         high = (high & 0x800fffffu) | 0x3fe00000u;
     }
@@ -535,8 +488,7 @@ uint32_t vertrix_port_double_polynomial(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     low = port_u32(&port, coefficient, 0);
     high = port_u32(&port, coefficient, 4);
-    do
-    {
+    do {
         low = port_call(&port, DOUBLE_MULTIPLY, low, high, entry->eax, entry->edx);
         coefficient += 8;
         low = port_call(&port, DOUBLE_ADD, low, vertrix_lift_edx, port_u32(&port, coefficient, 0),
@@ -557,8 +509,7 @@ uint32_t vertrix_port_float_to_uint32(PORT_SIGNATURE)
 }
 
 /* 0x4db350 on edx:eax (a) and ecx:ebx (b); see softfloats.h. */
-static uint32_t double_add(Port *port, const LiftEntry *entry, uint32_t eax, uint32_t edx,
-                           uint32_t ebx, uint32_t ecx)
+static uint32_t double_add(Port *port, const LiftEntry *entry, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx)
 {
     uint32_t differ = (edx ^ ecx) & SIGN;
     uint32_t a_exponent = (edx >> 20) & 0x7ff;
@@ -571,139 +522,109 @@ static uint32_t double_add(Port *port, const LiftEntry *entry, uint32_t eax, uin
     uint64_t a;
     uint64_t b;
     uint64_t sum;
-    if (ebx == 0 && (ecx << 1) == 0)
-    {
+    if (ebx == 0 && (ecx << 1) == 0) {
         return port_return(port, eax, edx);
     }
-    if (eax == 0 && (edx << 1) == 0)
-    {
+    if (eax == 0 && (edx << 1) == 0) {
         return port_return(port, ebx, ecx);
     }
-    if (port_u8(port, FPU_PRESENT, 0) != 0)
-    {
+    if (port_u8(port, FPU_PRESENT, 0) != 0) {
         lift_x87(&port->env, 0x4db374);
         return port_return(port, eax, edx);
     }
-    a = ((uint64_t)((edx & MANTISSA_HIGH) | (a_exponent != 0 ? EXPONENT_UNIT : 0)) << 32 | eax)
-        << 1;
-    b = ((uint64_t)((ecx & MANTISSA_HIGH) | (b_exponent != 0 ? EXPONENT_UNIT : 0)) << 32 | ebx)
-        << 1;
-    if (b_exponent != a_exponent)
-    {
-        if (b_exponent > a_exponent)
-        {
+    a = ((uint64_t)((edx & MANTISSA_HIGH) | (a_exponent != 0 ? EXPONENT_UNIT : 0)) << 32 | eax) << 1;
+    b = ((uint64_t)((ecx & MANTISSA_HIGH) | (b_exponent != 0 ? EXPONENT_UNIT : 0)) << 32 | ebx) << 1;
+    if (b_exponent != a_exponent) {
+        if (b_exponent > a_exponent) {
             count = b_exponent - a_exponent;
-        }
-        else
-        {
+        } else {
             uint64_t swap = a;
             ebp = (edx & SIGN) | a_exponent;
             count = a_exponent - b_exponent;
             a = b;
             b = swap;
         }
-        if (count > 0x36)
-        {
+        if (count > 0x36) {
             /* The larger operand alone, its hidden bit dropped. */
             uint32_t high = (uint32_t)(b >> 32);
             uint32_t low = (uint32_t)b;
             return port_return(port, (high << 31) | (low >> 1),
-                               (((ebp & SIGN) | (high >> 1)) & 0x800fffffu) |
-                                   ((ebp & 0x7ff) << 20));
+                               (((ebp & SIGN) | (high >> 1)) & 0x800fffffu) | ((ebp & 0x7ff) << 20));
         }
     }
-    if (differ != 0)
-    {
+    if (differ != 0) {
         b = 0u - b;
         ebp ^= SIGN;
     }
-    if (count != 0)
-    {
+    if (count != 0) {
         uint32_t shift = count;
-        if (count >= 32)
-        {
+        if (count >= 32) {
             sticky = (uint32_t)a != 0;
             a >>= 32;
             shift -= 32;
         }
-        if (shift != 0)
-        {
+        if (shift != 0) {
             sticky |= (uint32_t)a << (32 - shift);
             a >>= shift;
         }
     }
     sum = a + b;
-    if ((sum >> 63) != 0)
-    {
-        if (count >= 0x35 && (sticky & 0x7fffffffu) != 0)
-        {
+    if ((sum >> 63) != 0) {
+        if (count >= 0x35 && (sticky & 0x7fffffffu) != 0) {
             sum++;
         }
         sum = 0u - sum;
         ebp ^= SIGN;
     }
-    if (sum == 0)
-    {
+    if (sum == 0) {
         return port_return(port, 0, 0);
     }
     /* ebx keeps this until the rounding below: the overflow callee sees it. */
     mixed = (uint32_t)sum | (uint32_t)(sum >> 32);
     exponent = ebp & 0xffff;
-    while (exponent != 0 && ((uint32_t)(sum >> 32) & 0x7fe00000u) == 0)
-    {
+    while (exponent != 0 && ((uint32_t)(sum >> 32) & 0x7fe00000u) == 0) {
         exponent--;
-        if (exponent != 0)
-        {
+        if (exponent != 0) {
             sum <<= 1;
         }
     }
-    if (exponent == 0)
-    {
+    if (exponent == 0) {
         /* Denormal: shifted right once with the sign above, not rounded. */
         sum = (sum >> 1) | ((uint64_t)(ebp & SIGN) << 32);
         return port_return(port, (uint32_t)sum, (uint32_t)(sum >> 32));
     }
     ebp = (ebp & 0xffff0000u) | exponent;
-    if (((uint32_t)(sum >> 32) & 0x400000) != 0)
-    {
+    if (((uint32_t)(sum >> 32) & 0x400000) != 0) {
         sticky += (uint32_t)sum & 1;
         sum >>= 1;
         ebp++;
-        if ((ebp & 0xffff) == 0x7ff)
-        {
+        if ((ebp & 0xffff) == 0x7ff) {
             goto overflow;
         }
     }
-    if ((sum & 1) != 0)
-    {
+    if ((sum & 1) != 0) {
         sum >>= 1;
         mixed = ((mixed & 0xffffff00u) | (sticky != 0)) | (uint32_t)sum;
-        if ((mixed & 1) != 0)
-        {
+        if ((mixed & 1) != 0) {
             sum++;
         }
         mixed >>= 1;
-        if (((uint32_t)(sum >> 32) & 0x200000) != 0)
-        {
+        if (((uint32_t)(sum >> 32) & 0x200000) != 0) {
             sum >>= 1;
             ebp++;
-            if ((ebp & 0xffff) == 0x7ff)
-            {
+            if ((ebp & 0xffff) == 0x7ff) {
                 goto overflow;
             }
         }
-    }
-    else
-    {
+    } else {
         sum >>= 1;
     }
     return port_return(port, (uint32_t)sum,
-                       ((uint32_t)(sum >> 32) & MANTISSA_HIGH) | (ebp & SIGN) |
-                           ((ebp & 0x7ff) << 20));
+                       ((uint32_t)(sum >> 32) & MANTISSA_HIGH) | (ebp & SIGN) | ((ebp & 0x7ff) << 20));
 overflow:
     {
-        uint32_t result = port_call_with(port, ADD_OVERFLOW, ebp, (uint32_t)(sum >> 32), mixed,
-                                         differ | count, entry->esi, entry->edi, entry->ebp);
+        uint32_t result = port_call_with(port, ADD_OVERFLOW, ebp, (uint32_t)(sum >> 32), mixed, differ | count,
+                                         entry->esi, entry->edi, entry->ebp);
         return port_return(port, result, vertrix_lift_edx);
     }
 }
@@ -716,8 +637,7 @@ uint32_t vertrix_port_double_subtract(PORT_SIGNATURE)
 }
 
 /* A helper call: eax and edx come back, the other registers keep what the caller put in them. */
-static uint32_t log_call(Port *port, uint32_t target, uint32_t *eax, uint32_t *edx, uint32_t ebx,
-                         uint32_t ecx)
+static uint32_t log_call(Port *port, uint32_t target, uint32_t *eax, uint32_t *edx, uint32_t ebx, uint32_t ecx)
 {
     *eax = port_call(port, target, *eax, *edx, ebx, ecx);
     *edx = vertrix_lift_edx;
@@ -748,13 +668,11 @@ uint32_t vertrix_port_log(PORT_SIGNATURE)
     port_set32(&port, base, (uint32_t)-0x10, entry->edi);
     edi = eax;
     esi = edx;
-    if ((int32_t)edx <= 0)
-    {
+    if ((int32_t)edx <= 0) {
         log_call(&port, MATH_ERROR, &eax, &edx, 0xa, ecx);
         return port_return(&port, eax, edx);
     }
-    if (port_u8(&port, FPU_PRESENT, 0) != 0)
-    {
+    if (port_u8(&port, FPU_PRESENT, 0) != 0) {
         eax = edi;
         log_call(&port, FPU_LOG, &eax, &edx, ebx, ecx);
         return port_return(&port, eax, edx);
@@ -775,8 +693,7 @@ uint32_t vertrix_port_log(PORT_SIGNATURE)
     edx = esi;
     log_call(&port, DOUBLE_COMPARE, &eax, &edx, ebx, ecx);
     fl = vertrix_lift_fl;
-    if (!fl.zf && fl.sf == fl.of)
-    {
+    if (!fl.zf && fl.sf == fl.of) {
         eax = sum_low;
         edx = sum_high;
         ecx = 0xbfe00000u;
@@ -784,9 +701,7 @@ uint32_t vertrix_port_log(PORT_SIGNATURE)
         log_call(&port, DOUBLE_ADD, &eax, &edx, ebx, ecx);
         sum_low = eax;
         sum_high = edx;
-    }
-    else
-    {
+    } else {
         edx = port_u32(&port, exponent, 0) - 1;
         edi = sum_low;
         esi = sum_high;
@@ -849,8 +764,7 @@ uint32_t vertrix_port_log(PORT_SIGNATURE)
     ebx = port_u32(&port, exponent, 0);
     edi = eax;
     esi = edx;
-    if (ebx == 0)
-    {
+    if (ebx == 0) {
         return port_return(&port, edi, esi);
     }
     eax = ebx;
@@ -913,8 +827,7 @@ uint32_t vertrix_port_exp(PORT_SIGNATURE)
     esi = edx;
     log_call(&port, DOUBLE_COMPARE, &eax, &edx, ebx, ecx);
     fl = vertrix_lift_fl;
-    if (fl.sf != fl.of)
-    {
+    if (fl.sf != fl.of) {
         port_set32(&port, x, 0, 0);
         port_set32(&port, x, 4, 0x3ff00000u);
         goto done;
@@ -925,10 +838,8 @@ uint32_t vertrix_port_exp(PORT_SIGNATURE)
     edx = esi;
     log_call(&port, DOUBLE_COMPARE, &eax, &edx, ebx, ecx);
     fl = vertrix_lift_fl;
-    if (!fl.zf && fl.sf == fl.of)
-    {
-        if ((int32_t)port_u32(&port, x, 4) < 0)
-        {
+    if (!fl.zf && fl.sf == fl.of) {
+        if ((int32_t)port_u32(&port, x, 4) < 0) {
             port_set32(&port, x, 0, 0);
             port_set32(&port, x, 4, 0);
             goto done;
@@ -938,8 +849,7 @@ uint32_t vertrix_port_exp(PORT_SIGNATURE)
         log_call(&port, FLOAT_ERROR, &eax, &edx, ebx, ecx);
         goto store;
     }
-    if (port_u8(&port, FPU_PRESENT, 0) != 0)
-    {
+    if (port_u8(&port, FPU_PRESENT, 0) != 0) {
         eax = port_u32(&port, x, 0);
         edx = port_u32(&port, x, 4);
         log_call(&port, FPU_EXP, &eax, &edx, ebx, ecx);
@@ -967,12 +877,10 @@ uint32_t vertrix_port_exp(PORT_SIGNATURE)
     edx = port_u32(&port, whole, 4);
     log_call(&port, DOUBLE_TO_INT, &eax, &edx, ebx, ecx);
     power = eax;
-    if ((int32_t)esi < 0)
-    {
+    if ((int32_t)esi < 0) {
         edx = 0u - eax;
         power = edx;
-        if (ecx != 0)
-        {
+        if (ecx != 0) {
             esi = edx - 1;
             eax = 0;
             edx = 0x3ff00000u;
@@ -984,8 +892,7 @@ uint32_t vertrix_port_exp(PORT_SIGNATURE)
     }
     eax = port_u32(&port, x, 4);
     edi = 0;
-    if (eax != 0)
-    {
+    if (eax != 0) {
         ebx = 4;
         eax = port_u32(&port, x, 0);
         edx = port_u32(&port, x, 4);
@@ -994,8 +901,7 @@ uint32_t vertrix_port_exp(PORT_SIGNATURE)
         log_call(&port, DOUBLE_SPLIT_CALL, &eax, &edx, ebx, ecx);
         port_set32(&port, x, 0, eax);
         port_set32(&port, x, 4, edx);
-        if (edx != 0)
-        {
+        if (edx != 0) {
             ebx = 0xfffffffcu;
             log_call(&port, DOUBLE_SCALE, &eax, &edx, ebx, ecx);
             port_set32(&port, x, 0, eax);
@@ -1051,10 +957,8 @@ uint32_t vertrix_port_exp(PORT_SIGNATURE)
     log_call(&port, DOUBLE_DIVIDE, &eax, &edx, ebx, ecx);
     port_set32(&port, x, 0, eax);
     port_set32(&port, x, 4, edx);
-    while (edi != 0)
-    {
-        if ((edi & 1) != 0)
-        {
+    while (edi != 0) {
+        if ((edi & 1) != 0) {
             eax = port_u32(&port, x, 0);
             edx = port_u32(&port, x, 4);
             ebx = port_u32(&port, esi, 0);
@@ -1105,11 +1009,9 @@ uint32_t vertrix_port_power(PORT_SIGNATURE)
     log_call(&port, DOUBLE_SIGN, &eax, &edx, ebx, ecx);
     ecx = eax;
     esi = eax;
-    if (eax == 0)
-    {
+    if (eax == 0) {
         edi = port_u32(&port, y, 4);
-        if ((int32_t)edi > 0)
-        {
+        if ((int32_t)edi > 0) {
             goto result;
         }
         eax = (int32_t)edi < 0 ? 0x8047 : 0x4047;
@@ -1125,10 +1027,8 @@ uint32_t vertrix_port_power(PORT_SIGNATURE)
     edx = port_u32(&port, whole, 4);
     log_call(&port, DOUBLE_TO_INT, &eax, &edx, ebx, ecx);
     port_set32(&port, n, 0, eax);
-    if ((int32_t)ecx < 0)
-    {
-        if (ebx != 0)
-        {
+    if ((int32_t)ecx < 0) {
+        if (ebx != 0) {
             eax = 0x2047;
             ebx = y;
             edx = x;
@@ -1140,8 +1040,7 @@ uint32_t vertrix_port_power(PORT_SIGNATURE)
         log_call(&port, DOUBLE_NEGATE, &eax, &edx, ebx, ecx);
         port_set32(&port, x, 0, eax);
         port_set32(&port, x, 4, edx);
-        if ((port_u8(&port, n, 0) & 1) == 0)
-        {
+        if ((port_u8(&port, n, 0) & 1) == 0) {
             esi ^= ecx;
         }
     }
@@ -1158,10 +1057,8 @@ uint32_t vertrix_port_power(PORT_SIGNATURE)
     log_call(&port, DOUBLE_ABSOLUTE, &eax, &edx, ebx, ecx);
     log_call(&port, DOUBLE_COMPARE, &eax, &edx, ebx, ecx);
     fl = vertrix_lift_fl;
-    if (!fl.zf && fl.sf == fl.of)
-    {
-        if ((int32_t)port_u32(&port, whole, 4) < 0)
-        {
+    if (!fl.zf && fl.sf == fl.of) {
+        if ((int32_t)port_u32(&port, whole, 4) < 0) {
             ecx = 0;
             log_call(&port, SCALE_OVERFLOW, &eax, &edx, ebx, ecx);
             port_set32(&port, x, 0, ecx);
@@ -1171,8 +1068,7 @@ uint32_t vertrix_port_power(PORT_SIGNATURE)
         eax = (int32_t)esi > 0 ? 0x8107 : 0x1107;
         goto error;
     }
-    if (edi != 0 || port_u32(&port, n, 0) == 0x80000000u)
-    {
+    if (edi != 0 || port_u32(&port, n, 0) == 0x80000000u) {
         eax = port_u32(&port, whole, 0);
         edx = port_u32(&port, whole, 4);
         log_call(&port, EXP, &eax, &edx, ebx, ecx);
@@ -1181,8 +1077,7 @@ uint32_t vertrix_port_power(PORT_SIGNATURE)
         goto sign;
     }
     edx = port_u32(&port, n, 0);
-    if ((int32_t)edx < 0)
-    {
+    if ((int32_t)edx < 0) {
         ebx = port_u32(&port, x, 0);
         ecx = 0u - edx;
         eax = 0;
@@ -1193,16 +1088,13 @@ uint32_t vertrix_port_power(PORT_SIGNATURE)
         port_set32(&port, x, 0, eax);
         port_set32(&port, x, 4, edx);
     }
-    if (port_u32(&port, n, 0) != 1)
-    {
+    if (port_u32(&port, n, 0) != 1) {
         eax = 0;
         edx = 0x3ff00000u;
         port_set32(&port, whole, 0, eax);
         port_set32(&port, whole, 4, edx);
-        while (port_u32(&port, n, 0) != 0)
-        {
-            if ((port_u8(&port, n, 0) & 1) != 0)
-            {
+        while (port_u32(&port, n, 0) != 0) {
+            if ((port_u8(&port, n, 0) & 1) != 0) {
                 eax = port_u32(&port, whole, 0);
                 edx = port_u32(&port, whole, 4);
                 ebx = port_u32(&port, x, 0);
@@ -1225,8 +1117,7 @@ uint32_t vertrix_port_power(PORT_SIGNATURE)
         port_set32(&port, x, 4, port_u32(&port, whole, 4));
     }
 sign:
-    if ((int32_t)esi >= 0)
-    {
+    if ((int32_t)esi >= 0) {
         goto result;
     }
     eax = port_u32(&port, x, 0);
@@ -1246,10 +1137,7 @@ result:
 
 uint32_t vertrix_port_trig(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x48
-    };
+    enum { BELOW = 0x48 };
     uint8_t stack[BELOW + 8];
     Port port;
     uint32_t base = entry->esp - 4; /* the original's ebp */
@@ -1271,8 +1159,7 @@ uint32_t vertrix_port_trig(PORT_SIGNATURE)
     esi = ebx;
     ebx = base - 0x2c;
     log_call(&port, DOUBLE_EXPONENT_SPLIT, &eax, &edx, ebx, ecx);
-    if ((int32_t)port_u32(&port, LOCAL(0x2c)) >= 0x20)
-    {
+    if ((int32_t)port_u32(&port, LOCAL(0x2c)) >= 0x20) {
         eax = port_u32(&port, esi * 4, TRIG_ERRORS) | 0x2400;
         edx = base - 0x44;
         log_call(&port, FLOAT_ERROR, &eax, &edx, ebx, ecx);
@@ -1291,8 +1178,7 @@ uint32_t vertrix_port_trig(PORT_SIGNATURE)
     edx = port_u32(&port, LOCAL(0x28));
     eax = ((esi & 2) + edx) & 7;
     port_set32(&port, LOCAL(0x28), eax);
-    if ((port_u8(&port, LOCAL(0x28)) & 1) != 0)
-    {
+    if ((port_u8(&port, LOCAL(0x28)) & 1) != 0) {
         eax = 0x54442d18u;
         edx = 0x3fe921fbu;
         ebx = port_u32(&port, LOCAL(0x34));
@@ -1306,8 +1192,7 @@ uint32_t vertrix_port_trig(PORT_SIGNATURE)
     edx = port_u32(&port, LOCAL(0x30));
     log_call(&port, DOUBLE_EXPONENT_SPLIT, &eax, &edx, ebx, ecx);
     ebx = port_u32(&port, LOCAL(0x1c));
-    if ((int32_t)ebx < -0x1a)
-    {
+    if ((int32_t)ebx < -0x1a) {
         edi = port_u32(&port, LOCAL(0x34));
         eax = port_u32(&port, LOCAL(0x30));
         ecx = 0;
@@ -1315,24 +1200,19 @@ uint32_t vertrix_port_trig(PORT_SIGNATURE)
         eax = 0x3ff00000u;
         port_set32(&port, LOCAL(0x18), ecx);
         port_set32(&port, LOCAL(0x10), eax);
-    }
-    else
-    {
-        if ((int32_t)ebx > 0)
-        {
+    } else {
+        if ((int32_t)ebx > 0) {
             port_set32(&port, LOCAL(0x1c), 0);
         }
         edx = 0u - port_u32(&port, LOCAL(0x1c));
         port_set32(&port, LOCAL(0x1c), edx);
-        if ((int32_t)edx > 8)
-        {
+        if ((int32_t)edx > 8) {
             port_set32(&port, LOCAL(0x1c), 8);
         }
         eax = port_u32(&port, port_u32(&port, LOCAL(0x1c)) * 4, TRIG_DEGREES);
         port_set32(&port, LOCAL(0x1c), eax);
         eax = port_u32(&port, LOCAL(0x28)) + 1;
-        if ((eax & 2) != 0 || esi == 1)
-        {
+        if ((eax & 2) != 0 || esi == 1) {
             edx = port_u32(&port, LOCAL(0x1c));
             port_set32(&port, LOCAL(0x24), 8 - edx);
             edx = TRIG_COSINE + (edx << 3);
@@ -1349,8 +1229,7 @@ uint32_t vertrix_port_trig(PORT_SIGNATURE)
             port_set32(&port, LOCAL(0x10), edx);
         }
         eax = port_u32(&port, LOCAL(0x28)) + 1;
-        if ((eax & 2) == 0 || esi == 1)
-        {
+        if ((eax & 2) == 0 || esi == 1) {
             ebx = port_u32(&port, LOCAL(0x1c));
             eax = port_u32(&port, LOCAL(0x34));
             ecx = 8 - ebx;
@@ -1362,55 +1241,44 @@ uint32_t vertrix_port_trig(PORT_SIGNATURE)
         }
     }
     eax = port_u32(&port, LOCAL(0x28)) + 1;
-    if ((eax & 2) != 0)
-    {
+    if ((eax & 2) != 0) {
         port_set32(&port, LOCAL(0x3c), port_u32(&port, LOCAL(0x18)));
         eax = port_u32(&port, LOCAL(0x10));
-    }
-    else
-    {
+    } else {
         eax = port_u32(&port, LOCAL(0x14));
         port_set32(&port, LOCAL(0x3c), edi);
     }
     port_set32(&port, LOCAL(0x38), eax);
-    if ((port_u8(&port, LOCAL(0x28)) & 4) != 0)
-    {
+    if ((port_u8(&port, LOCAL(0x28)) & 4) != 0) {
         eax = port_u32(&port, LOCAL(0x3c));
         edx = port_u32(&port, LOCAL(0x38));
         log_call(&port, DOUBLE_NEGATE, &eax, &edx, ebx, ecx);
         port_set32(&port, LOCAL(0x3c), eax);
         port_set32(&port, LOCAL(0x38), edx);
     }
-    if (esi == 1)
-    {
+    if (esi == 1) {
         edx = port_u32(&port, LOCAL(0x28)) + 2;
         eax = port_u32(&port, LOCAL(0x28)) + 3;
         port_set32(&port, LOCAL(0x28), edx);
-        if ((eax & 2) != 0)
-        {
+        if ((eax & 2) != 0) {
             ebx = port_u32(&port, LOCAL(0x18));
             ecx = port_u32(&port, LOCAL(0x10));
-        }
-        else
-        {
+        } else {
             ecx = port_u32(&port, LOCAL(0x14));
             ebx = edi;
         }
-        if ((port_u8(&port, LOCAL(0x28)) & 4) != 0)
-        {
+        if ((port_u8(&port, LOCAL(0x28)) & 4) != 0) {
             eax = ebx;
             edx = ecx;
             log_call(&port, DOUBLE_NEGATE, &eax, &edx, ebx, ecx);
             ebx = eax;
             ecx = edx;
         }
-        if (ecx == 0)
-        {
+        if (ecx == 0) {
             log_call(&port, SCALE_OVERFLOW, &eax, &edx, ebx, ecx);
             eax = port_u32(&port, DOUBLE_INFINITY, 0);
             edx = port_u32(&port, DOUBLE_INFINITY, 4);
-            if ((int32_t)port_u32(&port, LOCAL(0x38)) <= 0)
-            {
+            if ((int32_t)port_u32(&port, LOCAL(0x38)) <= 0) {
                 log_call(&port, DOUBLE_NEGATE, &eax, &edx, ebx, ecx);
             }
             return port_return(&port, eax, edx);
@@ -1421,8 +1289,7 @@ uint32_t vertrix_port_trig(PORT_SIGNATURE)
         port_set32(&port, LOCAL(0x3c), eax);
         port_set32(&port, LOCAL(0x38), edx);
     }
-    if ((int32_t)port_u32(&port, LOCAL(0x2c)) >= 0x1c)
-    {
+    if ((int32_t)port_u32(&port, LOCAL(0x2c)) >= 0x1c) {
         ebx = base - 0x3c;
         eax = port_u32(&port, esi * 4, TRIG_ERRORS) | 0x200;
         edx = base - 0x44;
@@ -1435,14 +1302,7 @@ uint32_t vertrix_port_trig(PORT_SIGNATURE)
 
 uint32_t vertrix_port_double_remainder(PORT_SIGNATURE)
 {
-    enum
-    {
-        COMPARE,
-        SUBTRACT,
-        SHIFT_IN,
-        BELOW = 0x24,
-        ARGUMENTS = 6
-    };
+    enum { COMPARE, SUBTRACT, SHIFT_IN, BELOW = 0x24, ARGUMENTS = 6 };
     uint8_t stack[BELOW + 8 + 4 * ARGUMENTS];
     Port port;
     uint32_t base = entry->esp - 4; /* the original's ebp */
@@ -1467,14 +1327,12 @@ uint32_t vertrix_port_double_remainder(PORT_SIGNATURE)
     a_high = port_u32(&port, base, 0xc);
     b_low = port_u32(&port, base, 0x10);
     b_high = port_u32(&port, base, 0x14);
-    if (b_high == 0)
-    {
+    if (b_high == 0) {
         port_set32(&port, port_u32(&port, base, 0x18), 0, 0);
         remainder = port_u32(&port, base, 0x1c);
         port_set32(&port, remainder, 0, 0);
         port_set32(&port, remainder, 4, 0);
-        return port_return(&port, port_u32(&port, base, (uint32_t)-0x10),
-                           port_u32(&port, base, (uint32_t)-4));
+        return port_return(&port, port_u32(&port, base, (uint32_t)-0x10), port_u32(&port, base, (uint32_t)-4));
     }
     port_set32(&port, base, (uint32_t)-0x14, entry->esi);
     port_set32(&port, base, (uint32_t)-0x18, entry->edi);
@@ -1483,26 +1341,20 @@ uint32_t vertrix_port_double_remainder(PORT_SIGNATURE)
     exponent = (a_high & EXPONENT) - (b_high & EXPONENT);
     a = (uint64_t)((a_high & MANTISSA_HIGH) | EXPONENT_UNIT) << 32 | a_low;
     b = (uint64_t)((b_high & MANTISSA_HIGH) | EXPONENT_UNIT) << 32 | b_low;
-    if ((int32_t)exponent < 0)
-    {
+    if ((int32_t)exponent < 0) {
         /* |a| below |b|'s exponent: a is the remainder. */
         exponent += b_high & EXPONENT;
-    }
-    else
-    {
+    } else {
         int state = COMPARE;
-        for (;;)
-        {
+        for (;;) {
             uint32_t bit = 0;
-            if (state == SUBTRACT || (state == COMPARE && a >= b))
-            {
+            if (state == SUBTRACT || (state == COMPARE && a >= b)) {
                 a -= b;
                 bit = 1;
             }
             quotient = quotient * 2 + bit;
             exponent -= EXPONENT_UNIT;
-            if ((int32_t)exponent < 0)
-            {
+            if ((int32_t)exponent < 0) {
                 break;
             }
             a <<= 1;
@@ -1510,10 +1362,8 @@ uint32_t vertrix_port_double_remainder(PORT_SIGNATURE)
             state = high >= 0x200000 ? SUBTRACT : high >= EXPONENT_UNIT ? COMPARE : SHIFT_IN;
         }
         exponent = 0;
-        if (a != 0)
-        {
-            while (((uint32_t)(a >> 32) & 0x200000) == 0)
-            {
+        if (a != 0) {
+            while (((uint32_t)(a >> 32) & 0x200000) == 0) {
                 a <<= 1;
                 exponent -= EXPONENT_UNIT;
             }
@@ -1522,20 +1372,17 @@ uint32_t vertrix_port_double_remainder(PORT_SIGNATURE)
         }
     }
     high = ((uint32_t)(a >> 32) & MANTISSA_HIGH) + exponent;
-    if (high != 0)
-    {
+    if (high != 0) {
         high |= a_high & SIGN;
     }
-    if (((a_high ^ b_high) & SIGN) != 0)
-    {
+    if (((a_high ^ b_high) & SIGN) != 0) {
         quotient = 0u - quotient;
     }
     port_set32(&port, port_u32(&port, base, 0x18), 0, quotient);
     remainder = port_u32(&port, base, 0x1c);
     port_set32(&port, remainder, 0, (uint32_t)a);
     port_set32(&port, remainder, 4, high);
-    return port_return(&port, port_u32(&port, base, (uint32_t)-0x10),
-                       port_u32(&port, base, (uint32_t)-4));
+    return port_return(&port, port_u32(&port, base, (uint32_t)-0x10), port_u32(&port, base, (uint32_t)-4));
 }
 
 uint32_t vertrix_port_double_polynomial_odd(PORT_SIGNATURE)

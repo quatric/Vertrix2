@@ -1,7 +1,6 @@
 #include "device_glue.h"
 
-enum
-{
+enum {
     BYTE_WIDTH = 1,
     WORD_WIDTH = 2,
     DWORD_WIDTH = 4,
@@ -44,8 +43,8 @@ enum
     FORMAT_ARGUMENTS = 8
 };
 
-static int read_value(const VertrixFactoryServices *services, uint32_t handle, uint32_t offset,
-                      unsigned width, uint32_t *value)
+static int read_value(const VertrixFactoryServices *services, uint32_t handle, uint32_t offset, unsigned width,
+                      uint32_t *value)
 {
     void *storage;
     size_t size;
@@ -55,27 +54,20 @@ static int read_value(const VertrixFactoryServices *services, uint32_t handle, u
 
 int vertrix_release_pair(const VertrixCalls *calls, const VertrixGlobals *globals)
 {
-    vertrix_call(calls, RELEASE, globals->read(RELEASE_FIRST, globals->context), SEH_EDX, 0,
-                 RELEASE_ECX, 0);
-    vertrix_call(calls, RELEASE, globals->read(RELEASE_SECOND, globals->context), SEH_EDX, 0,
-                 RELEASE_ECX, 0);
+    vertrix_call(calls, RELEASE, globals->read(RELEASE_FIRST, globals->context), SEH_EDX, 0, RELEASE_ECX, 0);
+    vertrix_call(calls, RELEASE, globals->read(RELEASE_SECOND, globals->context), SEH_EDX, 0, RELEASE_ECX, 0);
     return 1;
 }
 
-uint32_t vertrix_object_destroy_flags(const VertrixCalls *calls,
-                                      const VertrixFactoryServices *services, uint32_t object,
-                                      uint32_t edx, uint32_t ebx)
+uint32_t vertrix_object_destroy_flags(const VertrixCalls *calls, const VertrixFactoryServices *services,
+                                      uint32_t object, uint32_t edx, uint32_t ebx)
 {
     uint32_t result;
-    if ((edx & 4) == 0)
-    {
-        if (!vertrix_build_store(services, object, DESTROY_VTABLE_FIELD, DWORD_WIDTH,
-                                 DESTROY_VTABLE))
-        {
+    if ((edx & 4) == 0) {
+        if (!vertrix_build_store(services, object, DESTROY_VTABLE_FIELD, DWORD_WIDTH, DESTROY_VTABLE)) {
             return 0;
         }
-        if ((edx & 2) != 0)
-        {
+        if ((edx & 2) != 0) {
             vertrix_call(calls, DESTROY_FREE, object, edx, SEH_EDX, object, 0);
         }
         return object;
@@ -85,8 +77,8 @@ uint32_t vertrix_object_destroy_flags(const VertrixCalls *calls,
     return object;
 }
 
-static uint32_t pop(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                    uint32_t object, uint32_t edx, uint32_t ebx, uint32_t *entry)
+static uint32_t pop(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t object, uint32_t edx,
+                    uint32_t ebx, uint32_t *entry)
 {
     uint32_t queue = object + QUEUE_OFFSET;
     uint32_t count = 0;
@@ -97,41 +89,31 @@ static uint32_t pop(const VertrixCalls *calls, const VertrixFactoryServices *ser
 }
 
 uint32_t vertrix_queue_drain(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                             const VertrixGlobals *globals, uint32_t object, uint32_t edx,
-                             uint32_t ebx)
+                             const VertrixGlobals *globals, uint32_t object, uint32_t edx, uint32_t ebx)
 {
     uint32_t count;
     uint32_t entry;
     uint32_t result = object;
     uint32_t queue = object + QUEUE_OFFSET;
-    if (!read_value(services, object, QUEUE_COUNT, DWORD_WIDTH, &count))
-    {
+    if (!read_value(services, object, QUEUE_COUNT, DWORD_WIDTH, &count)) {
         return 0;
     }
-    while (count != 0)
-    {
-        if (!pop(calls, services, object, edx, ebx, &entry))
-        {
+    while (count != 0) {
+        if (!pop(calls, services, object, edx, ebx, &entry)) {
             return 0;
         }
-        if (entry == 0)
-        {
+        if (entry == 0) {
             result = 0;
-        }
-        else
-        {
+        } else {
             uint32_t table;
-            if (!read_value(services, entry, QUEUE_VTABLE, DWORD_WIDTH, &table))
-            {
+            if (!read_value(services, entry, QUEUE_VTABLE, DWORD_WIDTH, &table)) {
                 return 0;
             }
             ebx = table;
             edx = QUEUE_DELETE_EDX;
-            result = vertrix_call(calls, globals->read(table, globals->context), entry, edx, ebx,
-                                  queue, 0);
+            result = vertrix_call(calls, globals->read(table, globals->context), entry, edx, ebx, queue, 0);
         }
-        if (!read_value(services, object, QUEUE_COUNT, DWORD_WIDTH, &count))
-        {
+        if (!read_value(services, object, QUEUE_COUNT, DWORD_WIDTH, &count)) {
             return 0;
         }
     }
@@ -146,53 +128,41 @@ uint32_t vertrix_queue_next(const VertrixCalls *calls, const VertrixFactoryServi
     uint32_t result = 0;
     uint32_t table;
     uint32_t value;
-    if (edx != 0 && !vertrix_build_store(services, edx, 0, DWORD_WIDTH, 0))
-    {
+    if (edx != 0 && !vertrix_build_store(services, edx, 0, DWORD_WIDTH, 0)) {
         return 0;
     }
-    if (!read_value(services, object, QUEUE_COUNT, DWORD_WIDTH, &count))
-    {
+    if (!read_value(services, object, QUEUE_COUNT, DWORD_WIDTH, &count)) {
         return 0;
     }
-    if (count == 0)
-    {
+    if (count == 0) {
         return 0;
     }
     if (!pop(calls, services, object, edx, 0, &entry) ||
-        !read_value(services, entry, QUEUE_WORD, WORD_WIDTH, &result))
-    {
+        !read_value(services, entry, QUEUE_WORD, WORD_WIDTH, &result)) {
         return 0;
     }
-    if (edx != 0)
-    {
+    if (edx != 0) {
         if (!read_value(services, entry, QUEUE_DWORD, DWORD_WIDTH, &value) ||
-            !vertrix_build_store(services, edx, 0, DWORD_WIDTH, value))
-        {
+            !vertrix_build_store(services, edx, 0, DWORD_WIDTH, value)) {
             return 0;
         }
     }
-    if (entry != 0)
-    {
-        if (!read_value(services, entry, QUEUE_VTABLE, DWORD_WIDTH, &table))
-        {
+    if (entry != 0) {
+        if (!read_value(services, entry, QUEUE_VTABLE, DWORD_WIDTH, &table)) {
             return 0;
         }
-        vertrix_call(calls, globals->read(table, globals->context), entry, QUEUE_DELETE_EDX, result,
-                     entry, 0);
+        vertrix_call(calls, globals->read(table, globals->context), entry, QUEUE_DELETE_EDX, result, entry, 0);
     }
     return result;
 }
 
-uint32_t vertrix_string_table_assign(const VertrixCalls *calls,
-                                     const VertrixFactoryServices *services,
+uint32_t vertrix_string_table_assign(const VertrixCalls *calls, const VertrixFactoryServices *services,
                                      const VertrixGlobals *globals, uint32_t ebx, uint32_t edx)
 {
     uint32_t index = ebx & 0xffff;
     uint32_t entry = STRING_TABLE + index * STRING_STRIDE;
-    uint32_t empty =
-        vertrix_call(calls, STRING_EMPTY, index * STRING_STRIDE, SEH_EDX, entry, STRING_ECX, 0);
-    if (!vertrix_build_store(services, edx, 0, DWORD_WIDTH, globals->read(empty, globals->context)))
-    {
+    uint32_t empty = vertrix_call(calls, STRING_EMPTY, index * STRING_STRIDE, SEH_EDX, entry, STRING_ECX, 0);
+    if (!vertrix_build_store(services, edx, 0, DWORD_WIDTH, globals->read(empty, globals->context))) {
         return 0;
     }
     vertrix_call(calls, STRING_ASSIGN, edx, entry, entry, STRING_ECX, 0);
@@ -212,76 +182,65 @@ uint32_t vertrix_cursor_capture(const VertrixCalls *calls, const VertrixFactoryS
     uint32_t result;
     uint32_t edx;
     uint32_t eax;
-    if (!read_value(services, object, DEVICE_INTERFACE, DWORD_WIDTH, &iface))
-    {
+    if (!read_value(services, object, DEVICE_INTERFACE, DWORD_WIDTH, &iface)) {
         return 0;
     }
-    if (iface == 0)
-    {
+    if (iface == 0) {
         vertrix_build_store(services, object, DEVICE_FLAG, DWORD_WIDTH, 0);
         return 0;
     }
-    if (!read_value(services, iface, 0, DWORD_WIDTH, &table))
-    {
+    if (!read_value(services, iface, 0, DWORD_WIDTH, &table)) {
         return 0;
     }
     edx = table;
-    vertrix_calln(calls, globals->read(table + METHOD_ACQUIRE, globals->context), iface, edx,
-                  object, ecx, &iface, 1, NULL);
+    vertrix_calln(calls, globals->read(table + METHOD_ACQUIRE, globals->context), iface, edx, object, ecx, &iface, 1,
+                  NULL);
     if (!read_value(services, object, DEVICE_INTERFACE, DWORD_WIDTH, &iface) ||
-        !read_value(services, iface, 0, DWORD_WIDTH, &table))
-    {
+        !read_value(services, iface, 0, DWORD_WIDTH, &table)) {
         return 0;
     }
     edx = table;
-    result = vertrix_calln(calls, globals->read(table + METHOD_ACQUIRE, globals->context), iface,
-                           edx, object, ecx, &iface, 1, NULL);
-    if (result != 0)
-    {
+    result = vertrix_calln(calls, globals->read(table + METHOD_ACQUIRE, globals->context), iface, edx, object, ecx,
+                           &iface, 1, NULL);
+    if (result != 0) {
         vertrix_build_store(services, object, DEVICE_FLAG, DWORD_WIDTH, 0);
         return 0;
     }
     {
         uint32_t zero = 0;
         eax = vertrix_calln(calls, IMPORT_SET_CURSOR, 0, edx, object, ecx, &zero, 1, NULL);
-        do
-        {
+        do {
             eax = vertrix_calln(calls, IMPORT_SHOW_CURSOR, eax, edx, object, ecx, &zero, 1, NULL);
         } while ((int32_t)eax >= 0);
     }
-    if (!vertrix_build_store(services, object, DEVICE_FLAG, DWORD_WIDTH, 1))
-    {
+    if (!vertrix_build_store(services, object, DEVICE_FLAG, DWORD_WIDTH, 1)) {
         return 0;
     }
     return 1;
 }
 
 uint32_t vertrix_cursor_release(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                                const VertrixGlobals *globals, uint32_t frame, uint32_t object,
-                                uint32_t edx, uint32_t ecx)
+                                const VertrixGlobals *globals, uint32_t frame, uint32_t object, uint32_t edx,
+                                uint32_t ecx)
 {
     uint32_t flag;
     uint32_t iface;
     uint32_t table;
     uint32_t stack[FORMAT_ARGUMENTS];
     uint32_t result;
-    if (!read_value(services, object, DEVICE_FLAG, DWORD_WIDTH, &flag))
-    {
+    if (!read_value(services, object, DEVICE_FLAG, DWORD_WIDTH, &flag)) {
         return 0;
     }
-    if (flag != 0)
-    {
+    if (flag != 0) {
         if (!read_value(services, object, DEVICE_INTERFACE, DWORD_WIDTH, &iface) ||
-            !read_value(services, iface, 0, DWORD_WIDTH, &table))
-        {
+            !read_value(services, iface, 0, DWORD_WIDTH, &table)) {
             return 0;
         }
-        vertrix_calln(calls, globals->read(table + METHOD_UNACQUIRE, globals->context), iface,
-                      table, object, ecx, &iface, 1, NULL);
+        vertrix_calln(calls, globals->read(table + METHOD_UNACQUIRE, globals->context), iface, table, object, ecx,
+                      &iface, 1, NULL);
     }
     if (!read_value(services, object, DEVICE_INTERFACE, DWORD_WIDTH, &iface) ||
-        !read_value(services, iface, 0, DWORD_WIDTH, &table))
-    {
+        !read_value(services, iface, 0, DWORD_WIDTH, &table)) {
         return 0;
     }
     stack[0] = iface;
@@ -292,21 +251,18 @@ uint32_t vertrix_cursor_release(const VertrixCalls *calls, const VertrixFactoryS
     stack[5] = 0;
     stack[6] = 0;
     stack[7] = edx == 0;
-    result = vertrix_calln(calls, globals->read(table + METHOD_FORMAT, globals->context), iface,
-                           table, object, FORMAT_ECX, stack, FORMAT_ARGUMENTS, NULL);
-    if (!read_value(services, object, DEVICE_FLAG, DWORD_WIDTH, &flag))
-    {
+    result = vertrix_calln(calls, globals->read(table + METHOD_FORMAT, globals->context), iface, table, object,
+                           FORMAT_ECX, stack, FORMAT_ARGUMENTS, NULL);
+    if (!read_value(services, object, DEVICE_FLAG, DWORD_WIDTH, &flag)) {
         return 0;
     }
-    if (flag == 0)
-    {
+    if (flag == 0) {
         return result;
     }
     if (!read_value(services, object, DEVICE_INTERFACE, DWORD_WIDTH, &iface) ||
-        !read_value(services, iface, 0, DWORD_WIDTH, &table))
-    {
+        !read_value(services, iface, 0, DWORD_WIDTH, &table)) {
         return 0;
     }
-    return vertrix_calln(calls, globals->read(table + METHOD_ACQUIRE, globals->context), table,
-                         table, iface, FORMAT_ECX, &iface, 1, NULL);
+    return vertrix_calln(calls, globals->read(table + METHOD_ACQUIRE, globals->context), table, table, iface,
+                         FORMAT_ECX, &iface, 1, NULL);
 }

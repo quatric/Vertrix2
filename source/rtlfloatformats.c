@@ -1,7 +1,6 @@
 #include "rtlfloatformats.h"
 
-enum
-{
+enum {
     /* The frame under the saved ebp, ecx, esi and edi: the conversion's parameters at its foot,
      * the long double above them and the double from the arguments above that. */
     BELOW = 0x50,
@@ -58,28 +57,25 @@ uint32_t vertrix_port_rtl_float_format_4ec970(PORT_SIGNATURE)
     uint32_t precision = port_u32(&port, state, STATE_PRECISION);
     uint32_t mode;
     uint32_t trim;
-    switch (letter & 0x5f)
-    {
-        case 'G':
-            if (precision == 0)
-            {
-                precision = 1;
-            }
-            mode = 4;
-            trim = 1;
-            letter -= 2;
-            break;
-        case 'E':
-            mode = 1;
-            trim = 1;
-            break;
-        default:
-            mode = 2;
-            trim = 0;
-            break;
+    switch (letter & 0x5f) {
+    case 'G':
+        if (precision == 0) {
+            precision = 1;
+        }
+        mode = 4;
+        trim = 1;
+        letter -= 2;
+        break;
+    case 'E':
+        mode = 1;
+        trim = 1;
+        break;
+    default:
+        mode = 2;
+        trim = 0;
+        break;
     }
-    if (port_u8(&port, state, STATE_FLAGS) & FLAG_ALTERNATE)
-    {
+    if (port_u8(&port, state, STATE_FLAGS) & FLAG_ALTERNATE) {
         mode |= MODE_ALTERNATE;
     }
     const uint32_t next = port_u32(&port, arguments, 0) + 8;
@@ -87,8 +83,7 @@ uint32_t vertrix_port_rtl_float_format_4ec970(PORT_SIGNATURE)
     port_set32(&port, value, 0, port_u32(&port, next, -8u));
     port_set32(&port, value, 4, port_u32(&port, next, -4u));
     port_call(&port, TO_EXTENDED, value, extended, state, state);
-    if (precision == 0xffffffffu)
-    {
+    if (precision == 0xffffffffu) {
         precision = 6;
     }
     port_set32(&port, parameters, PRECISION, precision);
@@ -97,26 +92,19 @@ uint32_t vertrix_port_rtl_float_format_4ec970(PORT_SIGNATURE)
     port_set32(&port, parameters, LETTER, letter);
     port_set32(&port, parameters, CLEAR, 0);
     port_call(&port, CONVERT, extended, parameters, text + 1, state);
-    for (uint32_t i = 0; i < 16; i += 4)
-    {
+    for (uint32_t i = 0; i < 16; i += 4) {
         port_set32(&port, state, STATE_RESULTS + i, port_u32(&port, parameters, RESULTS + i));
     }
     const uint32_t flags = port_u8(&port, state, STATE_FLAGS);
     uint32_t sign = 0;
-    if ((int32_t)port_u32(&port, parameters, SIGN) < 0)
-    {
+    if ((int32_t)port_u32(&port, parameters, SIGN) < 0) {
         sign = '-';
-    }
-    else if (flags & FLAG_PLUS)
-    {
+    } else if (flags & FLAG_PLUS) {
         sign = '+';
-    }
-    else if (flags & FLAG_SPACE)
-    {
+    } else if (flags & FLAG_SPACE) {
         sign = ' ';
     }
-    if (sign != 0)
-    {
+    if (sign != 0) {
         const uint32_t length = port_u32(&port, state, STATE_LENGTH);
         port_set32(&port, state, STATE_LENGTH, length + 1);
         port_set8(&port, text, length, sign);

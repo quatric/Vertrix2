@@ -1,7 +1,6 @@
 #include "gate.h"
 
-enum
-{
+enum {
     ACTOR_DRAW_SPAN = 0x4ae110,
     CLEAR_WORDS = 0x4eb5c0,
     SURFACE_OFFSET = 0x478eb0,
@@ -168,11 +167,7 @@ static int16_t s16(uint32_t value)
 /* The globals the gate reads and writes (the screen pointer up to the working block), in place
  * where they can be: set on entry. It stays valid across the gate's calls, as the image the
  * globals lie in never moves; a nested gate sets the same window. */
-enum
-{
-    GLOBALS_LOW = 0x544000,
-    GLOBALS_HIGH = 0x5bc100
-};
+enum { GLOBALS_LOW = 0x544000, GLOBALS_HIGH = 0x5bc100 };
 
 static PortWindow gate_globals;
 
@@ -225,8 +220,7 @@ static void divide(uint32_t dividend, uint32_t divisor, uint32_t *eax, uint32_t 
 static uint32_t clamp_below(Port *port, uint32_t address, uint32_t *value, uint32_t limit)
 {
     *value = set16(*value, w(port, address));
-    if (s16(*value) >= s16(limit))
-    {
+    if (s16(*value) >= s16(limit)) {
         uint32_t eax = limit - 1;
         put16(port, address, eax);
         return eax;
@@ -254,8 +248,7 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
     si = w(p, G_SAVED_SI);
     di = w(p, G_SAVED_DI);
     edx = port_u32(p, actor, ACTOR_SPAN);
-    if (edx == 0)
-    {
+    if (edx == 0) {
         /* No span yet: 0x4ae110 makes an empty one. */
         uint32_t argument = edx;
         ebx = ecx = 0;
@@ -266,13 +259,11 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
     si = w(p, G_SAVED_SI);
     image = eax = port_u32(p, actor, ACTOR_IMAGE);
     put32(p, G_IMAGE, image);
-    if (image == 0)
-    {
+    if (image == 0) {
         goto done;
     }
     ebx = d(p, TARGET);
-    if (ebx == 0)
-    {
+    if (ebx == 0) {
         goto hidden;
     }
     /* The actor, its image and the target. */
@@ -283,8 +274,7 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
     edx = set8(edx, port_u8(p, edx, TARGET_KIND));
     put8(p, G_TARGET_DEPTH, ebx);
     put8(p, G_TARGET_KIND, edx);
-    if ((edx & 0xff) == TARGET_HIDDEN)
-    {
+    if ((edx & 0xff) == TARGET_HIDDEN) {
         goto hidden;
     }
     edx = set16(actor, port_u16(p, actor, ACTOR_X));
@@ -322,8 +312,7 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
     eax = set8(actor, port_u8(p, actor, ACTOR_OPACITY));
     put8(p, G_CLIP_MODE, edx);
     put8(p, G_OPACITY, eax);
-    if ((eax & 0xff) == OPAQUE)
-    {
+    if ((eax & 0xff) == OPAQUE) {
         /* Fully opaque: no transparency. */
         ebx = set8(ebx, 0);
         put8(p, G_TRANSPARENT, 0);
@@ -333,8 +322,7 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
     eax = set8(actor, port_u8(p, actor, ACTOR_FLIP));
     edx = gate;
     put8(p, G_FLIP, eax);
-    if (gate == 0)
-    {
+    if (gate == 0) {
         /* On the screen: its size, and the actor relative to its scrolled view. */
         screen = eax = d(p, SCREEN);
         edx = set16(edx, port_u16(p, screen, SCREEN_WIDTH));
@@ -357,28 +345,21 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
     ebx = set8h(ebx, 0xd);
     ecx = gate;
     put8(p, G_CODE, 0xd);
-    if (gate == 0)
-    {
+    if (gate == 0) {
         /* The actor's pixel, clamped into the screen. */
         eax = sw(p, G_PIXEL_X);
-        if ((int32_t)eax < 0)
-        {
+        if ((int32_t)eax < 0) {
             ecx = 0;
             put16(p, G_PIXEL_X, 0);
-        }
-        else
-        {
+        } else {
             ebx = set16(ebx, w(p, G_SCREEN_WIDTH));
             eax = clamp_below(p, G_PIXEL_X, &eax, ebx);
         }
         eax = sw(p, G_PIXEL_Y);
-        if ((int32_t)eax < 0)
-        {
+        if ((int32_t)eax < 0) {
             ebx = 0;
             put16(p, G_PIXEL_Y, 0);
-        }
-        else
-        {
+        } else {
             edx = set16(edx, w(p, G_SCREEN_HEIGHT));
             eax = clamp_below(p, G_PIXEL_Y, &eax, edx);
         }
@@ -390,22 +371,16 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
         put32(p, G_PIXEL_INDEX, edx);
     }
     /* The scale: the screen's scale map under the actor, its fixed scale, or the actor's. */
-    if (gate != 1 && port_u8(p, actor, ACTOR_SCREEN_SCALE) != 0)
-    {
+    if (gate != 1 && port_u8(p, actor, ACTOR_SCREEN_SCALE) != 0) {
         screen = eax = d(p, SCREEN);
-        if (port_u8(p, screen, SCREEN_SCALE_OFF) == 0)
-        {
+        if (port_u8(p, screen, SCREEN_SCALE_OFF) == 0) {
             eax = set8(screen, port_u8(p, screen, SCREEN_SCALE));
-        }
-        else
-        {
+        } else {
             edx = d(p, G_PIXEL_INDEX);
             eax = port_u32(p, port_u32(p, screen, SCREEN_SCALE_MAP), 0) + edx;
             eax = set8(eax, port_u8(p, eax, 0) + 1);
         }
-    }
-    else
-    {
+    } else {
         eax = set8(actor, port_u8(p, actor, ACTOR_SCALE));
     }
     put8(p, G_SCALE, eax);
@@ -413,18 +388,14 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
     ecx = gate;
     put32(p, G_SCALED, eax);
     /* The tint: the screen's tint map under the actor, its fixed tint, or the actor's. */
-    if (gate != 1 && port_u8(p, actor, ACTOR_SCREEN_TINT) != 0)
-    {
+    if (gate != 1 && port_u8(p, actor, ACTOR_SCREEN_TINT) != 0) {
         screen = eax = d(p, SCREEN);
-        if (port_u8(p, screen, SCREEN_TINT_OFF) == 0)
-        {
+        if (port_u8(p, screen, SCREEN_TINT_OFF) == 0) {
             edx = set16(edx, (uint32_t)(int8_t)port_u8(p, screen, SCREEN_TINT_LEVEL));
             eax = set8(screen, port_u8(p, screen, SCREEN_TINT));
             put16(p, G_TINT_LEVEL, edx);
             put8(p, G_TINT, eax);
-        }
-        else
-        {
+        } else {
             /* A code: the tint in its top 5 bits, the level (-5 to 2) in its low 3, scaled by 40
              * when it brightens and 20 when it darkens. */
             ebx = d(p, G_PIXEL_INDEX);
@@ -440,16 +411,13 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
             eax = (int32_t)eax >= 0 ? edx * 0x28 : edx * 0x14;
             put16(p, G_TINT_LEVEL, eax);
         }
-    }
-    else
-    {
+    } else {
         eax = set8(actor, port_u8(p, actor, ACTOR_TINT));
         put8(p, G_TINT, eax);
         eax = set16(actor, port_u16(p, actor, ACTOR_TINT_LEVEL));
         put16(p, G_TINT_LEVEL, eax);
     }
-    if (d(p, G_SCALED) != 0)
-    {
+    if (d(p, G_SCALED) != 0) {
         /* The scaled size: whole sixteenths times the scale plus the remainder's row, and the
          * origin scaled to match. */
         ecx = w(p, G_IMAGE_WIDTH);
@@ -478,22 +446,18 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
         eax = sw(p, G_ORIGIN_Y);
         divide(edx * eax, ebx, &eax, &edx);
         put16(p, G_ORIGIN_Y, eax);
-    }
-    else
-    {
+    } else {
         eax = set16(eax, w(p, G_IMAGE_WIDTH));
         put16(p, G_WIDTH, eax);
         eax = set16(eax, w(p, G_IMAGE_HEIGHT));
         put16(p, G_HEIGHT, eax);
     }
     ebx = set16(ebx, w(p, G_WIDTH));
-    if ((ebx & 0xffff) == 0)
-    {
+    if ((ebx & 0xffff) == 0) {
         goto hidden;
     }
     ecx = set16(ecx, w(p, G_HEIGHT));
-    if ((ecx & 0xffff) == 0)
-    {
+    if ((ecx & 0xffff) == 0) {
         goto hidden;
     }
     /* The rectangle: the position less the origin (and the depth for the top). */
@@ -523,16 +487,11 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
     ebx = set8(ebx, b(p, G_CLIP_MODE));
     put16(p, G_CLIP_RIGHT_START, eax);
     /* The clip box: the target's, the actor's own, or none. */
-    if ((ebx & 0xff) != CLIP_NONE)
-    {
-        if ((ebx & 0xff) == CLIP_TARGET_TOO || (ebx & 0xff) == CLIP_TARGET)
-        {
-            if ((ebx & 0xff) == CLIP_TARGET_TOO)
-            {
+    if ((ebx & 0xff) != CLIP_NONE) {
+        if ((ebx & 0xff) == CLIP_TARGET_TOO || (ebx & 0xff) == CLIP_TARGET) {
+            if ((ebx & 0xff) == CLIP_TARGET_TOO) {
                 ebx = 0;
-            }
-            else
-            {
+            } else {
                 ecx = 0;
             }
             eax = d(p, TARGET);
@@ -544,9 +503,7 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
             eax--;
             put16(p, G_CLIP_RIGHT, edx);
             put16(p, G_CLIP_BOTTOM, eax);
-        }
-        else if ((ebx & 0xff) == CLIP_BOX)
-        {
+        } else if ((ebx & 0xff) == CLIP_BOX) {
             eax = set16(actor, port_u16(p, actor, ACTOR_CLIP_BOX));
             put16(p, G_CLIP_LEFT, eax);
             eax = set16(actor, port_u16(p, actor, ACTOR_CLIP_BOX + 2));
@@ -558,36 +515,29 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
         }
         /* Outside the box altogether: nothing to paint. */
         eax = set16(eax, w(p, G_LEFT));
-        if (s16(eax) > s16(w(p, G_CLIP_RIGHT)))
-        {
+        if (s16(eax) > s16(w(p, G_CLIP_RIGHT))) {
             goto hidden;
         }
         eax = set16(eax, w(p, G_RIGHT));
-        if (s16(eax) < s16(w(p, G_CLIP_LEFT)))
-        {
+        if (s16(eax) < s16(w(p, G_CLIP_LEFT))) {
             goto hidden;
         }
         eax = set16(eax, w(p, G_TOP));
-        if (s16(eax) > s16(w(p, G_CLIP_BOTTOM)))
-        {
+        if (s16(eax) > s16(w(p, G_CLIP_BOTTOM))) {
             goto hidden;
         }
         eax = set16(eax, w(p, G_BOTTOM));
-        if (s16(eax) < s16(w(p, G_CLIP_TOP)))
-        {
+        if (s16(eax) < s16(w(p, G_CLIP_TOP))) {
             goto hidden;
         }
     }
     eax = set8(eax, 0);
     put8(p, G_CLIPPED, 0);
-    if (b(p, G_CLIP_MODE) != CLIP_NONE)
-    {
+    if (b(p, G_CLIP_MODE) != CLIP_NONE) {
         /* Cut the rectangle to the box, skipping the source rows and columns cut off. */
         eax = set16(eax, w(p, G_TOP));
-        if (s16(eax) < s16(w(p, G_CLIP_TOP)))
-        {
-            if (d(p, G_SCALED) == 0)
-            {
+        if (s16(eax) < s16(w(p, G_CLIP_TOP))) {
+            if (d(p, G_SCALED) == 0) {
                 edx = sw(p, G_CLIP_TOP);
                 eax = sw(p, G_TOP);
                 edx -= eax;
@@ -601,10 +551,8 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
             put8(p, G_CLIPPED, 1);
         }
         eax = set16(eax, w(p, G_LEFT));
-        if (s16(eax) < s16(w(p, G_CLIP_LEFT)))
-        {
-            if (d(p, G_SCALED) == 0)
-            {
+        if (s16(eax) < s16(w(p, G_CLIP_LEFT))) {
+            if (d(p, G_SCALED) == 0) {
                 edx = sw(p, G_CLIP_LEFT);
                 eax = sw(p, G_LEFT);
                 edx -= eax;
@@ -617,16 +565,14 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
         }
         eax = set16(eax, w(p, G_BOTTOM));
         edx = set16(edx, w(p, G_CLIP_BOTTOM));
-        if (s16(eax) > s16(edx))
-        {
+        if (s16(eax) > s16(edx)) {
             ebx = set8(ebx, 1);
             put16(p, G_BOTTOM, edx);
             put8(p, G_CLIPPED, 1);
         }
         eax = set16(eax, w(p, G_RIGHT));
         ebx = set16(ebx, w(p, G_CLIP_RIGHT));
-        if (s16(eax) > s16(ebx))
-        {
+        if (s16(eax) > s16(ebx)) {
             put16(p, G_RIGHT, ebx);
             put8(p, G_CLIPPED, 1);
         }
@@ -634,8 +580,7 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
     edx = 0;
     ecx = set8(ecx, b(p, G_CLIPPED));
     put32(p, G_SOURCE_SKIP, 0);
-    if ((ecx & 0xff) != 0)
-    {
+    if ((ecx & 0xff) != 0) {
         /* The visible size, and the source pixels skipped at the end of each row. */
         eax = set16(eax, w(p, G_RIGHT));
         eax = set16(eax, eax - w(p, G_LEFT));
@@ -651,13 +596,11 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
         edx -= eax;
         ebx = set16(ebx, w(p, G_VISIBLE_WIDTH));
         put32(p, G_SOURCE_SKIP, edx);
-        if ((ebx & 0xffff) == 0 || w(p, G_VISIBLE_HEIGHT) == 0)
-        {
+        if ((ebx & 0xffff) == 0 || w(p, G_VISIBLE_HEIGHT) == 0) {
             goto hidden;
         }
     }
-    if (d(p, G_SCALED) == 1)
-    {
+    if (d(p, G_SCALED) == 1) {
         /* Scaled: the scale's row of 0x400 steps says how many source pixels each target pixel
          * advances; the clipped rows and columns are summed into the source offset. */
         eax = b(p, G_SCALE);
@@ -665,18 +608,15 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
         ecx = set8h(ecx, b(p, G_CLIPPED));
         put32(p, G_SCALE_COLUMNS, edx);
         put32(p, G_SCALE_ROWS, edx);
-        if ((ecx & 0xff00) != 0)
-        {
+        if ((ecx & 0xff00) != 0) {
             eax = set16(eax, w(p, G_TOP));
             edx = set16(edx, w(p, G_CLIP_TOP_START));
             eax = set16(eax, eax - edx);
             put16(p, G_COUNT, eax);
-            if ((eax & 0xffff) != 0)
-            {
+            if ((eax & 0xffff) != 0) {
                 ecx = 0;
                 put16(p, G_SCALE_SKIP, 0);
-                do
-                {
+                do {
                     eax = d(p, G_SCALE_COLUMNS) + 1;
                     edx = set8h(edx, 0);
                     edx = set8(edx, port_u8(p, eax, -1u));
@@ -697,10 +637,8 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
             ecx = set16(ecx, w(p, G_CLIP_RIGHT_START));
             eax = set16(eax, eax - ecx);
             put16(p, G_COUNT, eax);
-            if ((eax & 0xffff) != 0)
-            {
-                do
-                {
+            if ((eax & 0xffff) != 0) {
+                do {
                     eax = d(p, G_SCALE_ROWS) + 1;
                     edx = port_u8(p, eax, -1u);
                     put32(p, G_SCALE_ROWS, eax);
@@ -719,10 +657,8 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
         put16(p, G_SCALE_SUM, 0);
         eax = set16(eax, eax - 1);
         put16(p, G_COUNT, eax);
-        if ((eax & 0xffff) != 0)
-        {
-            do
-            {
+        if ((eax & 0xffff) != 0) {
+            do {
                 eax = d(p, G_COVER);
                 ebx = set16(ebx, w(p, G_SCALE_SUM));
                 edx = set8h(edx, 0);
@@ -742,12 +678,10 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
     eax = set8(eax, 0);
     put16(p, G_SAVED_DI, di);
     put8(p, G_COVERED, 0);
-    if (gate == 0)
-    {
+    if (gate == 0) {
         screen = eax = d(p, SCREEN);
     }
-    if (gate == 0 && port_u32(p, screen, SCREEN_COVER) != 0 && b(p, G_UNCOVERED) == 0)
-    {
+    if (gate == 0 && port_u32(p, screen, SCREEN_COVER) != 0 && b(p, G_UNCOVERED) == 0) {
         /* The screen's cover mask: count, per visible column, the covered rows above the actor's
          * bottom; 0x4af560 leaves those out. */
         ebx = sw(p, G_VISIBLE_WIDTH) * 2;
@@ -762,31 +696,24 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
         eax -= ecx;
         edx = set16(edx, w(p, G_ACTOR_Y));
         put16(p, G_COVER_TOP, eax);
-        if (s16(edx) < s16(w(p, G_COVER_BOTTOM)))
-        {
+        if (s16(edx) < s16(w(p, G_COVER_BOTTOM))) {
             put16(p, G_COVER_BOTTOM, edx);
         }
         eax = sw(p, G_COVER_BOTTOM);
         di = w(p, G_SAVED_DI);
         si = w(p, G_SAVED_SI);
-        if ((int32_t)eax < 0)
-        {
+        if ((int32_t)eax < 0) {
             ecx = 0;
             put16(p, G_COVER_BOTTOM, 0);
-        }
-        else
-        {
+        } else {
             ebx = set16(ebx, w(p, G_SCREEN_HEIGHT));
             eax = clamp_below(p, G_COVER_BOTTOM, &eax, ebx);
         }
         eax = sw(p, G_COVER_TOP);
-        if ((int32_t)eax < 0)
-        {
+        if ((int32_t)eax < 0) {
             ebx = 0;
             put16(p, G_COVER_TOP, 0);
-        }
-        else
-        {
+        } else {
             edx = set16(edx, w(p, G_SCREEN_HEIGHT));
             eax = clamp_below(p, G_COVER_TOP, &eax, edx);
         }
@@ -808,27 +735,21 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
         ecx += eax;
         eax = sw(p, G_COVER_ROWS);
         put32(p, G_COVER, ecx);
-        if ((int32_t)eax > 1)
-        {
+        if ((int32_t)eax > 1) {
             /* A column is covered when its cover runs unbroken from the bottom row up. */
             ebx = set8(ebx, COVER_BITS);
-            for (;;)
-            {
+            for (;;) {
                 eax = set16(eax, w(p, G_COUNT));
-                if (s16(eax) >= s16(w(p, G_VISIBLE_WIDTH)))
-                {
+                if (s16(eax) >= s16(w(p, G_VISIBLE_WIDTH))) {
                     break;
                 }
                 eax = d(p, G_COVER);
-                if ((port_u8(p, eax, 0) & ebx & 0xff) != 0)
-                {
+                if ((port_u8(p, eax, 0) & ebx & 0xff) != 0) {
                     si = w(p, G_COVER_ROWS);
                     put32(p, G_COVER_COLUMN, eax);
-                    while (si != 0)
-                    {
+                    while (si != 0) {
                         eax = d(p, G_COVER_COLUMN);
-                        if ((port_u8(p, eax, 0) & ebx & 0xff) == 0)
-                        {
+                        if ((port_u8(p, eax, 0) & ebx & 0xff) == 0) {
                             break;
                         }
                         edx = sw(p, G_SCREEN_WIDTH);
@@ -836,8 +757,7 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
                         si = (si - 1) & 0xffff;
                         put32(p, G_COVER_COLUMN, eax);
                     }
-                    if (si == 0)
-                    {
+                    if (si == 0) {
                         edx = 1;
                         ecx = set16(ecx, w(p, G_COLUMN_COUNT)) + edx;
                         eax = sw(p, G_COUNT);
@@ -848,21 +768,16 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
                 put32(p, G_COVER, d(p, G_COVER) + 1);
                 put16(p, G_COUNT, w(p, G_COUNT) + 1);
             }
-        }
-        else
-        {
+        } else {
             /* One row: each column covered there. */
             ecx = 1;
-            for (;;)
-            {
+            for (;;) {
                 eax = set16(eax, w(p, G_COUNT));
-                if (s16(eax) >= s16(w(p, G_VISIBLE_WIDTH)))
-                {
+                if (s16(eax) >= s16(w(p, G_VISIBLE_WIDTH))) {
                     break;
                 }
                 eax = d(p, G_COVER);
-                if ((port_u8(p, eax, 0) & COVER_BITS) != 0)
-                {
+                if ((port_u8(p, eax, 0) & COVER_BITS) != 0) {
                     eax = sw(p, G_COUNT);
                     put16(p, G_COLUMNS + eax * 2, ecx);
                     put16(p, G_COLUMN_COUNT, w(p, G_COLUMN_COUNT) + ecx);
@@ -877,8 +792,7 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
         edx = set16(edx, w(p, G_VISIBLE_WIDTH));
         put16(p, G_SAVED_SI, si);
         put16(p, G_SAVED_DI, di);
-        if ((eax & 0xffff) == (edx & 0xffff) || (eax & 0xffff) != 0)
-        {
+        if ((eax & 0xffff) == (edx & 0xffff) || (eax & 0xffff) != 0) {
             ecx = set8(ecx, 1);
             di = w(p, G_SAVED_DI);
             si = w(p, G_SAVED_SI);
@@ -889,8 +803,7 @@ uint32_t vertrix_port_actor_gate(PORT_SIGNATURE)
     di = w(p, G_SAVED_DI);
     ecx = set8h(ecx, b(p, G_COVERED));
     si = w(p, G_SAVED_SI);
-    if ((ecx & 0xff00) == 0)
-    {
+    if ((ecx & 0xff00) == 0) {
         goto pointers;
     }
 covered:
@@ -913,20 +826,16 @@ covered:
     put32(p, G_MASK_COLUMN, ecx);
     put32(p, G_COLUMN, edx);
     put16(p, G_COLUMN_COUNT, eax);
-    while ((eax & 0xffff) != 0)
-    {
+    while ((eax & 0xffff) != 0) {
         eax = d(p, G_COLUMN);
-        if (port_u16(p, eax, 0) != 0)
-        {
+        if (port_u16(p, eax, 0) != 0) {
             di = w(p, G_VISIBLE_HEIGHT);
             edx = d(p, G_MASK_COLUMN);
             port_set16(p, eax, 0, 0);
             put32(p, G_MASK_ROW, edx);
-            while (di != 0)
-            {
+            while (di != 0) {
                 eax = d(p, G_MASK_ROW);
-                if ((port_u8(p, eax, 0) & COVER_BITS) == 0)
-                {
+                if ((port_u8(p, eax, 0) & COVER_BITS) == 0) {
                     break;
                 }
                 ecx = sw(p, G_SCREEN_WIDTH);
@@ -992,11 +901,8 @@ pointers:
     {
         uint32_t depth = (edx >> 8) & 0xff;
         uint32_t slot = depth == 4 ? G_TARGET_32 : depth == 2 ? G_TARGET_16 : G_TARGET_8;
-        uint32_t copy = depth == 4   ? G_TARGET_32_COPY
-                        : depth == 2 ? G_TARGET_16_COPY
-                                     : G_TARGET_8_COPY;
-        if (depth == 4 || depth == 2 || depth == 1)
-        {
+        uint32_t copy = depth == 4 ? G_TARGET_32_COPY : depth == 2 ? G_TARGET_16_COPY : G_TARGET_8_COPY;
+        if (depth == 4 || depth == 2 || depth == 1) {
             ebx = sw(p, G_TOP);
             edx = sw(p, G_LEFT);
             eax = port_call(p, SURFACE_OFFSET, eax, edx, ebx, ecx);
@@ -1005,8 +911,7 @@ pointers:
             put32(p, copy, eax);
         }
     }
-    if (port_u32(p, actor, ACTOR_SPAN) == 0)
-    {
+    if (port_u32(p, actor, ACTOR_SPAN) == 0) {
         uint32_t argument = sw(p, G_VISIBLE_HEIGHT);
         ecx = sw(p, G_VISIBLE_WIDTH);
         ebx = sw(p, G_TOP);

@@ -2,9 +2,8 @@
 
 /* The image decoder's separate upsampling step and its small pool allocation. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -18,10 +17,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * up group steps [ebx]. */
 uint32_t vertrix_port_separate_upsample_4c3610(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     Port port;
     uint8_t stack[BELOW + 8 + 0xc];
     uint32_t ebp = entry->esp - 4;
@@ -41,24 +37,19 @@ uint32_t vertrix_port_separate_upsample_4c3610(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x20u, group);
     upsampler = port_u32(&port, decoder, 0x1c4);
     port_set32(&port, ebp, -0x24u, upsampler);
-    if ((int32_t)port_u32(&port, decoder, 0x138) <= (int32_t)port_u32(&port, upsampler, 0x5c))
-    {
+    if ((int32_t)port_u32(&port, decoder, 0x138) <= (int32_t)port_u32(&port, upsampler, 0x5c)) {
         port_set32(&port, ebp, -0x18u, 0);
         component = port_u32(&port, decoder, 0xd8);
         port_set32(&port, ebp, -0x10u, input);
         port_set32(&port, ebp, -0x14u, upsampler + 0xc);
         port_set32(&port, ebp, -0xcu, upsampler);
-        if ((int32_t)port_u32(&port, decoder, 0x24) > 0)
-        {
+        if ((int32_t)port_u32(&port, decoder, 0x24) > 0) {
             number = 0;
-            do
-            {
-                port_call_with(
-                    &port, port_u32(&port, upsampler, 0x34 + number * 4), decoder, component,
-                    port_u32(&port, input, number * 4) +
-                        port_u32(&port, group, 0) * port_u32(&port, upsampler, 0x64 + number * 4) *
-                            4,
-                    upsampler + 0xc + number * 4, component + 0x54, upsampler + number * 4, ebp);
+            do {
+                port_call_with(&port, port_u32(&port, upsampler, 0x34 + number * 4), decoder, component,
+                               port_u32(&port, input, number * 4) +
+                                   port_u32(&port, group, 0) * port_u32(&port, upsampler, 0x64 + number * 4) * 4,
+                               upsampler + 0xc + number * 4, component + 0x54, upsampler + number * 4, ebp);
                 component += 0x54;
                 ++number;
                 port_set32(&port, ebp, -0x18u, number);
@@ -70,28 +61,23 @@ uint32_t vertrix_port_separate_upsample_4c3610(PORT_SIGNATURE)
         port_set32(&port, upsampler, 0x5c, 0);
     }
     rows = port_u32(&port, decoder, 0x138) - port_u32(&port, upsampler, 0x5c);
-    if (rows > port_u32(&port, upsampler, 0x60))
-    {
+    if (rows > port_u32(&port, upsampler, 0x60)) {
         rows = port_u32(&port, upsampler, 0x60);
     }
     counter = port_u32(&port, ebp, 0xc);
     room = port_u32(&port, ebp, 0x10) - port_u32(&port, counter, 0);
     port_set32(&port, ebp, 0x10, room);
-    if (rows > room)
-    {
+    if (rows > room) {
         rows = room;
     }
     converter = port_u32(&port, decoder, 0x1c8);
     args[0] = rows;
-    call_frame(&port, port_u32(&port, converter, 4), decoder, upsampler + 0xc,
-               port_u32(&port, upsampler, 0x5c),
-               port_u32(&port, counter, 0) * 4 + port_u32(&port, ebp, 8), rows, converter, ebp,
-               args, 1);
+    call_frame(&port, port_u32(&port, converter, 4), decoder, upsampler + 0xc, port_u32(&port, upsampler, 0x5c),
+               port_u32(&port, counter, 0) * 4 + port_u32(&port, ebp, 8), rows, converter, ebp, args, 1);
     port_set32(&port, counter, 0, port_u32(&port, counter, 0) + rows);
     port_set32(&port, upsampler, 0x60, port_u32(&port, upsampler, 0x60) - rows);
     port_set32(&port, upsampler, 0x5c, port_u32(&port, upsampler, 0x5c) + rows);
-    if ((int32_t)port_u32(&port, upsampler, 0x5c) >= (int32_t)port_u32(&port, decoder, 0x138))
-    {
+    if ((int32_t)port_u32(&port, upsampler, 0x5c) >= (int32_t)port_u32(&port, decoder, 0x138)) {
         port_set32(&port, group, 0, port_u32(&port, group, 0) + 1);
         return port_return(&port, group, decoder);
     }
@@ -106,10 +92,7 @@ uint32_t vertrix_port_separate_upsample_4c3610(PORT_SIGNATURE)
  * counted at +0x4c and linked at the list's end. The space, in eax and edx. */
 uint32_t vertrix_port_pool_allocate_small_4c4d20(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x20
-    };
+    enum { BELOW = 0x20 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t decoder = entry->eax;
@@ -127,50 +110,39 @@ uint32_t vertrix_port_pool_allocate_small_4c4d20(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x10u, size);
     manager = port_u32(&port, decoder, 4);
     port_set32(&port, ebp, -0x1cu, manager);
-    if (size > 0x3b9ac9f0)
-    {
+    if (size > 0x3b9ac9f0) {
         port_call_with(&port, 0x4c4d00, decoder, 1, size, decoder, entry->esi, entry->edi, ebp);
     }
-    if ((size & 7) != 0)
-    {
+    if ((size & 7) != 0) {
         size += 8 - (size & 7);
         port_set32(&port, ebp, -0x10u, size);
     }
-    if ((int32_t)pool < 0 || (int32_t)pool >= 2)
-    {
+    if ((int32_t)pool < 0 || (int32_t)pool >= 2) {
         error = port_u32(&port, decoder, 0);
         port_set32(&port, error, 0x14, 0xe);
         port_set32(&port, error, 0x18, pool);
         error = port_u32(&port, decoder, 0);
-        port_call_with(&port, port_u32(&port, error, 0), decoder, error, size, decoder, pool,
-                       entry->edi, ebp);
+        port_call_with(&port, port_u32(&port, error, 0), decoder, error, size, decoder, pool, entry->edi, ebp);
     }
     block = port_u32(&port, manager, 0x34 + pool * 4);
-    while (block != 0 && size > port_u32(&port, block, 8))
-    {
+    while (block != 0 && size > port_u32(&port, block, 8)) {
         previous = block;
         block = port_u32(&port, block, 0);
     }
-    if (block == 0)
-    {
+    if (block == 0) {
         port_set32(&port, ebp, -0x14u, size + 0x10);
         slop = port_u32(&port, 0, (previous != 0 ? 0x4fffb8 : 0x4fffb0) + pool * 4);
-        if (slop > 0x3b9aca00 - (size + 0x10))
-        {
+        if (slop > 0x3b9aca00 - (size + 0x10)) {
             slop = 0x3b9aca00 - (size + 0x10);
         }
-        for (;;)
-        {
+        for (;;) {
             total = size + 0x10 + slop;
-            block = port_call_with(&port, 0x4c5bb0, decoder, total, slop, decoder, total, previous,
-                                   ebp);
-            if (block != 0)
-            {
+            block = port_call_with(&port, 0x4c5bb0, decoder, total, slop, decoder, total, previous, ebp);
+            if (block != 0) {
                 break;
             }
             slop >>= 1;
-            if (slop < 0x32)
-            {
+            if (slop < 0x32) {
                 port_call_with(&port, 0x4c4d00, decoder, 2, slop, decoder, total, previous, ebp);
             }
         }
@@ -178,12 +150,9 @@ uint32_t vertrix_port_pool_allocate_small_4c4d20(PORT_SIGNATURE)
         port_set32(&port, block, 0, 0);
         port_set32(&port, block, 4, 0);
         port_set32(&port, block, 8, size + slop);
-        if (previous != 0)
-        {
+        if (previous != 0) {
             port_set32(&port, previous, 0, block);
-        }
-        else
-        {
+        } else {
             port_set32(&port, manager, 0x34 + pool * 4, block);
         }
     }

@@ -8,8 +8,7 @@
 typedef uint32_t (*VertrixClock)(void *context);
 
 /* Original CXRandom samples, with an explicit platform clock dependency. */
-typedef struct
-{
+typedef struct {
     uint16_t samples[VERTRIX_RANDOM_COUNT];
     uint16_t position;
     uint32_t seed;

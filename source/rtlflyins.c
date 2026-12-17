@@ -10,10 +10,7 @@
  * +0x4c 5, 0x4acc10 with 2 and the step 0x4593b0 (0x4ac8f0). edx kept. */
 uint32_t vertrix_port_actor_fly_in_4594a0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x20
-    };
+    enum { BELOW = 0x20 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t actor = entry->eax;
@@ -34,8 +31,7 @@ uint32_t vertrix_port_actor_fly_in_4594a0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x14u, entry->edi);
     CALL(0x4ac500, actor, entry->edx);
     eax = CALL(0x4ac520, actor, vertrix_lift_edx);
-    if (eax != 1)
-    {
+    if (eax != 1) {
         return port_return(&port, eax, entry->edx);
     }
     stride = CALL(0x4ac540, actor, vertrix_lift_edx);
@@ -53,32 +49,26 @@ uint32_t vertrix_port_actor_fly_in_4594a0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x18u, 0);
     CALL(0x4b14c0, actor, ebp - 0x1c);
     port_set16(&port, actor, 0xe,
-               (uint32_t)((int32_t)port_u32(&port, actor, 6) >> 16) -
-                   (port_u32(&port, ebp, -0x1cu) >> 1));
-    eax =
-        (uint32_t)((int32_t)port_u32(&port, actor, 8) >> 16) - (port_u32(&port, ebp, -0x18u) >> 1);
+               (uint32_t)((int32_t)port_u32(&port, actor, 6) >> 16) - (port_u32(&port, ebp, -0x1cu) >> 1));
+    eax = (uint32_t)((int32_t)port_u32(&port, actor, 8) >> 16) - (port_u32(&port, ebp, -0x18u) >> 1);
     port_set16(&port, actor, 0x16, eax);
-    if (esi == 0)
-    {
+    if (esi == 0) {
         eax = CALL(0x4ac8f0, actor, 0);
         return port_return(&port, eax, entry->edx);
     }
-    if (edi != 0)
-    {
+    if (edi != 0) {
         return port_return(&port, eax, entry->edx);
     }
     port_set16(&port, actor, 0x12, port_u16(&port, actor, 0x12) - 2);
     speed = (uint32_t)((int32_t)port_u32(&port, actor, 0x10) >> 16);
-    if ((int32_t)speed < 1)
-    {
+    if ((int32_t)speed < 1) {
         speed = 1;
     }
     port_set16(&port, actor, 0x12, speed);
     half = (uint32_t)((int32_t)port_u32(&port, actor, 0x70) / 2);
     port_set16(&port, actor, 0x1a, 4);
     port_set32(&port, actor, 0x70, half);
-    if ((int32_t)half < 1)
-    {
+    if ((int32_t)half < 1) {
         half = 1;
     }
     port_set16(&port, actor, 0x48, 0x50);

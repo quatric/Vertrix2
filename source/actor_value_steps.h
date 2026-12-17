@@ -23,20 +23,19 @@ int vertrix_actor_step_quotient(const void *actor, size_t size, uint32_t *quotie
 int vertrix_actor_consume_progress(void *actor, size_t size);
 
 /* Original0x4ac7e0: period at +0xc0 = draw(modulo word at +0xc8) + base at +0xc4. */
-int vertrix_actor_randomize_period(void *actor, size_t size, VertrixActorModulo draw,
-                                   void *context);
+int vertrix_actor_randomize_period(void *actor, size_t size, VertrixActorModulo draw, void *context);
 
 /* Original0x4ac810: dword at +0xd0 = draw(modulo word at +0xd8) + base at +0xd4. */
 int vertrix_actor_randomize_d0(void *actor, size_t size, VertrixActorModulo draw, void *context);
 
 /* Original0x4ac760: 1 when the frame index at +0xb8 equals the frame count of the resource
  * handle at +0xb0. */
-int vertrix_actor_frame_is_count(const void *actor, size_t size, VertrixActorFrameCount count,
-                                 void *context, uint32_t *result);
+int vertrix_actor_frame_is_count(const void *actor, size_t size, VertrixActorFrameCount count, void *context,
+                                 uint32_t *result);
 
 /* Original0x4ac780: 1 when the frame index at +0xb8 plus one equals that frame count. */
-int vertrix_actor_frame_is_last(const void *actor, size_t size, VertrixActorFrameCount count,
-                                void *context, uint32_t *result);
+int vertrix_actor_frame_is_last(const void *actor, size_t size, VertrixActorFrameCount count, void *context,
+                                uint32_t *result);
 
 /* Original0x4acb00: move the signed word at +0x1e toward the word at +0x20 by count times
  * the word at +0x22. *unfinished is 1 while the stored word differs from the target. */

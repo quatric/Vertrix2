@@ -19,12 +19,10 @@ const VertrixGame *vertrix_game_of_archive(const VertrixVf *archive)
     uint32_t index;
     const int three = vertrix_vf_find(archive, ".\\texte\\MeshesFileName.ini", &index);
     const int two = vertrix_vf_find(archive, ".\\texte\\SpriteFileName.ini", &index);
-    if (three == two)
-    {
+    if (three == two) {
         return NULL;
     }
-    if (three)
-    {
+    if (three) {
         return vertrix_game(VERTRIX_GAME_3);
     }
     const int bombs = vertrix_vf_find(archive, ".\\texte\\BombesFileName.ini", &index);

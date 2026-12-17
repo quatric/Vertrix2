@@ -2,8 +2,7 @@
 
 #include "actor_storage.h"
 
-enum
-{
+enum {
     DWORD_WIDTH = 4,
     WORD_WIDTH = 2,
     BYTE_WIDTH = 1,
@@ -46,8 +45,7 @@ enum
     ERROR_FORMAT = 0xb
 };
 
-typedef struct Wave
-{
+typedef struct Wave {
     const VertrixFactoryServices *services;
     int ok;
 } Wave;
@@ -58,8 +56,7 @@ static uint32_t get(Wave *w, uint32_t handle, size_t offset, unsigned width)
     size_t size;
     uint32_t value = 0;
     if (!w->services->resolve(handle, &storage, &size, w->services->context) ||
-        !vertrix_actor_storage_read(storage, size, offset, width, &value))
-    {
+        !vertrix_actor_storage_read(storage, size, offset, width, &value)) {
         w->ok = 0;
     }
     return value;
@@ -70,8 +67,7 @@ static void put(Wave *w, uint32_t handle, size_t offset, unsigned width, uint32_
     void *storage;
     size_t size;
     if (!w->services->resolve(handle, &storage, &size, w->services->context) ||
-        !vertrix_actor_storage_write(storage, size, offset, width, value))
-    {
+        !vertrix_actor_storage_write(storage, size, offset, width, value)) {
         w->ok = 0;
     }
 }
@@ -91,23 +87,20 @@ static uint32_t read_into(const VertrixCalls *calls, uint32_t stream, size_t off
     return vertrix_call(calls, READ, stream, VERTRIX_WAVE_STATE + (uint32_t)offset, 1, count, 0);
 }
 
-int vertrix_wave_load(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                      uint32_t stream, uint32_t result_pointer, uint32_t ebx, uint32_t ecx,
-                      uint32_t *result)
+int vertrix_wave_load(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t stream,
+                      uint32_t result_pointer, uint32_t ebx, uint32_t ecx, uint32_t *result)
 {
     Wave wave = {services, 1};
     Wave *w = &wave;
     uint32_t object, rounded, remaining, id, error, count, i;
     uint32_t edx = 0;
     *result = ERROR_NO_POINTER;
-    if (result_pointer == 0)
-    {
+    if (result_pointer == 0) {
         return 1;
     }
     put(w, result_pointer, 0, DWORD_WIDTH, 0);
     object = vertrix_call(calls, ALLOCATE, ALLOCATE_FLAGS, OBJECT_SIZE, ebx, ecx, 0);
-    if (object == 0)
-    {
+    if (object == 0) {
         *result = ERROR_NO_MEMORY;
         return w->ok;
     }
@@ -121,20 +114,17 @@ int vertrix_wave_load(const VertrixCalls *calls, const VertrixFactoryServices *s
     ecx = remaining;
     ebx = id;
     edx = VERTRIX_WAVE_STATE + OFFSET_FORM;
-    if (id != ID_RIFF || state_get(w, OFFSET_FORM, DWORD_WIDTH) != ID_WAVE)
-    {
+    if (id != ID_RIFF || state_get(w, OFFSET_FORM, DWORD_WIDTH) != ID_WAVE) {
         vertrix_call(calls, RELEASE, object, edx, ebx, ecx, 0);
         *result = ERROR_FORMAT;
         return w->ok;
     }
-    for (i = 0; i < CLEARED_SIZE; i += DWORD_WIDTH)
-    {
+    for (i = 0; i < CLEARED_SIZE; i += DWORD_WIDTH) {
         state_put(w, OFFSET_TAG + i, DWORD_WIDTH, 0);
     }
     remaining -= HEADER_SIZE;
     state_put(w, OFFSET_SIZE, DWORD_WIDTH, remaining);
-    while (w->ok && remaining != 0)
-    {
+    while (w->ok && remaining != 0) {
         read_into(calls, stream, OFFSET_CHUNK, HEADER_SIZE);
         read_into(calls, stream, OFFSET_CHUNK_SIZE, HEADER_SIZE);
         rounded = state_get(w, OFFSET_CHUNK_SIZE, DWORD_WIDTH);
@@ -147,8 +137,7 @@ int vertrix_wave_load(const VertrixCalls *calls, const VertrixFactoryServices *s
         ebx = id;
         ecx = remaining;
         edx = rounded;
-        if (id == ID_FORMAT)
-        {
+        if (id == ID_FORMAT) {
             read_into(calls, stream, OFFSET_TAG, WORD_WIDTH);
             read_into(calls, stream, OFFSET_CHANNELS, WORD_WIDTH);
             read_into(calls, stream, OFFSET_RATE, DWORD_WIDTH);
@@ -156,12 +145,9 @@ int vertrix_wave_load(const VertrixCalls *calls, const VertrixFactoryServices *s
             read_into(calls, stream, OFFSET_ALIGNMENT, WORD_WIDTH);
             read_into(calls, stream, OFFSET_BITS, WORD_WIDTH);
             vertrix_call(calls, SKIP, stream, rounded - FORMAT_HEADER, 1, WORD_WIDTH, 0);
-        }
-        else if (id == ID_DATA)
-        {
+        } else if (id == ID_DATA) {
             uint32_t flags;
-            if (state_get(w, OFFSET_TAG, WORD_WIDTH) != TAG_PCM)
-            {
+            if (state_get(w, OFFSET_TAG, WORD_WIDTH) != TAG_PCM) {
                 vertrix_call(calls, RELEASE, object, edx, ebx, ecx, 0);
                 *result = ERROR_FORMAT;
                 return w->ok;
@@ -170,44 +156,33 @@ int vertrix_wave_load(const VertrixCalls *calls, const VertrixFactoryServices *s
             put(w, object, FIELD_FLAGS, WORD_WIDTH, 0);
             put(w, object, FIELD_RATE, WORD_WIDTH, state_get(w, OFFSET_RATE, WORD_WIDTH));
             flags = get(w, object, FIELD_FLAGS, BYTE_WIDTH);
-            if (state_get(w, OFFSET_BITS, WORD_WIDTH) != BITS_EIGHT)
-            {
+            if (state_get(w, OFFSET_BITS, WORD_WIDTH) != BITS_EIGHT) {
                 put(w, object, FIELD_FLAGS, BYTE_WIDTH, flags | 1);
             }
-            if (state_get(w, OFFSET_CHANNELS, WORD_WIDTH) != 1)
-            {
-                put(w, object, FIELD_STEREO, BYTE_WIDTH,
-                    get(w, object, FIELD_STEREO, BYTE_WIDTH) | 1);
+            if (state_get(w, OFFSET_CHANNELS, WORD_WIDTH) != 1) {
+                put(w, object, FIELD_STEREO, BYTE_WIDTH, get(w, object, FIELD_STEREO, BYTE_WIDTH) | 1);
             }
             error = vertrix_call(calls, BUFFER, object, edx, ebx, ecx, 0);
-            if (error != 0)
-            {
+            if (error != 0) {
                 vertrix_call(calls, RELEASE, object, error, ebx, ecx, 0);
                 *result = error;
                 return w->ok;
             }
             count = get(w, object, FIELD_SIZE, DWORD_WIDTH);
-            vertrix_call(calls, READ, stream, get(w, object, FIELD_BUFFER, DWORD_WIDTH), 1, count,
-                         0);
-            if ((get(w, object, FIELD_FLAGS, BYTE_WIDTH) & 1) == 0)
-            {
+            vertrix_call(calls, READ, stream, get(w, object, FIELD_BUFFER, DWORD_WIDTH), 1, count, 0);
+            if ((get(w, object, FIELD_FLAGS, BYTE_WIDTH) & 1) == 0) {
                 uint32_t buffer = get(w, object, FIELD_BUFFER, DWORD_WIDTH);
-                for (i = 0; w->ok && i < get(w, object, FIELD_SIZE, DWORD_WIDTH); i++)
-                {
+                for (i = 0; w->ok && i < get(w, object, FIELD_SIZE, DWORD_WIDTH); i++) {
                     put(w, buffer, i, BYTE_WIDTH, get(w, buffer, i, BYTE_WIDTH) ^ SIGN_FLIP);
                 }
             }
-            vertrix_call(calls, REGISTER, object, 0, get(w, object, FIELD_SIZE, DWORD_WIDTH), count,
-                         0);
+            vertrix_call(calls, REGISTER, object, 0, get(w, object, FIELD_SIZE, DWORD_WIDTH), count, 0);
             put(w, result_pointer, 0, DWORD_WIDTH, object);
             put(w, VERTRIX_WAVE_TOTAL, 0, DWORD_WIDTH,
-                get(w, VERTRIX_WAVE_TOTAL, 0, DWORD_WIDTH) +
-                    get(w, object, FIELD_SIZE, DWORD_WIDTH));
+                get(w, VERTRIX_WAVE_TOTAL, 0, DWORD_WIDTH) + get(w, object, FIELD_SIZE, DWORD_WIDTH));
             *result = 0;
             return w->ok;
-        }
-        else
-        {
+        } else {
             vertrix_call(calls, SKIP, stream, rounded, ebx, ecx, 0);
         }
         remaining = state_get(w, OFFSET_SIZE, DWORD_WIDTH);

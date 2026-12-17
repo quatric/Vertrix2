@@ -1,7 +1,6 @@
 #include "rtlguardedreads.h"
 
-enum
-{
+enum {
     /* The frame under the return slot: ebp, four saved registers and 0x4c bytes of locals. From
      * ebp: a string object (-0x5c: its class, -0x54, -0x50), a second one (-0x4c), the exception
      * record (-0x48: link, handler, class, state at -0x3c, flags at -0x38), its cleanup fields
@@ -60,29 +59,23 @@ uint32_t vertrix_port_rtl_guarded_read_488c50(PORT_SIGNATURE)
     port_set8(&port, ebp - RECORD_FLAGS, 0, port_u8(&port, ebp - RECORD_FLAGS, 0) & 0xfe);
     port_set8(&port, ebp - CLEANUP_FLAG, 0, 0);
     port_set32(&port, ebp - CLEANUP_STRING, 0, frame);
-    port_call_with(&port, STRING_CONSTRUCT, ebp - STRING, STRING_CLASS, 0, HANDLER_CLASS, object, 3,
-                   ebp);
+    port_call_with(&port, STRING_CONSTRUCT, ebp - STRING, STRING_CLASS, 0, HANDLER_CLASS, object, 3, ebp);
     port_set32(&port, ebp - RECORD_STATE, 0, 3);
-    port_call_with(&port, STRING_INITIALISE, ebp - STRING_TWO, vertrix_lift_edx, 0, HANDLER_CLASS,
-                   object, 3, ebp);
+    port_call_with(&port, STRING_INITIALISE, ebp - STRING_TWO, vertrix_lift_edx, 0, HANDLER_CLASS, object, 3, ebp);
     port_set32(&port, ebp - STRING, 0, vertrix_lift_edx);
     port_set32(&port, ebp - STRING_FIELD_ONE, 0, 0);
     port_set32(&port, ebp - RECORD_STATE, 0, 4);
     port_set32(&port, ebp - STRING_FIELD_TWO, 0, 0xffffffffu);
-    port_call_with(&port, STRING_ASSIGN, ebp - STRING_TWO, 0, 0xffffffffu, HANDLER_CLASS, object, 1,
-                   ebp);
+    port_call_with(&port, STRING_ASSIGN, ebp - STRING_TWO, 0, 0xffffffffu, HANDLER_CLASS, object, 1, ebp);
     port_set32(&port, ebp - RECORD_STATE, 0, 1);
     const uint32_t vtable = port_u32(&port, object, 0);
     port_set32(&port, ebp - OBJECT_CLASS, 0, vtable);
-    const uint32_t read =
-        port_call_with(&port, port_u32(&port, vtable, METHOD), object,
-                       port_u32(&port, ebp - ARGUMENT, 0), METHOD_FLAGS, frame, vtable, 0, ebp);
+    const uint32_t read = port_call_with(&port, port_u32(&port, vtable, METHOD), object,
+                                         port_u32(&port, ebp - ARGUMENT, 0), METHOD_FLAGS, frame, vtable, 0, ebp);
     uint32_t result = 1;
-    if (read == 0)
-    {
+    if (read == 0) {
         result = 0;
-        port_call_with(&port, RESULT_MAKE, ebp - RESULT, frame, METHOD_FLAGS, frame, vtable, 0,
-                       ebp);
+        port_call_with(&port, RESULT_MAKE, ebp - RESULT, frame, METHOD_FLAGS, frame, vtable, 0, ebp);
         port_set32(&port, ebp - RECORD_STATE, 0, 1);
         port_call_with(&port, STRING_DESTROY, ebp - RESULT, 0, METHOD_FLAGS, frame, vtable, 0, ebp);
         port_set32(&port, ebp - RECORD_STATE, 0, 1);
@@ -91,8 +84,7 @@ uint32_t vertrix_port_rtl_guarded_read_488c50(PORT_SIGNATURE)
     port_set32(&port, ebp - CLEANUP_STRING, 0, frame);
     port_set8(&port, ebp - CLEANUP_FLAG, 0, 0);
     port_set32(&port, ebp - RECORD_STATE, 0, 8);
-    port_call_with(&port, STRING_DESTROY, ebp - STRING_TWO, 0, 8, STRING_CLASS, STRING_CLASS_BASE,
-                   result, ebp);
+    port_call_with(&port, STRING_DESTROY, ebp - STRING_TWO, 0, 8, STRING_CLASS, STRING_CLASS_BASE, result, ebp);
     port_set8(&port, ebp - CLEANUP_DONE, 0, 1);
     port_set32(&port, ebp - STRING, 0, STRING_CLASS_BASE);
     port_set32(&port, ebp - RECORD_STATE, 0, 0);

@@ -1,7 +1,6 @@
 #include "rtlailevelsettings.h"
 
-enum
-{
+enum {
     /* Per skill (0..18, dword tables): its rating and its column of the move timing tables
      * (ai_controller.c and ai_timing.c hold them natively). */
     SKILL_RATINGS = 0x4f8cec,
@@ -28,10 +27,7 @@ uint32_t vertrix_port_ai_level_settings_init_425ef0(PORT_SIGNATURE)
     const uint32_t ai = entry->eax;
     const uint32_t skill = entry->edx & 0xff;
     const uint32_t rating = port_u32(&port, SKILL_RATINGS + skill * 4, 0);
-    const uint32_t level = rating == TOP_RATING   ? 4
-                           : rating > HIGH_RATING ? 3
-                           : rating <= LOW_RATING ? 1
-                                                  : 2;
+    const uint32_t level = rating == TOP_RATING ? 4 : rating > HIGH_RATING ? 3 : rating <= LOW_RATING ? 1 : 2;
     port_set32(&port, ai, AI_RATING, rating);
     port_set32(&port, ai, AI_LEVEL, level);
     port_set32(&port, ai, AI_PREVIOUS, NO_MOVE);

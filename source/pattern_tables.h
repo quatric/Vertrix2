@@ -9,8 +9,7 @@
  * table at 0x4fba48 (0x73 entries) and VERTRIX_PATTERN_TARGET to the working tables from 0x5440f6
  * (the run bounds, the pointer and size tables at 0x54414c and 0x544318, the expanded tables at
  * 0x54438c and 0x544790). */
-enum
-{
+enum {
     VERTRIX_PATTERN_SOURCE = 0x4fba48,
     VERTRIX_PATTERN_SOURCE_SIZE = 0x80,
     VERTRIX_PATTERN_TARGET = 0x5440f6,
@@ -25,7 +24,6 @@ enum
  * to the next entry of the pointer and size tables. Finally 256 entries of the expanded tables are
  * taken from those entries through the byte table at 0x4fba48 (entry 0x53 when absent). Returns
  * zero when a table or the surface cannot be accessed. */
-int vertrix_pattern_tables(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                           uint32_t surface);
+int vertrix_pattern_tables(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t surface);
 
 #endif

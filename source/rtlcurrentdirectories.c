@@ -1,7 +1,6 @@
 #include "rtlcurrentdirectories.h"
 
-enum
-{
+enum {
     /* The frame under the return slot: four saved registers, then a MAX_PATH buffer. */
     BELOW = 0x114,
     BUFFER = 0x114,
@@ -30,30 +29,23 @@ static uint32_t current_directory(PORT_SIGNATURE)
     const uint32_t size = entry->edx;
     const uint32_t buffer = entry->esp - BUFFER;
     const uint32_t pushed[2] = {PATH_MAX_LENGTH, buffer};
-    const uint32_t length = port_call_stack(&port, GET_CURRENT_DIRECTORY, buffer, size, destination,
-                                            entry->ecx, pushed, 2);
-    if (length == 0)
-    {
+    const uint32_t length =
+        port_call_stack(&port, GET_CURRENT_DIRECTORY, buffer, size, destination, entry->ecx, pushed, 2);
+    if (length == 0) {
         port_call(&port, MAP_ERROR, 0, vertrix_lift_edx, destination, 0);
         return port_return(&port, 0, vertrix_lift_edx);
     }
-    if (destination == 0)
-    {
-        destination = port_call(&port, ALLOCATE, size > length + 1 ? size : length + 1,
-                                vertrix_lift_edx, 0, length);
-        if (destination == 0)
-        {
+    if (destination == 0) {
+        destination = port_call(&port, ALLOCATE, size > length + 1 ? size : length + 1, vertrix_lift_edx, 0, length);
+        if (destination == 0) {
             port_call(&port, SET_ERRNO, ENOMEM_CODE, vertrix_lift_edx, 0, length);
             return port_return(&port, 0, vertrix_lift_edx);
         }
-    }
-    else if (length > size)
-    {
+    } else if (length > size) {
         port_call(&port, SET_ERRNO, ERANGE_CODE, vertrix_lift_edx, destination, length);
         return port_return(&port, 0, vertrix_lift_edx);
     }
-    for (uint32_t i = 0; i <= length && !port.env.failed; i++)
-    {
+    for (uint32_t i = 0; i <= length && !port.env.failed; i++) {
         port_set8(&port, destination + i, 0, port_u8(&port, buffer + i, 0));
     }
     return port_return(&port, destination, vertrix_lift_edx);

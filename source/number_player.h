@@ -2,8 +2,7 @@
 #define VERTRIX_NUMBER_PLAYER_H
 #include "number_text.h"
 #include "object_list.h"
-typedef struct
-{
+typedef struct {
     uint32_t id, value, mode, width, show_zero, handler;
     int16_t refresh_index;
     uint32_t refresh;
@@ -13,8 +12,7 @@ typedef struct
  * Shared refresh words represent5bb714. Both player handlers clear on completion.
  * This selects/formats text but does not bind its font resource. */
 int vertrix_number_player_update(VertrixNumberPlayer *number, const VertrixObjectList *objects,
-                                 VertrixObjectState identity, VertrixObjectState value,
-                                 void *context, const uint32_t *player_values, size_t player_count,
-                                 uint32_t *refresh_words, size_t refresh_count, char *text,
-                                 size_t capacity);
+                                 VertrixObjectState identity, VertrixObjectState value, void *context,
+                                 const uint32_t *player_values, size_t player_count, uint32_t *refresh_words,
+                                 size_t refresh_count, char *text, size_t capacity);
 #endif

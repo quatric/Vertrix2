@@ -11,8 +11,7 @@ uint32_t vertrix_port_jpeg_largest_input_value_4c5d60(PORT_SIGNATURE)
     const uint32_t maxj = entry->ecx;
     const int32_t value = (int32_t)((2 * j + 1) * 255 + maxj);
     const int32_t divisor = (int32_t)(2 * maxj);
-    if (divisor == 0 || (value == INT32_MIN && divisor == -1))
-    {
+    if (divisor == 0 || (value == INT32_MIN && divisor == -1)) {
         return port_return(&port, (uint32_t)value, 0);
     }
     return port_return(&port, (uint32_t)(value / divisor), 0);

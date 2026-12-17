@@ -1,7 +1,6 @@
 #include "rtlstringsuffixes.h"
 
-enum
-{
+enum {
     /* The text ".\" */
     CURRENT_DIRECTORY = 0x5109ce,
     STRING_SET_TEXT = 0x4ca370,
@@ -12,8 +11,7 @@ enum
 static uint32_t text_length(Port *port, uint32_t text)
 {
     uint32_t length = 0;
-    while (port_u8(port, text, length) != 0 && !port->env.failed)
-    {
+    while (port_u8(port, text, length) != 0 && !port->env.failed) {
         length++;
     }
     return length;

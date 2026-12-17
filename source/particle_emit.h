@@ -18,9 +18,8 @@
  * half (words +8 and +0xa, +0xe and +0x16 zero) and stores +0x58 = 200, +0x5c = 0, +0x60 = 1. The
  * emitter and particle handles are what the calls see in ebx and eax. Returns the last product,
  * zero when an object does not resolve. */
-uint32_t vertrix_particle_emit(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                               uint32_t emitter, const void *emitter_storage, size_t emitter_size,
-                               uint32_t particle, void *particle_storage, size_t particle_size,
-                               const VertrixParticleScreen *screen,
+uint32_t vertrix_particle_emit(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t emitter,
+                               const void *emitter_storage, size_t emitter_size, uint32_t particle,
+                               void *particle_storage, size_t particle_size, const VertrixParticleScreen *screen,
                                VertrixParticleScratch *scratch);
 #endif

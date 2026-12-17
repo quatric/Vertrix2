@@ -1,7 +1,6 @@
 #include "rtlexceptionallocs.h"
 
-enum
-{
+enum {
     /* The frame under the return slot: four saved registers and 0x3c bytes of locals, then the
      * entry's eax, edx and ebx pushed (from its low end S: ebx, edx, eax). Two argument records
      * for 0x4e36d2 lie at S+0xc and S+0x20 (their +0x10 cleared after the copy). */
@@ -59,22 +58,15 @@ enum
 };
 
 /* Copy-constructs the value through the type's constructor (+8) under an argument record. */
-static void construct(Port *port, uint32_t frame, uint32_t record, uint32_t type,
-                      uint32_t exception, int source_in_ebx)
+static void construct(Port *port, uint32_t frame, uint32_t record, uint32_t type, uint32_t exception, int source_in_ebx)
 {
     const uint32_t args[1] = {exception};
-    port_call_stack(port, RECORD_STORE, frame + record, port_u32(port, frame, SAVED_EBX), 0,
-                    RECORD_KIND, args, 1);
+    port_call_stack(port, RECORD_STORE, frame + record, port_u32(port, frame, SAVED_EBX), 0, RECORD_KIND, args, 1);
     const uint32_t source = port_u32(port, frame, SAVED_EAX);
-    if (source_in_ebx)
-    {
-        port_call(port, port_u32(port, type, TYPE_COPY), exception + EXCEPTION_VALUE, 0, source,
-                  RECORD_KIND);
-    }
-    else
-    {
-        port_call(port, port_u32(port, type, TYPE_COPY), exception + EXCEPTION_VALUE, source, 0,
-                  RECORD_KIND);
+    if (source_in_ebx) {
+        port_call(port, port_u32(port, type, TYPE_COPY), exception + EXCEPTION_VALUE, 0, source, RECORD_KIND);
+    } else {
+        port_call(port, port_u32(port, type, TYPE_COPY), exception + EXCEPTION_VALUE, source, 0, RECORD_KIND);
     }
     port_set32(port, frame, record + RECORD_ARGUMENT, 0);
     port_call(port, RECORD_RELEASE, frame + record, 0, 0, RECORD_KIND);
@@ -100,21 +92,17 @@ uint32_t vertrix_port_rtl_exception_allocate_4e0c56(PORT_SIGNATURE)
     port_set32(&port, frame, SAVED_EDX, entry->edx);
     port_set32(&port, frame, SAVED_EAX, entry->eax);
     port_call(&port, LOCK_ENTER, LOCK, entry->edx, entry->ebx, entry->ecx);
-    if (port_u32(&port, FREE_HEAD, 0) == 0)
-    {
+    if (port_u32(&port, FREE_HEAD, 0) == 0) {
         const uint32_t pool = port_u32(&port, POOL_SIZE, 0);
         port_set32(&port, FIRST_BLOCK, BLOCK_NEXT, 0);
         port_set32(&port, FREE_HEAD, 0, FIRST_BLOCK);
         port_set32(&port, FIRST_BLOCK, BLOCK_SIZE, pool - BLOCK_HEADER);
     }
     const uint32_t descriptor = entry->edx;
-    const uint32_t type =
-        port_call(&port, TYPE_RECORD, port_u32(&port, descriptor, DESCRIPTOR_TYPE),
-                  vertrix_lift_edx, entry->ebx, entry->ecx);
-    uint32_t size =
-        port_call(&port, TYPE_SIZE_OF, type, vertrix_lift_edx, entry->ebx, entry->ecx) + OVERHEAD;
-    if (size < MINIMUM)
-    {
+    const uint32_t type = port_call(&port, TYPE_RECORD, port_u32(&port, descriptor, DESCRIPTOR_TYPE), vertrix_lift_edx,
+                                    entry->ebx, entry->ecx);
+    uint32_t size = port_call(&port, TYPE_SIZE_OF, type, vertrix_lift_edx, entry->ebx, entry->ecx) + OVERHEAD;
+    if (size < MINIMUM) {
         size = MINIMUM;
     }
     size += 3;
@@ -123,33 +111,27 @@ uint32_t vertrix_port_rtl_exception_allocate_4e0c56(PORT_SIGNATURE)
     uint32_t previous = FREE_HEAD;
     uint32_t block;
     uint32_t taken;
-    for (;;)
-    {
+    for (;;) {
         block = port_u32(&port, previous, BLOCK_NEXT);
-        if (block == 0)
-        {
+        if (block == 0) {
             port_call(&port, FATAL, OUT_OF_MEMORY, 1, previous, block);
         }
         uint32_t next = port_u32(&port, block, BLOCK_NEXT);
-        while (block + port_u32(&port, block, BLOCK_SIZE) == next && !port.env.failed)
-        {
+        while (block + port_u32(&port, block, BLOCK_SIZE) == next && !port.env.failed) {
             port_set32(&port, block, BLOCK_SIZE,
                        port_u32(&port, block, BLOCK_SIZE) + port_u32(&port, next, BLOCK_SIZE));
             next = port_u32(&port, next, BLOCK_NEXT);
             port_set32(&port, block, BLOCK_NEXT, next);
         }
-        if (port.env.failed)
-        {
+        if (port.env.failed) {
             return port_return(&port, 0, vertrix_lift_edx);
         }
-        if (size == port_u32(&port, block, BLOCK_SIZE))
-        {
+        if (size == port_u32(&port, block, BLOCK_SIZE)) {
             taken = block;
             port_set32(&port, previous, BLOCK_NEXT, next);
             break;
         }
-        if (larger < port_u32(&port, block, BLOCK_SIZE))
-        {
+        if (larger < port_u32(&port, block, BLOCK_SIZE)) {
             port_set32(&port, block, BLOCK_SIZE, port_u32(&port, block, BLOCK_SIZE) - size);
             taken = block + port_u32(&port, block, BLOCK_SIZE);
             break;
@@ -171,30 +153,28 @@ uint32_t vertrix_port_rtl_exception_allocate_4e0c56(PORT_SIGNATURE)
     port_set32(&port, exception, EXCEPTION_DESCRIPTOR, descriptor);
     const uint32_t kind = port_u8(&port, type, TYPE_KIND);
     uint32_t copied = 0;
-    switch (kind)
-    {
-        case 0:
-            construct(&port, frame, RECORD_ONE, type, exception, 0);
-            break;
-        case 4:
-            construct(&port, frame, RECORD_TWO, type, exception, 1);
-            break;
-        case 3:
-        case 8:
-            copied = port_u32(&port, type, TYPE_SIZE);
-            break;
-        case 1:
-        case 6:
-        case 7:
-            copied = POINTER_SIZE;
-            break;
-        default:
-            port_call(&port, BAD_KIND, kind <= 8 ? kind : (descriptor & 0xffffff00u) | kind,
-                      vertrix_lift_edx, previous, block);
-            break;
+    switch (kind) {
+    case 0:
+        construct(&port, frame, RECORD_ONE, type, exception, 0);
+        break;
+    case 4:
+        construct(&port, frame, RECORD_TWO, type, exception, 1);
+        break;
+    case 3:
+    case 8:
+        copied = port_u32(&port, type, TYPE_SIZE);
+        break;
+    case 1:
+    case 6:
+    case 7:
+        copied = POINTER_SIZE;
+        break;
+    default:
+        port_call(&port, BAD_KIND, kind <= 8 ? kind : (descriptor & 0xffffff00u) | kind, vertrix_lift_edx, previous,
+                  block);
+        break;
     }
-    for (uint32_t i = 0; i < copied && !port.env.failed; i++)
-    {
+    for (uint32_t i = 0; i < copied && !port.env.failed; i++) {
         port_set8(&port, exception + EXCEPTION_VALUE + i, 0, port_u8(&port, entry->eax + i, 0));
     }
     return port_return(&port, exception, vertrix_lift_edx);

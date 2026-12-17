@@ -2,8 +2,7 @@
 #define VERTRIX_AUDIO_H
 #include "vf.h"
 
-typedef struct
-{
+typedef struct {
     uint32_t sample_rate;
     uint32_t sample_count;
     unsigned char *samples;
@@ -15,8 +14,7 @@ typedef struct
 int vertrix_audio_pcm8(VertrixVf *archive, const char *name, VertrixPcm8 *output);
 void vertrix_pcm8_free(VertrixPcm8 *audio);
 
-typedef struct
-{
+typedef struct {
     uint32_t sample_rate;
     uint32_t sample_count;
     int16_t *samples;
@@ -26,8 +24,7 @@ typedef struct
  * are returned in host byte order. Same contract as vertrix_audio_pcm8 otherwise. */
 int vertrix_audio_pcm16(VertrixVf *archive, const char *name, VertrixPcm16 *output);
 void vertrix_pcm16_free(VertrixPcm16 *audio);
-typedef struct
-{
+typedef struct {
     uint16_t format;
     uint16_t channels;
     uint32_t sample_rate;
@@ -52,7 +49,7 @@ int vertrix_audio_delta_decode(unsigned char *samples, size_t byte_count, int si
  * copies four bytes from loop start to loop end; otherwise an update reaching
  * byte_count writes four zero guard bytes at the end. Range failures preserve
  * storage. updated_offset + updated_bytes uses original uint32 wrapping. */
-int vertrix_audio_sample_guard(unsigned char *samples, size_t capacity, uint32_t byte_count,
-                               uint32_t loop_start, uint32_t loop_end, uint8_t native_flags,
-                               uint32_t updated_offset, uint32_t updated_bytes);
+int vertrix_audio_sample_guard(unsigned char *samples, size_t capacity, uint32_t byte_count, uint32_t loop_start,
+                               uint32_t loop_end, uint8_t native_flags, uint32_t updated_offset,
+                               uint32_t updated_bytes);
 #endif

@@ -8,8 +8,7 @@ static uint32_t sign16(uint32_t value)
 }
 
 /* The word globals of the circle: its x, y and step, and the two tests. */
-enum
-{
+enum {
     CIRCLE_X = 0x558a64,
     CIRCLE_Y = 0x558a66,
     CIRCLE_STEP = 0x558a68,
@@ -48,60 +47,47 @@ uint32_t vertrix_port_circle_points_479e50(PORT_SIGNATURE)
     port_set32(&port, 0, CIRCLE_CENTRE_Y, port_u32(&port, surface, 8) >> 1);
     port_set16(&port, 0, CIRCLE_X, 0);
     step = 2 - entry->ebx * 2;
-    for (;;)
-    {
+    for (;;) {
         port_set16(&port, 0, CIRCLE_STEP, step);
         port_call_with(&port, 0x479df0, surface, colour,
                        circle_word(&port, CIRCLE_X) + port_u32(&port, 0, CIRCLE_CENTRE_X),
-                       port_u32(&port, 0, CIRCLE_CENTRE_Y) - circle_word(&port, CIRCLE_Y), surface,
-                       colour, entry->ebp);
+                       port_u32(&port, 0, CIRCLE_CENTRE_Y) - circle_word(&port, CIRCLE_Y), surface, colour, entry->ebp);
         port_call_with(&port, 0x479df0, surface, colour,
                        port_u32(&port, 0, CIRCLE_CENTRE_X) - circle_word(&port, CIRCLE_X),
-                       port_u32(&port, 0, CIRCLE_CENTRE_Y) - circle_word(&port, CIRCLE_Y), surface,
-                       colour, entry->ebp);
+                       port_u32(&port, 0, CIRCLE_CENTRE_Y) - circle_word(&port, CIRCLE_Y), surface, colour, entry->ebp);
         port_call_with(&port, 0x479df0, surface, colour,
                        port_u32(&port, 0, CIRCLE_CENTRE_X) - circle_word(&port, CIRCLE_X),
-                       circle_word(&port, CIRCLE_Y) + port_u32(&port, 0, CIRCLE_CENTRE_Y), surface,
-                       colour, entry->ebp);
+                       circle_word(&port, CIRCLE_Y) + port_u32(&port, 0, CIRCLE_CENTRE_Y), surface, colour, entry->ebp);
         port_call_with(&port, 0x479df0, surface, colour,
                        circle_word(&port, CIRCLE_X) + port_u32(&port, 0, CIRCLE_CENTRE_X),
-                       circle_word(&port, CIRCLE_Y) + port_u32(&port, 0, CIRCLE_CENTRE_Y), surface,
-                       colour, entry->ebp);
+                       circle_word(&port, CIRCLE_Y) + port_u32(&port, 0, CIRCLE_CENTRE_Y), surface, colour, entry->ebp);
         y = circle_word(&port, CIRCLE_Y);
-        if ((int32_t)y <= 0 || port.env.failed)
-        {
+        if ((int32_t)y <= 0 || port.env.failed) {
             return port_return(&port, y, vertrix_lift_edx);
         }
         x = port_u16(&port, 0, CIRCLE_X);
         step = circle_word(&port, CIRCLE_STEP);
         both = 1;
-        if ((int32_t)step < 0)
-        {
+        if ((int32_t)step < 0) {
             test = step * 2 + y * 2 - 1;
             port_set16(&port, 0, CIRCLE_BELOW, test);
-            if ((int32_t)sign16(test) <= 0)
-            {
+            if ((int32_t)sign16(test) <= 0) {
                 x = (x + 1) & 0xffff;
                 port_set16(&port, 0, CIRCLE_X, x);
                 step = x * 2 + step + 1;
                 continue;
             }
-        }
-        else if (step != 0)
-        {
+        } else if (step != 0) {
             test = step * 2 - x * 2 - 1;
             port_set16(&port, 0, CIRCLE_ABOVE, test);
             both = (int32_t)sign16(test) <= 0;
         }
-        if (both)
-        {
+        if (both) {
             x = (x + 1) & 0xffff;
             port_set16(&port, 0, CIRCLE_X, x);
             y = (y - 1) & 0xffff;
             step = x * 2 + step - y * 2 + 2;
-        }
-        else
-        {
+        } else {
             y = (y - 1) & 0xffff;
             step = step - y * 2 + 1;
         }

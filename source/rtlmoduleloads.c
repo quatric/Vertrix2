@@ -3,8 +3,8 @@
 /* A music module read. */
 
 /* A call with the tracked registers that leaves its eax and edx in *eax and *edx. */
-static void module_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t ebx,
-                        uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp)
+static void module_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t ebx, uint32_t ecx,
+                        uint32_t esi, uint32_t edi, uint32_t ebp)
 {
     *eax = port_call_registers(port, target, *eax, *edx, ebx, ecx, esi, edi, ebp, NULL, 0);
     *edx = vertrix_lift_edx;
@@ -27,10 +27,7 @@ static void module_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t targe
  * freed, the song kept, eax 0. */
 uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x20
-    };
+    enum { BELOW = 0x20 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -50,8 +47,7 @@ uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
     port_set32(&port, ebp, -0xcu, entry->edi);
     port_set32(&port, ebp, -0x14u, entry->edx);
     CALL(0x40c1c0);
-    if (eax != 0)
-    {
+    if (eax != 0) {
         return port_return(&port, 0xa, edx);
     }
     edx = 0;
@@ -62,16 +58,14 @@ uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
     CALL(0x4ec160);
     esi = eax;
     song = eax;
-    if (song == 0)
-    {
+    if (song == 0) {
         CALL(0x40c1e0);
         return port_return(&port, 8, edx);
     }
     edx = 0x14;
     eax = 0x531b8c;
     CALL(0x40c220);
-    for (ecx = 0; ecx < 0x1f && !port.env.failed; ecx++)
-    {
+    for (ecx = 0; ecx < 0x1f && !port.env.failed; ecx++) {
         ebx = 0x531ba0 + ecx * 0x1e;
         edx = 0x16;
         eax = ebx;
@@ -97,22 +91,19 @@ uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
     edx = 4;
     eax = 0x531fc4;
     CALL(0x40c220);
-    for (ecx = 0; ecx < 0x14 && !port.env.failed; ecx++)
-    {
+    for (ecx = 0; ecx < 0x14 && !port.env.failed; ecx++) {
         edi = ecx * 8;
         edx = 0x4f7594 + edi;
         ebx = 4;
         eax = 0x531fc4;
         CALL(0x4ec180);
-        if (eax == 0)
-        {
+        if (eax == 0) {
             eax = (eax & 0xffff0000u) | port_u16(&port, edi, 0x4f7598);
             port_set16(&port, song, 0x26, eax);
             break;
         }
     }
-    if (port_u16(&port, song, 0x26) == 0)
-    {
+    if (port_u16(&port, song, 0x26) == 0) {
         eax = song;
         CALL(0x40ef90);
         CALL(0x40c1e0);
@@ -130,21 +121,17 @@ uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
     port_set16(&port, song, 0x2a, 0x1f);
     port_set16(&port, song, 0x2c, 6);
     port_set16(&port, song, 0x2e, 0x7d);
-    for (ecx = 0; ecx < 0x80; ecx++)
-    {
+    for (ecx = 0; ecx < 0x80; ecx++) {
         uint32_t order = port_u8(&port, 0, 0x531f44 + ecx);
         port_set8(&port, song + ecx, 0x30, order);
-        if ((int32_t)port_u16(&port, song, 0x28) < (int32_t)order)
-        {
+        if ((int32_t)port_u16(&port, song, 0x28) < (int32_t)order) {
             port_set16(&port, song, 0x28, order);
         }
     }
     port_set16(&port, song, 0x28, port_u16(&port, song, 0x28) + 1);
-    for (ecx = 0; ecx < port_u16(&port, song, 0x26); ecx++)
-    {
+    for (ecx = 0; ecx < port_u16(&port, song, 0x26); ecx++) {
         uint32_t pan = 0;
-        if ((ecx & 3) != 0 && (ecx & 3) != 3)
-        {
+        if ((ecx & 3) != 0 && (ecx & 3) != 3) {
             pan = 0xff;
         }
         port_set8(&port, song + ecx, 0x130, pan);
@@ -153,8 +140,7 @@ uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
     edx = 0xc;
     CALL(0x4ec160);
     port_set32(&port, song, 0x150, eax);
-    if (eax == 0)
-    {
+    if (eax == 0) {
         eax = song;
         CALL(0x40ef90);
         CALL(0x40c1e0);
@@ -164,22 +150,19 @@ uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
     edx = 0xfc;
     CALL(0x4ec160);
     port_set32(&port, song, 0x154, eax);
-    if (eax == 0)
-    {
+    if (eax == 0) {
         eax = song;
         CALL(0x40ef90);
         CALL(0x40c1e0);
         return port_return(&port, 8, edx);
     }
     edi = port_u32(&port, song, 0x150);
-    for (ecx = 0; ecx < port_u16(&port, song, 0x28) && !port.env.failed; ecx++, edi += 0xc)
-    {
+    for (ecx = 0; ecx < port_u16(&port, song, 0x28) && !port.env.failed; ecx++, edi += 0xc) {
         eax = port_u16(&port, song, 0x26);
         edx = edi;
         CALL(0x40f1a0);
         edx = eax;
-        if (eax != 0)
-        {
+        if (eax != 0) {
             eax = song;
             CALL(0x40ef90);
             CALL(0x40c1e0);
@@ -187,8 +170,7 @@ uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
         }
     }
     edi = port_u32(&port, song, 0x154);
-    for (ecx = 0; ecx < port_u16(&port, song, 0x2a) && !port.env.failed; ecx++, edi += 0xfc)
-    {
+    for (ecx = 0; ecx < port_u16(&port, song, 0x2a) && !port.env.failed; ecx++, edi += 0xfc) {
         uint32_t length;
         uint32_t volume;
         edx = 0x531ba0 + ecx * 0x1e;
@@ -199,8 +181,7 @@ uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
         edx = 0x531fc8;
         eax = edi;
         CALL(0x4eb860);
-        if (port_u16(&port, 0, 0x531fde) == 0)
-        {
+        if (port_u16(&port, 0, 0x531fde) == 0) {
             continue;
         }
         edx = 0x3c;
@@ -208,8 +189,7 @@ uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
         CALL(0x4ec160);
         ebx = eax;
         sample = eax;
-        if (sample == 0)
-        {
+        if (sample == 0) {
             eax = song;
             CALL(0x40ef90);
             CALL(0x40c1e0);
@@ -222,21 +202,17 @@ uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
         edx = length;
         port_set32(&port, sample, 0x2c, length);
         port_set16(&port, sample, 0x38, 0x20ab);
-        if (port_u16(&port, 0, 0x531fe4) > 1)
-        {
+        if (port_u16(&port, 0, 0x531fe4) > 1) {
             port_set32(&port, ebp, -0x1cu, port_u16(&port, 0, 0x531fe2));
             port_set32(&port, ebp, -0x18u, port_u16(&port, 0, 0x531fde));
             edx = port_u16(&port, 0, 0x531fe2);
-            if ((int32_t)edx < (int32_t)port_u16(&port, 0, 0x531fde))
-            {
+            if ((int32_t)edx < (int32_t)port_u16(&port, 0, 0x531fde)) {
                 port_set8(&port, sample, 0x3a, port_u8(&port, sample, 0x3a) | 0x10);
                 port_set32(&port, sample, 0x30, port_u16(&port, 0, 0x531fe2) * 2);
                 port_set32(&port, sample, 0x34, port_u16(&port, 0, 0x531fe2) * 2);
-                port_set32(&port, sample, 0x34,
-                           port_u32(&port, sample, 0x34) + port_u16(&port, 0, 0x531fe4) * 2);
+                port_set32(&port, sample, 0x34, port_u32(&port, sample, 0x34) + port_u16(&port, 0, 0x531fe4) * 2);
                 edx = port_u32(&port, sample, 0x34);
-                if (edx > port_u32(&port, sample, 0x2c))
-                {
+                if (edx > port_u32(&port, sample, 0x2c)) {
                     edx = port_u32(&port, sample, 0x2c);
                     port_set32(&port, sample, 0x34, edx);
                 }
@@ -253,8 +229,7 @@ uint32_t vertrix_port_module_load_40f360(PORT_SIGNATURE)
         port_set32(&port, ebp, -0x10u, eax);
         CALL(0x40ac50);
         edx = eax;
-        if (eax != 0)
-        {
+        if (eax != 0) {
             eax = song;
             CALL(0x40ef90);
             CALL(0x40c1e0);

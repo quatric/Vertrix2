@@ -6,7 +6,7 @@
  * its native coordinates stay synchronized while falling. Failure flag is
  * original board +0xbd8, changed only when the piece locks. Invalid probes or
  * runtime resolution failures return 0 after any earlier progress. */
-int vertrix_scene_descent(VertrixScene *scene, VertrixScenePiece *piece, int16_t origin_x,
-                          int16_t origin_y, uint32_t pixels, VertrixSceneResolve resolve,
-                          VertrixObjectVisit visit, void *context, uint32_t *failed);
+int vertrix_scene_descent(VertrixScene *scene, VertrixScenePiece *piece, int16_t origin_x, int16_t origin_y,
+                          uint32_t pixels, VertrixSceneResolve resolve, VertrixObjectVisit visit, void *context,
+                          uint32_t *failed);
 #endif

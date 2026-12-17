@@ -6,15 +6,13 @@
 int vertrix_wii_video_init(VertrixWiiVideo *output)
 {
     if (!output || output->ready || output->fifo || output->framebuffer_allocations[0] ||
-        output->framebuffer_allocations[1])
-    {
+        output->framebuffer_allocations[1]) {
         return 0;
     }
     VIDEO_Init();
     GXRModeObj *preferred = VIDEO_GetPreferredMode(NULL);
     if (!preferred || !preferred->fbWidth || preferred->fbWidth > 640 || !preferred->efbHeight ||
-        preferred->efbHeight > 528 || !preferred->xfbHeight || preferred->xfbHeight > 576)
-    {
+        preferred->efbHeight > 528 || !preferred->xfbHeight || preferred->xfbHeight > 576) {
         return 0;
     }
     GXRModeObj mode = *preferred;
@@ -24,8 +22,7 @@ int vertrix_wii_video_init(VertrixWiiVideo *output)
     void *first = SYS_AllocateFramebuffer(&allocation_mode);
     void *second = SYS_AllocateFramebuffer(&allocation_mode);
     void *fifo = memalign(32, 256 * 1024);
-    if (!first || !second || !fifo)
-    {
+    if (!first || !second || !fifo) {
         free(first);
         free(second);
         free(fifo);
@@ -47,8 +44,7 @@ int vertrix_wii_video_init(VertrixWiiVideo *output)
     VIDEO_SetNextFramebuffer(xfb_second);
     VIDEO_Flush();
     VIDEO_WaitVSync();
-    if (mode.viTVMode & VI_NON_INTERLACE)
-    {
+    if (mode.viTVMode & VI_NON_INTERLACE) {
         VIDEO_WaitVSync();
     }
     GX_Init(fifo, 256 * 1024);

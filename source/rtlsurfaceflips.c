@@ -2,35 +2,23 @@
 
 /* Flips a loaded bitmap upside down in place, swapping its rows pairwise from the outside in. */
 
-enum
-{
-    BITMAP_DATA = 0,
-    BITMAP_WIDTH = 4,
-    BITMAP_HEIGHT = 8,
-    BITMAP_PIXEL_BYTES = 0xc
-};
+enum { BITMAP_DATA = 0, BITMAP_WIDTH = 4, BITMAP_HEIGHT = 8, BITMAP_PIXEL_BYTES = 0xc };
 
 /* Swap `count` units of `unit` bytes (1, 2 or 4) between two rows. The column counter is a word
  * compared with the signed count, as in the original. */
 static void swap_rows(Port *port, uint32_t top, uint32_t bottom, int32_t count, unsigned unit)
 {
-    for (uint16_t col = 0; (int32_t)col < count && !port->env.failed; col++)
-    {
+    for (uint16_t col = 0; (int32_t)col < count && !port->env.failed; col++) {
         const uint32_t at = col * unit;
-        if (unit == 1)
-        {
+        if (unit == 1) {
             const uint32_t upper = port_u8(port, top, at);
             port_set8(port, top, at, port_u8(port, bottom, at));
             port_set8(port, bottom, at, upper);
-        }
-        else if (unit == 2)
-        {
+        } else if (unit == 2) {
             const uint32_t upper = port_u16(port, top, at);
             port_set16(port, top, at, port_u16(port, bottom, at));
             port_set16(port, bottom, at, upper);
-        }
-        else
-        {
+        } else {
             const uint32_t upper = port_u32(port, top, at);
             port_set32(port, top, at, port_u32(port, bottom, at));
             port_set32(port, bottom, at, upper);
@@ -52,32 +40,30 @@ uint32_t vertrix_port_surface_flip_vertical_479b50(PORT_SIGNATURE)
 
     int32_t count;
     unsigned unit;
-    switch (pixel_bytes)
-    {
-        case 1:
-            count = width;
-            unit = 1;
-            break;
-        case 2:
-            count = width;
-            unit = 2;
-            break;
-        case 3:
-            count = (int16_t)(width * 3);
-            unit = 1;
-            break;
-        case 4:
-            count = width;
-            unit = 4;
-            break;
-        default:
-            return port_return(&port, 0, 0);
+    switch (pixel_bytes) {
+    case 1:
+        count = width;
+        unit = 1;
+        break;
+    case 2:
+        count = width;
+        unit = 2;
+        break;
+    case 3:
+        count = (int16_t)(width * 3);
+        unit = 1;
+        break;
+    case 4:
+        count = width;
+        unit = 4;
+        break;
+    default:
+        return port_return(&port, 0, 0);
     }
     const uint32_t row_bytes = (uint32_t)count * unit;
     uint32_t top = port_u32(&port, bitmap, BITMAP_DATA);
     uint32_t bottom = top + (uint32_t)(height - 1) * row_bytes;
-    for (uint16_t pairs = (uint16_t)(height / 2); pairs != 0 && !port.env.failed; pairs--)
-    {
+    for (uint16_t pairs = (uint16_t)(height / 2); pairs != 0 && !port.env.failed; pairs--) {
         swap_rows(&port, top, bottom, count, unit);
         top += row_bytes;
         bottom -= row_bytes;

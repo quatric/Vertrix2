@@ -1,7 +1,6 @@
 #include "rtllongtexts.h"
 
-enum
-{
+enum {
     /* The digits, "0123456789abcdefghijklmnopqrstuvwxyz". */
     DIGITS = 0x50979c,
     /* 64 binary digits and the terminator. */
@@ -19,23 +18,19 @@ uint32_t vertrix_port_rtl_long_text_4e63b0(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t buffer = entry->edx;
     const uint32_t radix = entry->ebx;
-    uint64_t value =
-        (uint64_t)port_u32(&port, entry->eax, 4) << 32 | port_u32(&port, entry->eax, 0);
+    uint64_t value = (uint64_t)port_u32(&port, entry->eax, 4) << 32 | port_u32(&port, entry->eax, 0);
     uint8_t digits[MOST];
     uint32_t count = 0;
-    if (radix < 2)
-    {
+    if (radix < 2) {
         /* Radix 0 divides by zero and radix 1 never ends in the original. */
         port.env.failed = 1;
         return port_return(&port, 0, 0);
     }
-    do
-    {
+    do {
         digits[count++] = port_u8(&port, DIGITS, (uint32_t)(value % radix));
         value /= radix;
     } while (value != 0 && !port.env.failed);
-    for (uint32_t i = 0; i < count; i++)
-    {
+    for (uint32_t i = 0; i < count; i++) {
         port_set8(&port, buffer, i, digits[count - 1 - i]);
     }
     port_set8(&port, buffer, count, 0);

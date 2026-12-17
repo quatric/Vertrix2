@@ -2,9 +2,8 @@
 
 /* The C runtime's signal raise, full path name and stream open. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -18,10 +17,8 @@ uint32_t vertrix_port_signal_raise_4e8bd4(PORT_SIGNATURE)
     uint32_t code = entry->eax;
     uint32_t handler;
     port_open(&port, calls, services, globals, entry);
-    handler = port_call_with(&port, 0x4e8a58, 2, entry->edx, code, entry->ecx, entry->esi,
-                             entry->edi, entry->ebp);
-    if (handler == 1 || handler == 2 || handler == 3)
-    {
+    handler = port_call_with(&port, 0x4e8a58, 2, entry->edx, code, entry->ecx, entry->esi, entry->edi, entry->ebp);
+    if (handler == 1 || handler == 2 || handler == 3) {
         return port_return(&port, 0xffffffffu, entry->edx);
     }
     port_call_with(&port, 0x4e8a10, 2, 2, code, handler, entry->esi, entry->edi, entry->ebp);
@@ -36,10 +33,7 @@ uint32_t vertrix_port_signal_raise_4e8bd4(PORT_SIGNATURE)
  * GetFullPathName (slot 0x4f1bb8), its failure setting the error (0x4e0884) with 0. The buffer. */
 uint32_t vertrix_port_full_path_4ea470(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x10
-    };
+    enum { BELOW = 0x10 };
     Port port;
     uint32_t part = entry->esp - BELOW;
     uint32_t buffer = entry->eax;
@@ -50,31 +44,24 @@ uint32_t vertrix_port_full_path_4ea470(PORT_SIGNATURE)
     uint32_t eax;
     uint32_t args[4];
     port_open_frame(&port, calls, services, globals, entry, BELOW);
-    if (buffer == 0)
-    {
+    if (buffer == 0) {
         size = 0x104;
         made = port_call_with(&port, 0x4e7c90, size, edx, size, name, 0, made, entry->ebp);
-        if (made == 0)
-        {
+        if (made == 0) {
             port_call_with(&port, 0x4dae70, 5, vertrix_lift_edx, size, name, 0, 0, entry->ebp);
             return port_return(&port, 0, vertrix_lift_edx);
         }
         buffer = made;
     }
-    if (name == 0 || port_u8(&port, name, 0) == 0)
-    {
+    if (name == 0 || port_u8(&port, name, 0) == 0) {
         eax = port_call_with(&port, 0x4e3ac0, buffer, size, size, name, buffer, made, entry->ebp);
         return port_return(&port, eax, vertrix_lift_edx);
     }
     eax = port_call_with(&port, 0x4e09f0, name, 0x5130dc, size, name, buffer, made, entry->ebp);
-    if (eax == 0)
-    {
-        if (size < 4)
-        {
-            port_call_with(&port, 0x4ea190, made, vertrix_lift_edx, size, name, buffer, made,
-                           entry->ebp);
-            port_call_with(&port, 0x4dae70, 0xe, vertrix_lift_edx, size, name, buffer, made,
-                           entry->ebp);
+    if (eax == 0) {
+        if (size < 4) {
+            port_call_with(&port, 0x4ea190, made, vertrix_lift_edx, size, name, buffer, made, entry->ebp);
+            port_call_with(&port, 0x4dae70, 0xe, vertrix_lift_edx, size, name, buffer, made, entry->ebp);
             return port_return(&port, 0, vertrix_lift_edx);
         }
         port_set32(&port, buffer, 0, port_u32(&port, 0, 0x5130dc));
@@ -84,10 +71,8 @@ uint32_t vertrix_port_full_path_4ea470(PORT_SIGNATURE)
     args[1] = size;
     args[2] = buffer;
     args[3] = part;
-    eax = call_frame(&port, 0x4f1bb8, part, vertrix_lift_edx, size, name, buffer, made, entry->ebp,
-                     args, 4);
-    if (eax == 0)
-    {
+    eax = call_frame(&port, 0x4f1bb8, part, vertrix_lift_edx, size, name, buffer, made, entry->ebp, args, 4);
+    if (eax == 0) {
         port_call_with(&port, 0x4e0884, 0, vertrix_lift_edx, size, name, buffer, made, entry->ebp);
         return port_return(&port, 0, vertrix_lift_edx);
     }
@@ -104,10 +89,7 @@ uint32_t vertrix_port_full_path_4ea470(PORT_SIGNATURE)
  * finished (0x4e7bf0) and returned. ret 8. */
 uint32_t vertrix_port_stream_open_4eba4c(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0xc
-    };
+    enum { BELOW = 0xc };
     Port port;
     uint8_t stack[BELOW + 8 + 8];
     uint32_t path = entry->eax;
@@ -126,16 +108,12 @@ uint32_t vertrix_port_stream_open_4eba4c(PORT_SIGNATURE)
     stream = port_u32(&port, entry->esp, 8);
     port_set8(&port, stream, 0xc, port_u8(&port, stream, 0xc) & 0xfc);
     port_set32(&port, stream, 0xc, port_u32(&port, stream, 0xc) | flags);
-    mode = port_call_with(&port, 0x4e82f0, entry->edx & 0xff, entry->ecx, flags, stream, path, edi,
-                          ebp);
-    if ((mode & 0xff) == 0x72)
-    {
+    mode = port_call_with(&port, 0x4e82f0, entry->edx & 0xff, entry->ecx, flags, stream, path, edi, ebp);
+    if ((mode & 0xff) == 0x72) {
         mode = (flags & 2) != 0 ? 2 : 0;
         permission = 0;
         edi = share;
-    }
-    else
-    {
+    } else {
         mode = 0x21 + ((flags & 1) != 0 ? 1 : 0);
         mode |= (flags & 0x80) != 0 ? 0x10 : 0x40;
         permission = 0x180;
@@ -146,11 +124,9 @@ uint32_t vertrix_port_stream_open_4eba4c(PORT_SIGNATURE)
     args[1] = mode;
     args[2] = share;
     args[3] = permission;
-    handle =
-        call_frame(&port, 0x4cd544, mode, vertrix_lift_edx, flags, stream, path, edi, ebp, args, 4);
+    handle = call_frame(&port, 0x4cd544, mode, vertrix_lift_edx, flags, stream, path, edi, ebp, args, 4);
     port_set32(&port, stream, 0x10, handle);
-    if (port_u32(&port, stream, 0x10) == 0xffffffffu)
-    {
+    if (port_u32(&port, stream, 0x10) == 0xffffffffu) {
         port_call_with(&port, 0x4e7e44, stream, vertrix_lift_edx, flags, stream, path, edi, ebp);
         return port_return(&port, 0, vertrix_lift_edx);
     }
@@ -161,8 +137,7 @@ uint32_t vertrix_port_stream_open_4eba4c(PORT_SIGNATURE)
     port_set32(&port, port_u32(&port, stream, 8), 0x10, vertrix_lift_edx);
     port_set32(&port, port_u32(&port, stream, 8), 0x15, 0);
     port_set32(&port, port_u32(&port, stream, 8), 8, 0);
-    if ((flags & 0x80) != 0)
-    {
+    if ((flags & 0x80) != 0) {
         flags = 2;
         port_call_with(&port, 0x4ebce8, stream, 0, flags, stream, path, edi, ebp);
     }

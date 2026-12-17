@@ -1,18 +1,8 @@
 #include "ai_scoring.h"
 
-enum
-{
-    EMPTY = 0xff,
-    STONE = 5,
-    BOMB = 6,
-    TALL_HEIGHT = 6,
-    LEVEL_OPEN = 4,
-    RECORD_HEADER = 5,
-    RECORD_SIZE = 5
-};
+enum { EMPTY = 0xff, STONE = 5, BOMB = 6, TALL_HEIGHT = 6, LEVEL_OPEN = 4, RECORD_HEADER = 5, RECORD_SIZE = 5 };
 
-typedef struct
-{
+typedef struct {
     uint32_t cells;
     uint32_t stones;
     uint32_t bombs;
@@ -24,8 +14,7 @@ typedef struct
 static int column_height(const uint8_t *column)
 {
     int empty = 0;
-    while (empty < VERTRIX_SCORE_ROWS && column[empty] == EMPTY)
-    {
+    while (empty < VERTRIX_SCORE_ROWS && column[empty] == EMPTY) {
         ++empty;
     }
     return VERTRIX_SCORE_ROWS - empty;
@@ -36,18 +25,14 @@ static int column_height(const uint8_t *column)
 static uint32_t edge_weight(const uint8_t *board)
 {
     uint32_t weight = 0;
-    for (int column = 1; column >= 0; --column)
-    {
-        if (board[column * VERTRIX_SCORE_ROWS] != EMPTY)
-        {
+    for (int column = 1; column >= 0; --column) {
+        if (board[column * VERTRIX_SCORE_ROWS] != EMPTY) {
             weight += (uint32_t)column + 1;
             break;
         }
     }
-    for (int column = 3; column < VERTRIX_SCORE_COLUMNS; ++column)
-    {
-        if (board[column * VERTRIX_SCORE_ROWS] != EMPTY)
-        {
+    for (int column = 3; column < VERTRIX_SCORE_COLUMNS; ++column) {
+        if (board[column * VERTRIX_SCORE_ROWS] != EMPTY) {
             weight += (uint32_t)(VERTRIX_SCORE_COLUMNS - column);
             break;
         }
@@ -56,23 +41,18 @@ static uint32_t edge_weight(const uint8_t *board)
 }
 
 /* Level of a count against rising thresholds t1 < t2 < t3 (0 below the first). */
-static uint8_t level_of(uint32_t count, uint32_t first, uint32_t second, uint32_t third,
-                        uint32_t fourth)
+static uint8_t level_of(uint32_t count, uint32_t first, uint32_t second, uint32_t third, uint32_t fourth)
 {
-    if (count < first)
-    {
+    if (count < first) {
         return 0;
     }
-    if (count < second)
-    {
+    if (count < second) {
         return 1;
     }
-    if (count < third)
-    {
+    if (count < third) {
         return 2;
     }
-    if (count < fourth)
-    {
+    if (count < fourth) {
         return 3;
     }
     return 4;
@@ -80,8 +60,7 @@ static uint8_t level_of(uint32_t count, uint32_t first, uint32_t second, uint32_
 
 static uint8_t stone_level(uint32_t stones)
 {
-    if (stones == 0)
-    {
+    if (stones == 0) {
         return 0;
     }
     return level_of(stones, 0, 7, 15, 20);
@@ -89,20 +68,16 @@ static uint8_t stone_level(uint32_t stones)
 
 static uint8_t tall_level(uint32_t edge, uint32_t tall)
 {
-    if (edge != 0)
-    {
+    if (edge != 0) {
         return LEVEL_OPEN;
     }
-    if (tall == 0)
-    {
+    if (tall == 0) {
         return 0;
     }
-    if (tall < 3)
-    {
+    if (tall < 3) {
         return 1;
     }
-    if (tall < 5)
-    {
+    if (tall < 5) {
         return 2;
     }
     return 3;
@@ -110,8 +85,7 @@ static uint8_t tall_level(uint32_t edge, uint32_t tall)
 
 static uint8_t bomb_level(uint32_t bombs)
 {
-    if (bombs <= 3)
-    {
+    if (bombs <= 3) {
         return (uint8_t)bombs;
     }
     return LEVEL_OPEN;
@@ -122,25 +96,20 @@ static uint8_t positive_difference(uint32_t high, uint32_t low)
     return high > low ? (uint8_t)(high - low) : 0;
 }
 
-void vertrix_ai_compare_boards(const uint8_t a[VERTRIX_SCORE_CELLS],
-                               const uint8_t b[VERTRIX_SCORE_CELLS], uint8_t player_level,
-                               uint8_t out[VERTRIX_COMPARE_SIZE])
+void vertrix_ai_compare_boards(const uint8_t a[VERTRIX_SCORE_CELLS], const uint8_t b[VERTRIX_SCORE_CELLS],
+                               uint8_t player_level, uint8_t out[VERTRIX_COMPARE_SIZE])
 {
     BoardCounts count_a = {0, 0, 0, 0, 0};
     BoardCounts count_b = {0, 0, 0, 0, 0};
-    for (int column = 0; column < VERTRIX_SCORE_COLUMNS; ++column)
-    {
-        if (column_height(&a[column * VERTRIX_SCORE_ROWS]) > TALL_HEIGHT)
-        {
+    for (int column = 0; column < VERTRIX_SCORE_COLUMNS; ++column) {
+        if (column_height(&a[column * VERTRIX_SCORE_ROWS]) > TALL_HEIGHT) {
             ++count_a.tall_columns;
         }
-        if (column_height(&b[column * VERTRIX_SCORE_ROWS]) > TALL_HEIGHT)
-        {
+        if (column_height(&b[column * VERTRIX_SCORE_ROWS]) > TALL_HEIGHT) {
             ++count_b.tall_columns;
         }
     }
-    for (int i = 0; i < VERTRIX_SCORE_CELLS; ++i)
-    {
+    for (int i = 0; i < VERTRIX_SCORE_CELLS; ++i) {
         count_a.cells += a[i] != EMPTY;
         count_b.cells += b[i] != EMPTY;
         count_a.stones += a[i] == STONE;
@@ -170,18 +139,14 @@ void vertrix_ai_compare_boards(const uint8_t a[VERTRIX_SCORE_CELLS],
     out[0xe] = positive_difference(bombs, stones_b);
     out[0x10] = a[0x1a] != EMPTY ? LEVEL_OPEN : 0;
     out[0x11] = b[0x1a] != EMPTY ? LEVEL_OPEN : 0;
-    if (player_level == 0)
-    {
+    if (player_level == 0) {
         out[0x12] = b[0xd] != EMPTY ? LEVEL_OPEN : 0;
-    }
-    else
-    {
+    } else {
         out[0x12] = b[0x27] != EMPTY ? LEVEL_OPEN : 0;
     }
 }
 
-typedef struct
-{
+typedef struct {
     uint8_t sum[VERTRIX_RECORD_SCORE_SLOTS];
     uint8_t count[VERTRIX_RECORD_SCORE_SLOTS];
     int found;
@@ -195,34 +160,22 @@ static int apply_record(RecordState *state, const uint8_t *record, const uint8_t
     uint8_t looked = table[record[1]];
     uint8_t kind = record[2];
     uint32_t rank = record[3];
-    if (kind >= 2 && kind <= 5)
-    {
-        if (slot >= VERTRIX_RECORD_SCORE_SLOTS)
-        {
+    if (kind >= 2 && kind <= 5) {
+        if (slot >= VERTRIX_RECORD_SCORE_SLOTS) {
             return 0;
         }
-        if (kind == 2)
-        {
+        if (kind == 2) {
             state->sum[slot] = (uint8_t)(state->sum[slot] + looked);
-        }
-        else if (kind == 3)
-        {
+        } else if (kind == 3) {
             state->sum[slot] = (uint8_t)(state->sum[slot] - looked);
-        }
-        else if (kind == 4)
-        {
+        } else if (kind == 4) {
             state->sum[slot] = (uint8_t)(state->sum[slot] + 4 - looked);
-        }
-        else
-        {
+        } else {
             state->sum[slot] = (uint8_t)(looked + state->sum[slot] - 4);
         }
         state->count[slot] = (uint8_t)(state->count[slot] + 1);
-    }
-    else if ((kind == 0 && looked == 4) || (kind == 1 && looked == 0))
-    {
-        if (!state->found || rank < state->smallest)
-        {
+    } else if ((kind == 0 && looked == 4) || (kind == 1 && looked == 0)) {
+        if (!state->found || rank < state->smallest) {
             state->smallest = rank;
         }
         state->found = 1;
@@ -235,59 +188,46 @@ static int32_t combine_slots(RecordState *state, uint32_t mode)
 {
     int first = 0;
     int32_t accumulator = 0;
-    while (first < VERTRIX_RECORD_SCORE_SLOTS && state->count[first] == 0)
-    {
+    while (first < VERTRIX_RECORD_SCORE_SLOTS && state->count[first] == 0) {
         ++first;
     }
-    if (first == VERTRIX_RECORD_SCORE_SLOTS)
-    {
+    if (first == VERTRIX_RECORD_SCORE_SLOTS) {
         return 0;
     }
-    for (int i = first; i < VERTRIX_RECORD_SCORE_SLOTS; ++i)
-    {
-        if (state->count[i] > 0)
-        {
+    for (int i = first; i < VERTRIX_RECORD_SCORE_SLOTS; ++i) {
+        if (state->count[i] > 0) {
             state->sum[i] = (uint8_t)((int32_t)(int8_t)state->sum[i] / (int32_t)state->count[i]);
         }
     }
-    if (mode == 2)
-    {
+    if (mode == 2) {
         int32_t used = 0;
-        for (int i = first; i < VERTRIX_RECORD_SCORE_SLOTS; ++i)
-        {
-            if (state->count[i] > 0)
-            {
+        for (int i = first; i < VERTRIX_RECORD_SCORE_SLOTS; ++i) {
+            if (state->count[i] > 0) {
                 accumulator += (int32_t)(int8_t)state->sum[i] * 2;
                 ++used;
             }
         }
         return used > 0 ? accumulator / used : accumulator;
     }
-    if (mode > 1)
-    {
+    if (mode > 1) {
         return 0;
     }
     accumulator = (int8_t)state->sum[first];
-    for (int i = first + 1; i < VERTRIX_RECORD_SCORE_SLOTS; ++i)
-    {
+    for (int i = first + 1; i < VERTRIX_RECORD_SCORE_SLOTS; ++i) {
         int32_t value = (int8_t)state->sum[i];
-        if (mode == 0 ? value > accumulator : value < accumulator)
-        {
+        if (mode == 0 ? value > accumulator : value < accumulator) {
             accumulator = value;
         }
     }
     return accumulator * 2;
 }
 
-int vertrix_ai_record_score(const uint8_t *data, const uint8_t table[256], uint32_t max_limit,
-                            int32_t *score)
+int vertrix_ai_record_score(const uint8_t *data, const uint8_t table[256], uint32_t max_limit, int32_t *score)
 {
     RecordState state = {{0}, {0}, 0, 0};
-    for (uint32_t i = 0; i < data[1]; ++i)
-    {
+    for (uint32_t i = 0; i < data[1]; ++i) {
         const uint8_t *record = &data[RECORD_HEADER + RECORD_SIZE * i];
-        if (max_limit >= record[4] && !apply_record(&state, record, table))
-        {
+        if (max_limit >= record[4] && !apply_record(&state, record, table)) {
             return 0;
         }
     }

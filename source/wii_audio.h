@@ -2,8 +2,7 @@
 #define VERTRIX_WII_AUDIO_H
 #include "audio.h"
 
-typedef struct
-{
+typedef struct {
     unsigned char *samples;
     void *allocation;
     uint32_t sample_rate;
@@ -27,7 +26,7 @@ void vertrix_wii_pcm8_free(VertrixWiiPcm8 *audio);
  * Accepts 8-bit unsigned or 16-bit little-endian PCM, mono or stereo, at any rate up to
  * MAX_PITCH; it plays as 16-bit stereo. Requires initialized/unpaused ASND and exclusive
  * ownership of the voice slot. Blocks that arrive while the queue is full are dropped. */
-void vertrix_wii_stream_write(int voice, const uint8_t *samples, uint32_t bytes, uint32_t rate,
-                              uint32_t channels, uint32_t bits);
+void vertrix_wii_stream_write(int voice, const uint8_t *samples, uint32_t bytes, uint32_t rate, uint32_t channels,
+                              uint32_t bits);
 void vertrix_wii_stream_stop(void);
 #endif

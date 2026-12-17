@@ -1,7 +1,6 @@
 #include "rtlplaypanels.h"
 
-enum
-{
+enum {
     /* Actor sizes and constructors: a sprite (0x160, 0x4b5400), a text (0x180, 0x4b6350) and an
      * indicator (0x15c, 0x4abd70). */
     SPRITE_SIZE = 0x160,
@@ -65,8 +64,7 @@ enum
 
 /* A panel: its place (x and y as the high words of two dwords, width and height words), depth,
  * frame (0 for none), drawn and tinted flags. */
-typedef struct
-{
+typedef struct {
     uint32_t x;
     uint32_t y;
     uint32_t width;
@@ -79,8 +77,7 @@ typedef struct
 
 /* A text: its string, place (x as a dword's high word, left and width words to add, height as a
  * dword's high word). */
-typedef struct
-{
+typedef struct {
     uint32_t string;
     uint32_t x;
     uint32_t left;
@@ -90,8 +87,7 @@ typedef struct
 
 /* An indicator: its place (half of a size dword plus an origin dword, each axis), the offset added
  * to both, its level's global and its depth (0 for none), layer and angle. */
-typedef struct
-{
+typedef struct {
     uint32_t width;
     uint32_t x;
     uint32_t height;
@@ -127,8 +123,7 @@ static void init(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint32_t fo
     port_call_stack(port, ACTOR_INIT, actor, x, y, 0, args, 5);
 }
 
-static void place(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint32_t width,
-                  uint32_t height)
+static void place(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 {
     const uint32_t args[1] = {height};
     port_call_stack(port, ACTOR_PLACE, actor, x, y, width, args, 1);
@@ -161,14 +156,12 @@ static void bars(Port *port, uint32_t count_global, uint32_t row_global, uint32_
     const uint32_t count = u32(port, count_global);
     const uint32_t half = count >> 1;
     uint32_t depth = BAR_START;
-    for (uint32_t i = 0; i < half && !port->env.failed; i++)
-    {
+    for (uint32_t i = 0; i < half && !port->env.failed; i++) {
         bar(port, port_u16(port, row_global, 0) + i, depth);
         depth += step;
     }
     const uint32_t rest = u32(port, count_global) - half;
-    for (uint32_t i = 0; i < rest && !port->env.failed; i++)
-    {
+    for (uint32_t i = 0; i < rest && !port->env.failed; i++) {
         bar(port, port_u16(port, row_global, 0) + half + i, depth);
         depth -= step;
     }
@@ -183,8 +176,7 @@ static void panel(Port *port, uint32_t actor, const Panel *p)
           port_u16(port, p->height, 0));
     port_set16(port, actor, ACTOR_DEPTH, p->depth);
     port_call(port, ACTOR_MODE, actor, MODE_DEFAULT, 0, 0);
-    if (p->frame != 0)
-    {
+    if (p->frame != 0) {
         port_set8(port, actor, ACTOR_FRAME, p->frame);
     }
     port_set8(port, actor, ACTOR_DRAWN, p->drawn);
@@ -201,8 +193,7 @@ static void cell(Port *port, uint32_t x, uint32_t y)
     const uint32_t actor = make(port, SPRITE_SIZE, SPRITE_CONSTRUCT);
     init(port, actor, 0, 0, 0);
     place(port, actor, (uint32_t)(int32_t)(int16_t)x, (uint32_t)(int32_t)(int16_t)y,
-          (port_u16(port, 0x4f9060, 0) - CELL_INSET) & 0xffff,
-          (port_u16(port, 0x4f9064, 0) - CELL_INSET) & 0xffff);
+          (port_u16(port, 0x4f9060, 0) - CELL_INSET) & 0xffff, (port_u16(port, 0x4f9064, 0) - CELL_INSET) & 0xffff);
     port_set16(port, actor, ACTOR_DEPTH, 0);
     port_set8(port, actor, ACTOR_FRAME, FRAME_BAR);
     port_call(port, ACTOR_MODE, actor, MODE_DEFAULT, 0, 0);
@@ -220,11 +211,10 @@ static void text(Port *port, const Text *t)
     const uint32_t actor = make(port, TEXT_SIZE, TEXT_CONSTRUCT);
     init(port, actor, 0, 0, TEXT_FONT);
     const uint32_t height = high_word(port, t->height);
-    const uint32_t width =
-        (uint32_t)(int32_t)(int16_t)(port_u16(port, t->left, 0) + port_u16(port, t->width, 0) - 1);
+    const uint32_t width = (uint32_t)(int32_t)(int16_t)(port_u16(port, t->left, 0) + port_u16(port, t->width, 0) - 1);
     const uint32_t args[3] = {width, height, height};
-    port_call_stack(port, TEXT_SET, actor, t->string,
-                    (uint32_t)((int32_t)u32(port, 0x540018) >> 24), high_word(port, t->x), args, 3);
+    port_call_stack(port, TEXT_SET, actor, t->string, (uint32_t)((int32_t)u32(port, 0x540018) >> 24),
+                    high_word(port, t->x), args, 3);
     port_call(port, ACTOR_MODE, actor, MODE_DEFAULT, 0, 0);
     port_set8(port, actor, ACTOR_LEVEL, 8);
     port_set8(port, actor, ACTOR_SHOWN, 1);
@@ -240,16 +230,14 @@ static void indicator(Port *port, const Indicator *n)
     const uint32_t x = n->offset + (u32(port, n->width) >> 1) + u32(port, n->x);
     const uint32_t y = (u32(port, n->height) >> 1) + u32(port, n->y) + n->offset;
     const uint32_t args[5] = {0, 0, 0, 0, 0};
-    port_call_stack(port, ACTOR_INIT, actor, (uint32_t)(int32_t)(int16_t)x,
-                    (uint32_t)(int32_t)(int16_t)y, 0, args, 5);
+    port_call_stack(port, ACTOR_INIT, actor, (uint32_t)(int32_t)(int16_t)x, (uint32_t)(int32_t)(int16_t)y, 0, args, 5);
     port_call(port, ACTOR_IMAGE, actor, INDICATOR_IMAGE, 0, 0);
     port_call(port, ACTOR_SET_LEVEL, actor, u32(port, n->level), 0, 0);
     port_call(port, ACTOR_REFRESH, actor, 0, 0, 0);
     port_set8(port, actor, ACTOR_SHOWN, 1);
     port_set8(port, actor, ACTOR_LAYER, n->layer);
     port_set8(port, actor, ACTOR_ANGLE, n->angle);
-    if (n->depth != 0)
-    {
+    if (n->depth != 0) {
         port_set16(port, actor, ACTOR_DEPTH, n->depth);
     }
     add(port, actor);
@@ -305,16 +293,14 @@ uint32_t vertrix_port_rtl_play_panels_465af0(PORT_SIGNATURE)
     Port port;
     port_open(&port, calls, services, globals, entry);
     bars(&port, BAR_COUNT, BAR_ROW, BAR_STEP);
-    if (u32(&port, TITLE_MODE) == 0)
-    {
+    if (u32(&port, TITLE_MODE) == 0) {
         const uint32_t actor = make(&port, TEXT_SIZE, TEXT_CONSTRUCT);
         init(&port, actor, 0, 0, 0);
         const uint32_t height = high_word(&port, 0x4f869e);
-        const uint32_t width =
-            (uint32_t)(int32_t)(int16_t)(port_u16(&port, u32(&port, SURFACE), 4) - 1);
+        const uint32_t width = (uint32_t)(int32_t)(int16_t)(port_u16(&port, u32(&port, SURFACE), 4) - 1);
         const uint32_t args[3] = {width, height, height};
-        port_call_stack(&port, TEXT_SET, actor, TITLE_STRING,
-                        (uint32_t)((int32_t)u32(&port, 0x4f9bfd) >> 24), 0, args, 3);
+        port_call_stack(&port, TEXT_SET, actor, TITLE_STRING, (uint32_t)((int32_t)u32(&port, 0x4f9bfd) >> 24), 0, args,
+                        3);
         port_call(&port, ACTOR_MODE, actor, MODE_DEFAULT, 0, 0);
         port_set8(&port, actor, ACTOR_LEVEL, 0x10);
         port_set8(&port, actor, ACTOR_ANGLE, 0x32);
@@ -325,47 +311,36 @@ uint32_t vertrix_port_rtl_play_panels_465af0(PORT_SIGNATURE)
         port_call(&port, ACTOR_FLIP, actor, 0, 0, 0);
         add(&port, actor);
     }
-    for (unsigned i = 0; i < 5; i++)
-    {
+    for (unsigned i = 0; i < 5; i++) {
         panel(&port, make(&port, SPRITE_SIZE, SPRITE_CONSTRUCT), &PANELS_ONE[i]);
     }
-    for (uint32_t row = 0; row < ROWS && !port.env.failed; row++)
-    {
-        for (uint32_t column = 0; column < COLUMNS && !port.env.failed; column++)
-        {
+    for (uint32_t row = 0; row < ROWS && !port.env.failed; row++) {
+        for (uint32_t column = 0; column < COLUMNS && !port.env.failed; column++) {
             const uint32_t across = (u32(&port, 0x4f9060) + u32(&port, 0x4f8668)) * column;
             const uint32_t down = (u32(&port, 0x4f9064) + u32(&port, 0x4f866c)) * row;
-            cell(&port, across + u32(&port, 0x4f8660) + CELL_MARGIN,
-                 down + u32(&port, 0x4f8664) + CELL_MARGIN);
+            cell(&port, across + u32(&port, 0x4f8660) + CELL_MARGIN, down + u32(&port, 0x4f8664) + CELL_MARGIN);
             const uint32_t across_two = (u32(&port, 0x4f9060) + u32(&port, 0x4f8668)) * column;
             const uint32_t down_two = (u32(&port, 0x4f9064) + u32(&port, 0x4f866c)) * row;
-            cell(&port, across_two + u32(&port, 0x4f8670) + CELL_MARGIN,
-                 down_two + u32(&port, 0x4f8674) + CELL_MARGIN);
+            cell(&port, across_two + u32(&port, 0x4f8670) + CELL_MARGIN, down_two + u32(&port, 0x4f8674) + CELL_MARGIN);
         }
     }
-    for (unsigned i = 0; i < 3; i++)
-    {
+    for (unsigned i = 0; i < 3; i++) {
         panel(&port, make(&port, SPRITE_SIZE, SPRITE_CONSTRUCT), &PANELS_TWO[i]);
     }
     bars(&port, SECOND_BAR_COUNT, SECOND_BAR_ROW, SECOND_BAR_STEP);
     const uint32_t mode = u32(&port, PANEL_MODE);
-    if (mode == 0 || mode == 1)
-    {
-        for (unsigned i = 0; i < 2; i++)
-        {
+    if (mode == 0 || mode == 1) {
+        for (unsigned i = 0; i < 2; i++) {
             panel(&port, make(&port, SPRITE_SIZE, SPRITE_CONSTRUCT), &PANELS_THREE[i]);
         }
-        for (unsigned i = 0; i < 3; i++)
-        {
+        for (unsigned i = 0; i < 3; i++) {
             text(&port, &TEXTS[i]);
         }
     }
-    for (unsigned i = 0; i < 4; i++)
-    {
+    for (unsigned i = 0; i < 4; i++) {
         indicator(&port, &INDICATORS[i]);
     }
-    for (unsigned i = 0; i < 9; i++)
-    {
+    for (unsigned i = 0; i < 9; i++) {
         port_call(&port, MARKER_MAKE, u32(&port, MARKERS[i][0]) + INDICATOR_OFFSET,
                   u32(&port, MARKERS[i][1]) + INDICATOR_OFFSET, u32(&port, MARKERS[i][2]), 0);
     }

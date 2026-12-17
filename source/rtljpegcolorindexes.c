@@ -4,8 +4,7 @@
  * output component mapping each sample value to its nearest colour's share of the colormap index,
  * padded on both sides for the ordered dither. */
 
-enum
-{
+enum {
     CINFO_MEM = 4,
     CINFO_DITHER_MODE = 0x58,
     CINFO_OUT_COLOR_COMPONENTS = 0x78,
@@ -29,8 +28,7 @@ enum
 /* largest_input_value (0x4c5d60): the largest sample value that maps to output value j of the
  * component (ebx = j, ecx = maxj; eax and edx hold cinfo and the component as the original
  * leaves them). */
-static uint32_t largest_input_value(Port *port, uint32_t cinfo, uint32_t component, uint32_t j,
-                                    uint32_t maxj)
+static uint32_t largest_input_value(Port *port, uint32_t cinfo, uint32_t component, uint32_t j, uint32_t maxj)
 {
     return port_call(port, LARGEST_INPUT_VALUE, cinfo, component, j, maxj);
 }
@@ -50,38 +48,30 @@ uint32_t vertrix_port_jpeg_create_colorindex_4c6020(PORT_SIGNATURE)
     const uint32_t cquantize = port_u32(&port, cinfo, CINFO_CQUANTIZE);
     const uint32_t dither = port_u32(&port, cinfo, CINFO_DITHER_MODE);
     uint32_t pad = 0;
-    if (dither == JDITHER_ORDERED)
-    {
+    if (dither == JDITHER_ORDERED) {
         pad = PADDING;
         port_set32(&port, cquantize, QUANTIZE_IS_PADDED, dither);
-    }
-    else
-    {
+    } else {
         port_set32(&port, cquantize, QUANTIZE_IS_PADDED, 0);
     }
     const uint32_t mem = port_u32(&port, cinfo, CINFO_MEM);
     port_set32(&port, cquantize, QUANTIZE_COLORINDEX,
-               port_call(&port, port_u32(&port, mem, MEM_ALLOC_SARRAY), cinfo, JPOOL_IMAGE,
-                         MAXJSAMPLE + 1 + pad, port_u32(&port, cinfo, CINFO_OUT_COLOR_COMPONENTS)));
+               port_call(&port, port_u32(&port, mem, MEM_ALLOC_SARRAY), cinfo, JPOOL_IMAGE, MAXJSAMPLE + 1 + pad,
+                         port_u32(&port, cinfo, CINFO_OUT_COLOR_COMPONENTS)));
     int32_t blksize = (int32_t)port_u32(&port, cquantize, QUANTIZE_SV_ACTUAL);
     uint32_t result = cinfo;
     for (uint32_t component = 0;
-         (int32_t)component < (int32_t)port_u32(&port, cinfo, CINFO_OUT_COLOR_COMPONENTS) &&
-         !port.env.failed;
-         component++)
-    {
-        const int32_t colors =
-            (int32_t)port_u32(&port, cquantize, QUANTIZE_NCOLORS + 4 * component);
-        if (colors == 0 || (blksize == INT32_MIN && colors == -1))
-        {
+         (int32_t)component < (int32_t)port_u32(&port, cinfo, CINFO_OUT_COLOR_COMPONENTS) && !port.env.failed;
+         component++) {
+        const int32_t colors = (int32_t)port_u32(&port, cquantize, QUANTIZE_NCOLORS + 4 * component);
+        if (colors == 0 || (blksize == INT32_MIN && colors == -1)) {
             /* The original's idiv faults here. */
             port.env.failed = 1;
             break;
         }
         blksize /= colors;
         const uint32_t row = port_u32(&port, cquantize, QUANTIZE_COLORINDEX) + 4 * component;
-        if (pad != 0)
-        {
+        if (pad != 0) {
             port_set32(&port, row, 0, port_u32(&port, row, 0) + MAXJSAMPLE);
         }
         const uint32_t index = port_u32(&port, row, 0);
@@ -89,20 +79,16 @@ uint32_t vertrix_port_jpeg_create_colorindex_4c6020(PORT_SIGNATURE)
         uint32_t val = 0;
         int32_t k = (int32_t)largest_input_value(&port, cinfo, component, 0, maxj);
         uint32_t share = (val * (uint32_t)blksize) & 0xff;
-        for (int32_t j = 0; j <= MAXJSAMPLE && !port.env.failed; j++)
-        {
-            while (j > k && !port.env.failed)
-            {
+        for (int32_t j = 0; j <= MAXJSAMPLE && !port.env.failed; j++) {
+            while (j > k && !port.env.failed) {
                 val++;
                 share = (share + (uint32_t)blksize) & 0xff;
                 k = (int32_t)largest_input_value(&port, cinfo, component, val, maxj);
             }
             port_set8(&port, index + (uint32_t)j, 0, share);
         }
-        if (pad != 0)
-        {
-            for (uint32_t j = 1; j <= MAXJSAMPLE; j++)
-            {
+        if (pad != 0) {
+            for (uint32_t j = 1; j <= MAXJSAMPLE; j++) {
                 port_set8(&port, index - j, 0, port_u8(&port, index, 0));
                 port_set8(&port, index + MAXJSAMPLE + j, 0, port_u8(&port, index, MAXJSAMPLE));
             }

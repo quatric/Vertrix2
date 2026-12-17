@@ -4,8 +4,7 @@
  * decodes frames 0x2000 bytes at a time (0x405f70) and appends each frame's output, then wraps the
  * result in a new 0x18-byte sample. */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot. Its callees reach three of its locals by
      * address, so they keep the original's places below the saved ebp. */
     BELOW = 0x679c,
@@ -50,8 +49,8 @@ enum
 /* 0x405f70: decode the next frame into the frame output, its byte count into the frame size.
  * The first call hands over the stream's data and position, the later ones nothing (the decoder
  * reads on from where it is). Returns 0, 1 when the input runs out, -1 on an error. */
-static uint32_t decode_frame(Port *port, uint32_t decoder, uint32_t position, uint32_t data,
-                             uint32_t output, uint32_t size)
+static uint32_t decode_frame(Port *port, uint32_t decoder, uint32_t position, uint32_t data, uint32_t output,
+                             uint32_t size)
 {
     const uint32_t stack[2] = {FRAME_BYTES, size};
     return port_call_stack(port, DECODE_FRAME, decoder, position, data, output, stack, 2);
@@ -93,8 +92,7 @@ uint32_t vertrix_port_mp3_decode_to_memory_48b2f0(PORT_SIGNATURE)
     port_call(&port, RETURNS_AT_ONCE, decoder + DECODER_HEADER, 0, 0, 0);
 
     uint32_t length = 0;
-    while (status == 0 && !port.env.failed)
-    {
+    while (status == 0 && !port.env.failed) {
         const uint32_t bytes = port_u32(&port, size, 0);
         port_copy(&port, buffer + length, output, bytes);
         length += bytes;
@@ -102,12 +100,10 @@ uint32_t vertrix_port_mp3_decode_to_memory_48b2f0(PORT_SIGNATURE)
     }
 
     uint32_t sample = 0;
-    if (status != DECODE_FAILED)
-    {
+    if (status != DECODE_FAILED) {
         sample = port_call(&port, CALLOC, 1, SAMPLE_BYTES, 0, 0);
     }
-    if (sample == 0)
-    {
+    if (sample == 0) {
         release(&port, buffer);
         return port_return(&port, LOAD_FAILED, 0);
     }
@@ -117,8 +113,7 @@ uint32_t vertrix_port_mp3_decode_to_memory_48b2f0(PORT_SIGNATURE)
     port_set16(&port, sample, SAMPLE_RATE, port_u16(&port, SAMPLE_RATES + rate_index * 4, 0));
     port_set32(&port, sample, SAMPLE_LENGTH, length);
     port_set32(&port, sample, SAMPLE_LOOP_END, 0);
-    if (port_call(&port, SAMPLE_LOAD, sample, 0, 0, 0) != 0)
-    {
+    if (port_call(&port, SAMPLE_LOAD, sample, 0, 0, 0) != 0) {
         release(&port, buffer);
         release(&port, sample);
         port_set32(&port, result, 0, 0);
@@ -127,7 +122,6 @@ uint32_t vertrix_port_mp3_decode_to_memory_48b2f0(PORT_SIGNATURE)
     port_call(&port, SAMPLE_WRITE, sample, 0, length, 0);
     port_set32(&port, result, 0, sample);
     release(&port, buffer);
-    port_set32(&port, LOADED_BYTES, 0,
-               port_u32(&port, LOADED_BYTES, 0) + port_u32(&port, sample, SAMPLE_LENGTH));
+    port_set32(&port, LOADED_BYTES, 0, port_u32(&port, LOADED_BYTES, 0) + port_u32(&port, sample, SAMPLE_LENGTH));
     return port_return(&port, 0, 0);
 }

@@ -1,7 +1,6 @@
 #include "rtlreallocs.h"
 
-enum
-{
+enum {
     MALLOC = 0x4e7c90,
     FREE = 0x4ea190,
     BLOCK_SIZE = 0x4ec640, /* _msize */
@@ -20,24 +19,20 @@ uint32_t vertrix_port_rtl_realloc_4ec0e0(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t block = entry->eax;
     const uint32_t size = entry->edx;
-    if (block == 0)
-    {
+    if (block == 0) {
         return port_return(&port, port_call(&port, MALLOC, size, size, 0, size), vertrix_lift_edx);
     }
-    if (size == 0)
-    {
+    if (size == 0) {
         port_call(&port, FREE, block, size, block, size);
         return port_return(&port, 0, vertrix_lift_edx);
     }
     const uint32_t old = port_call(&port, BLOCK_SIZE, block, size, block, size);
     const uint32_t resized = port_call(&port, EXPAND, block, size, block, size);
-    if (resized != 0)
-    {
+    if (resized != 0) {
         return port_return(&port, resized, vertrix_lift_edx);
     }
     const uint32_t moved = port_call(&port, MALLOC, size, vertrix_lift_edx, block, size);
-    if (moved == 0)
-    {
+    if (moved == 0) {
         port_call(&port, EXPAND, block, old, block, size);
         return port_return(&port, 0, vertrix_lift_edx);
     }

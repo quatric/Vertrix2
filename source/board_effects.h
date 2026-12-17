@@ -3,8 +3,7 @@
 #include "object_list.h"
 #include "timer.h"
 
-typedef struct
-{
+typedef struct {
     uint32_t parameter;
     uint32_t state;
     uint32_t flash;
@@ -13,8 +12,7 @@ typedef struct
     uint16_t effect;
 } VertrixBoardEffect;
 
-typedef struct
-{
+typedef struct {
     VertrixBoardEffect *first;
     VertrixBoardEffect *second;
     uint32_t first_handle;
@@ -26,6 +24,5 @@ typedef struct
  * parameter/state transitions, blink timers and virtual updates in order.
  * The visitor can alter the second parameter before its branch is reached.
  * A present object requires its live nonzero handle. No allocation. */
-int vertrix_board_effects_tick(VertrixBoardEffects *effects, uint32_t elapsed,
-                               VertrixObjectVisit visit, void *context);
+int vertrix_board_effects_tick(VertrixBoardEffects *effects, uint32_t elapsed, VertrixObjectVisit visit, void *context);
 #endif

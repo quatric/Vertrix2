@@ -3,8 +3,7 @@
 /* A cdecl varargs entry of the runtime's printf core: hands its first two arguments and a pointer
  * to the rest to 0x4e2434. */
 
-enum
-{
+enum {
     BELOW = 0xc,
     ARGUMENT_FIRST = 4,
     ARGUMENT_SECOND = 8,

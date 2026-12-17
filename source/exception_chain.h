@@ -8,8 +8,7 @@
 /* The exception chain head (the dword at fs:[0], linear address zero in the oracle) and the 0x1c
  * stack locals below the three saved registers (entry_esp - 0x28): the services resolve both
  * handles to their storage. */
-enum
-{
+enum {
     VERTRIX_EXCEPTION_HEAD = 0,
     VERTRIX_EXCEPTION_HEAD_SIZE = 4,
     VERTRIX_EXCEPTION_FRAME = 0x28,
@@ -25,8 +24,7 @@ enum
  * answer, edx frame + 0x10), 0x4e0b7c (eax the frame, edx frame + 0x10) and 0x4e0b9e (eax the
  * frame) work on the locals. The dword at frame + 4 they leave is stored in the record's +0xc and
  * returned. *result is the original's eax. Returns zero when memory cannot be accessed. */
-int vertrix_exception_chain_step(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                                 uint32_t entry_esp, uint32_t eax, uint32_t edx, uint32_t ebx,
-                                 uint32_t ecx, uint32_t *result);
+int vertrix_exception_chain_step(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t entry_esp,
+                                 uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx, uint32_t *result);
 
 #endif

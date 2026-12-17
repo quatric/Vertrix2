@@ -16,7 +16,6 @@ int vertrix_image_png(VertrixVf *archive, const char *name, VertrixImage *image)
 
 /* zlib stream (RFC 1950/1951) into exactly output_size bytes; returns the bytes produced, or 0
  * on a corrupt stream, a bad Adler-32 or one that does not fill the output. */
-size_t vertrix_inflate(const unsigned char *input, size_t input_size, unsigned char *output,
-                       size_t output_size);
+size_t vertrix_inflate(const unsigned char *input, size_t input_size, unsigned char *output, size_t output_size);
 
 #endif

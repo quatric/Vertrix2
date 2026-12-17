@@ -2,22 +2,14 @@
 
 /* The figure pass: same-kind shapes found on the board's 5 by 13 grid. */
 
-enum
-{
-    ROWS = 5,
-    COLUMNS = 13,
-    MARKS = 0x5408a0,
-    NEIGHBOURHOODS = 0x5408e8
-};
+enum { ROWS = 5, COLUMNS = 13, MARKS = 0x5408a0, NEIGHBOURHOODS = 0x5408e8 };
 
-typedef struct
-{
+typedef struct {
     int8_t column;
     int8_t row;
 } Offset;
 
-typedef struct
-{
+typedef struct {
     uint16_t weight;
     uint8_t count;
     Offset cells[7];
@@ -57,41 +49,31 @@ static int same_kind(uint32_t kind, uint32_t neighbour)
 
 /* The figure tried at the cell: all its flags set (and for the last its left neighbour not), its
  * cells marked; scored (and found) when none was marked before. */
-static void try_figure(Port *port, const Figure *figure, int last, int row, int column,
-                       uint32_t score, uint32_t found)
+static void try_figure(Port *port, const Figure *figure, int last, int row, int column, uint32_t score, uint32_t found)
 {
     uint32_t record = neighbourhood(row, column);
     int32_t flags = 0;
     int32_t marked = 0;
     unsigned i;
-    if (last && port_u8(port, record, flag_index(-1, 0)) != 0)
-    {
+    if (last && port_u8(port, record, flag_index(-1, 0)) != 0) {
         return;
     }
-    for (i = 0; i < figure->count; i++)
-    {
-        flags += (int8_t)port_u8(port, record,
-                                 flag_index(figure->cells[i].column, figure->cells[i].row));
+    for (i = 0; i < figure->count; i++) {
+        flags += (int8_t)port_u8(port, record, flag_index(figure->cells[i].column, figure->cells[i].row));
     }
-    if (flags != figure->count)
-    {
+    if (flags != figure->count) {
         return;
     }
-    for (i = 0; i < figure->count; i++)
-    {
-        marked += (int8_t)port_u8(
-            port, MARKS, (row + figure->cells[i].row) * COLUMNS + column + figure->cells[i].column);
+    for (i = 0; i < figure->count; i++) {
+        marked +=
+            (int8_t)port_u8(port, MARKS, (row + figure->cells[i].row) * COLUMNS + column + figure->cells[i].column);
     }
-    for (i = 0; i < figure->count; i++)
-    {
-        port_set8(port, MARKS,
-                  (row + figure->cells[i].row) * COLUMNS + column + figure->cells[i].column, 1);
+    for (i = 0; i < figure->count; i++) {
+        port_set8(port, MARKS, (row + figure->cells[i].row) * COLUMNS + column + figure->cells[i].column, 1);
     }
-    if (marked == 0)
-    {
+    if (marked == 0) {
         port_set32(port, found, 0, 1);
-        port_set16(port, port_u32(port, score, 0), 0,
-                   port_u16(port, port_u32(port, score, 0), 0) + figure->weight);
+        port_set16(port, port_u32(port, score, 0), 0, port_u16(port, port_u32(port, score, 0), 0) + figure->weight);
     }
 }
 
@@ -105,10 +87,7 @@ static void try_figure(Port *port, const Figure *figure, int last, int row, int 
  * edx 13. */
 uint32_t vertrix_port_figure_pass_434ee0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x88
-    };
+    enum { BELOW = 0x88 };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t ebp = entry->esp - 4;
@@ -126,60 +105,44 @@ uint32_t vertrix_port_figure_pass_434ee0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x80u, entry->ecx);
     port_set32(&port, found, 0, 0);
     port_call_with(&port, 0x4eb5c0, MARKS, 0, 0x41, entry->ecx, entry->esi, grid, ebp);
-    for (row = 0; row < ROWS && !port.env.failed; row++)
-    {
-        for (column = 0; column < COLUMNS && !port.env.failed; column++)
-        {
+    for (row = 0; row < ROWS && !port.env.failed; row++) {
+        for (column = 0; column < COLUMNS && !port.env.failed; column++) {
             uint32_t record = neighbourhood(row, column);
             uint32_t kind;
             int across;
             int down;
             port_call_with(&port, 0x4eb5c0, record, 0, 0x19, record, column, grid, ebp);
             kind = port_u8(&port, grid, row * COLUMNS + column);
-            if (kind == 0xff || kind == 5 || kind == 6)
-            {
+            if (kind == 0xff || kind == 5 || kind == 6) {
                 continue;
             }
             port_set8(&port, record, flag_index(0, 0), 1);
-            for (across = -2; across <= 2; across++)
-            {
-                if (column + across < 0 || column + across >= COLUMNS)
-                {
+            for (across = -2; across <= 2; across++) {
+                if (column + across < 0 || column + across >= COLUMNS) {
                     continue;
                 }
-                for (down = -2; down <= 2; down++)
-                {
-                    if (row + down < 0 || row + down >= ROWS)
-                    {
+                for (down = -2; down <= 2; down++) {
+                    if (row + down < 0 || row + down >= ROWS) {
                         continue;
                     }
-                    if (same_kind(kind,
-                                  port_u8(&port, grid, (row + down) * COLUMNS + column + across)))
-                    {
+                    if (same_kind(kind, port_u8(&port, grid, (row + down) * COLUMNS + column + across))) {
                         port_set8(&port, record, flag_index(across, down), 1);
                     }
                 }
             }
         }
     }
-    for (figure = 0; figure < sizeof FIGURES / sizeof FIGURES[0]; figure++)
-    {
-        for (row = 0; row < ROWS && !port.env.failed; row++)
-        {
-            for (column = 0; column < COLUMNS && !port.env.failed; column++)
-            {
+    for (figure = 0; figure < sizeof FIGURES / sizeof FIGURES[0]; figure++) {
+        for (row = 0; row < ROWS && !port.env.failed; row++) {
+            for (column = 0; column < COLUMNS && !port.env.failed; column++) {
                 try_figure(&port, &FIGURES[figure], figure == 8, row, column, score, found);
             }
         }
     }
-    if (entry->ecx == 1)
-    {
-        for (row = 0; row < ROWS && !port.env.failed; row++)
-        {
-            for (column = 0; column < COLUMNS && !port.env.failed; column++)
-            {
-                if (port_u8(&port, MARKS, row * COLUMNS + column) == 1)
-                {
+    if (entry->ecx == 1) {
+        for (row = 0; row < ROWS && !port.env.failed; row++) {
+            for (column = 0; column < COLUMNS && !port.env.failed; column++) {
+                if (port_u8(&port, MARKS, row * COLUMNS + column) == 1) {
                     port_set32(&port, entry->edx + row * 0x34, column * 4, 1);
                     port_set8(&port, grid, row * COLUMNS + column, 7);
                 }

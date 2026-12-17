@@ -1,8 +1,7 @@
 #ifndef VERTRIX_OBJECT_LIST_OWNED_H
 #define VERTRIX_OBJECT_LIST_OWNED_H
 #include "object_list.h"
-typedef struct
-{
+typedef struct {
     VertrixObjectList list;
     uint32_t growth_step;
 } VertrixOwnedObjectList;

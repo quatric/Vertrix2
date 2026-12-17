@@ -1,7 +1,6 @@
 #include "rtlwidestringconverts.h"
 
-enum
-{
+enum {
     /* The frame under the return slot: the saved ecx, esi, edi and ebp, then a 4-byte buffer for
      * one converted character. */
     BELOW = 0x1c,
@@ -37,15 +36,11 @@ uint32_t vertrix_port_rtl_wide_to_multibyte_4ea350(PORT_SIGNATURE)
     uint32_t total = 0;
     uint32_t edx = entry->edx;
 
-    if (destination == 0)
-    {
-        while (port_u16(&port, text, 0) != 0 && !port.env.failed)
-        {
-            const uint32_t length =
-                port_call(&port, WIDE_TO_MULTIBYTE, buffer, port_u16(&port, text, 0), 0, 0);
+    if (destination == 0) {
+        while (port_u16(&port, text, 0) != 0 && !port.env.failed) {
+            const uint32_t length = port_call(&port, WIDE_TO_MULTIBYTE, buffer, port_u16(&port, text, 0), 0, 0);
             edx = vertrix_lift_edx;
-            if (length == FAILED)
-            {
+            if (length == FAILED) {
                 return port_return(&port, FAILED, edx);
             }
             text += 2;
@@ -54,26 +49,21 @@ uint32_t vertrix_port_rtl_wide_to_multibyte_4ea350(PORT_SIGNATURE)
         return port_return(&port, total, edx);
     }
 
-    while (room != 0 && !port.env.failed)
-    {
+    while (room != 0 && !port.env.failed) {
         const uint32_t wide = port_u16(&port, text, 0);
-        if (wide == 0)
-        {
+        if (wide == 0) {
             port_set8(&port, destination, 0, 0);
             break;
         }
         const uint32_t length = port_call(&port, WIDE_TO_MULTIBYTE, buffer, wide, 0, 0);
         edx = length;
-        if (length == FAILED)
-        {
+        if (length == FAILED) {
             return port_return(&port, FAILED, edx);
         }
-        if (length > room)
-        {
+        if (length > room) {
             break;
         }
-        for (uint32_t i = 0; i < length && !port.env.failed; i++)
-        {
+        for (uint32_t i = 0; i < length && !port.env.failed; i++) {
             port_set8(&port, destination + i, 0, port_u8(&port, buffer + i, 0));
         }
         text += 2;

@@ -3,8 +3,7 @@
 /* MFC's CString::FormatV: estimates the length of the formatted text from the format and its
  * arguments, makes the buffer that long and formats into it. */
 
-enum
-{
+enum {
     /* The copy of the argument list handed to the formatter, at the original's esp. */
     BELOW = 0x20,
     ARGUMENTS_COPY = 0x20,
@@ -29,8 +28,7 @@ enum
     RELEASE_BUFFER = 0x4ca6c0
 };
 
-typedef struct
-{
+typedef struct {
     Port *port;
     /* The va_list the caller passes by address: moved past each argument read. */
     uint32_t arguments;
@@ -61,17 +59,13 @@ static uint32_t argument(Scan *scan, uint32_t size)
 static uint32_t number(Scan *scan, uint32_t *text, uint32_t start)
 {
     const uint32_t value = port_call(scan->port, ATOI, *text, 0, *text, 0);
-    if (at(scan, start) == 0)
-    {
+    if (at(scan, start) == 0) {
         return value;
     }
     while (!scan->port->env.failed &&
-           port_call(scan->port, IS_DIGIT, (uint32_t)(int32_t)(int8_t)at(scan, *text), 0, 0,
-                     scan->ecx) != 0)
-    {
+           port_call(scan->port, IS_DIGIT, (uint32_t)(int32_t)(int8_t)at(scan, *text), 0, 0, scan->ecx) != 0) {
         *text = next(scan, *text);
-        if (at(scan, *text) == 0)
-        {
+        if (at(scan, *text) == 0) {
             break;
         }
     }
@@ -101,140 +95,120 @@ uint32_t vertrix_port_rtl_format_spec_4cdbe0(PORT_SIGNATURE)
 
     int32_t total = 0;
     uint32_t text = format;
-    for (; at(&scan, text) != 0 && !port.env.failed; text = next(&scan, text))
-    {
-        if (at(&scan, text) != '%' || at(&scan, text = next(&scan, text)) == '%')
-        {
+    for (; at(&scan, text) != 0 && !port.env.failed; text = next(&scan, text)) {
+        if (at(&scan, text) != '%' || at(&scan, text = next(&scan, text)) == '%') {
             total += (int32_t)port_call(&port, CHAR_LENGTH, text, 0, 0, 0);
             continue;
         }
 
         /* Flags, and a width from the arguments. */
         int32_t width = 0;
-        for (; at(&scan, text) != 0 && !port.env.failed; text = next(&scan, text))
-        {
+        for (; at(&scan, text) != 0 && !port.env.failed; text = next(&scan, text)) {
             const uint32_t flag = at(&scan, text);
-            if (flag == '#')
-            {
+            if (flag == '#') {
                 total += PREFIX_ROOM;
-            }
-            else if (flag == '*')
-            {
+            } else if (flag == '*') {
                 width = (int32_t)port_u32(&port, argument(&scan, 4), 0);
-            }
-            else if (flag != '-' && flag != '+' && flag != '0' && flag != ' ')
-            {
+            } else if (flag != '-' && flag != '+' && flag != '0' && flag != ' ') {
                 break;
             }
         }
-        if (width == 0)
-        {
+        if (width == 0) {
             width = (int32_t)number(&scan, &text, text);
         }
 
         int32_t precision = 0;
-        if (at(&scan, text) == '.')
-        {
+        if (at(&scan, text) == '.') {
             const uint32_t start = next(&scan, text);
             text = start;
             scan.ecx = start;
-            if (at(&scan, start) == '*')
-            {
+            if (at(&scan, start) == '*') {
                 precision = (int32_t)port_u32(&port, argument(&scan, 4), 0);
                 text = next(&scan, start);
-            }
-            else
-            {
+            } else {
                 precision = (int32_t)number(&scan, &text, start);
             }
         }
 
         uint32_t modifier = 0;
-        switch (at(&scan, text))
-        {
-            case 'h':
-                modifier = SHORT;
-                text = next(&scan, text);
-                break;
-            case 'l':
-                modifier = LONG;
-                text = next(&scan, text);
-                break;
-            case 'F':
-            case 'L':
-            case 'N':
-                text = next(&scan, text);
-                break;
+        switch (at(&scan, text)) {
+        case 'h':
+            modifier = SHORT;
+            text = next(&scan, text);
+            break;
+        case 'l':
+            modifier = LONG;
+            text = next(&scan, text);
+            break;
+        case 'F':
+        case 'L':
+        case 'N':
+            text = next(&scan, text);
+            break;
         }
         scan.ecx = modifier;
 
         int32_t item = 0;
         const uint32_t type = (uint32_t)(int32_t)(int8_t)at(&scan, text) | modifier;
-        switch (type)
-        {
-            case 'c':
-            case 'C':
-            case 'c' | SHORT:
-            case 'C' | SHORT:
-            case 'c' | LONG:
-            case 'C' | LONG:
-                item = 2;
-                argument(&scan, 4);
-                break;
-            case 's':
-            case 's' | SHORT:
-            case 'S' | SHORT:
-            {
-                const uint32_t pointer = port_u32(&port, argument(&scan, 4), 0);
-                item = at_least_one(
-                    (int32_t)port_call_stack(&port, LSTRLEN, 0, 0, 0, scan.ecx, &pointer, 1));
-                break;
-            }
-            case 'S':
-            case 's' | LONG:
-            case 'S' | LONG:
-                item = at_least_one((int32_t)port_call(
-                    &port, WIDE_LENGTH, port_u32(&port, argument(&scan, 4), 0), 0, 0, scan.ecx));
-                break;
+        switch (type) {
+        case 'c':
+        case 'C':
+        case 'c' | SHORT:
+        case 'C' | SHORT:
+        case 'c' | LONG:
+        case 'C' | LONG:
+            item = 2;
+            argument(&scan, 4);
+            break;
+        case 's':
+        case 's' | SHORT:
+        case 'S' | SHORT: {
+            const uint32_t pointer = port_u32(&port, argument(&scan, 4), 0);
+            item = at_least_one((int32_t)port_call_stack(&port, LSTRLEN, 0, 0, 0, scan.ecx, &pointer, 1));
+            break;
+        }
+        case 'S':
+        case 's' | LONG:
+        case 'S' | LONG:
+            item = at_least_one(
+                (int32_t)port_call(&port, WIDE_LENGTH, port_u32(&port, argument(&scan, 4), 0), 0, 0, scan.ecx));
+            break;
         }
 
-        if (item != 0)
-        {
-            if (item > width)
-            {
+        if (item != 0) {
+            if (item > width) {
                 width = item;
             }
             total += precision != 0 && width >= precision ? precision : width;
             continue;
         }
-        switch (at(&scan, text))
-        {
-            case 'd':
-            case 'i':
-            case 'u':
-            case 'x':
-            case 'X':
-            case 'o':
-                argument(&scan, 4);
-                width += precision;
-                total += width < INTEGER_ROOM ? INTEGER_ROOM : width;
-                break;
-            case 'e':
-            case 'f':
-            case 'g':
-            case 'G':
-                argument(&scan, 8);
-                width += precision;
-                total += width < DOUBLE_ROOM ? DOUBLE_ROOM : width;
-                break;
-            case 'p':
-                argument(&scan, 4);
-                width += precision;
-                total += width < INTEGER_ROOM ? INTEGER_ROOM : width;
-                break;
-            case 'n':
-                argument(&scan, 4);
-                break;
+        switch (at(&scan, text)) {
+        case 'd':
+        case 'i':
+        case 'u':
+        case 'x':
+        case 'X':
+        case 'o':
+            argument(&scan, 4);
+            width += precision;
+            total += width < INTEGER_ROOM ? INTEGER_ROOM : width;
+            break;
+        case 'e':
+        case 'f':
+        case 'g':
+        case 'G':
+            argument(&scan, 8);
+            width += precision;
+            total += width < DOUBLE_ROOM ? DOUBLE_ROOM : width;
+            break;
+        case 'p':
+            argument(&scan, 4);
+            width += precision;
+            total += width < INTEGER_ROOM ? INTEGER_ROOM : width;
+            break;
+        case 'n':
+            argument(&scan, 4);
+            break;
         }
     }
 

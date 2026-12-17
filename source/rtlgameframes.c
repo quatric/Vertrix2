@@ -4,9 +4,9 @@
 
 /* A call (with count stack arguments, nearest first) that leaves its eax and edx in *eax and
  * *edx; the eax. */
-static uint32_t frame_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                           uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                           uint32_t ebp, const uint32_t *stack, unsigned count)
+static uint32_t frame_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                           uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack,
+                           unsigned count)
 {
     *eax = port_call_registers(port, target, a, d, ebx, ecx, esi, edi, ebp, stack, count);
     *edx = vertrix_lift_edx;
@@ -14,8 +14,7 @@ static uint32_t frame_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t ta
 }
 
 /* The constants that tell the two frame steps apart. */
-typedef struct FrameKind
-{
+typedef struct FrameKind {
     uint32_t guard;     /* the guard record's handler data */
     uint32_t started;   /* the byte set by the first frame */
     uint32_t shown;     /* the dword cleared by the first frame */
@@ -43,13 +42,9 @@ typedef struct FrameKind
  * 0x532a98. A network game then ends when the joined link (0x418130) is gone (0x41d470) or the
  * hosted one is (0x41d510). eax the restored chain, edx kept. */
 static uint32_t game_frame(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                           const VertrixGlobals *globals, const LiftEntry *entry,
-                           const FrameKind *kind)
+                           const VertrixGlobals *globals, const LiftEntry *entry, const FrameKind *kind)
 {
-    enum
-    {
-        BELOW = 0x30
-    };
+    enum { BELOW = 0x30 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t record = ebp - 0x30;
@@ -60,8 +55,7 @@ static uint32_t game_frame(const VertrixCalls *calls, const VertrixFactoryServic
     uint32_t esi = 0;
     uint32_t edi = entry->edi;
     uint32_t level;
-#define CALL(target, a, d)                                                                         \
-    frame_call(&port, &eax, &edx, target, a, d, ebx, game, esi, edi, ebp, NULL, 0)
+#define CALL(target, a, d) frame_call(&port, &eax, &edx, target, a, d, ebx, game, esi, edi, ebp, NULL, 0)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, 0, entry->ebp);
     port_set32(&port, ebp, -4u, entry->ebx);
@@ -75,8 +69,7 @@ static uint32_t game_frame(const VertrixCalls *calls, const VertrixFactoryServic
     port_set32(&port, ebp, -0x2cu, edx);
     port_set32(&port, ebp, -0x28u, ebx);
     port_set32(&port, ebp, -0x24u, esi);
-    if (port_u8(&port, 0, kind->started) == 0)
-    {
+    if (port_u8(&port, 0, kind->started) == 0) {
         edx = (edx & 0xffffff00u) | 1;
         port_set8(&port, 0, kind->started, 1);
         CALL(0x41d640, game, edx);
@@ -86,23 +79,18 @@ static uint32_t game_frame(const VertrixCalls *calls, const VertrixFactoryServic
     CALL(0x41d670, game, edx);
     CALL(0x41dec0, game, edx);
     CALL(0x419490, game, edx);
-    if (port_u32(&port, 0, 0x532b40) == 1)
-    {
+    if (port_u32(&port, 0, 0x532b40) == 1) {
         CALL(0x472d90, eax, edx);
     }
     CALL(0x471a70, eax, edx);
     edx = port_u32(&port, 0, 0x532b40);
-    if (edx == 1)
-    {
-        if (port_u32(&port, 0, 0x532b48) == 1)
-        {
+    if (edx == 1) {
+        if (port_u32(&port, 0, 0x532b48) == 1) {
             CALL(0x415530, eax, edx);
             eax = port_u32(&port, 0, kind->level_one);
             port_set32(&port, 0, 0x532a54, eax);
             CALL(0x472d50, eax, edx);
-        }
-        else if (port_u32(&port, 0, 0x532b44) == 1)
-        {
+        } else if (port_u32(&port, 0, 0x532b44) == 1) {
             CALL(0x415530, eax, edx);
             eax = port_u32(&port, 0, kind->level_two);
             port_set32(&port, 0, 0x532a54, eax);
@@ -110,13 +98,11 @@ static uint32_t game_frame(const VertrixCalls *calls, const VertrixFactoryServic
             CALL(0x472d50, eax, edx);
         }
     }
-    if (port_u32(&port, 0, kind->shown) == 0)
-    {
+    if (port_u32(&port, 0, kind->shown) == 0) {
         CALL(0x471a60, eax, edx);
         port_set32(&port, 0, kind->shown, 1);
     }
-    if (CALL(0x4854a0, 0x5b9c50, edx) == 1)
-    {
+    if (CALL(0x4854a0, 0x5b9c50, edx) == 1) {
         CALL(0x471a20, port_u32(&port, 0, 0x558c84), port_u32(&port, 0, 0x558c88));
         CALL(0x471a40, port_u32(&port, 0, 0x558c84), edx);
         CALL(0x485520, 0x5b9c50, edx);
@@ -131,74 +117,57 @@ static uint32_t game_frame(const VertrixCalls *calls, const VertrixFactoryServic
     CALL(0x487020, 0x5b9c50, edx);
     CALL(0x41d660, game, edx);
     CALL(0x41de80, game, edx);
-    if (port_u32(&port, 0, 0x532a38) == 1)
-    {
+    if (port_u32(&port, 0, 0x532a38) == 1) {
         ebx = 0;
         CALL(0x41aca0, game, edx);
         port_set32(&port, 0, kind->shown, ebx);
     }
     level = port_u32(&port, 0, 0x532a54);
     eax = level;
-    if (level != port_u32(&port, 0, 0x532a98))
-    {
-        if (level == port_u32(&port, 0, 0x4f7bb8))
-        {
+    if (level != port_u32(&port, 0, 0x532a98)) {
+        if (level == port_u32(&port, 0, 0x4f7bb8)) {
             uint32_t next = kind->next;
             int move = 1;
             edx = port_u32(&port, 0, 0x532a84);
-            if (edx == 1 && port_u32(&port, 0, 0x532a7c) != 1)
-            {
-                if (port_u32(&port, 0, 0x532a80) != 1)
-                {
+            if (edx == 1 && port_u32(&port, 0, 0x532a7c) != 1) {
+                if (port_u32(&port, 0, 0x532a80) != 1) {
                     move = 0;
-                }
-                else
-                {
+                } else {
                     CALL(0x418130, eax, edx);
-                    if (eax != edx)
-                    {
+                    if (eax != edx) {
                         next = kind->next_lost;
                     }
                 }
             }
-            if (move)
-            {
+            if (move) {
                 CALL(0x418840, game, next);
             }
             ebx &= 0xffffff00u;
             port_set8(&port, 0, kind->started, 0);
-        }
-        else if (level == port_u32(&port, 0, 0x4f7bbc))
-        {
+        } else if (level == port_u32(&port, 0, 0x4f7bbc)) {
             uint32_t args[3];
             ebx = port_u32(&port, 0, 0x532a84);
-            if (ebx == 1)
-            {
+            if (ebx == 1) {
                 esi = port_u32(&port, 0, 0x532a7c);
-                if (esi == ebx)
-                {
+                if (esi == ebx) {
                     CALL(0x4ca070, ebp - 0x1c, edx);
                     args[0] = ebp - 0x1c;
                     args[1] = kind->joined;
                     args[2] = port_u32(&port, 0, 0x532c20);
                     edi = 0;
                     port_set32(&port, ebp, -0x24u, ebx);
-                    frame_call(&port, &eax, &edx, 0x4cdfb0, ebp - 0x1c, edx, ebx, game, esi, edi,
-                               ebp, args, 3);
+                    frame_call(&port, &eax, &edx, 0x4cdfb0, ebp - 0x1c, edx, ebx, game, esi, edi, ebp, args, 3);
                     CALL(0x416a80, port_u32(&port, ebp, -0x1cu), 0);
                     port_set32(&port, ebp, -0x24u, edi);
                     CALL(0x4ca210, ebp - 0x1c, edx);
                     port_set32(&port, ebp, -0x24u, edi);
-                }
-                else if (ebx == port_u32(&port, 0, 0x532a80))
-                {
+                } else if (ebx == port_u32(&port, 0, 0x532a80)) {
                     CALL(0x4ca070, ebp - 0x18, edx);
                     port_set32(&port, ebp, -0x24u, 3);
                     args[0] = ebp - 0x18;
                     args[1] = kind->hosting;
                     args[2] = port_u32(&port, 0, 0x532c1c);
-                    frame_call(&port, &eax, &edx, 0x4cdfb0, ebp - 0x18, 0, ebx, game, esi, edi, ebp,
-                               args, 3);
+                    frame_call(&port, &eax, &edx, 0x4cdfb0, ebp - 0x18, 0, ebx, game, esi, edi, ebp, args, 3);
                     ebx = 0;
                     CALL(0x416a80, port_u32(&port, ebp, -0x18u), edx);
                     port_set32(&port, ebp, -0x24u, edx);
@@ -214,15 +183,11 @@ static uint32_t game_frame(const VertrixCalls *calls, const VertrixFactoryServic
         port_set32(&port, 0, 0x532a54, eax);
     }
     edi = port_u32(&port, 0, 0x532a84);
-    if (edi == 1)
-    {
-        if (edi == port_u32(&port, 0, 0x532a7c) && CALL(0x418130, eax, edx) == 0)
-        {
+    if (edi == 1) {
+        if (edi == port_u32(&port, 0, 0x532a7c) && CALL(0x418130, eax, edx) == 0) {
             port_set8(&port, 0, kind->started, 0);
             CALL(0x418840, game, kind->won);
-        }
-        else if (port_u32(&port, 0, 0x532a80) == 1 && CALL(0x418130, eax, edx) == 0)
-        {
+        } else if (port_u32(&port, 0, 0x532a80) == 1 && CALL(0x418130, eax, edx) == 0) {
             ebx &= 0xffff00ffu;
             port_set8(&port, 0, kind->started, 0);
             CALL(0x418840, game, kind->lost);

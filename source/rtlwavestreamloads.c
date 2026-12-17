@@ -2,8 +2,7 @@
 
 /* Loads a WAV file from a stream into a new sample. */
 
-enum
-{
+enum {
     /* The RIFF header and the current chunk, read into globals. */
     RIFF_ID = 0x5bd850,
     RIFF_REMAINING = 0x5bd854,
@@ -65,43 +64,35 @@ static void round_size(Port *port, uint32_t global)
  * driver. */
 static uint32_t load_data(Port *port, uint32_t stream, uint32_t sample, uint32_t out)
 {
-    if (port_u16(port, FORMAT_TAG, 0) != WAVE_FORMAT_PCM)
-    {
+    if (port_u16(port, FORMAT_TAG, 0) != WAVE_FORMAT_PCM) {
         port_call(port, SAMPLE_FREE, sample, 0, 0, 0);
         return BAD_FILE;
     }
     port_set32(port, sample, SAMPLE_LENGTH, port_u32(port, CHUNK_SIZE, 0));
     port_set16(port, sample, SAMPLE_FLAGS, 0);
     port_set16(port, sample, SAMPLE_RATE, port_u16(port, FORMAT_RATE, 0));
-    if (port_u16(port, FORMAT_BITS, 0) != 8)
-    {
+    if (port_u16(port, FORMAT_BITS, 0) != 8) {
         port_set8(port, sample, SAMPLE_FLAGS, port_u8(port, sample, SAMPLE_FLAGS) | 1);
     }
-    if (port_u16(port, FORMAT_CHANNELS, 0) != 1)
-    {
-        port_set8(port, sample, SAMPLE_CHANNEL_FLAGS,
-                  port_u8(port, sample, SAMPLE_CHANNEL_FLAGS) | 1);
+    if (port_u16(port, FORMAT_CHANNELS, 0) != 1) {
+        port_set8(port, sample, SAMPLE_CHANNEL_FLAGS, port_u8(port, sample, SAMPLE_CHANNEL_FLAGS) | 1);
     }
     const uint32_t status = port_call(port, SAMPLE_LOAD, sample, 0, 0, 0);
-    if (status != 0)
-    {
+    if (status != 0) {
         /* The original keeps the status in edx across 0x4b8170, which saves edx. */
         port_call(port, SAMPLE_FREE, sample, 0, 0, 0);
         return status;
     }
     read(port, stream, port_u32(port, sample, SAMPLE_DATA), port_u32(port, sample, SAMPLE_LENGTH));
-    if ((port_u8(port, sample, SAMPLE_FLAGS) & 1) == 0)
-    {
-        for (uint32_t at = 0; at < port_u32(port, sample, SAMPLE_LENGTH) && !port->env.failed; at++)
-        {
+    if ((port_u8(port, sample, SAMPLE_FLAGS) & 1) == 0) {
+        for (uint32_t at = 0; at < port_u32(port, sample, SAMPLE_LENGTH) && !port->env.failed; at++) {
             const uint32_t data = port_u32(port, sample, SAMPLE_DATA);
             port_set8(port, data, at, port_u8(port, data, at) ^ 0x80);
         }
     }
     port_call(port, SAMPLE_WRITE, sample, 0, port_u32(port, sample, SAMPLE_LENGTH), 0);
     port_set32(port, out, 0, sample);
-    port_set32(port, LOADED_BYTES, 0,
-               port_u32(port, LOADED_BYTES, 0) + port_u32(port, sample, SAMPLE_LENGTH));
+    port_set32(port, LOADED_BYTES, 0, port_u32(port, LOADED_BYTES, 0) + port_u32(port, sample, SAMPLE_LENGTH));
     return 0;
 }
 
@@ -115,29 +106,25 @@ uint32_t vertrix_port_wave_stream_load_4b7e80(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t stream = entry->eax;
     const uint32_t out = entry->edx;
-    if (out == 0)
-    {
+    if (out == 0) {
         return port_return(&port, NO_OUTPUT, 0);
     }
     port_set32(&port, out, 0, 0);
     const uint32_t sample = port_call(&port, CALLOC, 1, SAMPLE_BYTES, 0, 0);
-    if (sample == 0)
-    {
+    if (sample == 0) {
         return port_return(&port, NO_MEMORY, 0);
     }
     read(&port, stream, RIFF_ID, 4);
     read(&port, stream, RIFF_REMAINING, 4);
     read(&port, stream, RIFF_FORM, 4);
     round_size(&port, RIFF_REMAINING);
-    if (port_u32(&port, RIFF_ID, 0) != ID_RIFF || port_u32(&port, RIFF_FORM, 0) != ID_WAVE)
-    {
+    if (port_u32(&port, RIFF_ID, 0) != ID_RIFF || port_u32(&port, RIFF_FORM, 0) != ID_WAVE) {
         port_call(&port, SAMPLE_FREE, sample, 0, 0, 0);
         return port_return(&port, BAD_FILE, 0);
     }
     port_call(&port, MEMSET, FORMAT, 0, FORMAT_BYTES, 0);
     port_set32(&port, RIFF_REMAINING, 0, port_u32(&port, RIFF_REMAINING, 0) - 4);
-    while (port_u32(&port, RIFF_REMAINING, 0) != 0 && !port.env.failed)
-    {
+    while (port_u32(&port, RIFF_REMAINING, 0) != 0 && !port.env.failed) {
         read(&port, stream, CHUNK_ID, 4);
         read(&port, stream, CHUNK_SIZE, 4);
         round_size(&port, CHUNK_SIZE);
@@ -145,23 +132,17 @@ uint32_t vertrix_port_wave_stream_load_4b7e80(PORT_SIGNATURE)
         const uint32_t remaining = port_u32(&port, RIFF_REMAINING, 0) - (size + 8);
         port_set32(&port, RIFF_REMAINING, 0, remaining);
         const uint32_t id = port_u32(&port, CHUNK_ID, 0);
-        if (id == ID_FMT)
-        {
+        if (id == ID_FMT) {
             read(&port, stream, FORMAT_TAG, 2);
             read(&port, stream, FORMAT_CHANNELS, 2);
             read(&port, stream, FORMAT_RATE, 4);
             read(&port, stream, FORMAT_BYTE_RATE, 4);
             read(&port, stream, FORMAT_ALIGN, 2);
             read(&port, stream, FORMAT_BITS, 2);
-            port_call(&port, STREAM_SKIP, stream, port_u32(&port, CHUNK_SIZE, 0) - FORMAT_BYTES, 0,
-                      2);
-        }
-        else if (id == ID_DATA)
-        {
+            port_call(&port, STREAM_SKIP, stream, port_u32(&port, CHUNK_SIZE, 0) - FORMAT_BYTES, 0, 2);
+        } else if (id == ID_DATA) {
             return port_return(&port, load_data(&port, stream, sample, out), 0);
-        }
-        else
-        {
+        } else {
             port_call(&port, STREAM_SKIP, stream, size, 0, remaining);
         }
     }

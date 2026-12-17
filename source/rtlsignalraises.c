@@ -1,7 +1,6 @@
 #include "rtlsignalraises.h"
 
-enum
-{
+enum {
     /* The signals: 1 (abort), 2 (interrupt, through the handler 0x4e8bd4 sends to), and up to 12.
      */
     SIGNAL_ABORT = 1,
@@ -37,29 +36,24 @@ uint32_t vertrix_port_rtl_raise_4e8cc8(PORT_SIGNATURE)
     const uint32_t signal = entry->eax;
     const uint32_t handler = port_call(&port, HANDLER_OF, signal, entry->edx, signal, entry->ecx);
     uint32_t edx = signal - 1;
-    if (edx > SIGNAL_LAST - 1)
-    {
+    if (edx > SIGNAL_LAST - 1) {
         return port_return(&port, FAILED, entry->edx);
     }
-    if (signal == SIGNAL_INTERRUPT)
-    {
+    if (signal == SIGNAL_INTERRUPT) {
         port_call(&port, INTERRUPT, INTERRUPT_CODE, edx, signal, handler);
         return port_return(&port, 0, entry->edx);
     }
     uint32_t eax = handler;
-    if (signal == SIGNAL_ABORT && handler == HANDLER_IGNORE)
-    {
+    if (signal == SIGNAL_ABORT && handler == HANDLER_IGNORE) {
         eax = port_call(&port, ABORT_MESSAGE, handler, edx, signal, handler);
         edx = vertrix_lift_edx;
     }
-    if (handler != HANDLER_DEFAULT && handler != HANDLER_IGNORE && handler != HANDLER_ERROR)
-    {
+    if (handler != HANDLER_DEFAULT && handler != HANDLER_IGNORE && handler != HANDLER_ERROR) {
         port_call(&port, SET_HANDLER, signal, RESET_TO, signal, handler);
         eax = port_call(&port, handler, signal, vertrix_lift_edx, signal, handler);
         edx = vertrix_lift_edx;
     }
-    if (port_call(&port, DEFAULTS_KEPT, eax, edx, signal, handler) == 0)
-    {
+    if (port_call(&port, DEFAULTS_KEPT, eax, edx, signal, handler) == 0) {
         port_call(&port, RESTORE_CONSOLE, 0, vertrix_lift_edx, signal, handler);
     }
     return port_return(&port, 0, entry->edx);

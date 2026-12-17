@@ -16,49 +16,39 @@ static uint32_t departure_transition(int32_t current, int32_t target, int16_t st
 {
     uint32_t distance = cycles * (uint32_t)(int32_t)step;
     int32_t value = current;
-    if (current > target)
-    {
+    if (current > target) {
         value = departure_signed((uint32_t)current - distance);
-        if (value < target)
-        {
+        if (value < target) {
             value = target;
         }
-    }
-    else if (current < target)
-    {
+    } else if (current < target) {
         value = departure_signed((uint32_t)current + distance);
-        if (value > target)
-        {
+        if (value > target) {
             value = target;
         }
     }
     return (uint32_t)value;
 }
 
-int vertrix_block_departure_update(VertrixAnimation *animation, const uint32_t *frames,
-                                   size_t storage, uint32_t elapsed, uint32_t *descriptor,
-                                   VertrixBlockDeparture *departure)
+int vertrix_block_departure_update(VertrixAnimation *animation, const uint32_t *frames, size_t storage,
+                                   uint32_t elapsed, uint32_t *descriptor, VertrixBlockDeparture *departure)
 {
-    if (!animation || !descriptor || !departure || departure->handler != 0x44dcf0)
-    {
+    if (!animation || !descriptor || !departure || departure->handler != 0x44dcf0) {
         return 0;
     }
     VertrixAnimation next_animation = *animation;
     VertrixBlockDeparture next = *departure;
     uint32_t selected = *descriptor;
-    if (!vertrix_block_update(&next_animation, frames, storage, elapsed, &selected))
-    {
+    if (!vertrix_block_update(&next_animation, frames, storage, elapsed, &selected)) {
         return 0;
     }
     next.field_95 = 3;
     vertrix_timer_advance(&next.timer, elapsed);
-    if (vertrix_timer_due(&next.timer))
-    {
+    if (vertrix_timer_due(&next.timer)) {
         uint32_t cycles = vertrix_timer_cycles(&next.timer);
         vertrix_timer_consume(&next.timer);
         next.age += cycles;
-        if (departure_signed(next.age) > next.threshold)
-        {
+        if (departure_signed(next.age) > next.threshold) {
             next.age = 0;
             next.step_y = departure_word((uint32_t)(int32_t)next.step_y + 1u);
             next.effect_target = -200;
@@ -67,17 +57,13 @@ int vertrix_block_departure_update(VertrixAnimation *animation, const uint32_t *
             next.mode_target = 0;
             next.mode_step = 1;
             next.mode = (uint8_t)departure_transition(next.mode, 0, 1, cycles);
-            if (!next.mode)
-            {
+            if (!next.mode) {
                 next.handler = 0x44c860;
             }
-            next.x =
-                departure_word((uint32_t)(int32_t)next.x + cycles * (uint32_t)(int32_t)next.step_x);
-            next.y =
-                departure_word((uint32_t)(int32_t)next.y + cycles * (uint32_t)(int32_t)next.step_y);
+            next.x = departure_word((uint32_t)(int32_t)next.x + cycles * (uint32_t)(int32_t)next.step_x);
+            next.y = departure_word((uint32_t)(int32_t)next.y + cycles * (uint32_t)(int32_t)next.step_y);
             if (next.x > next.right || (int32_t)next.x + 23 < next.left || next.y > next.bottom ||
-                (int32_t)next.y + 23 < next.top)
-            {
+                (int32_t)next.y + 23 < next.top) {
                 next.handler = 0x44c860;
             }
         }

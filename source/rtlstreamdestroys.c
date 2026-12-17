@@ -1,7 +1,6 @@
 #include "rtlstreamdestroys.h"
 
-enum
-{
+enum {
     /* The flags in dl: bit 2 frees the instance, bit 4 takes the class's own release instead. */
     FLAG_FREE = 0x2,
     FLAG_CLASS_RELEASE = 0x4,
@@ -43,34 +42,29 @@ uint32_t vertrix_port_stream_destroy_4d01a0(PORT_SIGNATURE)
     const uint32_t self = entry->eax;
     const uint32_t flags = entry->edx;
 
-    if ((flags & FLAG_CLASS_RELEASE) != 0)
-    {
+    if ((flags & FLAG_CLASS_RELEASE) != 0) {
         const uint32_t released = port_call(&port, CLASS_RELEASE, self, CLASS, 0, 0);
         port_call(&port, CLASS_FINISH, released, vertrix_lift_edx, 0, 0);
         return port_return(&port, self, vertrix_lift_edx);
     }
 
     port_set32(&port, self, 0, VTABLE);
-    if (port_u32(&port, self, OBJECT_OPEN) != 0 && self != statics[0] && self != statics[1] &&
-        self != statics[2] && self != statics[3])
-    {
+    if (port_u32(&port, self, OBJECT_OPEN) != 0 && self != statics[0] && self != statics[1] && self != statics[2] &&
+        self != statics[3]) {
         port_call(&port, CLOSE, self, flags, flags, self);
     }
     const uint32_t child = port_u32(&port, self, OBJECT_CHILD);
-    if (child != 0)
-    {
+    if (child != 0) {
         const uint32_t methods = port_u32(&port, child, 0);
         port_call(&port, port_u32(&port, methods, CHILD_DESTROY), child, CHILD_FLAGS, flags, self);
     }
     const uint32_t owner = port_u32(&port, self, OBJECT_OWNER);
-    if (owner != 0 && port_u32(&port, owner, OWNER_CURRENT) == self)
-    {
+    if (owner != 0 && port_u32(&port, owner, OWNER_CURRENT) == self) {
         port_set32(&port, owner, OWNER_CURRENT, 0);
     }
     const uint32_t result = port_call(&port, BASE_DESTROY, self, BASE_FLAGS, flags, self);
     uint32_t edx = vertrix_lift_edx;
-    if ((flags & FLAG_FREE) != 0)
-    {
+    if ((flags & FLAG_FREE) != 0) {
         port_call(&port, FREE_INSTANCE, result, edx, 0, 0);
         edx = vertrix_lift_edx;
     }

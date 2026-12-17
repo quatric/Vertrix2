@@ -9,6 +9,5 @@ int vertrix_ui_border_actor_position(size_t index, uint8_t side, int16_t *x, int
  * untouched bytes, bind5466a4 frame0, timer12, amount50/effect4 and anchor0.
  * Allocation, parent attachment, scene insertion and subsequent binding remain
  * separate. Invalid short/null storage remains unchanged. */
-int vertrix_ui_border_actor_construct(void *storage, size_t size, int16_t x, int16_t y,
-                                      uint32_t linked_identity);
+int vertrix_ui_border_actor_construct(void *storage, size_t size, int16_t x, int16_t y, uint32_t linked_identity);
 #endif

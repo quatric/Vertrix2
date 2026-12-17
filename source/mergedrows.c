@@ -4,8 +4,8 @@
 
 /* One merged pixel: the luma at `luma` with the chroma terms through the range limit `limit` into
  * the three bytes at `out`; edx as the original leaves it. */
-static uint32_t merged_pixel(Port *port, uint32_t luma, uint32_t limit, uint32_t out, uint32_t red,
-                             uint32_t green, uint32_t blue)
+static uint32_t merged_pixel(Port *port, uint32_t luma, uint32_t limit, uint32_t out, uint32_t red, uint32_t green,
+                             uint32_t blue)
 {
     uint32_t y = port_u8(port, luma, 0);
     uint32_t last;
@@ -55,16 +55,15 @@ uint32_t vertrix_port_merged_upsample_h2v1_4c1e40(PORT_SIGNATURE)
     out = port_u32(&port, entry->ecx, 0);
     pairs = port_u32(&port, cinfo, 0x70) >> 1;
     limit = port_u32(&port, cinfo, 0x144);
-    while (pairs != 0 && !port.env.failed)
-    {
+    while (pairs != 0 && !port.env.failed) {
         cb = port_u8(&port, cb_in, 0);
         cr = port_u8(&port, cr_in, 0);
         cb_in++;
         cr_in++;
         red = port_u32(&port, red_table + cr * 4, 0);
-        green = (uint32_t)((int32_t)(port_u32(&port, green_blue + cb * 4, 0) +
-                                     port_u32(&port, green_red + cr * 4, 0)) >>
-                           16);
+        green =
+            (uint32_t)((int32_t)(port_u32(&port, green_blue + cb * 4, 0) + port_u32(&port, green_red + cr * 4, 0)) >>
+                       16);
         blue = port_u32(&port, blue_table + cb * 4, 0);
         merged_pixel(&port, luma, limit, out, red, green, blue);
         out += 3;
@@ -74,14 +73,13 @@ uint32_t vertrix_port_merged_upsample_h2v1_4c1e40(PORT_SIGNATURE)
         pairs--;
     }
     edx = cinfo;
-    if (port_u8(&port, cinfo, 0x70) & 1)
-    {
+    if (port_u8(&port, cinfo, 0x70) & 1) {
         cb = port_u8(&port, cb_in, 0);
         cr = port_u8(&port, cr_in, 0);
         red = port_u32(&port, red_table + cr * 4, 0);
-        green = (uint32_t)((int32_t)(port_u32(&port, green_blue + cb * 4, 0) +
-                                     port_u32(&port, green_red + cr * 4, 0)) >>
-                           16);
+        green =
+            (uint32_t)((int32_t)(port_u32(&port, green_blue + cb * 4, 0) + port_u32(&port, green_red + cr * 4, 0)) >>
+                       16);
         blue = port_u32(&port, blue_table + cb * 4, 0);
         edx = merged_pixel(&port, luma, limit, out, red, green, blue);
     }
@@ -110,14 +108,11 @@ uint32_t vertrix_port_fancy_upsample_h2v2_4c3a30(PORT_SIGNATURE)
     uint32_t count;
     port_open(&port, calls, services, globals, entry);
     rows = port_u32(&port, entry->ecx, 0);
-    if ((int32_t)port_u32(&port, cinfo, 0x138) <= 0)
-    {
+    if ((int32_t)port_u32(&port, cinfo, 0x138) <= 0) {
         return port_return(&port, cinfo, 0);
     }
-    do
-    {
-        for (v = 0; v < 2; v++)
-        {
+    do {
+        for (v = 0; v < 2; v++) {
             near = port_u32(&port, place, 0);
             far = port_u32(&port, place, v != 0 ? 4 : -4u);
             out = port_u32(&port, rows + outrow * 4, 0);
@@ -132,8 +127,7 @@ uint32_t vertrix_port_fancy_upsample_h2v2_4c3a30(PORT_SIGNATURE)
             last_sum = this_sum;
             this_sum = next_sum;
             count = port_u32(&port, component, 0x28) - 2;
-            while (count != 0 && !port.env.failed)
-            {
+            while (count != 0 && !port.env.failed) {
                 next_sum = port_u8(&port, near, 0) * 3 + port_u8(&port, far, 0);
                 near++;
                 far++;

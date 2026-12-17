@@ -3,8 +3,7 @@
 #include "actor_storage.h"
 #include "object_value_helpers.h"
 
-enum
-{
+enum {
     DWORD_WIDTH = 4,
     BYTE_WIDTH = 1,
     FIELD_PIXELS = 0,
@@ -27,8 +26,7 @@ enum
     TOP_SHIFT = 24
 };
 
-typedef struct Fill
-{
+typedef struct Fill {
     const VertrixFactoryServices *services;
     int ok;
 } Fill;
@@ -39,8 +37,7 @@ static uint32_t get(Fill *f, uint32_t handle, size_t offset, unsigned width)
     size_t size;
     uint32_t value = 0;
     if (!f->services->resolve(handle, &storage, &size, f->services->context) ||
-        !vertrix_actor_storage_read(storage, size, offset, width, &value))
-    {
+        !vertrix_actor_storage_read(storage, size, offset, width, &value)) {
         f->ok = 0;
     }
     return value;
@@ -51,23 +48,20 @@ static void put(Fill *f, uint32_t handle, size_t offset, unsigned width, uint32_
     void *storage;
     size_t size;
     if (!f->services->resolve(handle, &storage, &size, f->services->context) ||
-        !vertrix_actor_storage_write(storage, size, offset, width, value))
-    {
+        !vertrix_actor_storage_write(storage, size, offset, width, value)) {
         f->ok = 0;
     }
 }
 
 static void fill_run(Fill *f, uint32_t base, uint32_t *cursor, uint32_t count, uint32_t value)
 {
-    for (; count != 0 && f->ok; count--)
-    {
+    for (; count != 0 && f->ok; count--) {
         put(f, base, *cursor - base, DWORD_WIDTH, value);
         *cursor += DWORD_WIDTH;
     }
 }
 
-int vertrix_surface_fill(const VertrixFactoryServices *services, uint32_t surface, uint32_t colour,
-                         uint32_t *result)
+int vertrix_surface_fill(const VertrixFactoryServices *services, uint32_t surface, uint32_t colour, uint32_t *result)
 {
     Fill fill = {services, 1};
     Fill *f = &fill;
@@ -76,22 +70,15 @@ int vertrix_surface_fill(const VertrixFactoryServices *services, uint32_t surfac
     uint32_t ecx = get(f, VERTRIX_FILL_STATE, STATE_SPARE, DWORD_WIDTH);
     uint32_t value = get(f, VERTRIX_FILL_STATE, STATE_DWORD, DWORD_WIDTH);
     uint32_t bytes, base, width, height, flat, eax;
-    uint32_t packed =
-        vertrix_pixel_pack((uint8_t)get(f, surface, FIELD_FORMAT, BYTE_WIDTH), colour, &format);
+    uint32_t packed = vertrix_pixel_pack((uint8_t)get(f, surface, FIELD_FORMAT, BYTE_WIDTH), colour, &format);
     put(f, VERTRIX_FILL_STATE, STATE_PACKED, DWORD_WIDTH, packed);
     put(f, VERTRIX_FILL_STATE, STATE_FORMAT, BYTE_WIDTH, format);
     bytes = get(f, surface, FIELD_BYTES, BYTE_WIDTH);
-    if (bytes == 1)
-    {
-        value =
-            colour + ((colour << BYTE_SHIFT) + ((colour << TOP_SHIFT) + (colour << WORD_SHIFT)));
-    }
-    else if (bytes == 2)
-    {
+    if (bytes == 1) {
+        value = colour + ((colour << BYTE_SHIFT) + ((colour << TOP_SHIFT) + (colour << WORD_SHIFT)));
+    } else if (bytes == 2) {
         value = colour + (colour << WORD_SHIFT);
-    }
-    else if (bytes == 4)
-    {
+    } else if (bytes == 4) {
         value = colour;
     }
     flat = get(f, surface, FIELD_FLAT, DWORD_WIDTH);
@@ -99,22 +86,18 @@ int vertrix_surface_fill(const VertrixFactoryServices *services, uint32_t surfac
     width = get(f, surface, FIELD_WIDTH, DWORD_WIDTH);
     height = get(f, surface, FIELD_HEIGHT, DWORD_WIDTH);
     cursor = base;
-    if (flat == 0)
-    {
+    if (flat == 0) {
         eax = width * height;
         count = (eax * bytes) >> 2;
         fill_run(f, base, &cursor, count, value);
         count = 0;
-    }
-    else
-    {
+    } else {
         uint32_t rows = height;
         uint32_t pitch = get(f, surface, FIELD_PITCH, DWORD_WIDTH);
         count = (width * bytes) >> 2;
         put(f, VERTRIX_FILL_STATE, STATE_PITCH, DWORD_WIDTH, pitch);
         put(f, VERTRIX_FILL_STATE, STATE_ROWS, DWORD_WIDTH, rows);
-        for (; rows != 0 && f->ok; rows--)
-        {
+        for (; rows != 0 && f->ok; rows--) {
             fill_run(f, base, &cursor, count, value);
             cursor += pitch;
             ecx = 0;

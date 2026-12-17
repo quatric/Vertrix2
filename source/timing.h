@@ -5,14 +5,12 @@
 
 #include "random.h"
 
-typedef struct
-{
+typedef struct {
     uint16_t minimum;
     uint16_t width;
 } VertrixDelay;
 
-typedef struct
-{
+typedef struct {
     uint32_t period;
     uint32_t counter;
     uint16_t step;
@@ -39,7 +37,7 @@ uint32_t vertrix_time_sample(VertrixClock clock, void *context, uint32_t *first,
  * 0x5bd844) when ahead (a still or backwards clock yields zero), store it
  * back into *previous and the value capped at 0xffff into *capped (original
  * global 0x5bd834). Returns the capped difference. */
-uint32_t vertrix_time_frame_step(VertrixClock clock, void *context, uint32_t *now,
-                                 uint32_t *previous, uint32_t *capped);
+uint32_t vertrix_time_frame_step(VertrixClock clock, void *context, uint32_t *now, uint32_t *previous,
+                                 uint32_t *capped);
 
 #endif

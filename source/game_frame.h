@@ -15,7 +15,6 @@
  * Every stage and screen routine stays an unrecovered callee reached through `calls`; the static
  * flags are read through `globals` and stored through the boundary store. It returns zero (the
  * original leaves the previous exception-chain pointer in EAX, which nothing reads). */
-uint32_t vertrix_game_frame(const VertrixCalls *calls, const VertrixGlobals *globals,
-                            uint32_t form);
+uint32_t vertrix_game_frame(const VertrixCalls *calls, const VertrixGlobals *globals, uint32_t form);
 
 #endif

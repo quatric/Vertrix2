@@ -3,8 +3,7 @@
 #include <stdint.h>
 
 /* Decoded fields of an MPEG audio frame header (offsets of the original structure in comments). */
-typedef struct
-{
+typedef struct {
     uint32_t channels;       /* +0x00: 1 for mono (mode 3), else 2 */
     uint32_t lsf;            /* +0x0c: 1 for the MPEG-1 family, per header bits 19-20 */
     uint32_t extension;      /* +0x10: 1 when the header has the MPEG-2.5 extension bit clear */
@@ -22,8 +21,7 @@ typedef struct
     int32_t frame_size;      /* +0x44: layer 3 frame size, only set for layer 3 */
 } VertrixMpegHeader;
 
-enum
-{
+enum {
     VERTRIX_MPEG_EXTENSION_BIT = 0x100000,
     VERTRIX_MPEG_VERSION_BIT = 0x80000,
     VERTRIX_MPEG_BITRATES = 48,
@@ -39,7 +37,6 @@ typedef void (*VertrixMpegInvalid)(uint32_t code, void *context);
  * bitrate field or an invalid layer (4) and 1 otherwise; only layer 3 computes the
  * frame size. All fields except the frame size are stored before the result is decided. A zero
  * sample rate divisor faults in the original and returns 0 here without storing the size. */
-uint32_t vertrix_mpeg_header_decode(VertrixMpegHeader *header, uint32_t word,
-                                    const uint32_t *bitrates, const uint32_t *sample_rates,
-                                    VertrixMpegInvalid invalid, void *context);
+uint32_t vertrix_mpeg_header_decode(VertrixMpegHeader *header, uint32_t word, const uint32_t *bitrates,
+                                    const uint32_t *sample_rates, VertrixMpegInvalid invalid, void *context);
 #endif

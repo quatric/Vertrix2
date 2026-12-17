@@ -4,8 +4,7 @@
  * the codes' sizes and values (figures C.1 and C.2 of the standard), the largest code and value
  * offset of each length (F.15) and the 8-bit lookahead tables. */
 
-enum
-{
+enum {
     /* huffsize[257] and huffcode[257] stay at the original's places in its frame: their indexes
      * come from the table, and an error exit may return. */
     BELOW = 0x554,
@@ -41,8 +40,7 @@ enum
 };
 
 /* ERREXIT through error_exit, a method, with what the original leaves in edx, ebx and ecx. */
-static void error_exit(Port *port, uint32_t cinfo, uint32_t code, uint32_t edx, uint32_t ebx,
-                       uint32_t ecx)
+static void error_exit(Port *port, uint32_t cinfo, uint32_t code, uint32_t edx, uint32_t ebx, uint32_t ecx)
 {
     port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_CODE, code);
     port_call(port, port_u32(port, port_u32(port, cinfo, CINFO_ERR), 0), cinfo, edx, ebx, ecx);
@@ -63,44 +61,36 @@ uint32_t vertrix_port_jpeg_make_huff_derived_table_4bbc00(PORT_SIGNATURE)
     const uint32_t tblno = entry->ebx;
     const uint32_t pdtbl = entry->ecx;
 
-    if ((int32_t)tblno < 0 || (int32_t)tblno >= NUM_HUFF_TBLS)
-    {
+    if ((int32_t)tblno < 0 || (int32_t)tblno >= NUM_HUFF_TBLS) {
         port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE, JERR_NO_HUFF_TABLE);
         port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM, tblno);
         const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
         port_call(&port, port_u32(&port, err, 0), cinfo, err, tblno, pdtbl);
     }
-    const uint32_t htbl =
-        port_u32(&port, cinfo + tblno * 4, is_dc ? CINFO_DC_HUFF_TBL_PTRS : CINFO_AC_HUFF_TBL_PTRS);
-    if (htbl == 0)
-    {
+    const uint32_t htbl = port_u32(&port, cinfo + tblno * 4, is_dc ? CINFO_DC_HUFF_TBL_PTRS : CINFO_AC_HUFF_TBL_PTRS);
+    if (htbl == 0) {
         port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE, JERR_NO_HUFF_TABLE);
         port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM, tblno);
         const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
         port_call(&port, port_u32(&port, err, 0), cinfo, err, tblno, pdtbl);
     }
-    if (port_u32(&port, pdtbl, 0) == 0)
-    {
+    if (port_u32(&port, pdtbl, 0) == 0) {
         /* alloc_small, a method: the original leaves pdtbl in ecx. */
         const uint32_t memory = port_u32(&port, cinfo, CINFO_MEM);
         port_set32(&port, pdtbl, 0,
-                   port_call(&port, port_u32(&port, memory, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE,
-                             DTBL_BYTES, pdtbl));
+                   port_call(&port, port_u32(&port, memory, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE, DTBL_BYTES, pdtbl));
     }
     const uint32_t dtbl = port_u32(&port, pdtbl, 0);
     port_set32(&port, dtbl, DTBL_PUB, htbl);
 
     /* Figure C.1: the size of each code, in order. */
     uint32_t p = 0;
-    for (uint32_t l = 1; l <= 16 && !port.env.failed; l++)
-    {
+    for (uint32_t l = 1; l <= 16 && !port.env.failed; l++) {
         uint32_t count = port_u8(&port, htbl, HTBL_BITS + l);
-        if (p + count > 256)
-        {
+        if (p + count > 256) {
             error_exit(&port, cinfo, JERR_BAD_HUFF_TABLE, count, p, htbl + l);
         }
-        for (; count != 0 && !port.env.failed; count--)
-        {
+        for (; count != 0 && !port.env.failed; count--) {
             port_set8(&port, huffsize, p++, l);
         }
     }
@@ -111,17 +101,14 @@ uint32_t vertrix_port_jpeg_make_huff_derived_table_4bbc00(PORT_SIGNATURE)
     uint32_t code = 0;
     uint32_t si = port_u8(&port, huffsize, 0);
     p = 0;
-    while (port_u8(&port, huffsize, p) != 0 && !port.env.failed)
-    {
-        while (port_u8(&port, huffsize, p) == si && !port.env.failed)
-        {
+    while (port_u8(&port, huffsize, p) != 0 && !port.env.failed) {
+        while (port_u8(&port, huffsize, p) == si && !port.env.failed) {
             port_set32(&port, huffcode, p * 4, code);
             p++;
             code++;
         }
         /* The code is now one past the last of this length: it must still fit. */
-        if ((int32_t)code >= (int32_t)port_shl(1, si))
-        {
+        if ((int32_t)code >= (int32_t)port_shl(1, si)) {
             const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
             port_set32(&port, err, ERR_MSG_CODE, JERR_BAD_HUFF_TABLE);
             port_call(&port, port_u32(&port, port_u32(&port, cinfo, CINFO_ERR), 0), cinfo, code, p,
@@ -133,11 +120,9 @@ uint32_t vertrix_port_jpeg_make_huff_derived_table_4bbc00(PORT_SIGNATURE)
 
     /* Figure F.15: the largest code and the value offset of each length. */
     p = 0;
-    for (uint32_t l = 1; l <= 16 && !port.env.failed; l++)
-    {
+    for (uint32_t l = 1; l <= 16 && !port.env.failed; l++) {
         const uint32_t count = port_u8(&port, htbl, HTBL_BITS + l);
-        if (count == 0)
-        {
+        if (count == 0) {
             port_set32(&port, dtbl, DTBL_MAXCODE + l * 4, 0xffffffffu);
             continue;
         }
@@ -152,30 +137,21 @@ uint32_t vertrix_port_jpeg_make_huff_derived_table_4bbc00(PORT_SIGNATURE)
      * it. */
     port_call(&port, MEMSET, dtbl + DTBL_LOOK_NBITS, 0, 0x400, 0);
     p = 0;
-    for (uint32_t l = 1; l <= HUFF_LOOKAHEAD && !port.env.failed; l++)
-    {
-        for (uint32_t i = 1;
-             (int32_t)i <= (int32_t)port_u8(&port, htbl, HTBL_BITS + l) && !port.env.failed;
-             i++, p++)
-        {
+    for (uint32_t l = 1; l <= HUFF_LOOKAHEAD && !port.env.failed; l++) {
+        for (uint32_t i = 1; (int32_t)i <= (int32_t)port_u8(&port, htbl, HTBL_BITS + l) && !port.env.failed; i++, p++) {
             uint32_t lookbits = port_shl(port_u32(&port, huffcode, p * 4), HUFF_LOOKAHEAD - l);
-            for (int32_t ctr = 1 << (HUFF_LOOKAHEAD - l); ctr > 0 && !port.env.failed; ctr--)
-            {
+            for (int32_t ctr = 1 << (HUFF_LOOKAHEAD - l); ctr > 0 && !port.env.failed; ctr--) {
                 port_set32(&port, dtbl + lookbits * 4, DTBL_LOOK_NBITS, l);
-                port_set8(&port, dtbl + lookbits, DTBL_LOOK_SYM,
-                          port_u8(&port, htbl + p, HTBL_HUFFVAL));
+                port_set8(&port, dtbl + lookbits, DTBL_LOOK_SYM, port_u8(&port, htbl + p, HTBL_HUFFVAL));
                 lookbits++;
             }
         }
     }
 
     /* A DC table's symbols are bit counts, 0 to 15. */
-    if (is_dc)
-    {
-        for (uint32_t i = 0; (int32_t)i < (int32_t)numsymbols && !port.env.failed; i++)
-        {
-            if (port_u8(&port, htbl + i, HTBL_HUFFVAL) > 15)
-            {
+    if (is_dc) {
+        for (uint32_t i = 0; (int32_t)i < (int32_t)numsymbols && !port.env.failed; i++) {
+            if (port_u8(&port, htbl + i, HTBL_HUFFVAL) > 15) {
                 const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
                 port_set32(&port, err, ERR_MSG_CODE, JERR_BAD_HUFF_TABLE);
                 port_call(&port, port_u32(&port, port_u32(&port, cinfo, CINFO_ERR), 0), cinfo, i,

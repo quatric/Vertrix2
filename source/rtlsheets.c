@@ -2,9 +2,8 @@
 
 /* Sprite sheets cut into cells. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -19,10 +18,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * sheet released (0x478d80). eax the last answer. */
 uint32_t vertrix_port_sprite_sheet_cut_43f200(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x24c
-    };
+    enum { BELOW = 0x24c };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t ebp = entry->esp - 4;
@@ -48,40 +44,31 @@ uint32_t vertrix_port_sprite_sheet_cut_43f200(PORT_SIGNATURE)
     ebx = port_u32(&port, esi + 0x533578, 0);
     CALL(0x45f540, ebp - 0x248, 0x4fc5a8);
     eax = CALL(0x45f590, ebp - 0x144, vertrix_lift_edx);
-    if (eax == 0)
-    {
+    if (eax == 0) {
         return port_return(&port, eax, vertrix_lift_edx);
     }
     eax = CALL(0x489b40, ebp - 0x144, 0x50e113);
-    if (eax == 1)
-    {
+    if (eax == 1) {
         eax = CALL(0x473f10, ebp - 0x144, vertrix_lift_edx);
         port_set32(&port, ebp, -0x28u, eax);
-    }
-    else
-    {
+    } else {
         eax = CALL(0x489b40, ebp - 0x144, 0x50e118);
-        if (eax == 1)
-        {
+        if (eax == 1) {
             eax = CALL(0x48ac50, ebp - 0x144, vertrix_lift_edx);
             port_set32(&port, ebp, -0x28u, eax);
         }
     }
     sheet = port_u32(&port, ebp, -0x28u);
     ecx = sheet;
-    if (sheet == 0)
-    {
+    if (sheet == 0) {
         return port_return(&port, eax, vertrix_lift_edx);
     }
     eax = CALL(0x45f590, ebp - 0x248, vertrix_lift_edx);
-    if (eax != 1)
-    {
+    if (eax != 1) {
         ebx = 0;
         eax = CALL(0x478f10, sheet, 0);
         CALL(0x4799f0, sheet, eax);
-    }
-    else
-    {
+    } else {
         CALL(0x4797f0, sheet, ebp - 0x248);
     }
     edi = port_u32(&port, ebp, -0x14u) + 1;
@@ -97,32 +84,27 @@ uint32_t vertrix_port_sprite_sheet_cut_43f200(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x10u, port_u32(&port, ebp, -0x40u));
     ebx = 0;
     port_set32(&port, ebp, -0x30u, 0);
-    if (eax != 0 && !port.env.failed)
-    {
+    if (eax != 0 && !port.env.failed) {
         port_set32(&port, ebp, -0x3cu, esi);
         port_set32(&port, ebp, -0x34u, edi);
         port_set32(&port, ebp, -0x2cu, 1);
-        do
-        {
+        do {
             edi = port_u32(&port, ebp, -0x1cu);
             esi = 0;
             port_set32(&port, ebp, -0x20u, port_u32(&port, ebp, -0x2cu));
             port_set32(&port, ebp, -0xcu, 0);
-            if (edi != 0)
-            {
+            if (edi != 0) {
                 port_set32(&port, ebp, -0x24u, port_u32(&port, ebp, -0x34u));
                 edi = 1;
                 esi = port_u32(&port, ebp, -0x10u) << 2;
-                do
-                {
+                do {
                     uint32_t rows = port_u32(&port, ebp, -0x18u);
                     uint32_t across = port_u32(&port, ebp, -0x14u);
                     uint32_t args[11] = {rows, 0, 0, 0, 0, across, rows, 0, 0, 1, 4};
                     ebx = port_u32(&port, ebp, -0x20u);
                     ecx = across;
                     esi += 4;
-                    eax =
-                        call_frame(&port, 0x482f80, sheet, edi, ebx, ecx, esi, edi, ebp, args, 11);
+                    eax = call_frame(&port, 0x482f80, sheet, edi, ebx, ecx, esi, edi, ebp, args, 11);
                     ebx = port_u32(&port, ebp, -0x10u);
                     ecx = port_u32(&port, ebp, -0x1cu);
                     port_set32(&port, esi, 0x5410f4, eax);
@@ -156,10 +138,7 @@ uint32_t vertrix_port_sprite_sheet_cut_43f200(PORT_SIGNATURE)
  * with the painter 0x421de0, 0x418840) and 0x4cda10. eax the restored chain. */
 uint32_t vertrix_port_world_screen_setup_421be0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x14c
-    };
+    enum { BELOW = 0x14c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -190,8 +169,7 @@ uint32_t vertrix_port_world_screen_setup_421be0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x20u, 2);
     CALL(0x45f540, ebp - 0x148, 0x4fc290);
     eax = CALL(0x45f590, ebp - 0x148, vertrix_lift_edx);
-    if (eax == 0)
-    {
+    if (eax == 0) {
         ebx = port_u32(&port, port_u8(&port, 0, 0x513c1a) * 4 + 0x5334a0, 0);
         CALL(0x45f540, ebp - 0x148, 0x4fc398);
     }
@@ -204,8 +182,7 @@ uint32_t vertrix_port_world_screen_setup_421be0(PORT_SIGNATURE)
     CALL(0x476590, 0x54d640, vertrix_lift_edx);
     CALL(0x4765b0, 0x54d640, 1);
     eax = CALL(0x476140, 0x54d640, vertrix_lift_edx);
-    for (key = 0x3b; key <= 0x44; key++)
-    {
+    for (key = 0x3b; key <= 0x44; key++) {
         eax = CALL(0x476140, 0x54d640, key);
     }
     CALL(0x4b7cd0, eax, vertrix_lift_edx);
@@ -232,10 +209,7 @@ uint32_t vertrix_port_world_screen_setup_421be0(PORT_SIGNATURE)
  * 0x44c2b0) by 0x4ac8f0; +0x188 the count. eax the count, edx the piece. */
 uint32_t vertrix_port_piece_actor_construct_placed_42acf0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x34
-    };
+    enum { BELOW = 0x34 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t piece = entry->eax;
@@ -258,8 +232,7 @@ uint32_t vertrix_port_piece_actor_construct_placed_42acf0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x20u, count);
     edi = (edi & 0xffff0000u) | port_u16(&port, 0, 0x4f90ac);
     esi = count * edi;
-    if ((vertrix_lift_edx & 0xff) != 0)
-    {
+    if ((vertrix_lift_edx & 0xff) != 0) {
         port_set16(&port, piece, 0xe, port_u16(&port, 0, 0x4f89f0));
         eax = port_u32(&port, 0, 0x4f89f4) - esi;
         port_set16(&port, piece, 0x16, eax);
@@ -269,9 +242,7 @@ uint32_t vertrix_port_piece_actor_construct_placed_42acf0(PORT_SIGNATURE)
         eax = port_u32(&port, 0, 0x4f89f4);
         port_set32(&port, ebp, -0x1cu, eax);
         port_set32(&port, ebp, -0x28u, eax + port_u32(&port, 0, 0x4f89fc) - 1);
-    }
-    else
-    {
+    } else {
         port_set16(&port, piece, 0xe, port_u16(&port, 0, 0x4f89e8));
         eax = port_u32(&port, 0, 0x4f89ec) - esi;
         port_set16(&port, piece, 0x16, eax);
@@ -300,17 +271,14 @@ uint32_t vertrix_port_piece_actor_construct_placed_42acf0(PORT_SIGNATURE)
     ecx = 0;
     edx = piece;
     port_set32(&port, ebp, -0xcu, 0);
-    if (count != 0)
-    {
+    if (count != 0) {
         port_set32(&port, ebp, -0x10u, ebx);
         edi = piece;
         port_set32(&port, ebp, -0x2cu, count - 1);
-        do
-        {
+        do {
             port_set32(&port, ebp, -0x14u, port_u32(&port, port_u32(&port, ebp, -0x10u), 0));
             eax = CALL(0x4ca000, 0x15c, edx);
-            if (eax != 0)
-            {
+            if (eax != 0) {
                 eax = CALL(0x4abd70, eax, vertrix_lift_edx);
             }
             esi = eax;

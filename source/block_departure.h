@@ -1,8 +1,7 @@
 #ifndef VERTRIX_BLOCK_DEPARTURE_H
 #define VERTRIX_BLOCK_DEPARTURE_H
 #include "block_update.h"
-typedef struct
-{
+typedef struct {
     VertrixTimer timer;
     uint32_t age;
     int32_t threshold;
@@ -17,7 +16,6 @@ typedef struct
 /* Complete original 0x44dcf0. Strict signed age threshold gates transitions
  * and movement; source clipping uses the original 24-pixel block bounds.
  * Invalid input preserves outputs. */
-int vertrix_block_departure_update(VertrixAnimation *animation, const uint32_t *frames,
-                                   size_t storage, uint32_t elapsed, uint32_t *descriptor,
-                                   VertrixBlockDeparture *departure);
+int vertrix_block_departure_update(VertrixAnimation *animation, const uint32_t *frames, size_t storage,
+                                   uint32_t elapsed, uint32_t *descriptor, VertrixBlockDeparture *departure);
 #endif

@@ -3,8 +3,7 @@
 /* The runtime library's start-up. */
 
 /* The registers the start-up carries between its calls. */
-typedef struct
-{
+typedef struct {
     uint32_t eax;
     uint32_t edx;
     uint32_t ebx;
@@ -14,11 +13,11 @@ typedef struct
 } StartRegs;
 
 /* A call of `target` with `count` stack arguments (nearest first); eax and edx take the call's. */
-static uint32_t start_call(Port *port, const LiftEntry *entry, StartRegs *regs, uint32_t target,
-                           const uint32_t *stack, unsigned count)
+static uint32_t start_call(Port *port, const LiftEntry *entry, StartRegs *regs, uint32_t target, const uint32_t *stack,
+                           unsigned count)
 {
-    regs->eax = port_call_registers(port, target, regs->eax, regs->edx, regs->ebx, regs->ecx,
-                                    regs->esi, regs->edi, entry->ebp, stack, count);
+    regs->eax = port_call_registers(port, target, regs->eax, regs->edx, regs->ebx, regs->ecx, regs->esi, regs->edi,
+                                    entry->ebp, stack, count);
     regs->edx = vertrix_lift_edx;
     return regs->eax;
 }
@@ -57,10 +56,8 @@ uint32_t vertrix_port_rtl_startup_4e0508(PORT_SIGNATURE)
     port_set32(&port, 0, 0x5c7b90, module);
     start_call(&port, entry, &regs, 0x4e587c, args, 0);
     port_set32(&port, 0, 0x5c7b9c, regs.eax);
-    if (regs.eax == 0)
-    {
-        if (module != 0)
-        {
+    if (regs.eax == 0) {
+        if (module != 0) {
             return port_return(&port, 0, regs.edx);
         }
         args[0] = 1;
@@ -98,90 +95,67 @@ uint32_t vertrix_port_rtl_startup_4e0508(PORT_SIGNATURE)
     regs.edx = place;
     regs.ebx = (regs.ebx & 0xffffff00u) | port_u8(&port, place, 0);
     port_set32(&port, 0, 0x5c7b94, place);
-    if (port_u8(&port, place, 0) == 0x22)
-    {
+    if (port_u8(&port, place, 0) == 0x22) {
         regs.ebx = (regs.ebx & 0xffff00ffu) | (port_u8(&port, place, 1) << 8);
         place++;
-        if (port_u8(&port, place, 0) != 0x22)
-        {
-            while (port_u8(&port, place, 0) != 0 && !port.env.failed)
-            {
+        if (port_u8(&port, place, 0) != 0x22) {
+            while (port_u8(&port, place, 0) != 0 && !port.env.failed) {
                 regs.edx = (regs.edx & 0xffffff00u) | port_u8(&port, place, 1);
                 place++;
-                if ((regs.edx & 0xff) == 0x22)
-                {
+                if ((regs.edx & 0xff) == 0x22) {
                     break;
                 }
             }
         }
-        if (port_u8(&port, place, 0) != 0)
-        {
+        if (port_u8(&port, place, 0) != 0) {
+            place++;
+        }
+    } else {
+        while (!blank(&port, place, &regs.edx) && port_u8(&port, place, 0) != 0 && !port.env.failed) {
             place++;
         }
     }
-    else
-    {
-        while (!blank(&port, place, &regs.edx) && port_u8(&port, place, 0) != 0 && !port.env.failed)
-        {
-            place++;
-        }
-    }
-    while (blank(&port, place, &regs.edx) && !port.env.failed)
-    {
+    while (blank(&port, place, &regs.edx) && !port.env.failed) {
         place++;
     }
     port_set32(&port, 0, 0x5096ec, place);
     regs.eax = place;
-    if (start_call(&port, entry, &regs, 0x4f1b88, args, 0) == 0)
-    {
+    if (start_call(&port, entry, &regs, 0x4f1b88, args, 0) == 0) {
         place = 0x5127d8;
-    }
-    else
-    {
+    } else {
         place = start_call(&port, entry, &regs, 0x4e6600, args, 0);
         regs.edx = place;
         regs.ebx = (regs.ebx & 0xffff0000u) | port_u16(&port, place, 0);
         port_set32(&port, 0, 0x5c7b98, place);
-        if (port_u16(&port, place, 0) == 0x22)
-        {
+        if (port_u16(&port, place, 0) == 0x22) {
             regs.ecx = (regs.ecx & 0xffff0000u) | port_u16(&port, place, 2);
             place += 2;
-            if ((regs.ecx & 0xffff) != (regs.ebx & 0xffff))
-            {
-                while (port_u16(&port, place, 0) != 0 && !port.env.failed)
-                {
+            if ((regs.ecx & 0xffff) != (regs.ebx & 0xffff)) {
+                while (port_u16(&port, place, 0) != 0 && !port.env.failed) {
                     regs.ebx = (regs.ebx & 0xffff0000u) | port_u16(&port, place, 2);
                     place += 2;
-                    if ((regs.ebx & 0xffff) == 0x22)
-                    {
+                    if ((regs.ebx & 0xffff) == 0x22) {
                         break;
                     }
                 }
             }
-            if (port_u16(&port, place, 0) != 0)
-            {
+            if (port_u16(&port, place, 0) != 0) {
                 place += 2;
             }
-        }
-        else
-        {
+        } else {
             regs.ebx = 2;
-            while (!blank(&port, place, &regs.edx) && port_u16(&port, place, 0) != 0 &&
-                   !port.env.failed)
-            {
+            while (!blank(&port, place, &regs.edx) && port_u16(&port, place, 0) != 0 && !port.env.failed) {
                 place += 2;
             }
         }
         regs.ebx = 2;
-        while (blank(&port, place, &regs.edx) && !port.env.failed)
-        {
+        while (blank(&port, place, &regs.edx) && !port.env.failed) {
             place += 2;
         }
     }
     port_set32(&port, 0, 0x5096f8, place);
     regs.eax = place;
-    if (module != 0)
-    {
+    if (module != 0) {
         args[0] = regs.edi;
         args[1] = 0x5c7eac;
         args[2] = 0x104;

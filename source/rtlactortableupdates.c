@@ -1,7 +1,6 @@
 #include "rtlactortableupdates.h"
 
-enum
-{
+enum {
     /* The owner's table of 450 actors from +0x15c, its list at +0x864 and its last actor at
      * +0x870. */
     TABLE = 0x15c,
@@ -28,23 +27,20 @@ uint32_t vertrix_port_actor_table_update_43e2a0(PORT_SIGNATURE)
     const uint32_t owner = entry->eax;
     const uint32_t value = entry->edx;
     uint32_t edi = entry->edi;
-    for (uint32_t slot = owner; slot != owner + TABLE_SIZE && !port.env.failed; slot += 4)
-    {
+    for (uint32_t slot = owner; slot != owner + TABLE_SIZE && !port.env.failed; slot += 4) {
         const uint32_t actor = port_u32(&port, slot, TABLE);
-        if (port_u8(&port, actor, ACTOR_ACTIVE) != 0)
-        {
+        if (port_u8(&port, actor, ACTOR_ACTIVE) != 0) {
             edi = port_u32(&port, actor, ACTOR_METHODS);
-            port_call_with(&port, port_u32(&port, edi, METHOD_UPDATE), actor, value, slot, value,
-                           owner, edi, entry->ebp);
+            port_call_with(&port, port_u32(&port, edi, METHOD_UPDATE), actor, value, slot, value, owner, edi,
+                           entry->ebp);
         }
     }
     uint32_t result = port_call(&port, LIST_UPDATE, owner + LIST, LIST_MODE, value, value);
     const uint32_t last = port_u32(&port, owner, LAST);
-    if (last != 0)
-    {
+    if (last != 0) {
         const uint32_t methods = port_u32(&port, last, ACTOR_METHODS);
-        result = port_call_with(&port, port_u32(&port, methods, METHOD_UPDATE), last, value,
-                                methods, value, owner, edi, entry->ebp);
+        result = port_call_with(&port, port_u32(&port, methods, METHOD_UPDATE), last, value, methods, value, owner, edi,
+                                entry->ebp);
     }
     return port_return(&port, result, vertrix_lift_edx);
 }

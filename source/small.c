@@ -485,8 +485,7 @@ uint32_t vertrix_port_surface_cell_address_479b30(PORT_SIGNATURE)
     Port port;
     uint32_t eax;
     port_open(&port, calls, services, globals, entry);
-    eax = entry->ebx * port_u32(&port, entry->eax, 0x14) + port_u32(&port, entry->eax, 0) +
-          entry->edx * 4;
+    eax = entry->ebx * port_u32(&port, entry->eax, 0x14) + port_u32(&port, entry->eax, 0) + entry->edx * 4;
     return port_return(&port, eax, entry->edx);
 }
 
@@ -955,8 +954,7 @@ uint32_t vertrix_port_rtl_bit_clear_4e6c1d(PORT_SIGNATURE)
     uint32_t edx;
     port_open(&port, calls, services, globals, entry);
     edx = port_u8(&port, entry->edx & 7, 0x509818);
-    port_set8(&port, entry->eax, entry->edx >> 3,
-              port_u8(&port, entry->eax, entry->edx >> 3) & edx);
+    port_set8(&port, entry->eax, entry->edx >> 3, port_u8(&port, entry->eax, entry->edx >> 3) & edx);
     return port_return(&port, entry->eax, edx);
 }
 

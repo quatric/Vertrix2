@@ -1,7 +1,6 @@
 #include "rtlformatvalues.h"
 
-enum
-{
+enum {
     /* Locals under the saved esi, edi, es and ebp: a 64-bit value (+0), a 32-bit one (+8) and a
      * character's multibyte bytes (+0xc). */
     BELOW = 0x20,
@@ -48,8 +47,7 @@ enum
     WIDE_TO_MULTIBYTE = 0x4e62e0
 };
 
-typedef struct Value
-{
+typedef struct Value {
     Port port;
     uint32_t buffer;
     uint32_t arguments;
@@ -100,47 +98,34 @@ static void take_integer(Value *value, uint32_t letter)
     Port *port = &value->port;
     const uint32_t flags = port_u8(port, value->state, FLAGS);
     const int wide = port_u8(port, value->state, SIZE_FLAGS) & SIZE_64;
-    if (wide)
-    {
+    if (wide) {
         port_set32(port, value->locals, LOW, next(value));
         port_set32(port, value->locals, HIGH, next(value));
-    }
-    else
-    {
+    } else {
         uint32_t number = next(value);
-        if (!(flags & FLAG_LONG) && (flags & FLAG_SHORT))
-        {
+        if (!(flags & FLAG_LONG) && (flags & FLAG_SHORT)) {
             number = is_unsigned(letter) ? (number & 0xffff) : (uint32_t)(int32_t)(int16_t)number;
         }
         port_set32(port, value->locals, VALUE, number);
     }
-    if (is_unsigned(letter))
-    {
+    if (is_unsigned(letter)) {
         return;
     }
     const int negative = wide ? (port_u32(port, value->locals, HIGH) & 0x80000000u) != 0
                               : (int32_t)port_u32(port, value->locals, VALUE) < 0;
-    if (negative)
-    {
+    if (negative) {
         prefix(value, '-');
-        if (wide)
-        {
+        if (wide) {
             const uint32_t low = ~port_u32(port, value->locals, LOW) + 1;
             const uint32_t high = ~port_u32(port, value->locals, HIGH) + (low == 0);
             port_set32(port, value->locals, LOW, low);
             port_set32(port, value->locals, HIGH, high);
-        }
-        else
-        {
+        } else {
             port_set32(port, value->locals, VALUE, 0 - port_u32(port, value->locals, VALUE));
         }
-    }
-    else if (flags & FLAG_PLUS)
-    {
+    } else if (flags & FLAG_PLUS) {
         prefix(value, '+');
-    }
-    else if (flags & FLAG_SPACE)
-    {
+    } else if (flags & FLAG_SPACE) {
         prefix(value, ' ');
     }
 }
@@ -153,59 +138,43 @@ static uint32_t integer_text(Value *value, uint32_t letter)
     const int wide = port_u8(port, value->state, SIZE_FLAGS) & SIZE_64;
     const uint32_t flags = port_u8(port, value->state, FLAGS);
     uint32_t radix = 10;
-    if (letter == 'x' || letter == 'X')
-    {
-        const int zero =
-            wide ? (port_u32(port, value->locals, LOW) | port_u32(port, value->locals, HIGH)) == 0
-                 : port_u32(port, value->locals, VALUE) == 0;
-        if ((flags & FLAG_ALTERNATE) && !zero)
-        {
+    if (letter == 'x' || letter == 'X') {
+        const int zero = wide ? (port_u32(port, value->locals, LOW) | port_u32(port, value->locals, HIGH)) == 0
+                              : port_u32(port, value->locals, VALUE) == 0;
+        if ((flags & FLAG_ALTERNATE) && !zero) {
             prefix(value, '0');
             prefix(value, letter);
         }
         radix = 16;
-    }
-    else if (letter == 'o')
-    {
+    } else if (letter == 'o') {
         radix = 8;
-        if (flags & FLAG_ALTERNATE)
-        {
+        if (flags & FLAG_ALTERNATE) {
             prefix(value, '0');
         }
     }
     const uint32_t text = value->buffer + state_u32(value, PREFIX);
     const uint32_t precision = state_u32(value, PRECISION);
     uint32_t length;
-    if (precision == 0 &&
-        (wide ? (port_u32(port, value->locals, LOW) | port_u32(port, value->locals, HIGH)) == 0
-              : port_u32(port, value->locals, VALUE) == 0))
-    {
+    if (precision == 0 && (wide ? (port_u32(port, value->locals, LOW) | port_u32(port, value->locals, HIGH)) == 0
+                                : port_u32(port, value->locals, VALUE) == 0)) {
         port_set8(port, text, 0, 0);
         length = 0;
-    }
-    else
-    {
-        if (wide)
-        {
+    } else {
+        if (wide) {
             call(value, TEXT_64, value->locals + LOW, text, radix);
-        }
-        else
-        {
+        } else {
             call(value, TEXT_32, port_u32(port, value->locals, VALUE), text, radix);
         }
-        if (letter == 'X')
-        {
+        if (letter == 'X') {
             port_call(port, TEXT_UPPER, value->buffer, vertrix_lift_edx, radix, value->state);
         }
         length = call(value, TEXT_LENGTH_LIMIT, text, DATA_SELECTOR, 0xffffffffu);
     }
     port_set32(port, value->state, TEXT_LENGTH, length);
-    if ((int32_t)length < (int32_t)precision)
-    {
+    if ((int32_t)length < (int32_t)precision) {
         port_set32(port, value->state, LEADING_ZEROS, precision - length);
     }
-    if (precision == 0xffffffffu)
-    {
+    if (precision == 0xffffffffu) {
         port_call(port, ZERO_PAD, value->state, length, 0xffffffffu, value->state);
     }
     return text;
@@ -219,33 +188,26 @@ static uint32_t string_text(Value *value, uint32_t letter, uint32_t *segment)
     const uint32_t flags = port_u8(port, value->state, FLAGS);
     uint32_t text = value->buffer;
     port_set8(port, value->buffer, 0, 0);
-    if (flags & FLAG_FAR)
-    {
+    if (flags & FLAG_FAR) {
         const uint32_t at = port_u32(port, value->arguments, 0) + 8;
         port_set32(port, value->arguments, 0, at);
         const uint32_t offset = port_u32(port, at - 8, 0);
         const uint32_t selector = port_u16(port, at - 4, 0);
-        if (offset != 0 || selector != 0)
-        {
+        if (offset != 0 || selector != 0) {
             *segment = selector;
             text = offset;
         }
-    }
-    else
-    {
+    } else {
         const uint32_t offset = next(value);
-        if (offset != 0)
-        {
+        if (offset != 0) {
             text = offset;
             *segment = DATA_SELECTOR;
         }
     }
     const int wide = letter == 'S' ? !(flags & FLAG_SHORT) : (flags & FLAG_LONG) != 0;
     const uint32_t precision = state_u32(value, PRECISION);
-    uint32_t length =
-        call(value, wide ? WIDE_TEXT_LENGTH_LIMIT : TEXT_LENGTH_LIMIT, text, *segment, precision);
-    if ((int32_t)precision >= 0 && (int32_t)length > (int32_t)precision)
-    {
+    uint32_t length = call(value, wide ? WIDE_TEXT_LENGTH_LIMIT : TEXT_LENGTH_LIMIT, text, *segment, precision);
+    if ((int32_t)precision >= 0 && (int32_t)length > (int32_t)precision) {
         length = precision;
     }
     port_set32(port, value->state, TEXT_LENGTH, length);
@@ -257,30 +219,23 @@ static uint32_t string_text(Value *value, uint32_t letter, uint32_t *segment)
 static void pointer_text(Value *value, uint32_t letter)
 {
     Port *port = &value->port;
-    if (state_u32(value, WIDTH) == 0)
-    {
-        port_set32(port, value->state, WIDTH,
-                   (port_u8(port, value->state, FLAGS) & FLAG_FAR) ? 13 : 8);
+    if (state_u32(value, WIDTH) == 0) {
+        port_set32(port, value->state, WIDTH, (port_u8(port, value->state, FLAGS) & FLAG_FAR) ? 13 : 8);
     }
     const uint32_t flags = port_u8(port, value->state, FLAGS) & ~(FLAG_SPACE | FLAG_PLUS);
     port_set8(port, value->state, FLAGS, flags);
     const uint32_t offset = next(value);
-    if (flags & FLAG_FAR)
-    {
+    if (flags & FLAG_FAR) {
         call(value, HEX_DIGITS, next(value) & 0xffff, value->buffer, 4);
         port_set8(port, value->buffer, 4, ':');
         call(value, HEX_DIGITS, offset, value->buffer + 5, 8);
-    }
-    else
-    {
+    } else {
         call(value, HEX_DIGITS, offset, value->buffer, 8);
     }
-    if (letter == 'P')
-    {
+    if (letter == 'P') {
         port_call(port, TEXT_UPPER, value->buffer, vertrix_lift_edx, 8, value->state);
     }
-    port_set32(port, value->state, PREFIX,
-               call(value, TEXT_LENGTH_LIMIT, value->buffer, DATA_SELECTOR, 0xffffffffu));
+    port_set32(port, value->state, PREFIX, call(value, TEXT_LENGTH_LIMIT, value->buffer, DATA_SELECTOR, 0xffffffffu));
 }
 
 /* %c: the byte, or (with l) the wide character's multibyte form, two bytes for a lead byte. */
@@ -288,23 +243,19 @@ static void character_text(Value *value)
 {
     Port *port = &value->port;
     port_set32(port, value->state, PREFIX, 1);
-    if (!(port_u8(port, value->state, FLAGS) & FLAG_LONG))
-    {
+    if (!(port_u8(port, value->state, FLAGS) & FLAG_LONG)) {
         port_set8(port, value->buffer, 0, next(value));
         return;
     }
     const uint32_t at = port_u32(port, value->arguments, 0) + 4;
     port_set32(port, value->arguments, 0, at);
     const uint32_t wide = port_u16(port, at - 4, 0);
-    if (port_call(port, WIDE_TO_MULTIBYTE, value->locals + MULTIBYTE, wide, at, value->state) ==
-        0xffffffffu)
-    {
+    if (port_call(port, WIDE_TO_MULTIBYTE, value->locals + MULTIBYTE, wide, at, value->state) == 0xffffffffu) {
         return;
     }
     const uint32_t lead = port_u8(port, value->locals, MULTIBYTE);
     port_set8(port, value->buffer, 0, lead);
-    if (port_u32(port, MULTIBYTE_ACTIVE, 0) == 0 || !(port_u8(port, LEAD_BYTES + lead, 0) & 1))
-    {
+    if (port_u32(port, MULTIBYTE_ACTIVE, 0) == 0 || !(port_u8(port, LEAD_BYTES + lead, 0) & 1)) {
         return;
     }
     port_set8(port, value->buffer, 1, port_u8(port, value->locals, MULTIBYTE + 1));
@@ -328,54 +279,36 @@ uint32_t vertrix_port_rtl_format_value_4dfb24(PORT_SIGNATURE)
     value.arguments = entry->edx;
     value.state = entry->ebx;
     value.locals = entry->esp - LOCALS;
-    for (uint32_t field = PREFIX; field <= TRAILING_ZEROS; field += 4)
-    {
+    for (uint32_t field = PREFIX; field <= TRAILING_ZEROS; field += 4) {
         port_set32(port, value.state, field, 0);
     }
     const uint32_t letter = port_u8(port, value.state, LETTER);
     uint32_t text = value.buffer;
     uint32_t segment = DATA_SELECTOR;
-    if (is_integer(letter))
-    {
+    if (is_integer(letter)) {
         take_integer(&value, letter);
         text = integer_text(&value, letter);
-    }
-    else if (letter == 's' || letter == 'S')
-    {
+    } else if (letter == 's' || letter == 'S') {
         text = string_text(&value, letter, &segment);
-    }
-    else if (letter == 'p' || letter == 'P')
-    {
+    } else if (letter == 'p' || letter == 'P') {
         pointer_text(&value, letter);
-    }
-    else if (letter == 'c')
-    {
+    } else if (letter == 'c') {
         character_text(&value);
-    }
-    else if (letter == 'C')
-    {
+    } else if (letter == 'C') {
         const uint32_t wide = next(&value) & 0xffff;
-        const uint32_t length =
-            port_call(port, WIDE_TO_MULTIBYTE, value.buffer, wide, value.state, value.state);
+        const uint32_t length = port_call(port, WIDE_TO_MULTIBYTE, value.buffer, wide, value.state, value.state);
         port_set32(port, value.state, PREFIX, length == 0xffffffffu ? 0 : length);
-    }
-    else if ((letter == 'f' || letter == 'F') && (port_u8(port, value.state, FLAGS) & FLAG_SHORT))
-    {
+    } else if ((letter == 'f' || letter == 'F') && (port_u8(port, value.state, FLAGS) & FLAG_SHORT)) {
         const uint32_t fixed = next(&value);
         port_set32(port, value.locals, VALUE, fixed);
         call(&value, FORMAT_FIXED_POINT, value.buffer, fixed, value.state);
         port_set32(port, value.state, TEXT_LENGTH,
                    call(&value, TEXT_LENGTH_LIMIT, value.buffer, DATA_SELECTOR, 0xffffffffu));
-    }
-    else if (letter == 'e' || letter == 'E' || letter == 'f' || letter == 'F' || letter == 'g' ||
-             letter == 'G')
-    {
+    } else if (letter == 'e' || letter == 'E' || letter == 'f' || letter == 'F' || letter == 'g' || letter == 'G') {
         call(&value, FORMAT_FLOAT, value.buffer, value.arguments, value.state);
         port_call(port, ZERO_PAD, value.state, vertrix_lift_edx, value.state, value.state);
         text = value.buffer + 1;
-    }
-    else
-    {
+    } else {
         port_set32(port, value.state, WIDTH, 0);
         port_set8(port, value.buffer, 0, letter);
         port_set32(port, value.state, PREFIX, 1);

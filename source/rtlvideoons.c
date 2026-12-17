@@ -5,8 +5,7 @@
  * wraps the back buffer (MYBUFFER_Background) and the offscreen surface (MYBUFFER_Trans_Buffer) in
  * images (0x558c7c, 0x558c84). An 8-bit mode also gets the palette. */
 
-enum
-{
+enum {
     /* Locals handed out by address, below the saved ebp. */
     BELOW = 0x11c,
     DESC = 0x9c,    /* DDSURFACEDESC2 for the surfaces created */
@@ -112,19 +111,17 @@ enum
 static const uint16_t SIZES[6][2] = {{0x140, 0xc8},  {0x280, 0x190}, {0x280, 0x1e0},
                                      {0x320, 0x258}, {0x400, 0x300}, {0x500, 0x400}};
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t display, window;
 } Video;
 
 /* A COM method of `object`, the object first on the stack. */
-static uint32_t method(Video *v, uint32_t object, uint32_t offset, uint32_t eax, uint32_t edx,
-                       uint32_t ebx, uint32_t ecx, const uint32_t *rest, unsigned count)
+static uint32_t method(Video *v, uint32_t object, uint32_t offset, uint32_t eax, uint32_t edx, uint32_t ebx,
+                       uint32_t ecx, const uint32_t *rest, unsigned count)
 {
     uint32_t stack[6] = {object};
-    for (unsigned i = 0; i < count; i++)
-    {
+    for (unsigned i = 0; i < count; i++) {
         stack[1 + i] = rest[i];
     }
     const uint32_t target = port_u32(v->port, port_u32(v->port, object, 0), offset);
@@ -159,8 +156,7 @@ static void clear(Port *port, uint32_t at, uint32_t bytes, uint32_t ecx)
 /* The mode's size and depth, and the sizes the display keeps for it. */
 static int set_mode_size(Port *port, uint32_t display, uint32_t mode)
 {
-    if (mode >= 24)
-    {
+    if (mode >= 24) {
         return 0;
     }
     port_set16(port, display, DISPLAY_WIDTH, SIZES[mode % 6][0]);
@@ -169,8 +165,8 @@ static int set_mode_size(Port *port, uint32_t display, uint32_t mode)
     const uint32_t depth = port_u16(port, display, DISPLAY_DEPTH);
     port_set16(port, display, DISPLAY_PIXEL_BYTES, depth >> 3);
     const uint32_t pixel_bytes = port_u16(port, display, DISPLAY_PIXEL_BYTES);
-    const uint32_t bytes = port_u16(port, display, DISPLAY_WIDTH) *
-                           port_u16(port, display, DISPLAY_HEIGHT) * pixel_bytes;
+    const uint32_t bytes =
+        port_u16(port, display, DISPLAY_WIDTH) * port_u16(port, display, DISPLAY_HEIGHT) * pixel_bytes;
     port_set32(port, display, DISPLAY_BYTES, bytes);
     port_set32(port, display, DISPLAY_WORDS, bytes >> 1);
     port_set32(port, display, DISPLAY_DWORDS, bytes >> 2);
@@ -186,9 +182,8 @@ static int set_mode_size(Port *port, uint32_t display, uint32_t mode)
 /* An image over a locked surface's pixels (0x487280), stored at `global`. */
 static void wrap_surface(Port *port, uint32_t display, uint32_t locked, uint32_t global)
 {
-    const uint32_t image =
-        port_call(port, IMAGE_OVER, port_u32(port, locked, DESC_SURFACE),
-                  port_u32(port, locked, DESC_WIDTH), port_u32(port, locked, DESC_HEIGHT), 0);
+    const uint32_t image = port_call(port, IMAGE_OVER, port_u32(port, locked, DESC_SURFACE),
+                                     port_u32(port, locked, DESC_WIDTH), port_u32(port, locked, DESC_HEIGHT), 0);
     port_set32(port, global, 0, image);
     port_set8(port, image, 0xd, port_u8(port, display, DISPLAY_IMAGE_BYTE));
     port_set32(port, image, 0x14, port_u32(port, locked, DESC_PITCH));
@@ -210,47 +205,38 @@ uint32_t vertrix_port_video_on_484b60(PORT_SIGNATURE)
     const uint32_t mode = entry->ebx & 0xff;
     Video v = {&port, display, entry->edx};
 
-    for (uint32_t k = 0; k < 4; k++)
-    {
+    for (uint32_t k = 0; k < 4; k++) {
         port_set32(&port, display, DISPLAY_DDRAW + 4 * k, 0);
     }
     const uint32_t create[4] = {0, display + DISPLAY_DDRAW, IID_IDIRECTDRAW7, 0};
-    uint32_t hr = port_call_stack(&port, DIRECTDRAW_CREATE_EX, display + DISPLAY_DDRAW, v.window,
-                                  entry->ebx, entry->ecx, create, 4);
-    if (hr != 0)
-    {
+    uint32_t hr = port_call_stack(&port, DIRECTDRAW_CREATE_EX, display + DISPLAY_DDRAW, v.window, entry->ebx,
+                                  entry->ecx, create, 4);
+    if (hr != 0) {
         return fail(&v, FAILED_CREATE, hr);
     }
     uint32_t ddraw = port_u32(&port, display, DISPLAY_DDRAW);
     uint32_t hwnd = main_window(&port);
     uint32_t level[2] = {hwnd, COOPERATIVE};
-    hr = method(&v, ddraw, DDRAW_SET_COOPERATIVE_LEVEL, hwnd, ddraw, entry->ebx,
-                port_u32(&port, ddraw, 0), level, 2);
-    if (hr != 0)
-    {
+    hr = method(&v, ddraw, DDRAW_SET_COOPERATIVE_LEVEL, hwnd, ddraw, entry->ebx, port_u32(&port, ddraw, 0), level, 2);
+    if (hr != 0) {
         return fail(&v, FAILED_COOPERATE, hr);
     }
-    if (!set_mode_size(&port, display, mode))
-    {
+    if (!set_mode_size(&port, display, mode)) {
         /* The message's argument is the mode, in the low byte of the ecx left 0. */
         return fail(&v, FAILED_MODE_NUMBER, mode);
     }
     const uint32_t width = port_u16(&port, display, DISPLAY_WIDTH);
-    const uint32_t size[5] = {width, port_u16(&port, display, DISPLAY_HEIGHT),
-                              port_u16(&port, display, DISPLAY_DEPTH), 0, 0};
-    hr = method(&v, ddraw, DDRAW_SET_DISPLAY_MODE, ddraw, width, entry->ebx,
-                port_u32(&port, ddraw, 0), size, 5);
-    if (hr != 0)
-    {
+    const uint32_t size[5] = {width, port_u16(&port, display, DISPLAY_HEIGHT), port_u16(&port, display, DISPLAY_DEPTH),
+                              0, 0};
+    hr = method(&v, ddraw, DDRAW_SET_DISPLAY_MODE, ddraw, width, entry->ebx, port_u32(&port, ddraw, 0), size, 5);
+    if (hr != 0) {
         return fail(&v, FAILED_SET_MODE, hr);
     }
     ddraw = port_u32(&port, display, DISPLAY_DDRAW);
     hwnd = main_window(&port);
     level[0] = hwnd;
-    hr = method(&v, ddraw, DDRAW_SET_COOPERATIVE_LEVEL, ddraw, hwnd, 0, port_u32(&port, ddraw, 0),
-                level, 2);
-    if (hr != 0)
-    {
+    hr = method(&v, ddraw, DDRAW_SET_COOPERATIVE_LEVEL, ddraw, hwnd, 0, port_u32(&port, ddraw, 0), level, 2);
+    if (hr != 0) {
         return fail(&v, FAILED_COOPERATE_AGAIN, hr);
     }
 
@@ -262,20 +248,16 @@ uint32_t vertrix_port_video_on_484b60(PORT_SIGNATURE)
     port_set32(&port, desc, DESC_BACK_BUFFERS, 1);
     ddraw = port_u32(&port, display, DISPLAY_DDRAW);
     uint32_t created[3] = {desc, display + DISPLAY_PRIMARY, 0};
-    hr = method(&v, ddraw, DDRAW_CREATE_SURFACE, ddraw, port_u32(&port, ddraw, 0), CAPS_FLIP_CHAIN,
-                desc, created, 3);
-    if (hr != 0)
-    {
+    hr = method(&v, ddraw, DDRAW_CREATE_SURFACE, ddraw, port_u32(&port, ddraw, 0), CAPS_FLIP_CHAIN, desc, created, 3);
+    if (hr != 0) {
         return fail(&v, FAILED_PRIMARY, hr);
     }
     clear(&port, caps, 0x10, desc);
     port_set32(&port, caps, 0, CAPS_BACK_BUFFER);
     const uint32_t primary = port_u32(&port, display, DISPLAY_PRIMARY);
     const uint32_t attached[2] = {caps, display + DISPLAY_BACK};
-    hr = method(&v, primary, SURFACE_GET_ATTACHED, primary, port_u32(&port, primary, 0), 0x10, caps,
-                attached, 2);
-    if (hr != 0 || port_u32(&port, display, DISPLAY_BACK) == 0)
-    {
+    hr = method(&v, primary, SURFACE_GET_ATTACHED, primary, port_u32(&port, primary, 0), 0x10, caps, attached, 2);
+    if (hr != 0 || port_u32(&port, display, DISPLAY_BACK) == 0) {
         return fail(&v, FAILED_BACK, hr);
     }
 
@@ -284,42 +266,32 @@ uint32_t vertrix_port_video_on_484b60(PORT_SIGNATURE)
     port_set32(&port, locked, 0, SURFACE_DESC_BYTES);
     const uint32_t back = port_u32(&port, display, DISPLAY_BACK);
     const uint32_t lock[4] = {0, locked, DDLOCK_WAIT, 0};
-    hr = method(&v, back, SURFACE_LOCK, back, port_u32(&port, back, 0), SURFACE_DESC_BYTES, locked,
-                lock, 4);
-    if (hr != 0)
-    {
+    hr = method(&v, back, SURFACE_LOCK, back, port_u32(&port, back, 0), SURFACE_DESC_BYTES, locked, lock, 4);
+    if (hr != 0) {
         return fail(&v, FAILED_LOCK_BACK, hr);
     }
-    if (port_u32(&port, locked, DESC_SURFACE) == 0)
-    {
+    if (port_u32(&port, locked, DESC_SURFACE) == 0) {
         return give_up(&v);
     }
     const uint32_t depth = port_u16(&port, display, DISPLAY_DEPTH);
-    if (depth == 8)
-    {
+    if (depth == 8) {
         /* 3-3-2 for the palette's colours. */
         port_set32(&port, display, DISPLAY_RED, 0xe0);
         port_set32(&port, display, DISPLAY_GREEN, 0x1c);
         port_set32(&port, display, DISPLAY_BLUE, 3);
         port_set32(&port, display, DISPLAY_ALPHA, 0);
-    }
-    else
-    {
-        for (uint32_t k = 0; k < 4; k++)
-        {
+    } else {
+        for (uint32_t k = 0; k < 4; k++) {
             port_set32(&port, display, 4 * k, port_u32(&port, locked, DESC_RED_MASK + 4 * k));
         }
-        if (depth == 32)
-        {
+        if (depth == 32) {
             port_set32(&port, display, DISPLAY_ALPHA, 0xff000000u);
         }
     }
     const uint32_t blue = port_u32(&port, display, DISPLAY_BLUE);
     const uint32_t alpha = port_u32(&port, display, DISPLAY_ALPHA);
-    if (port_call_stack(&port, SET_FORMAT, display + DISPLAY_FORMAT,
-                        port_u32(&port, display, DISPLAY_RED),
-                        port_u32(&port, display, DISPLAY_GREEN), blue, &alpha, 1) == 0)
-    {
+    if (port_call_stack(&port, SET_FORMAT, display + DISPLAY_FORMAT, port_u32(&port, display, DISPLAY_RED),
+                        port_u32(&port, display, DISPLAY_GREEN), blue, &alpha, 1) == 0) {
         return give_up(&v);
     }
     wrap_surface(&port, display, locked, BACK_IMAGE);
@@ -327,23 +299,19 @@ uint32_t vertrix_port_video_on_484b60(PORT_SIGNATURE)
     const uint32_t height = port_u32(&port, locked, DESC_HEIGHT);
     const uint32_t unlock[1] = {0};
     const uint32_t back_again = port_u32(&port, display, DISPLAY_BACK);
-    hr = method(&v, back_again, SURFACE_UNLOCK, back_again, port_u32(&port, back_again, 0), height,
-                blue, unlock, 1);
-    if (hr != 0)
-    {
+    hr = method(&v, back_again, SURFACE_UNLOCK, back_again, port_u32(&port, back_again, 0), height, blue, unlock, 1);
+    if (hr != 0) {
         return fail(&v, FAILED_UNLOCK_BACK, hr);
     }
     port_set32(&port, display, DISPLAY_IN_VIDEO_MEMORY,
                (port_u8(&port, locked, DESC_CAPS + 1) & CAPS_VIDEO_MEMORY_BYTE) != 0);
-    if (port_u16(&port, display, DISPLAY_DEPTH) == 8)
-    {
+    if (port_u16(&port, display, DISPLAY_DEPTH) == 8) {
         port_call(&port, PALETTE_CLEAR, PALETTE, 0, PALETTE_BYTES, blue);
         port_call(&port, MEMSET, PALETTE_SAVED, 0, PALETTE_BYTES, blue);
         port_call(&port, PALETTE_APPLY, PALETTE, 0, PALETTE_BYTES, blue);
-        port_call(&port, PALETTE_ATTACH_DDRAW, v.window, port_u32(&port, display, DISPLAY_DDRAW),
-                  PALETTE_BYTES, blue);
-        port_call(&port, PALETTE_ATTACH_PRIMARY, v.window,
-                  port_u32(&port, display, DISPLAY_PRIMARY), PALETTE_BYTES, blue);
+        port_call(&port, PALETTE_ATTACH_DDRAW, v.window, port_u32(&port, display, DISPLAY_DDRAW), PALETTE_BYTES, blue);
+        port_call(&port, PALETTE_ATTACH_PRIMARY, v.window, port_u32(&port, display, DISPLAY_PRIMARY), PALETTE_BYTES,
+                  blue);
     }
 
     /* The offscreen surface, in video memory when there is room, else in system memory. */
@@ -356,11 +324,9 @@ uint32_t vertrix_port_video_on_484b60(PORT_SIGNATURE)
     port_set32(&port, desc, DESC_WIDTH, port_u16(&port, display, DISPLAY_WIDTH));
     ddraw = port_u32(&port, display, DISPLAY_DDRAW);
     created[1] = offscreen_slot;
-    hr = method(&v, ddraw, DDRAW_CREATE_SURFACE, ddraw, port_u32(&port, ddraw, 0), FLAGS_SIZED,
-                desc, created, 3);
+    hr = method(&v, ddraw, DDRAW_CREATE_SURFACE, ddraw, port_u32(&port, ddraw, 0), FLAGS_SIZED, desc, created, 3);
     uint32_t ecx = desc;
-    if (hr == DDERR_OUTOFVIDEOMEMORY)
-    {
+    if (hr == DDERR_OUTOFVIDEOMEMORY) {
         clear(&port, desc, SURFACE_DESC_BYTES, desc);
         port_set32(&port, desc, 0, SURFACE_DESC_BYTES);
         port_set32(&port, desc, DESC_FLAGS, FLAGS_SIZED);
@@ -371,21 +337,18 @@ uint32_t vertrix_port_video_on_484b60(PORT_SIGNATURE)
         ecx = port_u32(&port, ddraw, 0);
         hr = method(&v, ddraw, DDRAW_CREATE_SURFACE, ddraw, desc, offscreen_slot, ecx, created, 3);
     }
-    if (hr != 0)
-    {
+    if (hr != 0) {
         return fail(&v, FAILED_OFFSCREEN, hr);
     }
     clear(&port, locked, SURFACE_DESC_BYTES, ecx);
     port_set32(&port, locked, 0, SURFACE_DESC_BYTES);
     const uint32_t offscreen = port_u32(&port, offscreen_slot, 0);
-    hr = method(&v, offscreen, SURFACE_LOCK, offscreen, locked, SURFACE_DESC_BYTES,
-                port_u32(&port, offscreen, 0), lock, 4);
-    if (hr != 0)
-    {
+    hr = method(&v, offscreen, SURFACE_LOCK, offscreen, locked, SURFACE_DESC_BYTES, port_u32(&port, offscreen, 0), lock,
+                4);
+    if (hr != 0) {
         return fail(&v, FAILED_LOCK_OFFSCREEN, hr);
     }
-    if (port_u32(&port, locked, DESC_SURFACE) == 0)
-    {
+    if (port_u32(&port, locked, DESC_SURFACE) == 0) {
         return give_up(&v);
     }
     wrap_surface(&port, display, locked, OFFSCREEN_IMAGE);
@@ -393,11 +356,9 @@ uint32_t vertrix_port_video_on_484b60(PORT_SIGNATURE)
     port_set32(&port, image_again, 0, port_u32(&port, locked, DESC_SURFACE));
     port_call(&port, IMAGE_NAME, image_again, OFFSCREEN_NAME, 0, 0);
     const uint32_t offscreen_again = port_u32(&port, offscreen_slot, 0);
-    hr = method(&v, offscreen_again, SURFACE_UNLOCK, offscreen_again,
-                port_u32(&port, offscreen_again, 0), port_u32(&port, locked, DESC_HEIGHT),
-                image_again, unlock, 1);
-    if (hr != 0)
-    {
+    hr = method(&v, offscreen_again, SURFACE_UNLOCK, offscreen_again, port_u32(&port, offscreen_again, 0),
+                port_u32(&port, locked, DESC_HEIGHT), image_again, unlock, 1);
+    if (hr != 0) {
         return fail(&v, FAILED_UNLOCK_OFFSCREEN, hr);
     }
     return port_return(&port, 1, 0);

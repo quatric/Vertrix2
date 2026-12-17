@@ -3,8 +3,8 @@
 /* The particles of the effects. */
 
 /* A draw (0x4826c0 of 0x598d30) below `limit`, less `half`, by 0x32. */
-static uint32_t particle_drift(Port *port, uint32_t limit, uint32_t half, uint32_t ebx,
-                               uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp)
+static uint32_t particle_drift(Port *port, uint32_t limit, uint32_t half, uint32_t ebx, uint32_t ecx, uint32_t esi,
+                               uint32_t edi, uint32_t ebp)
 {
     uint32_t drawn = port_call_with(port, 0x4826c0, 0x598d30, limit, ebx, ecx, esi, edi, ebp);
     return ((drawn & 0xffff0000u) | ((drawn - half) & 0xffff)) * 0x32;
@@ -22,10 +22,7 @@ static uint32_t particle_drift(Port *port, uint32_t limit, uint32_t half, uint32
  * ecx and esi kept. */
 uint32_t vertrix_port_particle_emit_43dc80(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0xc
-    };
+    enum { BELOW = 0xc };
     Port port;
     uint32_t effect = entry->eax;
     uint32_t particle = entry->edx;
@@ -47,57 +44,44 @@ uint32_t vertrix_port_particle_emit_43dc80(PORT_SIGNATURE)
     port_set16(&port, 0, 0x540fd0, width >> 1);
     port_set32(&port, particle, 0x70, 0);
     port_set16(&port, 0, 0x540fd2, height >> 1);
-    if (port_u32(&port, effect, 0x94c) != 1)
-    {
+    if (port_u32(&port, effect, 0x94c) != 1) {
         kind = port_call_with(&port, 0x4826c0, 0x598d30, 7, effect, particle, 0, edi, ebp) & 0xffff;
         esi = kind;
-        port_call_with(&port, 0x4ac8d0, particle, kind * 0x1c + 0x544ac0, effect, particle, esi,
-                       edi, ebp);
+        port_call_with(&port, 0x4ac8d0, particle, kind * 0x1c + 0x544ac0, effect, particle, esi, edi, ebp);
         port_set8(&port, particle, 0x52, 0xd);
         port_call_with(&port, 0x4ac7b0, particle, 2, effect, particle, esi, edi, ebp);
         port_call_with(&port, 0x4ac490, particle,
-                       port_call_with(&port, 0x415470, kind, vertrix_lift_edx, effect, particle,
-                                      esi, edi, ebp),
-                       effect, particle, esi, edi, ebp);
+                       port_call_with(&port, 0x415470, kind, vertrix_lift_edx, effect, particle, esi, edi, ebp), effect,
+                       particle, esi, edi, ebp);
         port_call_with(&port, 0x4ac710, particle, 0, effect, particle, esi, edi, ebp);
-    }
-    else if ((port_call_with(&port, 0x4826c0, 0x598d30, 2, effect, particle, esi, edi, ebp) &
-              0xffff) == 0)
-    {
+    } else if ((port_call_with(&port, 0x4826c0, 0x598d30, 2, effect, particle, esi, edi, ebp) & 0xffff) == 0) {
         port_call_with(&port, 0x4ac8d0, particle, 0x544c2c, effect, particle, esi, edi, ebp);
         port_set8(&port, particle, 0x52,
                   port_call_with(&port, 0x4826c0, 0x598d30, 0xe, effect, particle, esi, edi, ebp));
         port_call_with(&port, 0x4ac7b0, particle, 2, effect, particle, esi, edi, ebp);
-        port_call_with(
-            &port, 0x4ac470, particle,
-            (port_call_with(&port, 0x4826c0, 0x598d30, 5, effect, particle, esi, edi, ebp) &
-             0xffff) +
-                2,
-            effect, particle, esi, edi, ebp);
+        port_call_with(&port, 0x4ac470, particle,
+                       (port_call_with(&port, 0x4826c0, 0x598d30, 5, effect, particle, esi, edi, ebp) & 0xffff) + 2,
+                       effect, particle, esi, edi, ebp);
         port_set8(&port, particle, 0x93, 0);
-    }
-    else
-    {
+    } else {
         port_call_with(&port, 0x4ac8d0, particle, 0x544a34, effect, particle, esi, edi, ebp);
         port_set8(&port, particle, 0x52, 0xd);
         port_call_with(&port, 0x4ac7d0, particle, 0xa, effect, particle, esi, edi, ebp);
         port_call_with(&port, 0x4ac470, particle, 0x186a0, effect, particle, esi, edi, ebp);
-        port_call_with(
-            &port, 0x4ac710, particle,
-            port_call_with(&port, 0x4826c0, 0x598d30, 0x13, effect, particle, esi, edi, ebp) &
-                0xffff,
-            effect, particle, esi, edi, ebp);
+        port_call_with(&port, 0x4ac710, particle,
+                       port_call_with(&port, 0x4826c0, 0x598d30, 0x13, effect, particle, esi, edi, ebp) & 0xffff,
+                       effect, particle, esi, edi, ebp);
         port_set8(&port, particle, 0x93, 1);
         port_set8(&port, particle, 0x4e, 0x32);
         port_set8(&port, particle, 0x94, 1);
         port_set8(&port, particle, 0x95, 4);
     }
     port_call_with(&port, 0x4ac8a0, particle, vertrix_lift_edx, effect, particle, esi, edi, ebp);
-    eax = particle_drift(&port, port_u16(&port, 0, 0x540fcc), port_u16(&port, 0, 0x540fd0), effect,
-                         particle, esi, edi, ebp);
+    eax = particle_drift(&port, port_u16(&port, 0, 0x540fcc), port_u16(&port, 0, 0x540fd0), effect, particle, esi, edi,
+                         ebp);
     port_set16(&port, particle, 8, eax);
-    eax = particle_drift(&port, port_u16(&port, 0, 0x540fce), port_u16(&port, 0, 0x540fd2), effect,
-                         particle, esi, edi, ebp);
+    eax = particle_drift(&port, port_u16(&port, 0, 0x540fce), port_u16(&port, 0, 0x540fd2), effect, particle, esi, edi,
+                         ebp);
     port_set16(&port, particle, 0xe, 0);
     port_set16(&port, particle, 0x16, 0);
     port_set16(&port, particle, 0xa, eax);

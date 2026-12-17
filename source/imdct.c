@@ -1,7 +1,6 @@
 #include "imdct.h"
 
-enum
-{
+enum {
     SINGLE_MULTIPLY = 0x4d8177,
     SINGLE_SUBTRACT = 0x4d809c,
     SINGLE_ADD = 0x4d80a6,
@@ -30,8 +29,7 @@ enum
     TWIDDLE_8 = 0x52c308
 };
 
-typedef struct Imdct
-{
+typedef struct Imdct {
     Port port;
     uint32_t input;
     uint32_t previous;
@@ -92,25 +90,21 @@ static void half(Imdct *m, uint32_t sum, uint32_t y, unsigned j)
     uint32_t u = add(m, sum, y);
     uint32_t v;
     uint32_t product;
-    port_windows_set32(&m->port, &m->windows, m->overlap, j * 4,
-                       mul(m, u, weight(m, WINDOW_OVERLAP + j)));
-    port_windows_set32(&m->port, &m->windows, m->overlap, k * 4,
-                       mul(m, u, weight(m, WINDOW_OVERLAP + k)));
+    port_windows_set32(&m->port, &m->windows, m->overlap, j * 4, mul(m, u, weight(m, WINDOW_OVERLAP + j)));
+    port_windows_set32(&m->port, &m->windows, m->overlap, k * 4, mul(m, u, weight(m, WINDOW_OVERLAP + k)));
     v = sub(m, sum, y);
     /* The previous overlap is read after each product, as the original does. */
     product = mul(m, v, weight(m, k));
-    port_windows_set32(
-        &m->port, &m->windows, m->output, k * OUTPUT_STEP,
-        add(m, port_windows_u32(&m->port, &m->windows, m->previous, k * 4), product));
+    port_windows_set32(&m->port, &m->windows, m->output, k * OUTPUT_STEP,
+                       add(m, port_windows_u32(&m->port, &m->windows, m->previous, k * 4), product));
     product = mul(m, v, weight(m, j));
-    port_windows_set32(
-        &m->port, &m->windows, m->output, j * OUTPUT_STEP,
-        add(m, port_windows_u32(&m->port, &m->windows, m->previous, j * 4), product));
+    port_windows_set32(&m->port, &m->windows, m->output, j * OUTPUT_STEP,
+                       add(m, port_windows_u32(&m->port, &m->windows, m->previous, j * 4), product));
 }
 
 /* The butterfly of the even part (a, c) and the odd part (b, d). */
-static void butterfly(Imdct *m, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t first,
-                      uint32_t second, unsigned j_first, unsigned j_second)
+static void butterfly(Imdct *m, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t first, uint32_t second,
+                      unsigned j_first, unsigned j_second)
 {
     uint32_t sum = add(m, a, b);
     half(m, sum, mul(m, add(m, c, d), constant(m, first)), j_first);
@@ -120,47 +114,43 @@ static void butterfly(Imdct *m, uint32_t a, uint32_t b, uint32_t c, uint32_t d, 
 
 /* x[first] * p, then base, x[first + 8] * q and x[first + 12] * r added or subtracted in the
  * original's order: form 0 adds all three, 1 subtracts the first two, 2 the first and last. */
-static uint32_t even_term(Imdct *m, unsigned first, uint32_t base, uint32_t p, uint32_t q,
-                          uint32_t r, int form)
+static uint32_t even_term(Imdct *m, unsigned first, uint32_t base, uint32_t p, uint32_t q, uint32_t r, int form)
 {
     uint32_t x = mul(m, in(m, first), constant(m, p));
-    switch (form)
-    {
-        case 0:
-            x = add(m, x, base);
-            x = add(m, x, mul(m, in(m, first + 8), constant(m, q)));
-            return add(m, x, mul(m, in(m, first + 12), constant(m, r)));
-        case 1:
-            x = sub(m, x, base);
-            x = sub(m, x, mul(m, in(m, first + 8), constant(m, q)));
-            return add(m, x, mul(m, in(m, first + 12), constant(m, r)));
-        default:
-            x = sub(m, x, base);
-            x = add(m, x, mul(m, in(m, first + 8), constant(m, q)));
-            return sub(m, x, mul(m, in(m, first + 12), constant(m, r)));
+    switch (form) {
+    case 0:
+        x = add(m, x, base);
+        x = add(m, x, mul(m, in(m, first + 8), constant(m, q)));
+        return add(m, x, mul(m, in(m, first + 12), constant(m, r)));
+    case 1:
+        x = sub(m, x, base);
+        x = sub(m, x, mul(m, in(m, first + 8), constant(m, q)));
+        return add(m, x, mul(m, in(m, first + 12), constant(m, r)));
+    default:
+        x = sub(m, x, base);
+        x = add(m, x, mul(m, in(m, first + 8), constant(m, q)));
+        return sub(m, x, mul(m, in(m, first + 12), constant(m, r)));
     }
 }
 
 /* x[first - 4] and x[first] * p, x[first + 4] * q, base and x[first + 12] * r: form 0 adds them
  * all, 1 subtracts the first two products, 2 the first and last. */
-static uint32_t odd_term(Imdct *m, unsigned first, uint32_t base, uint32_t p, uint32_t q,
-                         uint32_t r, int form)
+static uint32_t odd_term(Imdct *m, unsigned first, uint32_t base, uint32_t p, uint32_t q, uint32_t r, int form)
 {
     uint32_t x;
-    switch (form)
-    {
-        case 0:
-            x = add(m, in(m, first - 4), mul(m, in(m, first), constant(m, p)));
-            x = add(m, add(m, x, mul(m, in(m, first + 4), constant(m, q))), base);
-            return add(m, x, mul(m, in(m, first + 12), constant(m, r)));
-        case 1:
-            x = sub(m, in(m, first - 4), mul(m, in(m, first), constant(m, p)));
-            x = add(m, sub(m, x, mul(m, in(m, first + 4), constant(m, q))), base);
-            return add(m, x, mul(m, in(m, first + 12), constant(m, r)));
-        default:
-            x = sub(m, in(m, first - 4), mul(m, in(m, first), constant(m, p)));
-            x = add(m, add(m, x, mul(m, in(m, first + 4), constant(m, q))), base);
-            return sub(m, x, mul(m, in(m, first + 12), constant(m, r)));
+    switch (form) {
+    case 0:
+        x = add(m, in(m, first - 4), mul(m, in(m, first), constant(m, p)));
+        x = add(m, add(m, x, mul(m, in(m, first + 4), constant(m, q))), base);
+        return add(m, x, mul(m, in(m, first + 12), constant(m, r)));
+    case 1:
+        x = sub(m, in(m, first - 4), mul(m, in(m, first), constant(m, p)));
+        x = add(m, sub(m, x, mul(m, in(m, first + 4), constant(m, q))), base);
+        return add(m, x, mul(m, in(m, first + 12), constant(m, r)));
+    default:
+        x = sub(m, in(m, first - 4), mul(m, in(m, first), constant(m, p)));
+        x = add(m, add(m, x, mul(m, in(m, first + 4), constant(m, q))), base);
+        return sub(m, x, mul(m, in(m, first + 12), constant(m, r)));
     }
 }
 
@@ -188,12 +178,10 @@ uint32_t vertrix_port_imdct_long(PORT_SIGNATURE)
     port_windows_add(&m.port, &m.windows, m.output, (SAMPLES - 1) * OUTPUT_STEP + 4);
     port_windows_add(&m.port, &m.windows, COS_A, TWIDDLE_8 + 4 - COS_A);
     /* x[i] += x[i - 1] from the top, then the odd ones x[i] += x[i - 2]. */
-    for (i = SAMPLES - 1; i != 0; i--)
-    {
+    for (i = SAMPLES - 1; i != 0; i--) {
         port_windows_set32(&m.port, &m.windows, m.input, i * 4, add(&m, in(&m, i), in(&m, i - 1)));
     }
-    for (i = SAMPLES - 1; i > 1; i -= 2)
-    {
+    for (i = SAMPLES - 1; i > 1; i -= 2) {
         port_windows_set32(&m.port, &m.windows, m.input, i * 4, add(&m, in(&m, i), in(&m, i - 2)));
     }
     six = mul(&m, in(&m, 6), constant(&m, COS_C));
@@ -239,8 +227,7 @@ uint32_t vertrix_port_imdct_long(PORT_SIGNATURE)
 
 uint32_t vertrix_port_mpeg_antialias(PORT_SIGNATURE)
 {
-    enum
-    {
+    enum {
         FIXED_MULTIPLY = 0x4d8177,
         FIXED_SUBTRACT = 0x4d809c,
         FIXED_ADD = 0x4d80a6,
@@ -254,28 +241,22 @@ uint32_t vertrix_port_mpeg_antialias(PORT_SIGNATURE)
     uint32_t edx = entry->edx;
     uint32_t count;
     port_open(&port, calls, services, globals, entry);
-    if (port_u32(&port, granule, 0x10) == 2)
-    {
-        if (port_u32(&port, granule, 0x14) == 0)
-        {
+    if (port_u32(&port, granule, 0x10) == 2) {
+        if (port_u32(&port, granule, 0x14) == 0) {
             return port_return(&port, eax, edx);
         }
         count = 1;
-    }
-    else
-    {
+    } else {
         count = port_u32(&port, granule, 0x40) - 1;
     }
     forward += 0x48;
     eax = count;
-    while (count != 0)
-    {
+    while (count != 0) {
         uint32_t cs = ALIAS_CS;
         uint32_t ca = ALIAS_CA;
         uint32_t back = forward;
         int32_t step;
-        for (step = 7; step >= 0; step--)
-        {
+        for (step = 7; step >= 0; step--) {
             uint32_t lower;
             uint32_t upper;
             uint32_t product;
@@ -284,8 +265,7 @@ uint32_t vertrix_port_mpeg_antialias(PORT_SIGNATURE)
             upper = port_u32(&port, forward, 0);
             product = port_call(&port, FIXED_MULTIPLY, lower, port_u32(&port, cs, 0), upper, lower);
             edx = port_call(&port, FIXED_MULTIPLY, upper, port_u32(&port, ca, 0), upper, lower);
-            port_set32(&port, back, 0,
-                       port_call(&port, FIXED_SUBTRACT, product, edx, upper, lower));
+            port_set32(&port, back, 0, port_call(&port, FIXED_SUBTRACT, product, edx, upper, lower));
             product = port_call(&port, FIXED_MULTIPLY, upper, port_u32(&port, cs, 0), upper, lower);
             edx = port_call(&port, FIXED_MULTIPLY, lower, port_u32(&port, ca, 0), product, lower);
             cs += 4;
@@ -303,13 +283,7 @@ uint32_t vertrix_port_mpeg_antialias(PORT_SIGNATURE)
 
 uint32_t vertrix_port_mpeg_scale_factors(PORT_SIGNATURE)
 {
-    enum
-    {
-        BIT_READ = 0x404680,
-        SLEN_TABLE = 0x51f020,
-        SLEN_TABLE_HALF = 0x51f820,
-        BAND_COUNTS = 0x4f5e98
-    };
+    enum { BIT_READ = 0x404680, SLEN_TABLE = 0x51f020, SLEN_TABLE_HALF = 0x51f820, BAND_COUNTS = 0x4f5e98 };
     Port port;
     uint32_t out = entry->eax;
     uint32_t granule = entry->edx;
@@ -321,35 +295,27 @@ uint32_t vertrix_port_mpeg_scale_factors(PORT_SIGNATURE)
     uint32_t end;
     uint32_t i;
     port_open(&port, calls, services, globals, entry);
-    lengths = entry->ebx == 0
-                  ? port_u32(&port, port_u32(&port, granule, 0xc) * 4, SLEN_TABLE)
-                  : port_u32(&port, (port_u32(&port, granule, 0xc) >> 1) * 4, SLEN_TABLE_HALF);
+    lengths = entry->ebx == 0 ? port_u32(&port, port_u32(&port, granule, 0xc) * 4, SLEN_TABLE)
+                              : port_u32(&port, (port_u32(&port, granule, 0xc) >> 1) * 4, SLEN_TABLE_HALF);
     port_set32(&port, granule, 0x4c, (lengths >> 15) & 1);
-    if (port_u32(&port, granule, 0x10) == 2)
-    {
+    if (port_u32(&port, granule, 0x10) == 2) {
         kind = port_u32(&port, granule, 0x14) != 0 ? 2 : 1;
     }
     counts = kind * 24 + BAND_COUNTS + ((lengths >> 12) & 7) * 4;
     end = counts + 4;
-    for (; counts != end; counts++)
-    {
+    for (; counts != end; counts++) {
         uint32_t bits = lengths & 7;
         uint32_t bands = port_u8(&port, counts, 0);
         lengths >>= 3;
-        if (bits != 0)
-        {
-            for (edx = 0; (int32_t)edx < (int32_t)port_u8(&port, counts, 0); edx++)
-            {
+        if (bits != 0) {
+            for (edx = 0; (int32_t)edx < (int32_t)port_u8(&port, counts, 0); edx++) {
                 port_set32(&port, out, 0, port_call(&port, BIT_READ, bits, edx, bits, out));
                 edx = vertrix_lift_edx;
                 out += 4;
             }
             total += port_u8(&port, counts, 0) * bits;
-        }
-        else
-        {
-            for (i = 0; (int32_t)i < (int32_t)bands; i++)
-            {
+        } else {
+            for (i = 0; (int32_t)i < (int32_t)bands; i++) {
                 port_set32(&port, out, 0, 0);
                 out += 4;
                 bands = port_u8(&port, counts, 0);
@@ -358,8 +324,7 @@ uint32_t vertrix_port_mpeg_scale_factors(PORT_SIGNATURE)
         }
     }
     kind = kind * 2 + 1;
-    for (i = 0; (int32_t)i < (int32_t)kind; i++)
-    {
+    for (i = 0; (int32_t)i < (int32_t)kind; i++) {
         port_set32(&port, out, 0, 0);
         out += 4;
     }
@@ -368,14 +333,7 @@ uint32_t vertrix_port_mpeg_scale_factors(PORT_SIGNATURE)
 
 uint32_t vertrix_port_mpeg_decode_frame(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x10,
-        ARGUMENTS = 2,
-        DECODER = 0x51f01c,
-        FRAME_DATA = 0x51f014,
-        FRAME_BIT = 0x51f018
-    };
+    enum { BELOW = 0x10, ARGUMENTS = 2, DECODER = 0x51f01c, FRAME_DATA = 0x51f014, FRAME_BIT = 0x51f018 };
     Port port;
     uint8_t stack[BELOW + 8 + 4 * ARGUMENTS];
     uint32_t ebp = entry->esp - 4;
@@ -391,23 +349,18 @@ uint32_t vertrix_port_mpeg_decode_frame(PORT_SIGNATURE)
     port_set32(&port, ebp, -8u, entry->edi);
     port_set32(&port, ebp, -0xcu, entry->ecx);
     port_set32(&port, 0, DECODER, decoder);
-    if ((int32_t)port_u32(&port, ebp, 8) < 0x1200)
-    {
+    if ((int32_t)port_u32(&port, ebp, 8) < 0x1200) {
         return port_return(&port, 0xffffffffu, edx);
     }
-    if (edx != 0)
-    {
+    if (edx != 0) {
         uint32_t found = port_call(&port, 0x405e00, decoder, edx, ebx, ecx);
         edx = vertrix_lift_edx;
-        if (found == 0)
-        {
+        if (found == 0) {
             return port_return(&port, 0xffffffffu, edx);
         }
     }
-    if (port_u32(&port, decoder, 0xc) == 0)
-    {
-        if ((int32_t)port_u32(&port, decoder, 8) < 4)
-        {
+    if (port_u32(&port, decoder, 0xc) == 0) {
+        if ((int32_t)port_u32(&port, decoder, 8) < 4) {
             return port_return(&port, 1, edx);
         }
         port_call(&port, 0x405f30, decoder, edx, ebx, ecx);
@@ -415,28 +368,23 @@ uint32_t vertrix_port_mpeg_decode_frame(PORT_SIGNATURE)
         edx = vertrix_lift_edx;
         port_set32(&port, decoder, 0xc, port_u32(&port, decoder, 0x58));
     }
-    if ((int32_t)port_u32(&port, decoder, 0x58) > (int32_t)port_u32(&port, decoder, 8))
-    {
+    if ((int32_t)port_u32(&port, decoder, 0x58) > (int32_t)port_u32(&port, decoder, 8)) {
         return port_return(&port, 1, edx);
     }
     /* The frame goes to one of two 0x900-byte buffers, alternating. */
-    port_set32(&port, 0, FRAME_DATA,
-               port_u32(&port, decoder, 0x3668) * 0x900 + decoder + 0x5c + 0x200);
+    port_set32(&port, 0, FRAME_DATA, port_u32(&port, decoder, 0x3668) * 0x900 + decoder + 0x5c + 0x200);
     port_set32(&port, decoder, 0x3668, (port_u32(&port, decoder, 0x3668) + 1) & 1);
     edx = decoder + 0x5c;
     ecx = 0;
     port_set32(&port, 0, FRAME_BIT, 0);
     copied = 0;
-    if ((int32_t)port_u32(&port, decoder, 0xc) > 0)
-    {
-        do
-        {
+    if ((int32_t)port_u32(&port, decoder, 0xc) > 0) {
+        do {
             uint32_t want;
             reader = port_u32(&port, decoder, 4);
             ecx = port_u32(&port, reader, 4) - port_u32(&port, reader, 8);
             want = port_u32(&port, decoder, 0xc) - copied;
-            if ((int32_t)want <= (int32_t)ecx)
-            {
+            if ((int32_t)want <= (int32_t)ecx) {
                 ecx = want;
             }
             reader = port_u32(&port, decoder, 4);
@@ -450,21 +398,18 @@ uint32_t vertrix_port_mpeg_decode_frame(PORT_SIGNATURE)
             port_set32(&port, decoder, 8, port_u32(&port, decoder, 8) - ecx);
             reader = port_u32(&port, decoder, 4);
             edx = port_u32(&port, reader, 8);
-            if (edx == port_u32(&port, reader, 4))
-            {
+            if (edx == port_u32(&port, reader, 4)) {
                 port_call(&port, 0x405ea0, decoder, edx, ebx, ecx);
                 edx = vertrix_lift_edx;
             }
         } while ((int32_t)copied < (int32_t)port_u32(&port, decoder, 0xc));
     }
     port_set32(&port, port_u32(&port, ebp, 0xc), 0, 0);
-    if (port_u32(&port, decoder, 0x30) != 0)
-    {
+    if (port_u32(&port, decoder, 0x30) != 0) {
         port_call(&port, 0x404610, 0x10, edx, ebx, ecx);
         edx = vertrix_lift_edx;
     }
-    port_call(&port, 0x40a190, decoder + 0x14, port_u32(&port, ebp, -0xcu),
-              port_u32(&port, ebp, 0xc), ecx);
+    port_call(&port, 0x40a190, decoder + 0x14, port_u32(&port, ebp, -0xcu), port_u32(&port, ebp, 0xc), ecx);
     edx = vertrix_lift_edx;
     port_set32(&port, decoder, 0x10, port_u32(&port, decoder, 0xc));
     port_set32(&port, decoder, 0xc, 0);
@@ -472,20 +417,18 @@ uint32_t vertrix_port_mpeg_decode_frame(PORT_SIGNATURE)
 }
 
 /* One pair of IMDCTs (two 18-sample subbands) for 0x409f00. */
-static void hybrid_pair(Port *port, uint32_t target, uint32_t samples, uint32_t previous,
-                        uint32_t overlap, uint32_t window, uint32_t second_window, uint32_t output)
+static void hybrid_pair(Port *port, uint32_t target, uint32_t samples, uint32_t previous, uint32_t overlap,
+                        uint32_t window, uint32_t second_window, uint32_t output)
 {
     uint32_t argument = output;
     port_call_stack(port, target, samples, previous, overlap, window, &argument, 1);
     argument = output + 4;
-    port_call_stack(port, target, samples + 0x48, previous + 0x48, overlap + 0x48, second_window,
-                    &argument, 1);
+    port_call_stack(port, target, samples + 0x48, previous + 0x48, overlap + 0x48, second_window, &argument, 1);
 }
 
 uint32_t vertrix_port_mpeg_hybrid(PORT_SIGNATURE)
 {
-    enum
-    {
+    enum {
         DECODER = 0x51f01c,
         IMDCT_LONG = 0x4088e0,
         IMDCT_SHORT = 0x4095d0,
@@ -519,28 +462,22 @@ uint32_t vertrix_port_mpeg_hybrid(PORT_SIGNATURE)
     previous = base + side * 0x1200 + channel * 0x900;
     overlap = channel * 0x900 + base + (1 - side) * 0x1200;
     port_set32(&port, slot, 0, 1 - side);
-    if (port_u32(&port, granule, 0x14) != 0)
-    {
+    if (port_u32(&port, granule, 0x14) != 0) {
         /* Mixed blocks: the two lowest subbands use the long windows. */
         count = 2;
-        hybrid_pair(&port, IMDCT_LONG, samples, previous, overlap, LONG_WINDOWS, LONG_WINDOWS_ODD,
-                    output);
+        hybrid_pair(&port, IMDCT_LONG, samples, previous, overlap, LONG_WINDOWS, LONG_WINDOWS_ODD, output);
         previous += 0x90;
         overlap += 0x90;
         output += 8;
     }
     block = port_u32(&port, granule, 0x10);
-    while (count < port_u32(&port, granule, 0x40))
-    {
-        if (block == 2)
-        {
-            hybrid_pair(&port, IMDCT_SHORT, samples + count * 0x48, previous, overlap, SHORT_WINDOW,
-                        SHORT_WINDOW_ODD, output);
-        }
-        else
-        {
-            hybrid_pair(&port, IMDCT_LONG, samples + count * 0x48, previous, overlap,
-                        LONG_WINDOWS + block * 0x90, LONG_WINDOWS_ODD + block * 0x90, output);
+    while (count < port_u32(&port, granule, 0x40)) {
+        if (block == 2) {
+            hybrid_pair(&port, IMDCT_SHORT, samples + count * 0x48, previous, overlap, SHORT_WINDOW, SHORT_WINDOW_ODD,
+                        output);
+        } else {
+            hybrid_pair(&port, IMDCT_LONG, samples + count * 0x48, previous, overlap, LONG_WINDOWS + block * 0x90,
+                        LONG_WINDOWS_ODD + block * 0x90, output);
         }
         count += 2;
         output += 8;
@@ -551,11 +488,9 @@ uint32_t vertrix_port_mpeg_hybrid(PORT_SIGNATURE)
     edx = granule;
     end = output + 0x900;
     eax = end;
-    while ((int32_t)count < 0x20)
-    {
+    while ((int32_t)count < 0x20) {
         eax = output;
-        do
-        {
+        do {
             edx = port_u32(&port, previous, 0);
             previous += 4;
             port_set32(&port, eax, 0, edx);
@@ -572,8 +507,7 @@ uint32_t vertrix_port_mpeg_hybrid(PORT_SIGNATURE)
 
 /* The registers 0x407280 carries across its bit reads: each read takes the count in eax and
  * hands on edx, ebx and ecx as they are. */
-typedef struct SideRegisters
-{
+typedef struct SideRegisters {
     uint32_t edx;
     uint32_t ebx;
     uint32_t ecx;
@@ -588,8 +522,7 @@ static uint32_t side_read(Port *port, SideRegisters *r, uint32_t target, uint32_
 
 uint32_t vertrix_port_mpeg_side_info(PORT_SIGNATURE)
 {
-    enum
-    {
+    enum {
         BELOW = 0x18,
         ARGUMENTS = 1,
         READ_BITS = 0x404610,
@@ -618,17 +551,13 @@ uint32_t vertrix_port_mpeg_side_info(PORT_SIGNATURE)
     eax = port_u32(&port, ebp, 8) == 3 ? 4 : 0;
     r.ecx = eax;
     port_set32(&port, info, 0, side_read(&port, &r, READ_BITS, 8));
-    if (channels == 1)
-    {
+    if (channels == 1) {
         eax = side_read(&port, &r, READ_BIT, port_u32(&port, info, 0));
-    }
-    else
-    {
+    } else {
         eax = side_read(&port, &r, READ_SMALL, 2);
     }
     port_set32(&port, info, 4, eax);
-    if (channels <= 0)
-    {
+    if (channels <= 0) {
         return port_return(&port, eax, r.edx);
     }
     r.edx = rate;
@@ -636,36 +565,31 @@ uint32_t vertrix_port_mpeg_side_info(PORT_SIGNATURE)
     gain_bias = r.ecx << 2;
     r.ecx = gain_bias;
     channel = info + 8;
-    for (index = 0; index < channels; index++)
-    {
+    for (index = 0; index < channels; index++) {
         uint32_t edx;
         r.ecx = channel;
         port_set32(&port, channel, 4, side_read(&port, &r, READ_BITS, 0xc));
         eax = side_read(&port, &r, READ_SMALL, 9);
         port_set32(&port, channel, 8, eax);
-        if (eax > 0x120)
-        {
+        if (eax > 0x120) {
             port_set32(&port, channel, 8, 0x120);
         }
         eax = side_read(&port, &r, READ_SMALL, 8);
         r.edx = GAIN_TABLE - (eax << 2) + gain_bias;
         port_set32(&port, channel, 0x64, r.edx);
-        if (stereo != 0)
-        {
+        if (stereo != 0) {
             port_set32(&port, channel, 0x64, r.edx + 8);
         }
         eax = side_read(&port, &r, READ_BITS, 9);
         port_set32(&port, channel, 0xc, eax);
         eax = side_read(&port, &r, READ_BIT, eax);
         end = channel + 0xc;
-        if (eax == 0)
-        {
+        if (eax == 0) {
             /* Long blocks: three table selects, then the region counts as band bounds. */
             uint32_t first;
             r.edx = channel;
             r.ebx = 5;
-            do
-            {
+            do {
                 eax = side_read(&port, &r, READ_SMALL, r.ebx);
                 port_set32(&port, r.edx, 0x18, eax);
                 r.edx += 4;
@@ -675,14 +599,11 @@ uint32_t vertrix_port_mpeg_side_info(PORT_SIGNATURE)
             first = port_u32(&port, r.edx * 2 + table, BAND_BOUNDS);
             r.ebx = (uint32_t)((int32_t)first >> 17);
             port_set32(&port, channel, 0x44, r.ebx);
-            eax = (uint32_t)((int32_t)port_u32(&port, (eax + r.edx) * 2 + table, BAND_BOUNDS + 2) >>
-                             17);
+            eax = (uint32_t)((int32_t)port_u32(&port, (eax + r.edx) * 2 + table, BAND_BOUNDS + 2) >> 17);
             port_set32(&port, channel, 0x48, eax);
             port_set32(&port, channel, 0x10, 0);
             port_set32(&port, channel, 0x14, 0);
-        }
-        else
-        {
+        } else {
             /* Window switching: block type, mixed flag, two table selects, three subblock
              * gains. */
             port_set32(&port, channel, 0x10, side_read(&port, &r, READ_SMALL, 2));
@@ -692,24 +613,19 @@ uint32_t vertrix_port_mpeg_side_info(PORT_SIGNATURE)
             port_set32(&port, channel, 0x1c, side_read(&port, &r, READ_SMALL, 5));
             port_set32(&port, channel, 0x20, 0);
             r.edx = channel;
-            do
-            {
+            do {
                 eax = side_read(&port, &r, READ_SMALL, 3);
                 r.ebx = port_u32(&port, channel, 0x64);
                 eax = (eax << 5) + r.ebx;
                 port_set32(&port, r.edx, 0x58, eax);
                 r.edx += 4;
             } while (r.edx != end);
-            if (port_u32(&port, channel, 0x10) == 0)
-            {
+            if (port_u32(&port, channel, 0x10) == 0) {
                 eax = side_read(&port, &r, 0x4eb4d4, 1);
             }
-            if (port_u32(&port, channel, 0x10) == 2)
-            {
+            if (port_u32(&port, channel, 0x10) == 2) {
                 port_set32(&port, channel, 0x44, 0x12);
-            }
-            else
-            {
+            } else {
                 port_set32(&port, channel, 0x44, rate == 8 ? 0x36 : 0x1b);
             }
             port_set32(&port, channel, 0x48, 0x120);
@@ -727,13 +643,7 @@ uint32_t vertrix_port_mpeg_side_info(PORT_SIGNATURE)
 
 uint32_t vertrix_port_mpeg_imdct_short(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x68,
-        FIXED_MULTIPLY = 0x4d8177,
-        FIXED_SUBTRACT = 0x4d809c,
-        FIXED_ADD = 0x4d80a6
-    };
+    enum { BELOW = 0x68, FIXED_MULTIPLY = 0x4d8177, FIXED_SUBTRACT = 0x4d809c, FIXED_ADD = 0x4d80a6 };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     /* The original's 0x5c bytes of locals: the butterfly's intermediate values, then the saved
@@ -1509,8 +1419,7 @@ uint32_t vertrix_port_mpeg_imdct_short(PORT_SIGNATURE)
 
 uint32_t vertrix_port_mpeg_decode_granules(PORT_SIGNATURE)
 {
-    enum
-    {
+    enum {
         BELOW = 0x2a0,
         SIDE = 0x29c, /* below ebp: the side info (two granules of two 0xd0-byte channels) */
         GRANULE = 0x294,
@@ -1552,61 +1461,47 @@ uint32_t vertrix_port_mpeg_decode_granules(PORT_SIGNATURE)
     mode = port_u32(&port, header, 0);
     single = (int32_t)port_u32(&port, header, 8);
     rate = port_u32(&port, header, 0x24);
-    if (mode == 1)
-    {
+    if (mode == 1) {
         channels = 1;
         single = 0;
-    }
-    else
-    {
+    } else {
         channels = single < 0 ? 2 : 1;
     }
     ecx = port_u32(&port, header, 0x30);
-    if (ecx == 1)
-    {
+    if (ecx == 1) {
         mid_side = port_u32(&port, header, 0x34) & 2;
         intensity = port_u32(&port, header, 0x34) & 1;
-    }
-    else
-    {
+    } else {
         ebx = 0;
     }
     /* The side info: MPEG-1 (+0xc set) reads two granules, MPEG-2 one. */
     argument = (uint32_t)single;
     ecx = rate;
     ebx = mid_side;
-    if (port_u32(&port, header, 0xc) != 0)
-    {
+    if (port_u32(&port, header, 0xc) != 0) {
         granules = 1;
         eax = port_call_stack(&port, 0x407280, ebp - SIDE, mode, ebx, ecx, &argument, 1);
-    }
-    else
-    {
+    } else {
         granules = 2;
         eax = port_call_stack(&port, 0x407020, ebp - SIDE, mode, ebx, ecx, &argument, 1);
     }
     edx = vertrix_lift_edx;
     eax = port_call(&port, 0x4060e0, port_u32(&port, ebp, -SIDE), edx, ebx, ecx);
     edx = vertrix_lift_edx;
-    if (eax == 0xffffffffu)
-    {
+    if (eax == 0xffffffffu) {
         return port_return(&port, 0, edx);
     }
     first = ebp - GRANULE;
     second = ebp - SECOND;
     end = granules * 0x68;
-    for (offset = 0; (int32_t)offset < (int32_t)end; offset += 0x68)
-    {
+    for (offset = 0; (int32_t)offset < (int32_t)end; offset += 0x68) {
         uint32_t channel;
         uint32_t band;
         esi = first;
-        if (port_u32(&port, header, 0xc) != 0)
-        {
+        if (port_u32(&port, header, 0xc) != 0) {
             ebx = 0;
             eax = port_call(&port, 0x407720, ebp - SCALES, esi, ebx, ecx);
-        }
-        else
-        {
+        } else {
             eax = port_call(&port, 0x4074a0, ebp - SCALES, esi, ebx, ecx);
         }
         argument = eax;
@@ -1614,48 +1509,36 @@ uint32_t vertrix_port_mpeg_decode_granules(PORT_SIGNATURE)
         ebx = esi;
         eax = port_call_stack(&port, 0x407830, SAMPLES, ebp - SCALES, ebx, ecx, &argument, 1);
         edx = vertrix_lift_edx;
-        if (eax != 0)
-        {
+        if (eax != 0) {
             return port_return(&port, total, edx);
         }
-        if (mode == 2)
-        {
+        if (mode == 2) {
             uint32_t right = second;
-            if (port_u32(&port, header, 0xc) != 0)
-            {
+            if (port_u32(&port, header, 0xc) != 0) {
                 ebx = intensity;
                 eax = port_call(&port, 0x407720, ebp - SCALES, second, ebx, ecx);
-            }
-            else
-            {
+            } else {
                 eax = port_call(&port, 0x4074a0, ebp - SCALES, second, ebx, ecx);
             }
             argument = eax;
             ecx = rate;
             ebx = right;
-            eax = port_call_stack(&port, 0x407830, SAMPLES_RIGHT, ebp - SCALES, ebx, ecx, &argument,
-                                  1);
+            eax = port_call_stack(&port, 0x407830, SAMPLES_RIGHT, ebp - SCALES, ebx, ecx, &argument, 1);
             edx = vertrix_lift_edx;
-            if (eax != 0)
-            {
+            if (eax != 0) {
                 return port_return(&port, total, edx);
             }
-            if (mid_side != 0)
-            {
+            if (mid_side != 0) {
                 /* Mid/side stereo: left = m + s, right = m - s. */
-                for (ecx = 0; ecx != 0x900; ecx += 4)
-                {
+                for (ecx = 0; ecx != 0x900; ecx += 4) {
                     edi = port_u32(&port, ecx, SAMPLES);
                     esi = port_u32(&port, ecx, SAMPLES_RIGHT);
-                    port_set32(&port, ecx, SAMPLES_RIGHT,
-                               port_call(&port, FIXED_SUBTRACT, edi, esi, ebx, ecx));
-                    port_set32(&port, ecx, SAMPLES,
-                               port_call(&port, FIXED_ADD, edi, esi, ebx, ecx));
+                    port_set32(&port, ecx, SAMPLES_RIGHT, port_call(&port, FIXED_SUBTRACT, edi, esi, ebx, ecx));
+                    port_set32(&port, ecx, SAMPLES, port_call(&port, FIXED_ADD, edi, esi, ebx, ecx));
                     edx = vertrix_lift_edx;
                 }
             }
-            if (intensity != 0)
-            {
+            if (intensity != 0) {
                 uint32_t pair[2];
                 pair[0] = mid_side;
                 pair[1] = port_u32(&port, header, 0xc);
@@ -1664,33 +1547,26 @@ uint32_t vertrix_port_mpeg_decode_granules(PORT_SIGNATURE)
                 port_call_stack(&port, 0x4083a0, SAMPLES, ebp - SCALES, ebx, ecx, pair, 2);
                 edx = vertrix_lift_edx;
             }
-            if (mid_side != 0 || intensity != 0 || (uint32_t)single == 3)
-            {
+            if (mid_side != 0 || intensity != 0 || (uint32_t)single == 3) {
                 /* Both channels decode as many big values as the larger of the two. */
                 eax = port_u32(&port, right, 0x40);
                 edx = offset;
                 ecx = port_u32(&port, edx, ebp - GRANULE + 0x40);
-                if (eax > ecx)
-                {
+                if (eax > ecx) {
                     port_set32(&port, edx, ebp - GRANULE + 0x40, eax);
-                }
-                else
-                {
+                } else {
                     edx = right;
                     port_set32(&port, edx, 0x40, ecx);
                 }
             }
             ebx = (uint32_t)single;
-            if (ebx == 1)
-            {
+            if (ebx == 1) {
                 /* The right channel alone: copied over the left. */
                 edx = SAMPLES;
                 esi = SAMPLES_RIGHT;
-                for (eax = 0;; eax++)
-                {
+                for (eax = 0;; eax++) {
                     ecx = port_u32(&port, right, 0x40) * 0x12;
-                    if (eax >= ecx)
-                    {
+                    if (eax >= ecx) {
                         break;
                     }
                     ecx = port_u32(&port, esi, 0);
@@ -1698,23 +1574,18 @@ uint32_t vertrix_port_mpeg_decode_granules(PORT_SIGNATURE)
                     esi += 4;
                     edx += 4;
                 }
-            }
-            else if (ebx == 3)
-            {
+            } else if (ebx == 3) {
                 /* Both channels mixed into the left. */
                 ecx = SAMPLES;
                 edi = SAMPLES_RIGHT;
-                for (esi = 0;; esi++)
-                {
+                for (esi = 0;; esi++) {
                     eax = port_u32(&port, right, 0x40) * 0x12;
-                    if (esi >= eax)
-                    {
+                    if (esi >= eax) {
                         break;
                     }
                     edx = port_u32(&port, edi, 0);
                     edi += 4;
-                    port_set32(&port, ecx, 0,
-                               port_call(&port, FIXED_ADD, port_u32(&port, ecx, 0), edx, ebx, ecx));
+                    port_set32(&port, ecx, 0, port_call(&port, FIXED_ADD, port_u32(&port, ecx, 0), edx, ebx, ecx));
                     edx = vertrix_lift_edx;
                     ecx += 4;
                 }
@@ -1723,8 +1594,7 @@ uint32_t vertrix_port_mpeg_decode_granules(PORT_SIGNATURE)
         /* Alias reduction and the hybrid synthesis for each channel. */
         esi = SAMPLES;
         edi = first;
-        for (channel = 0; (int32_t)channel < channels; channel++)
-        {
+        for (channel = 0; (int32_t)channel < channels; channel++) {
             port_call(&port, 0x408800, esi, edi, ebx, ecx);
             ecx = edi;
             ebx = channel;
@@ -1735,10 +1605,8 @@ uint32_t vertrix_port_mpeg_decode_granules(PORT_SIGNATURE)
         }
         /* The polyphase synthesis of the 18 time slots. */
         esi = HYBRID;
-        for (band = 0; band < 0x12; band++)
-        {
-            if (single < 0)
-            {
+        for (band = 0; band < 0x12; band++) {
+            if (single < 0) {
                 port_set32(&port, ebp, -0x54u, port_u32(&port, count, 0));
                 ecx = ebp - 0x54;
                 ebx = output;
@@ -1747,9 +1615,7 @@ uint32_t vertrix_port_mpeg_decode_granules(PORT_SIGNATURE)
                 ecx = count;
                 ebx = output;
                 eax = port_call(&port, 0x405720, HYBRID_RIGHT + (band << 7), 1, ebx, ecx);
-            }
-            else
-            {
+            } else {
                 ebx = count;
                 eax = port_call(&port, 0x4056c0, esi, output, ebx, ecx);
             }

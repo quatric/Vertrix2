@@ -5,8 +5,7 @@
  * colormap, then the colour index table (0x4c6020) and, for Floyd-Steinberg dithering, its
  * workspace (0x4c69c0). */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_MEM = 4,
     CINFO_OUT_COLOR_SPACE = 0x2c,
@@ -64,8 +63,7 @@ static int32_t quotient(int32_t a, int32_t b)
 
 /* ERREXIT1 through error_exit, a method, with what the original leaves in ebx and ecx. The lifted
  * error_exit may return; the routine then goes on. */
-static void error_exit(Port *port, uint32_t cinfo, uint32_t code, uint32_t parameter, uint32_t ebx,
-                       uint32_t ecx)
+static void error_exit(Port *port, uint32_t cinfo, uint32_t code, uint32_t parameter, uint32_t ebx, uint32_t ecx)
 {
     port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_CODE, code);
     port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_PARM, parameter);
@@ -89,20 +87,18 @@ uint32_t vertrix_port_jpeg_one_pass_quantizer_init_4c6c80(PORT_SIGNATURE)
     const uint32_t cinfo = entry->eax;
 
     const uint32_t memory = port_u32(&port, cinfo, CINFO_MEM);
-    const uint32_t quantize = port_call(&port, port_u32(&port, memory, MEM_ALLOC_SMALL), cinfo,
-                                        JPOOL_IMAGE, QUANTIZE_BYTES, memory);
+    const uint32_t quantize =
+        port_call(&port, port_u32(&port, memory, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE, QUANTIZE_BYTES, memory);
     port_set32(&port, cinfo, CINFO_CQUANTIZE, quantize);
     port_set32(&port, quantize, QUANTIZE_START_PASS, START_PASS_1_QUANT);
     port_set32(&port, quantize, QUANTIZE_FINISH_PASS, FINISH_PASS_1_QUANT);
     port_set32(&port, quantize, QUANTIZE_NEW_COLOR_MAP, NEW_COLOR_MAP_1_QUANT);
     port_set32(&port, quantize, QUANTIZE_FSERRORS, 0);
     port_set32(&port, quantize, QUANTIZE_ODITHER, 0);
-    if (components_of(&port, cinfo) > MAX_Q_COMPS)
-    {
+    if (components_of(&port, cinfo) > MAX_Q_COMPS) {
         error_exit(&port, cinfo, JERR_QUANT_COMPONENTS, MAX_Q_COMPS, QUANTIZE_BYTES, memory);
     }
-    if ((int32_t)port_u32(&port, cinfo, CINFO_DESIRED_NUMBER_OF_COLORS) > MAXJSAMPLE + 1)
-    {
+    if ((int32_t)port_u32(&port, cinfo, CINFO_DESIRED_NUMBER_OF_COLORS) > MAXJSAMPLE + 1) {
         error_exit(&port, cinfo, JERR_QUANT_MANY_COLORS, MAXJSAMPLE + 1, QUANTIZE_BYTES, memory);
     }
 
@@ -113,24 +109,20 @@ uint32_t vertrix_port_jpeg_one_pass_quantizer_init_4c6c80(PORT_SIGNATURE)
     const int32_t max_colors = (int32_t)port_u32(&port, cinfo, CINFO_DESIRED_NUMBER_OF_COLORS);
     uint32_t iroot = 1;
     uint32_t temp;
-    do
-    {
+    do {
         iroot++;
         temp = iroot;
-        for (int32_t i = 1; i < components; i++)
-        {
+        for (int32_t i = 1; i < components; i++) {
             temp *= iroot;
         }
     } while ((int32_t)temp <= max_colors);
     iroot--;
-    if ((int32_t)iroot < 2)
-    {
+    if ((int32_t)iroot < 2) {
         error_exit(&port, cinfo, JERR_QUANT_FEW_COLORS, temp, iroot, 1);
     }
 
     uint32_t total = 1;
-    for (int32_t i = 0; i < components && !port.env.failed; i++)
-    {
+    for (int32_t i = 0; i < components && !port.env.failed; i++) {
         port_set32(&port, quantizer, QUANTIZE_NCOLORS + i * 4, iroot);
         total *= iroot;
     }
@@ -138,18 +130,15 @@ uint32_t vertrix_port_jpeg_one_pass_quantizer_init_4c6c80(PORT_SIGNATURE)
      * stays within the colours asked for. A pass that adds none ends the search, stopping at its
      * first component. */
     int changed = 0;
-    do
-    {
+    do {
         changed = 0;
-        for (int32_t i = 0; i < components && !port.env.failed; i++)
-        {
+        for (int32_t i = 0; i < components && !port.env.failed; i++) {
             const uint32_t j = port_u32(&port, cinfo, CINFO_OUT_COLOR_SPACE) == JCS_RGB
                                    ? port_u32(&port, RGB_ORDER, i * 4)
                                    : (uint32_t)i;
             const uint32_t count = port_u32(&port, quantizer, QUANTIZE_NCOLORS + j * 4);
             const uint32_t more = (uint32_t)quotient((int32_t)total, (int32_t)count) * (count + 1);
-            if ((int32_t)more > max_colors)
-            {
+            if ((int32_t)more > max_colors) {
                 break;
             }
             port_set32(&port, quantizer, QUANTIZE_NCOLORS + j * 4, count + 1);
@@ -158,50 +147,38 @@ uint32_t vertrix_port_jpeg_one_pass_quantizer_init_4c6c80(PORT_SIGNATURE)
         }
     } while (changed && !port.env.failed);
 
-    if (components_of(&port, cinfo) == 3)
-    {
+    if (components_of(&port, cinfo) == 3) {
         const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
         port_set32(&port, err, ERR_MSG_PARM, total);
         port_set32(&port, err, ERR_MSG_PARM + 4, port_u32(&port, quantizer, QUANTIZE_NCOLORS));
         port_set32(&port, err, ERR_MSG_PARM + 8, port_u32(&port, quantizer, QUANTIZE_NCOLORS + 4));
         port_set32(&port, err, ERR_MSG_PARM + 12, port_u32(&port, quantizer, QUANTIZE_NCOLORS + 8));
         port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE, JTRC_QUANT_3_NCOLORS);
-    }
-    else
-    {
+    } else {
         port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE, JTRC_QUANT_NCOLORS);
         port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM, total);
     }
     const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
-    port_call(&port, port_u32(&port, err, ERR_EMIT_MESSAGE), cinfo, TRACE_LEVEL,
-              components > 0 ? 0 : iroot, err);
+    port_call(&port, port_u32(&port, err, ERR_EMIT_MESSAGE), cinfo, TRACE_LEVEL, components > 0 ? 0 : iroot, err);
 
     /* create_colormap: a row per component, the rightmost component changing fastest. */
     const uint32_t memory_now = port_u32(&port, cinfo, CINFO_MEM);
-    const uint32_t colormap =
-        port_call(&port, port_u32(&port, memory_now, MEM_ALLOC_SARRAY), cinfo, JPOOL_IMAGE, total,
-                  port_u32(&port, cinfo, CINFO_OUT_COLOR_COMPONENTS));
+    const uint32_t colormap = port_call(&port, port_u32(&port, memory_now, MEM_ALLOC_SARRAY), cinfo, JPOOL_IMAGE, total,
+                                        port_u32(&port, cinfo, CINFO_OUT_COLOR_COMPONENTS));
     int32_t blkdist = (int32_t)total;
-    for (int32_t i = 0; i < components_of(&port, cinfo) && !port.env.failed; i++)
-    {
+    for (int32_t i = 0; i < components_of(&port, cinfo) && !port.env.failed; i++) {
         const int32_t nci = (int32_t)port_u32(&port, quantizer, QUANTIZE_NCOLORS + i * 4);
         const int32_t blksize = quotient(blkdist, nci);
-        if (nci > 0)
-        {
+        if (nci > 0) {
             /* output_value: (j * MAXJSAMPLE + maxj / 2) / maxj, kept as a running numerator. */
             const int32_t maxj = nci - 1;
             uint32_t numerator = (uint32_t)(maxj / 2);
-            for (int32_t j = 0; j < nci && !port.env.failed; j++, numerator += MAXJSAMPLE)
-            {
+            for (int32_t j = 0; j < nci && !port.env.failed; j++, numerator += MAXJSAMPLE) {
                 const uint32_t value = (uint32_t)quotient((int32_t)numerator, maxj) & 0xff;
-                for (int32_t ptr = (int32_t)((uint32_t)j * (uint32_t)blksize);
-                     ptr < (int32_t)total && !port.env.failed;
-                     ptr = (int32_t)((uint32_t)ptr + (uint32_t)blkdist))
-                {
-                    for (int32_t k = 0; k < blksize && !port.env.failed; k++)
-                    {
-                        port_set8(&port, port_u32(&port, colormap, i * 4), (uint32_t)(ptr + k),
-                                  value);
+                for (int32_t ptr = (int32_t)((uint32_t)j * (uint32_t)blksize); ptr < (int32_t)total && !port.env.failed;
+                     ptr = (int32_t)((uint32_t)ptr + (uint32_t)blkdist)) {
+                    for (int32_t k = 0; k < blksize && !port.env.failed; k++) {
+                        port_set8(&port, port_u32(&port, colormap, i * 4), (uint32_t)(ptr + k), value);
                     }
                 }
             }
@@ -212,8 +189,7 @@ uint32_t vertrix_port_jpeg_one_pass_quantizer_init_4c6c80(PORT_SIGNATURE)
     port_set32(&port, quantizer, QUANTIZE_SV_ACTUAL, total);
 
     port_call(&port, CREATE_COLORINDEX, cinfo, 0, 0, 0);
-    if (port_u32(&port, cinfo, CINFO_DITHER_MODE) == JDITHER_FS)
-    {
+    if (port_u32(&port, cinfo, CINFO_DITHER_MODE) == JDITHER_FS) {
         port_call(&port, ALLOC_FS_WORKSPACE, cinfo, 0, 0, 0);
     }
     return port_return(&port, 0, 0);

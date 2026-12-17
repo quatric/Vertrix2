@@ -4,8 +4,7 @@
 
 /* One byte `value` into the buffer at ebp-0xd0 at the count ebp-0x30, which steps; then the
  * buffer's turn (0x474540 with the stream `stream`). Returns that call's eax. */
-static uint32_t bitmap_put(Port *port, uint32_t stream, uint32_t value, uint32_t ecx, uint32_t esi,
-                           uint32_t ebp)
+static uint32_t bitmap_put(Port *port, uint32_t stream, uint32_t value, uint32_t ecx, uint32_t esi, uint32_t ebp)
 {
     uint32_t count = port_u32(port, ebp, -0x30u);
     port_set8(port, count, ebp - 0xd0, value);
@@ -23,10 +22,7 @@ static uint32_t bitmap_put(Port *port, uint32_t stream, uint32_t value, uint32_t
  * write's, edx the rest's count or that write's; ebx, ecx, esi and edi kept. */
 uint32_t vertrix_port_surface_save_bitmap_473fc0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0xd4
-    };
+    enum { BELOW = 0xd4 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -70,8 +66,7 @@ uint32_t vertrix_port_surface_save_bitmap_473fc0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x3eu, height * stride);
     port_set16(&port, ebp, -0x60u, 1);
     pad = 4 - (stride & 3);
-    if (pad == 4)
-    {
+    if (pad == 4) {
         pad = 0;
     }
     port_set32(&port, ebp, -0x28u, pad);
@@ -83,15 +78,12 @@ uint32_t vertrix_port_surface_save_bitmap_473fc0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x2cu, row);
     eax = row;
     cell = 0x2c;
-    while ((int32_t)row >= 0)
-    {
+    while ((int32_t)row >= 0) {
         cell = port_call_with(&port, 0x479b30, surface, 0, row, cell, esi, stream, ebp);
         port_set32(&port, ebp, -0x28u, 0);
         width = port_u32(&port, ebp, -0x18u);
-        for (pixel = 0; pixel < width;)
-        {
-            for (esi = 0; esi < 3;)
-            {
+        for (pixel = 0; pixel < width;) {
+            for (esi = 0; esi < 3;) {
                 uint32_t value = port_u8(&port, cell, port_u8(&port, esi, ebp - 0x24));
                 esi++;
                 bitmap_put(&port, stream, value, cell, esi, ebp);
@@ -103,18 +95,15 @@ uint32_t vertrix_port_surface_save_bitmap_473fc0(PORT_SIGNATURE)
         }
         eax = 0;
         port_set32(&port, ebp, -0x28u, 0);
-        while ((int32_t)port_u8(&port, ebp, -0x14u) > (int32_t)port_u32(&port, ebp, -0x28u))
-        {
-            eax = bitmap_put(&port, stream, port_u8(&port, cell, port_u8(&port, esi, ebp - 0x24)),
-                             cell, esi, ebp);
+        while ((int32_t)port_u8(&port, ebp, -0x14u) > (int32_t)port_u32(&port, ebp, -0x28u)) {
+            eax = bitmap_put(&port, stream, port_u8(&port, cell, port_u8(&port, esi, ebp - 0x24)), cell, esi, ebp);
             port_set32(&port, ebp, -0x28u, port_u32(&port, ebp, -0x28u) + 1);
         }
         row = port_u32(&port, ebp, -0x2cu) - 1;
         port_set32(&port, ebp, -0x2cu, row);
     }
     count = port_u32(&port, ebp, -0x30u);
-    if (count != 0)
-    {
+    if (count != 0) {
         eax = port_call_with(&port, 0x489170, stream, ebp - 0xd0, 1, count, esi, stream, ebp);
         return port_return(&port, eax, vertrix_lift_edx);
     }

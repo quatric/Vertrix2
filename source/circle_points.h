@@ -7,11 +7,7 @@
 
 /* The scratch words the circle routine keeps (0x558a62 up to 0x558a76): the services resolve
  * VERTRIX_CIRCLE_STATE to their storage. */
-enum
-{
-    VERTRIX_CIRCLE_STATE = 0x558a60,
-    VERTRIX_CIRCLE_STATE_SIZE = 0x20
-};
+enum { VERTRIX_CIRCLE_STATE = 0x558a60, VERTRIX_CIRCLE_STATE_SIZE = 0x20 };
 
 /* Original 0x479e50 (eax = surface, edx = the plotting argument, ebx = radius): the midpoint circle
  * of the given radius around the middle of the surface (width at +4 and height at +8, halved);
@@ -20,7 +16,7 @@ enum
  * two test words +0x558a6c and +0x558a6e, the centre at +0x558a70 and +0x558a74) is kept in the
  * state region as the original keeps it. Returns zero when the surface or the region cannot be
  * accessed. */
-int vertrix_circle_points(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                          uint32_t surface, uint32_t argument, uint32_t radius);
+int vertrix_circle_points(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t surface,
+                          uint32_t argument, uint32_t radius);
 
 #endif

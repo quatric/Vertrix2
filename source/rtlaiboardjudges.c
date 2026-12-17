@@ -1,7 +1,6 @@
 #include "rtlaiboardjudges.h"
 
-enum
-{
+enum {
     /* The frame below the return slot: the boards' copies at ebp-0x94 and ebp-0xd8 (the original
      * frame's floor, BELOW from entry->esp), and the scores 0x4288d0 fills at ebp-0x50. */
     BELOW = 0xdc,
@@ -66,9 +65,8 @@ uint32_t vertrix_port_ai_board_judge_4279b0(PORT_SIGNATURE)
         port_u32(&port, judge, JUDGE_LEVEL),
         grades,
     };
-    port_call_stack(&port, FEATURES, judge, port_u32(&port, player, PLAYER_ROW),
-                    port_u32(&port, rival, PLAYER_ROW), port_u32(&port, player, PLAYER_COLUMN),
-                    features, 5);
+    port_call_stack(&port, FEATURES, judge, port_u32(&port, player, PLAYER_ROW), port_u32(&port, rival, PLAYER_ROW),
+                    port_u32(&port, player, PLAYER_COLUMN), features, 5);
 
     const uint32_t rating[2] = {frame - SCORES, port_u32(&port, judge, JUDGE_KIND)};
     port_call_stack(&port, RATE_MOVES, judge, player, judge + JUDGE_RATINGS, grades, rating, 2);

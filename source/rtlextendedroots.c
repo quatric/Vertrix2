@@ -1,7 +1,6 @@
 #include "rtlextendedroots.h"
 
-enum
-{
+enum {
     /* An 80-bit extended value: the mantissa's low and high dwords, then the sign and exponent. */
     VALUE_LOW = 0,
     VALUE_HIGH = 4,
@@ -40,32 +39,21 @@ uint32_t vertrix_port_rtl_extended_square_root_4db131(PORT_SIGNATURE)
     uint32_t high = port_u32(&port, value, VALUE_HIGH);
     uint32_t low = port_u32(&port, value, VALUE_LOW);
     int indefinite = 0;
-    if (low == 0 && high == 0)
-    {
-        if ((exponent & EXPONENT_MASK) != 0)
-        {
+    if (low == 0 && high == 0) {
+        if ((exponent & EXPONENT_MASK) != 0) {
             indefinite = 1;
-        }
-        else
-        {
+        } else {
             return port_return(&port, value, entry->edx);
         }
-    }
-    else if (low == 0 && exponent == EXPONENT_MASK)
-    {
+    } else if (low == 0 && exponent == EXPONENT_MASK) {
         return port_return(&port, value, entry->edx);
-    }
-    else if ((exponent & EXPONENT_MASK) == EXPONENT_MASK || (exponent & SIGN) != 0)
-    {
+    } else if ((exponent & EXPONENT_MASK) == EXPONENT_MASK || (exponent & SIGN) != 0) {
         quiet(&port, value);
         return port_return(&port, value, entry->edx);
-    }
-    else if (exponent != 0 && (high & TOP) == 0)
-    {
+    } else if (exponent != 0 && (high & TOP) == 0) {
         indefinite = 1;
     }
-    if (indefinite)
-    {
+    if (indefinite) {
         port_set16(&port, value, VALUE_EXPONENT, INDEFINITE_EXPONENT);
         port_set32(&port, value, VALUE_HIGH, 0);
         port_set32(&port, value, VALUE_LOW, 0);
@@ -77,8 +65,7 @@ uint32_t vertrix_port_rtl_extended_square_root_4db131(PORT_SIGNATURE)
      * third, lower dword) is shifted right first. */
     uint32_t extra = 0;
     const uint32_t unbiased = (exponent - EXPONENT_BIAS) & 0xffff;
-    if ((unbiased & 1) == 0)
-    {
+    if ((unbiased & 1) == 0) {
         extra = low << 31;
         low = (low >> 1) | (high << 31);
         high >>= 1;
@@ -90,24 +77,19 @@ uint32_t vertrix_port_rtl_extended_square_root_4db131(PORT_SIGNATURE)
     uint32_t root_low;
     uint32_t root_high;
     uint32_t carry;
-    if (high == 0xffffffffu)
-    {
-        if (low == guess)
-        {
+    if (high == 0xffffffffu) {
+        if (low == guess) {
             port_set32(&port, value, VALUE_LOW, low);
             port_set32(&port, value, VALUE_HIGH, guess);
             return port_return(&port, low, entry->edx);
         }
         const uint64_t dividend = ((uint64_t)low << 32) | extra;
         root_low = (uint32_t)(dividend / guess);
-    }
-    else
-    {
+    } else {
         uint64_t dividend = ((uint64_t)high << 32) | low;
         uint32_t quotient = (uint32_t)(dividend / guess);
         uint32_t remainder = (uint32_t)(dividend % guess);
-        while (guess - 1 > quotient)
-        {
+        while (guess - 1 > quotient) {
             guess = (uint32_t)(((uint64_t)guess + quotient) >> 1);
             quotient = (uint32_t)(dividend / guess);
             remainder = (uint32_t)(dividend % guess);

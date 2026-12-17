@@ -2,8 +2,7 @@
 #define VERTRIX_SURFACE_BOUNDS_H
 #include "surface.h"
 
-typedef struct
-{
+typedef struct {
     int32_t x;
     int32_t y;
     int32_t width;
@@ -17,6 +16,5 @@ typedef struct
  * Returns 1 and fills bounds and differs (1 unless the box is the whole image at the origin),
  * or returns 0, leaving the outputs untouched, when the surface is invalid, a dimension exceeds
  * 0x7fff, or a pixel lies outside the supplied storage. */
-int vertrix_surface_bounds(const VertrixSurface *surface, VertrixSurfaceBounds *bounds,
-                           uint32_t *differs);
+int vertrix_surface_bounds(const VertrixSurface *surface, VertrixSurfaceBounds *bounds, uint32_t *differs);
 #endif

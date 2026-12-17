@@ -1,7 +1,6 @@
 #include "rtldevicemessages.h"
 
-enum
-{
+enum {
     /* The object the events go to, and its method table. */
     TARGET = 0x558ccc,
     TARGET_METHODS = 0x1c8,
@@ -36,28 +35,27 @@ uint32_t vertrix_port_device_message_dispatch_47eab0(PORT_SIGNATURE)
     const uint32_t value = port_u32(&port, entry->esp, ARGUMENT_VALUE);
     const uint32_t target = port_u32(&port, TARGET, 0);
     uint32_t result;
-    switch (event - EVENTS)
-    {
-        case 7:
-            result = method(&port, target, 8, value);
-            break;
-        case 9:
-            result = method(&port, target, 0xc, value);
-            break;
-        case 22:
-            result = method(&port, target, 0x10, value);
-            break;
-        case 20:
-            result = method(&port, target, 0x18, value);
-            break;
-        case 17:
-            result = port_call(&port, ON_EVENT_17, target, value, entry->ebx, target);
-            break;
-        case 11:
-            result = port_call(&port, ON_EVENT_11, target, value, 0, target);
-            break;
-        default:
-            return port_return(&port, 0, entry->edx);
+    switch (event - EVENTS) {
+    case 7:
+        result = method(&port, target, 8, value);
+        break;
+    case 9:
+        result = method(&port, target, 0xc, value);
+        break;
+    case 22:
+        result = method(&port, target, 0x10, value);
+        break;
+    case 20:
+        result = method(&port, target, 0x18, value);
+        break;
+    case 17:
+        result = port_call(&port, ON_EVENT_17, target, value, entry->ebx, target);
+        break;
+    case 11:
+        result = port_call(&port, ON_EVENT_11, target, value, 0, target);
+        break;
+    default:
+        return port_return(&port, 0, entry->edx);
     }
     return port_return(&port, result, vertrix_lift_edx);
 }

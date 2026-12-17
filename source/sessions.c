@@ -2,9 +2,8 @@
 
 /* The session's options message. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -16,10 +15,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * (4 bytes) by 0x48c9b0 when ebx is 1, else by 0x48c9d0. */
 uint32_t vertrix_port_session_options_48c0f0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x24
-    };
+    enum { BELOW = 0x24 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t session = entry->eax;
@@ -39,9 +35,8 @@ uint32_t vertrix_port_session_options_48c0f0(PORT_SIGNATURE)
     port_set16(&port, ebp, -0x20u, second >= 0xff ? 0xff : second);
     port_set8(&port, ebp, -0x14u, port_u8(&port, options, 4));
     port_set8(&port, ebp, -0x10u, port_u8(&port, options, 5));
-    flags = (port_u8(&port, options, 0) << 3 | port_u8(&port, options, 1) << 2 |
-             port_u8(&port, options, 2) << 1 | port_u8(&port, options, 3) |
-             port_u8(&port, options, 4) << 7 | port_u8(&port, options, 5) << 6 |
+    flags = (port_u8(&port, options, 0) << 3 | port_u8(&port, options, 1) << 2 | port_u8(&port, options, 2) << 1 |
+             port_u8(&port, options, 3) | port_u8(&port, options, 4) << 7 | port_u8(&port, options, 5) << 6 |
              port_u8(&port, options, 6) << 5 | port_u8(&port, options, 7) << 4) &
             0xff;
     ebx = (second & 0xffff0000u) | port_u8(&port, options, 7) << 8 | flags;
@@ -50,24 +45,18 @@ uint32_t vertrix_port_session_options_48c0f0(PORT_SIGNATURE)
     port_set32(&port, options, 0x20, port_u16(&port, ebp, -0x20u));
     port_set8(&port, ebp, -0x18u, flags);
     message = port_call_with(&port, 0x4ca000, 0x38, options, ebx, ecx, session, entry->ebx, ebp);
-    if (message != 0)
-    {
-        message = port_call_with(&port, 0x48d330, message, vertrix_lift_edx, ebx, ecx, session,
-                                 entry->ebx, ebp);
+    if (message != 0) {
+        message = port_call_with(&port, 0x48d330, message, vertrix_lift_edx, ebx, ecx, session, entry->ebx, ebp);
     }
-    eax = port_call_with(&port, 0x48d3e0, message, vertrix_lift_edx, message, ecx, session,
-                         entry->ebx, ebp);
+    eax = port_call_with(&port, 0x48d3e0, message, vertrix_lift_edx, message, ecx, session, entry->ebx, ebp);
     args[0] = 0x5328f0;
-    call_frame(&port, 0x4f1b48, eax, vertrix_lift_edx, message, ecx, session, entry->ebx, ebp, args,
-               1);
-    eax = port_call_with(&port, 0x48d600, session + 0x214, message, message, ecx, session,
-                         entry->ebx, ebp);
-    call_frame(&port, 0x4f1c40, eax, vertrix_lift_edx, message, ecx, session, entry->ebx, ebp, args,
-               1);
+    call_frame(&port, 0x4f1b48, eax, vertrix_lift_edx, message, ecx, session, entry->ebx, ebp, args, 1);
+    eax = port_call_with(&port, 0x48d600, session + 0x214, message, message, ecx, session, entry->ebx, ebp);
+    call_frame(&port, 0x4f1c40, eax, vertrix_lift_edx, message, ecx, session, entry->ebx, ebp, args, 1);
     port_set8(&port, session, 0x1e8, port_u8(&port, ebp, -0x1cu));
     port_set8(&port, session, 0x1e9, port_u8(&port, ebp, -0x20u));
     port_set8(&port, session, 0x1ea, flags);
-    eax = port_call_with(&port, entry->ebx == 1 ? 0x48c9b0 : 0x48c9d0, session, session + 0x1e7, 4,
-                         ecx, session, entry->ebx, ebp);
+    eax = port_call_with(&port, entry->ebx == 1 ? 0x48c9b0 : 0x48c9d0, session, session + 0x1e7, 4, ecx, session,
+                         entry->ebx, ebp);
     return port_return(&port, eax, vertrix_lift_edx);
 }

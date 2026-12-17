@@ -3,8 +3,7 @@
 /* Four bonus effects that start an attack on the opponent the same way, each with its own
  * animation routine. */
 
-enum
-{
+enum {
     PLAYER_OPPONENT = 0x3b0,
     PLAYER_SCENE = 0x15c,
     SCENE_SHAKE_A = 0xb80,
@@ -40,8 +39,7 @@ static uint32_t start_attack(PORT_SIGNATURE, uint32_t animation)
     port_set32(&port, opponent_scene, SCENE_SHAKE_B, 1);
     port_set32(&port, opponent_scene, SCENE_SHAKE_C, 1);
     const uint32_t methods = port_u32(&port, scene, SCENE_METHODS);
-    port_call(&port, port_u32(&port, methods, METHOD_REFRESH), scene, vertrix_lift_edx, player,
-              methods);
+    port_call(&port, port_u32(&port, methods, METHOD_REFRESH), scene, vertrix_lift_edx, player, methods);
     const uint32_t result = port_call(&port, EFFECT_FINISH, player, 0, 0, 0);
     return port_return(&port, result, entry->edx);
 }

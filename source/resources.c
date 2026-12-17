@@ -2,9 +2,8 @@
 
 /* The stream's guarded read, the path's new extension, and the resource load by name. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -14,20 +13,17 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
 static uint32_t text_copy(Port *port, uint32_t target, uint32_t source)
 {
     uint32_t value;
-    for (;;)
-    {
+    for (;;) {
         value = port_u8(port, source, 0);
         port_set8(port, target, 0, value);
-        if (value == 0)
-        {
+        if (value == 0) {
             return source;
         }
         value = port_u8(port, source, 1);
         source += 2;
         port_set8(port, target, 1, value);
         target += 2;
-        if (value == 0)
-        {
+        if (value == 0) {
             return source;
         }
     }
@@ -38,10 +34,7 @@ static uint32_t text_copy(Port *port, uint32_t target, uint32_t source)
  * were or the read raised (the handler 0x4da6b6 on the frame's code ebp-0x10). */
 uint32_t vertrix_port_stream_read_exact_489230(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x78
-    };
+    enum { BELOW = 0x78 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -60,29 +53,23 @@ uint32_t vertrix_port_stream_read_exact_489230(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x18u, 1);
     port_call_with(&port, 0x4d93f0, ebp - 0x2c, 0x4ec1ec, 0, 0x517168, stream, 1, ebp);
     port_set32(&port, ebp, -0x34u, 2);
-    if (port_call_with(&port, 0x4d9f06, ebp - 0x74, vertrix_lift_edx, 0, 0x517168, stream, 1,
-                       ebp) == 1)
-    {
+    if (port_call_with(&port, 0x4d9f06, ebp - 0x74, vertrix_lift_edx, 0, 0x517168, stream, 1, ebp) == 1) {
         port_set32(&port, ebp, -0x34u, 4);
         port_set32(&port, ebp, -0x28u, port_u32(&port, ebp, -0x10u));
         port_set32(&port, ebp, -0x18u, 0);
-        eax = port_call_with(&port, 0x4da6b6, port_u32(&port, ebp, -0x10u), vertrix_lift_edx, 0, 4,
-                             2, 1, ebp);
+        eax = port_call_with(&port, 0x4da6b6, port_u32(&port, ebp, -0x10u), vertrix_lift_edx, 0, 4, 2, 1, ebp);
         port_set32(&port, ebp, -0x34u, 2);
         port_set32(&port, ebp, -0x34u, 0);
         port_call_with(&port, 0x4d9430, eax, vertrix_lift_edx, 0, 4, 2, 0, ebp);
         port_set32(&port, ebp, -0x34u, 0);
         result = 0;
-    }
-    else
-    {
+    } else {
         eax = port_call_with(&port, 0x4d7980, stream, entry->edx, size, 0x517168, stream, 1, ebp);
         port_set32(&port, ebp, -0x14u, eax);
         port_set32(&port, ebp, -0x34u, 0);
         port_call_with(&port, 0x4d9430, eax, vertrix_lift_edx, size, 0x517168, stream, 0, ebp);
         port_set32(&port, ebp, -0x34u, 0);
-        if (size != eax)
-        {
+        if (size != eax) {
             result = 0;
             port_set32(&port, ebp, -0x18u, 0);
         }
@@ -96,10 +83,7 @@ uint32_t vertrix_port_stream_read_exact_489230(PORT_SIGNATURE)
  * folder, name and the extension edx (0x4ca600). */
 uint32_t vertrix_port_path_with_extension_489ba0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t text = entry->eax;
@@ -111,8 +95,7 @@ uint32_t vertrix_port_path_with_extension_489ba0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x18u, entry->edx);
     esi = text_copy(&port, 0x5baa08, port_u32(&port, text, 0));
     args[0] = 0x5bad18;
-    call_frame(&port, 0x4daae8, 0x5baa08, 0x5bab10, 0x5bab18, 0x5bac18, esi, 0x5baa08, ebp, args,
-               1);
+    call_frame(&port, 0x4daae8, 0x5baa08, 0x5bab10, 0x5bab18, 0x5bac18, esi, 0x5baa08, ebp, args, 1);
     port_call_with(&port, 0x4ca370, text, 0x5bab10, 0x5bab18, 0x5bac18, esi, 0x5baa08, ebp);
     port_call_with(&port, 0x4ca600, text, 0x5bab18, 0x5bab18, 0x5bac18, esi, 0x5baa08, ebp);
     port_call_with(&port, 0x4ca600, text, 0x5bac18, 0x5bab18, 0x5bac18, esi, 0x5baa08, ebp);
@@ -122,8 +105,7 @@ uint32_t vertrix_port_path_with_extension_489ba0(PORT_SIGNATURE)
 
 /* The resource's data of `count` bytes: a block (0x478d10) into the resource eax, read from the
  * stream (0x489230) and taken in (0x48a8a0). */
-static void resource_take(Port *port, uint32_t resource, uint32_t stream, uint32_t count,
-                          uint32_t esi, uint32_t ebp)
+static void resource_take(Port *port, uint32_t resource, uint32_t stream, uint32_t count, uint32_t esi, uint32_t ebp)
 {
     uint32_t block;
     block = port_call_with(port, 0x478d10, count, 1, 1, count, esi, resource, ebp);
@@ -139,10 +121,7 @@ static void resource_take(Port *port, uint32_t resource, uint32_t stream, uint32
  * read, is copied to +0xc. 1 when read, else 0. */
 uint32_t vertrix_port_resource_load_48a710(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x34
-    };
+    enum { BELOW = 0x34 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t resource = entry->eax;
@@ -161,55 +140,40 @@ uint32_t vertrix_port_resource_load_48a710(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x2cu, 0x4ec1ec);
     port_set32(&port, ebp, -0x28u, 0x51765c);
     port_set32(&port, ebp, -0x24u, 0);
-    if (archive != 0)
-    {
-        if (port_call_with(&port, 0x488050, archive, name, 0, ecx, esi, resource, ebp) == 1)
-        {
-            entry_index =
-                port_call_with(&port, 0x487fd0, archive, name, 0, ecx, esi, resource, ebp);
+    if (archive != 0) {
+        if (port_call_with(&port, 0x488050, archive, name, 0, ecx, esi, resource, ebp) == 1) {
+            entry_index = port_call_with(&port, 0x487fd0, archive, name, 0, ecx, esi, resource, ebp);
             port_set32(&port, ebp, -0x18u, entry_index);
-            count =
-                port_call_with(&port, 0x488030, archive, entry_index, 0, ecx, esi, resource, ebp);
+            count = port_call_with(&port, 0x488030, archive, entry_index, 0, ecx, esi, resource, ebp);
             port_call_with(&port, 0x488040, archive, entry_index, 0, count, esi, resource, ebp);
-            if (count != 0)
-            {
+            if (count != 0) {
                 resource_take(&port, resource, archive, count, esi, ebp);
                 ebx = 1;
             }
         }
-    }
-    else if (port_call_with(&port, 0x4895e0, name, 0x4ec1ec, 0, ecx, 0, resource, ebp) == 1)
-    {
+    } else if (port_call_with(&port, 0x4895e0, name, 0x4ec1ec, 0, ecx, 0, resource, ebp) == 1) {
         stream = port_call_with(&port, 0x4ca000, 0x10, vertrix_lift_edx, 0, ecx, 0, resource, ebp);
-        if (stream != 0)
-        {
+        if (stream != 0) {
             port_set32(&port, ebp, -0x1cu, stream);
             port_set32(&port, ebp, -0x24u, 1);
-            stream =
-                port_call_with(&port, 0x488b10, stream, vertrix_lift_edx, 0, ecx, 1, resource, ebp);
+            stream = port_call_with(&port, 0x488b10, stream, vertrix_lift_edx, 0, ecx, 1, resource, ebp);
             port_set32(&port, ebp, -0x24u, 0);
         }
         esi = stream;
         port_set32(&port, ebp, -0x14u, stream);
-        if (port_call_with(&port, 0x488c50, stream, name, 0, ecx, esi, resource, ebp) == 1)
-        {
-            count = port_call_with(&port, 0x489a10, stream, vertrix_lift_edx, 0, ecx, esi, resource,
-                                   ebp);
+        if (port_call_with(&port, 0x488c50, stream, name, 0, ecx, esi, resource, ebp) == 1) {
+            count = port_call_with(&port, 0x489a10, stream, vertrix_lift_edx, 0, ecx, esi, resource, ebp);
             ecx = count;
-            if (count != 0)
-            {
+            if (count != 0) {
                 resource_take(&port, resource, stream, count, esi, ebp);
                 ebx = 1;
             }
             methods = port_u32(&port, stream, 0);
-            port_call_with(&port, port_u32(&port, methods, 0x54), stream, methods, ebx, ecx, esi,
-                           resource, ebp);
+            port_call_with(&port, port_u32(&port, methods, 0x54), stream, methods, ebx, ecx, esi, resource, ebp);
         }
-        if (stream != 0)
-        {
+        if (stream != 0) {
             methods = port_u32(&port, stream, 0);
-            port_call_with(&port, port_u32(&port, methods, 4), stream, 2, ebx, methods, esi,
-                           resource, ebp);
+            port_call_with(&port, port_u32(&port, methods, 4), stream, 2, ebx, methods, esi, resource, ebp);
         }
         port_set32(&port, ebp, -0x24u, 0);
     }

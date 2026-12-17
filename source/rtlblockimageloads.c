@@ -3,8 +3,7 @@
 /* Loads a level's block images from .\IMAGE\BLOCS\. A level uses one fixed set (mode 0), seven
  * random sets (mode 1), or a shuffled mix of every other set (mode 2). */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot: the two paths its callees fill. */
     BELOW = 0x380,
     IMAGE_PATH = 0x278,
@@ -44,10 +43,8 @@ enum
 /* Opens a set's block image and mask. */
 static uint32_t open_set(Port *port, uint32_t frame, uint32_t set)
 {
-    port_call(port, PATH_JOIN, frame - IMAGE_PATH, BLOCKS_DIRECTORY,
-              port_u32(port, SET_IMAGES, set * 4), 0);
-    port_call(port, PATH_JOIN, frame - MASK_PATH, BLOCKS_DIRECTORY,
-              port_u32(port, SET_MASKS, set * 4), 0);
+    port_call(port, PATH_JOIN, frame - IMAGE_PATH, BLOCKS_DIRECTORY, port_u32(port, SET_IMAGES, set * 4), 0);
+    port_call(port, PATH_JOIN, frame - MASK_PATH, BLOCKS_DIRECTORY, port_u32(port, SET_MASKS, set * 4), 0);
     return port_call(port, IMAGE_OPEN, frame - IMAGE_PATH, frame - MASK_PATH, 0, 0);
 }
 
@@ -64,8 +61,7 @@ static uint32_t slot_kind(Port *port, uint32_t slot)
 /* The level's name becomes the set's for a named slot. */
 static void name_slot(Port *port, uint32_t level, uint32_t slot, uint32_t set)
 {
-    if (slot_kind(port, slot) == KIND_NAMED)
-    {
+    if (slot_kind(port, slot) == KIND_NAMED) {
         port_call(port, STRING_ASSIGN, SET_NAMES + level * 4, SET_NAMES + set * 4, 0, 0);
     }
 }
@@ -73,8 +69,7 @@ static void name_slot(Port *port, uint32_t level, uint32_t slot, uint32_t set)
 static void fixed(Port *port, uint32_t frame, uint32_t level)
 {
     const uint32_t image = open_set(port, frame, level);
-    if (image != 0)
-    {
+    if (image != 0) {
         /* The original keeps the image in edx across 0x45f0a0, which saves edx. */
         port_call(port, FIXED_STORE, image, 0, 0, 0);
         port_call(port, IMAGE_FREE, image, 0, 0, 0);
@@ -84,13 +79,11 @@ static void fixed(Port *port, uint32_t frame, uint32_t level)
 
 static void random_sets(Port *port, uint32_t frame, uint32_t level)
 {
-    for (uint32_t slot = 0; slot < SLOT_COUNT && !port->env.failed; slot++)
-    {
+    for (uint32_t slot = 0; slot < SLOT_COUNT && !port->env.failed; slot++) {
         const uint32_t set = random_below(port, SET_COUNT);
         name_slot(port, level, slot, set);
         const uint32_t image = open_set(port, frame, set);
-        if (image != 0)
-        {
+        if (image != 0) {
             port_call(port, RANDOM_STORE, image, slot, 0, 0);
             port_call(port, IMAGE_FREE, image, 0, 0, 0);
         }
@@ -108,10 +101,8 @@ static void mixed_sets(Port *port, uint32_t frame, uint32_t level)
     const uint32_t kinds = frame - MIXED_KINDS;
     const uint32_t own = random_below(port, SET_COUNT);
     uint32_t count = 0;
-    for (uint32_t set = 0; set < SET_COUNT; set++)
-    {
-        if (set != own)
-        {
+    for (uint32_t set = 0; set < SET_COUNT; set++) {
+        if (set != own) {
             port_set32(port, sets, (count + 1) * 4, set);
             port_set32(port, kinds, (count + 1) * 4, KIND_NAMED);
             port_set32(port, sets, (count + 2) * 4, set);
@@ -119,8 +110,7 @@ static void mixed_sets(Port *port, uint32_t frame, uint32_t level)
             count += 2;
         }
     }
-    for (uint32_t entry = 1; entry <= count && !port->env.failed; entry++)
-    {
+    for (uint32_t entry = 1; entry <= count && !port->env.failed; entry++) {
         /* Swapped in the original's order of reads and writes, which matters when the index
          * reaches from one array into the other. */
         const uint32_t other = (random_below(port, count) + 1) * 4;
@@ -135,20 +125,17 @@ static void mixed_sets(Port *port, uint32_t frame, uint32_t level)
     }
 
     uint32_t next = 1;
-    for (uint32_t slot = 0; slot < SLOT_COUNT && !port->env.failed; slot++)
-    {
+    for (uint32_t slot = 0; slot < SLOT_COUNT && !port->env.failed; slot++) {
         uint32_t set = own;
         uint32_t kind = slot_kind(port, slot);
-        if (kind != KIND_OWN && kind != KIND_NAMED)
-        {
+        if (kind != KIND_OWN && kind != KIND_NAMED) {
             set = port_u32(port, sets, next * 4);
             kind = port_u32(port, kinds, next * 4);
             next++;
         }
         name_slot(port, level, slot, set);
         const uint32_t image = open_set(port, frame, set);
-        if (image != 0)
-        {
+        if (image != 0) {
             port_call(port, MIXED_STORE, image, kind, slot, 0);
             port_call(port, IMAGE_FREE, image, 0, 0, 0);
         }
@@ -167,20 +154,14 @@ uint32_t vertrix_port_block_images_load_for_mode_41df30(PORT_SIGNATURE)
     const uint32_t frame = entry->esp - 4;
     const uint32_t level = entry->eax;
     const uint32_t mode = port_u32(&port, LEVEL_MODES, level * 4);
-    if (mode <= 2)
-    {
+    if (mode <= 2) {
         port_call(&port, BLOCKS_BEGIN, 0, 0, 0, 0);
     }
-    if (mode == 0)
-    {
+    if (mode == 0) {
         fixed(&port, frame, level);
-    }
-    else if (mode == 1)
-    {
+    } else if (mode == 1) {
         random_sets(&port, frame, level);
-    }
-    else if (mode == 2)
-    {
+    } else if (mode == 2) {
         mixed_sets(&port, frame, level);
     }
     port_call(&port, BLOCKS_END, 0, 0, 0, 0);

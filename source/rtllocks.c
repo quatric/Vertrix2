@@ -2,9 +2,8 @@
 
 /* Child notifications, window placement, recursive locks and surface locks. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -13,10 +12,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * +0, then 0x4d8770 of eax with 0. edx kept. */
 uint32_t vertrix_port_children_release_4b7020(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -35,17 +31,13 @@ uint32_t vertrix_port_children_release_4b7020(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x14, entry->edi);
     count = port_u32(&port, self, 8);
     port_set32(&port, ebp, -0x18, count);
-    if (count != 0)
-    {
+    if (count != 0) {
         ecx = 0;
-        for (index = 0; index < count && !port.env.failed; index++, ecx += 4)
-        {
+        for (index = 0; index < count && !port.env.failed; index++, ecx += 4) {
             uint32_t child = port_u32(&port, port_u32(&port, self, 4), ecx);
-            if (child != 0)
-            {
+            if (child != 0) {
                 esi = port_u32(&port, child, 0x24);
-                port_call_with(&port, port_u32(&port, esi, 0), child, 2, index, ecx, esi, self,
-                               ebp);
+                port_call_with(&port, port_u32(&port, esi, 0), child, 2, index, ecx, esi, self, ebp);
             }
             count = port_u32(&port, ebp, -0x18);
         }
@@ -59,10 +51,7 @@ uint32_t vertrix_port_children_release_4b7020(PORT_SIGNATURE)
  * without edx) with ebx, ecx and the three arguments. */
 uint32_t vertrix_port_rtl_window_place_4ccd80(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 8
-    };
+    enum { BELOW = 8 };
     Port port;
     uint8_t stack[BELOW + 8 + 12];
     uint32_t ebp = entry->esp - 8;
@@ -75,10 +64,8 @@ uint32_t vertrix_port_rtl_window_place_4ccd80(PORT_SIGNATURE)
     port_set32(&port, entry->esp - 4, 0, entry->esi);
     port_set32(&port, ebp, 0, entry->ebp);
     control = port_u32(&port, self, 0x38);
-    if (control == 0)
-    {
-        if (edx != 0)
-        {
+    if (control == 0) {
+        if (edx != 0) {
             edx = port_u32(&port, edx, 0x1c);
         }
         args[0] = port_u32(&port, self, 0x1c);
@@ -88,8 +75,7 @@ uint32_t vertrix_port_rtl_window_place_4ccd80(PORT_SIGNATURE)
         args[4] = port_u32(&port, entry->esp, 4);
         args[5] = port_u32(&port, entry->esp, 8);
         args[6] = port_u32(&port, entry->esp, 0xc);
-        eax = call_frame(&port, 0x4f1ad8, self, edx, entry->ebx, entry->ecx, entry->esi, entry->edi,
-                         ebp, args, 7);
+        eax = call_frame(&port, 0x4f1ad8, self, edx, entry->ebx, entry->ecx, entry->esi, entry->edi, ebp, args, 7);
         return port_return(&port, eax, vertrix_lift_edx);
     }
     {
@@ -97,8 +83,8 @@ uint32_t vertrix_port_rtl_window_place_4ccd80(PORT_SIGNATURE)
         args[0] = port_u32(&port, entry->esp, 4);
         args[1] = port_u32(&port, entry->esp, 8);
         args[2] = port_u32(&port, entry->esp, 0xc);
-        eax = call_frame(&port, port_u32(&port, methods, 0xa0), control, edx, entry->ebx,
-                         entry->ecx, methods, entry->edi, ebp, args, 3);
+        eax = call_frame(&port, port_u32(&port, methods, 0xa0), control, edx, entry->ebx, entry->ecx, methods,
+                         entry->edi, ebp, args, 3);
     }
     return port_return(&port, eax, vertrix_lift_edx);
 }
@@ -109,10 +95,7 @@ uint32_t vertrix_port_rtl_window_place_4ccd80(PORT_SIGNATURE)
  * kept. */
 static uint32_t lock_enter_at(PORT_SIGNATURE, uint32_t lock)
 {
-    enum
-    {
-        BELOW = 0x14
-    };
+    enum { BELOW = 0x14 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t thread;
@@ -126,33 +109,25 @@ static uint32_t lock_enter_at(PORT_SIGNATURE, uint32_t lock)
     port_set32(&port, entry->esp - 0xc, 0, entry->edx);
     port_set32(&port, entry->esp - 0x10, 0, entry->esi);
     port_set32(&port, entry->esp - 0x14, 0, entry->ebp);
-    thread = port_call_with(&port, 0x4f1ba0, lock, entry->edx, lock, entry->ecx, entry->esi,
-                            entry->edi, entry->ebp);
+    thread = port_call_with(&port, 0x4f1ba0, lock, entry->edx, lock, entry->ecx, entry->esi, entry->edi, entry->ebp);
     eax = thread;
     edx = port_u32(&port, lock, 8);
-    if (thread != edx)
-    {
-        if (port_u32(&port, lock, 4) == 0)
-        {
-            eax = port_call_with(&port, 0x4e57ac, 0x5c8910, edx, lock, entry->ecx, thread,
-                                 entry->edi, entry->ebp);
+    if (thread != edx) {
+        if (port_u32(&port, lock, 4) == 0) {
+            eax = port_call_with(&port, 0x4e57ac, 0x5c8910, edx, lock, entry->ecx, thread, entry->edi, entry->ebp);
             edx = vertrix_lift_edx;
-            if (port_u32(&port, lock, 4) == 0)
-            {
-                eax = port_call_with(&port, 0x4e55d4, eax, edx, lock, entry->ecx, thread,
-                                     entry->edi, entry->ebp);
+            if (port_u32(&port, lock, 4) == 0) {
+                eax = port_call_with(&port, 0x4e55d4, eax, edx, lock, entry->ecx, thread, entry->edi, entry->ebp);
                 edx = vertrix_lift_edx;
                 port_set32(&port, lock, 4, 1);
                 port_set32(&port, lock, 0, eax);
             }
-            eax = port_call_with(&port, 0x4e5810, 0x5c8910, edx, lock, entry->ecx, thread,
-                                 entry->edi, entry->ebp);
+            eax = port_call_with(&port, 0x4e5810, 0x5c8910, edx, lock, entry->ecx, thread, entry->edi, entry->ebp);
             edx = vertrix_lift_edx;
         }
         section = port_u32(&port, lock, 0);
         args[0] = section;
-        eax = call_frame(&port, 0x4f1b48, eax, edx, lock, entry->ecx, thread, entry->edi, section,
-                         args, 1);
+        eax = call_frame(&port, 0x4f1b48, eax, edx, lock, entry->ecx, thread, entry->edi, section, args, 1);
         port_set32(&port, lock, 8, thread);
     }
     port_set32(&port, lock, 0xc, port_u32(&port, lock, 0xc) + 1);
@@ -194,10 +169,7 @@ uint32_t vertrix_port_rtl_lock_enter_4e5780(PORT_SIGNATURE)
  * when that answers 0, else 0. */
 uint32_t vertrix_port_surface_lock_47fa40(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x10
-    };
+    enum { BELOW = 0x10 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -210,8 +182,7 @@ uint32_t vertrix_port_surface_lock_47fa40(PORT_SIGNATURE)
     port_set32(&port, ebp, 0, entry->ebp);
     port_set32(&port, ebp, -4, entry->edi);
     surface = port_u32(&port, self, 0);
-    if (surface == 0 || port_u32(&port, self, 0x30) != 0)
-    {
+    if (surface == 0 || port_u32(&port, self, 0x30) != 0) {
         return port_return(&port, 0, entry->edx);
     }
     port_set32(&port, ebp, -0xc, entry->ecx);
@@ -225,7 +196,7 @@ uint32_t vertrix_port_surface_lock_47fa40(PORT_SIGNATURE)
     args[5] = 0;
     args[6] = 0;
     args[7] = 0x80000028u;
-    eax = call_frame(&port, port_u32(&port, methods, 0x1c), surface, methods, entry->ebx, ebp - 0xc,
-                     entry->esi, 0, ebp, args, 8);
+    eax = call_frame(&port, port_u32(&port, methods, 0x1c), surface, methods, entry->ebx, ebp - 0xc, entry->esi, 0, ebp,
+                     args, 8);
     return port_return(&port, eax != 0 ? 0 : 1, vertrix_lift_edx);
 }

@@ -4,8 +4,7 @@
 #include "render_color_bank.h"
 #include "render_dispatch.h"
 #include "render_weights.h"
-typedef struct
-{
+typedef struct {
     VertrixRenderColor color;
     const uint8_t *source_weights;
     const uint8_t *destination_weights;
@@ -22,7 +21,7 @@ typedef struct
  * Initialize output before use; unchanged fields retain prior state.
  * Unsupported bank indices/amounts and missing required inputs preserve output.
  * Pixel kernels must still resolve the selected map/auxiliary views separately. */
-int vertrix_render_prepare(VertrixRenderFlagState state, uint8_t cycle,
-                           const VertrixRenderWeights *weights, const VertrixRenderColorBank *bank,
-                           const uint8_t *hues, size_t hue_count, VertrixRenderPreparation *output);
+int vertrix_render_prepare(VertrixRenderFlagState state, uint8_t cycle, const VertrixRenderWeights *weights,
+                           const VertrixRenderColorBank *bank, const uint8_t *hues, size_t hue_count,
+                           VertrixRenderPreparation *output);
 #endif

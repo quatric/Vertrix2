@@ -25,10 +25,7 @@ static uint32_t sign16(uint32_t value)
  * before scaling to 0x5bb7b6), the place +0xe/+0x16 less the offset to [edx] and [ebx]; eax 1. */
 uint32_t vertrix_port_actor_image_bounds_4b15e0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0
-    };
+    enum { BELOW = 0 };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t actor = entry->eax;
@@ -45,46 +42,35 @@ uint32_t vertrix_port_actor_image_bounds_4b15e0(PORT_SIGNATURE)
     port_open_arguments(&port, stack, calls, services, globals, entry, BELOW, 1);
     frame = port_u32(&port, actor, 0xb4);
     port_set32(&port, 0, 0x5bb734, frame);
-    if (frame != 0)
-    {
+    if (frame != 0) {
         port_set8(&port, 0, 0x5bb731, port_u8(&port, frame, 0x27));
         edi = (edi & 0xffff0000u) | port_u16(&port, frame, 8);
         port_set16(&port, 0, 0x5bb7b4, port_u16(&port, frame, 4));
         port_set16(&port, 0, 0x5bb7b0, port_u16(&port, frame, 0xc));
         port_set16(&port, 0, 0x5bb7b2, port_u16(&port, frame, 0x10));
-    }
-    else
-    {
+    } else {
         edi = (edi & 0xffff0000u) | port_u16(&port, actor, 0xf8);
         port_set16(&port, 0, 0x5bb7b4, port_u16(&port, actor, 0xf4));
         port_set16(&port, 0, 0x5bb7b0, 0);
         port_set16(&port, 0, 0x5bb7b2, 0);
     }
     port_set8(&port, 0, 0x5bb738, 0x10);
-    if (port_u8(&port, actor, 0x91) != 0)
-    {
+    if (port_u8(&port, actor, 0x91) != 0) {
         board = port_u32(&port, 0, 0x544070);
-        if (port_u8(&port, board, 0x220) == 0)
-        {
+        if (port_u8(&port, board, 0x220) == 0) {
             port_set8(&port, 0, 0x5bb738, port_u8(&port, board, 0x221));
         }
-    }
-    else
-    {
+    } else {
         port_set8(&port, 0, 0x5bb738, port_u8(&port, actor, 0x44));
     }
     scale = port_u8(&port, 0, 0x5bb738);
-    if (scale == 0x10)
-    {
+    if (scale == 0x10) {
         ecx = (entry->ecx & 0xffff0000u) | port_u16(&port, 0, 0x5bb7b4);
         ebx = edi;
-    }
-    else
-    {
+    } else {
         width = port_u16(&port, 0, 0x5bb7b4);
         height = edi & 0xffff;
-        ecx = (width >> 4) * scale +
-              ((ebx & 0xffff0000u) | port_u8(&port, 0, 0x5c1b00 + scale * 0x10 + (width & 0xf)));
+        ecx = (width >> 4) * scale + ((ebx & 0xffff0000u) | port_u8(&port, 0, 0x5c1b00 + scale * 0x10 + (width & 0xf)));
         ebx = scale * (height >> 4) + port_u8(&port, 0, 0x5c1b00 + scale * 0x10 + (height & 0xf));
         divide(sign16(ecx) * sign16(port_u16(&port, 0, 0x5bb7b0)), width, &eax, &edx);
         port_set16(&port, 0, 0x5bb7b0, eax);
@@ -93,8 +79,7 @@ uint32_t vertrix_port_actor_image_bounds_4b15e0(PORT_SIGNATURE)
     }
     port_set32(&port, entry->ecx, 0, sign16(ecx));
     port_set32(&port, port_u32(&port, entry->esp, 4), 0, sign16(ebx));
-    port_set32(&port, entry->edx, 0,
-               sign16(port_u16(&port, actor, 0xe)) - sign16(port_u16(&port, 0, 0x5bb7b0)));
+    port_set32(&port, entry->edx, 0, sign16(port_u16(&port, actor, 0xe)) - sign16(port_u16(&port, 0, 0x5bb7b0)));
     edx = sign16(port_u16(&port, actor, 0x16)) - sign16(port_u16(&port, 0, 0x5bb7b2));
     port_set32(&port, entry->ebx, 0, edx);
     port_set16(&port, 0, 0x5bb7b6, edi);

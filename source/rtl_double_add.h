@@ -11,6 +11,5 @@
  * control. Hardware tail clears both result words when EDX alone is 0x80000000,
  * including negative subnormals with a nonzero lowword. Success returns one;
  * original register results are supplied in state. */
-int vertrix_rtl_double_add_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call,
-                                void *context);
+int vertrix_rtl_double_add_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call, void *context);
 #endif

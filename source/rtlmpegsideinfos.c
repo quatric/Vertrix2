@@ -2,8 +2,7 @@
 
 /* mpg123's III_get_side_info_1: reads an MPEG-1 layer III frame's side information. */
 
-enum
-{
+enum {
     ARGUMENT_VERSION = 4,
     /* With this version the gain table is shifted by four entries. */
     SHIFTED_VERSION = 3,
@@ -60,52 +59,42 @@ static uint32_t get1bit(Port *port)
 
 static uint32_t long_index(Port *port, uint32_t sfreq, uint32_t index)
 {
-    return (uint32_t)((int32_t)(int16_t)port_u16(port, BAND_LONG_INDEX,
-                                                 sfreq * BAND_INFO_BYTES + index * 2) >>
-                      1);
+    return (uint32_t)((int32_t)(int16_t)port_u16(port, BAND_LONG_INDEX, sfreq * BAND_INFO_BYTES + index * 2) >> 1);
 }
 
 static void granule(Port *port, uint32_t g, uint32_t ms_stereo, uint32_t sfreq, uint32_t tab_shift)
 {
     port_set32(port, g, GRANULE_PART2_3_LENGTH, getbits(port, 12));
     port_set32(port, g, GRANULE_BIG_VALUES, getbits_fast(port, 9));
-    if (port_u32(port, g, GRANULE_BIG_VALUES) > BIG_VALUES_LIMIT)
-    {
+    if (port_u32(port, g, GRANULE_BIG_VALUES) > BIG_VALUES_LIMIT) {
         port_set32(port, g, GRANULE_BIG_VALUES, BIG_VALUES_LIMIT);
     }
     uint32_t pow2gain = GAINPOW2_END - getbits_fast(port, 8) * 4 + tab_shift * 4;
     port_set32(port, g, GRANULE_POW2GAIN, pow2gain);
-    if (ms_stereo != 0)
-    {
+    if (ms_stereo != 0) {
         port_set32(port, g, GRANULE_POW2GAIN, pow2gain + 8);
     }
     port_set32(port, g, GRANULE_SCALEFAC_COMPRESS, getbits_fast(port, 4));
-    if (get1bit(port) != 0)
-    {
+    if (get1bit(port) != 0) {
         /* Window switching. */
         port_set32(port, g, GRANULE_BLOCK_TYPE, getbits_fast(port, 2));
         port_set32(port, g, GRANULE_MIXED_BLOCK_FLAG, get1bit(port));
         port_set32(port, g, GRANULE_TABLE_SELECT, getbits_fast(port, 5));
         port_set32(port, g, GRANULE_TABLE_SELECT + 4, getbits_fast(port, 5));
         port_set32(port, g, GRANULE_TABLE_SELECT + 8, 0);
-        for (uint32_t i = 0; i < 3; i++)
-        {
+        for (uint32_t i = 0; i < 3; i++) {
             port_set32(port, g, GRANULE_FULL_GAIN + i * 4,
                        (getbits_fast(port, 3) << 5) + port_u32(port, g, GRANULE_POW2GAIN));
         }
-        if (port_u32(port, g, GRANULE_BLOCK_TYPE) == 0)
-        {
+        if (port_u32(port, g, GRANULE_BLOCK_TYPE) == 0) {
             /* "Blocktype == 0 and window-switching == 1 not allowed": the runtime error, with
              * the edx and ecx the original leaves. */
             port_call(port, RUN_ERROR, 1, g + GRANULE_SCALEFAC_COMPRESS, 0, g);
         }
         port_set32(port, g, GRANULE_REGION1START, 36 >> 1);
         port_set32(port, g, GRANULE_REGION2START, 576 >> 1);
-    }
-    else
-    {
-        for (uint32_t i = 0; i < 3; i++)
-        {
+    } else {
+        for (uint32_t i = 0; i < 3; i++) {
             port_set32(port, g, GRANULE_TABLE_SELECT + i * 4, getbits_fast(port, 5));
         }
         const uint32_t r0c = getbits_fast(port, 4);
@@ -131,23 +120,19 @@ uint32_t vertrix_port_mpeg1_side_info_407020(PORT_SIGNATURE)
     const int32_t stereo = (int32_t)entry->edx;
     const uint32_t ms_stereo = entry->ebx;
     const uint32_t sfreq = entry->ecx;
-    const uint32_t tab_shift =
-        port_u32(&port, entry->esp, ARGUMENT_VERSION) == SHIFTED_VERSION ? TAB_SHIFT : 0;
+    const uint32_t tab_shift = port_u32(&port, entry->esp, ARGUMENT_VERSION) == SHIFTED_VERSION ? TAB_SHIFT : 0;
 
     port_set32(&port, si, SIDE_MAIN_DATA_BEGIN, getbits(&port, 9));
     port_set32(&port, si, SIDE_PRIVATE_BITS, getbits_fast(&port, stereo == 1 ? 5 : 3));
-    for (int32_t ch = 0; ch < stereo && !port.env.failed; ch++)
-    {
+    for (int32_t ch = 0; ch < stereo && !port.env.failed; ch++) {
         const uint32_t channel = si + SIDE_CHANNELS + (uint32_t)ch * CHANNEL_BYTES;
         port_set32(&port, channel, GRANULE_SCFSI, 0xffffffffu);
         port_set32(&port, channel, GRANULE_BYTES + GRANULE_SCFSI, getbits_fast(&port, 4));
     }
-    for (uint32_t gr = 0; gr < 2 && !port.env.failed; gr++)
-    {
-        for (int32_t ch = 0; ch < stereo && !port.env.failed; ch++)
-        {
-            granule(&port, si + SIDE_CHANNELS + (uint32_t)ch * CHANNEL_BYTES + gr * GRANULE_BYTES,
-                    ms_stereo, sfreq, tab_shift);
+    for (uint32_t gr = 0; gr < 2 && !port.env.failed; gr++) {
+        for (int32_t ch = 0; ch < stereo && !port.env.failed; ch++) {
+            granule(&port, si + SIDE_CHANNELS + (uint32_t)ch * CHANNEL_BYTES + gr * GRANULE_BYTES, ms_stereo, sfreq,
+                    tab_shift);
         }
     }
     return port_return(&port, 0, 0);

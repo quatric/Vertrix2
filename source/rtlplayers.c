@@ -10,10 +10,7 @@
  * carried in edx through the calls. eax the object, edx kept. */
 uint32_t vertrix_port_player_construct_43a6f0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x3c
-    };
+    enum { BELOW = 0x3c };
     static const uint16_t zero32[] = {0x170, 0x174, 0x178, 0x18c, 0x488, 0x4c8, 0x194, 0x198,
                                       0x3b0, 0x3b4, 0x4d0, 0x4d4, 0x4d8, 0x184, 0x4e0, 0x3f4,
                                       0x44c, 0x454, 0x464, 0x4e4, 0x3f8, 0x4e8, 0x3ac};
@@ -50,8 +47,7 @@ uint32_t vertrix_port_player_construct_43a6f0(PORT_SIGNATURE)
     port_set32(&port, edx, 0x158, 0x514cb4);
     eax = CALL(0x4ca000, 0xd00, edx);
     edx = vertrix_lift_edx;
-    if (eax != 0)
-    {
+    if (eax != 0) {
         ecx = 3;
         ebx = 2;
         port_set32(&port, ebp, -0x18u, eax);
@@ -63,8 +59,7 @@ uint32_t vertrix_port_player_construct_43a6f0(PORT_SIGNATURE)
     port_set32(&port, edx, 0x15c, eax);
     eax = CALL(0x4ca000, 0x218, edx);
     edx = vertrix_lift_edx;
-    if (eax != 0)
-    {
+    if (eax != 0) {
         esi = 5;
         edi = 2;
         port_set32(&port, ebp, -0x18u, eax);
@@ -76,8 +71,7 @@ uint32_t vertrix_port_player_construct_43a6f0(PORT_SIGNATURE)
     port_set32(&port, edx, 0x450, eax);
     eax = CALL(0x4ca000, 0x14, edx);
     edx = vertrix_lift_edx;
-    if (eax != 0)
-    {
+    if (eax != 0) {
         ecx = 7;
         ebx = 2;
         port_set32(&port, ebp, -0x18u, eax);
@@ -89,8 +83,7 @@ uint32_t vertrix_port_player_construct_43a6f0(PORT_SIGNATURE)
     port_set32(&port, edx, 0x468, eax);
     eax = CALL(0x4ca000, 0x20, edx);
     edx = vertrix_lift_edx;
-    if (eax != 0)
-    {
+    if (eax != 0) {
         esi = 9;
         edi = 2;
         port_set32(&port, ebp, -0x18u, eax);
@@ -107,8 +100,7 @@ uint32_t vertrix_port_player_construct_43a6f0(PORT_SIGNATURE)
     port_set8(&port, edx, 0x4cc, 0);
     port_set8(&port, edx, 0x4cd, 0);
     port_set8(&port, edx, 0x4dc, 2);
-    for (index = 0; index < sizeof zero32 / sizeof zero32[0]; index++)
-    {
+    for (index = 0; index < sizeof zero32 / sizeof zero32[0]; index++) {
         port_set32(&port, edx, zero32[index], 0);
     }
     port_set32(&port, edx, 0x474, 1);

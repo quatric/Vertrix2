@@ -22,8 +22,8 @@ int vertrix_object_set_dword(void *storage, size_t size, size_t offset, uint32_t
 
 /* Original variants 0x48abe0, 0x4b35b0, 0x4b3c30, 0x4b4fa0: two-field setters at
  * offsets (0, 4), (0x170, 0x174), (0x184, 0x188) and (0x188, 0x18c), respectively. */
-int vertrix_object_set_pair(void *storage, size_t size, size_t first_offset, size_t second_offset,
-                            uint32_t first, uint32_t second);
+int vertrix_object_set_pair(void *storage, size_t size, size_t first_offset, size_t second_offset, uint32_t first,
+                            uint32_t second);
 
 /* Original variants 0x4879e0, 0x48d5f0: the count dword at +8 is zero. */
 int vertrix_list_empty(const void *storage, size_t size, uint32_t *empty);
@@ -33,8 +33,7 @@ int vertrix_list_empty(const void *storage, size_t size, uint32_t *empty);
  * addresses read through the boundary. Unreadable data also yields 0, which
  * the original cannot produce without faulting; entry 0 is ambiguous both
  * ways, exactly as in the original. */
-uint32_t vertrix_resource_table_entry(uint32_t resource, uint32_t index, VertrixMemoryRead read,
-                                      void *context);
+uint32_t vertrix_resource_table_entry(uint32_t resource, uint32_t index, VertrixMemoryRead read, void *context);
 
 /* Original0x4ac4a0: when the resource handle at +0xb0 is nonzero, refresh the
  * cached count at +0xd0 from the table entry selected by the index at +0xb8.
@@ -45,13 +44,13 @@ int vertrix_actor_refresh_count(void *actor, size_t size, VertrixMemoryRead read
 
 /* Original variants 0x487a20, 0x48d630, 0x4b6fa0, 0x4b79c0: item index of the list
  * whose pointer is the dword at +4 and count the dword at +8; zero past the end. */
-int vertrix_list_item(const void *storage, size_t size, uint32_t index, VertrixMemoryRead read,
-                      void *context, uint32_t *item);
+int vertrix_list_item(const void *storage, size_t size, uint32_t index, VertrixMemoryRead read, void *context,
+                      uint32_t *item);
 
 /* Original variants 0x488030, 0x488040: item index of the table pointed to by the
  * dword at +0x18 or +0x1c, respectively, without bounds. */
-int vertrix_table_item(const void *storage, size_t size, size_t pointer_offset, uint32_t index,
-                       VertrixMemoryRead read, void *context, uint32_t *item);
+int vertrix_table_item(const void *storage, size_t size, size_t pointer_offset, uint32_t index, VertrixMemoryRead read,
+                       void *context, uint32_t *item);
 
 /* Original0x4b2290: store zero in count dwords starting at the storage. */
 int vertrix_object_zero_dwords(void *storage, size_t size, uint32_t count);
@@ -78,14 +77,12 @@ int vertrix_object_set_indexed_word(void *storage, size_t size, uint32_t index, 
 /* Original0x48a8a0: +4 = block[0], +8 = block[0] + block[1]. */
 int vertrix_range_start(void *storage, size_t size, VertrixMemoryRead read, void *context);
 /* Original0x48aaf0: +4 = block[0] + offset. */
-int vertrix_range_seek(void *storage, size_t size, uint32_t offset, VertrixMemoryRead read,
-                       void *context);
+int vertrix_range_seek(void *storage, size_t size, uint32_t offset, VertrixMemoryRead read, void *context);
 /* Original0x48aa70: return block[1]. */
-int vertrix_range_block_second(const void *storage, size_t size, VertrixMemoryRead read,
-                               void *context, uint32_t *value);
+int vertrix_range_block_second(const void *storage, size_t size, VertrixMemoryRead read, void *context,
+                               uint32_t *value);
 /* Original0x48aad0: return +4 - block[0], also stored in global 0x5bb250. */
-int vertrix_range_span(const void *storage, size_t size, VertrixMemoryRead read, void *context,
-                       uint32_t *length);
+int vertrix_range_span(const void *storage, size_t size, VertrixMemoryRead read, void *context, uint32_t *length);
 
 /* Original0x4b6530: word +0x17a = 0, byte +0x178 = value. */
 int vertrix_timer_reset(void *storage, size_t size, uint8_t value);
@@ -97,8 +94,7 @@ int vertrix_object_word(const void *storage, size_t size, size_t offset, uint32_
 int vertrix_timer_running(const void *storage, size_t size, uint32_t *running);
 
 /* Original0x4b6690: words +0x16a, +0x16c, +0x16e and +0x170 = a, b, c, d. */
-int vertrix_object_set_four_words(void *storage, size_t size, uint16_t a, uint16_t b, uint16_t c,
-                                  uint16_t d);
+int vertrix_object_set_four_words(void *storage, size_t size, uint16_t a, uint16_t b, uint16_t c, uint16_t d);
 
 /* Original0x4d2700: dword +8 = 0, +0 = first, +4 = second. Original0x4d2d70: the dword +0x90 is
  * not 0, 0xe001 or 0xe002. */
@@ -113,13 +109,11 @@ int vertrix_scaled_round(int32_t a, int32_t b, int32_t *result);
 /* Original0x4c0990: clear dwords +0xd8, +0x90 and +0x1a0 and, in the object whose handle is the
  * dword +0x1b8, the dwords +0xc, +0x10, +0x18 and +0xa4. Returns zero when the linked object does
  * not resolve; the object's own fields are then already cleared. */
-int vertrix_object_release_links(void *storage, size_t size, VertrixObjectStorage resolve,
-                                 void *context);
+int vertrix_object_release_links(void *storage, size_t size, VertrixObjectStorage resolve, void *context);
 
 /* Original globals of 0x48a930, in order: 0x5bb22c (copied), 0x5bb230 (flag),
  * 0x5bb234 (wanted), 0x5bb238 (available). */
-typedef struct
-{
+typedef struct {
     uint32_t copied;
     uint32_t flag;
     uint32_t wanted;
@@ -136,9 +130,8 @@ typedef struct
  * Returns the flag; unreadable source bytes return zero without advancing.
  * (An earlier revision misread +4 as a buffer offset; the oracle showed
  * copies sourcing from absolute address zero.) */
-uint32_t vertrix_range_copy(void *source, size_t source_size, void *dest, size_t dest_size,
-                            uint32_t factor_a, uint32_t factor_b, VertrixMemoryRead read,
-                            void *context, VertrixRangeCopy *cursor);
+uint32_t vertrix_range_copy(void *source, size_t source_size, void *dest, size_t dest_size, uint32_t factor_a,
+                            uint32_t factor_b, VertrixMemoryRead read, void *context, VertrixRangeCopy *cursor);
 
 /* Original0x4121e0: save the dword at object +0x5bc, start the range, copy
  * 1 * 8 bytes to object +0x5b8, then copy [object + 0x5bc] * 12 bytes to the
@@ -146,8 +139,8 @@ uint32_t vertrix_range_copy(void *source, size_t source_size, void *dest, size_t
  * restore the saved dword. The copy flags are data, not status (the original
  * ignores them); only short storage and failed range/object steps return
  * zero. */
-int vertrix_range_save_copy(void *object, size_t object_size, void *range, size_t range_size,
-                            VertrixMemoryRead read, void *context);
+int vertrix_range_save_copy(void *object, size_t object_size, void *range, size_t range_size, VertrixMemoryRead read,
+                            void *context);
 
 /* Supplied allocator boundary (mirrors the operator-new convention): returns
  * a nonzero handle token, zero on failure. */
@@ -157,7 +150,6 @@ typedef uint32_t (*VertrixBlockAllocate)(uint32_t size, void *context);
  * (wrapping) zeroed, and store the handle at object +0. A null allocation
  * stores zero with no block work. Returns the handle, or zero when storage
  * is short, resolution fails, or the block is short. */
-uint32_t vertrix_list_node_alloc(void *object, size_t size, uint32_t value,
-                                 VertrixBlockAllocate allocate, VertrixObjectStorage resolve,
-                                 void *context);
+uint32_t vertrix_list_node_alloc(void *object, size_t size, uint32_t value, VertrixBlockAllocate allocate,
+                                 VertrixObjectStorage resolve, void *context);
 #endif

@@ -2,9 +2,8 @@
 
 /* Screens of lettered lines. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -21,10 +20,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * (0x4b5e70). The temporary released. eax the restored chain, edx kept. */
 uint32_t vertrix_port_letter_grid_46eda0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x60
-    };
+    enum { BELOW = 0x60 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -61,14 +57,12 @@ uint32_t vertrix_port_letter_grid_46eda0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x1cu, lines);
     port_set32(&port, ebp, -0x2cu, 0x1a4);
     ebx = lines;
-    if (lines != 0)
-    {
+    if (lines != 0) {
         port_set32(&port, ebp, -0x28u, eax + 0x53fe20);
         port_set32(&port, ebp, -0x44u, lines - 3);
         port_set32(&port, ebp, -0x48u, 3 - lines);
         line = 0;
-        do
-        {
+        do {
             uint32_t length;
             uint32_t letter;
             ebx = 0x10;
@@ -85,18 +79,15 @@ uint32_t vertrix_port_letter_grid_46eda0(PORT_SIGNATURE)
             edi = 0;
             port_set32(&port, ebp, -0x24u, 0);
             port_set32(&port, ebp, -0x20u, length);
-            port_set32(&port, ebp, -0x3cu,
-                       ((0x280 - port_u32(&port, ebp, -0x34u) + 1) >> 1) + 0x11);
-            for (letter = 0; letter < length && !port.env.failed; letter++)
-            {
+            port_set32(&port, ebp, -0x3cu, ((0x280 - port_u32(&port, ebp, -0x34u) + 1) >> 1) + 0x11);
+            for (letter = 0; letter < length && !port.env.failed; letter++) {
                 uint32_t sprite;
                 uint32_t glyph;
                 uint32_t across = port_u32(&port, ebp, -0x3cu);
                 uint32_t down = port_u32(&port, ebp, -0x2cu);
                 port_set32(&port, ebp, -0x40u, port_u32(&port, ebp, -0x48u));
                 eax = CALL(0x4ca000, 0x15c, edx);
-                if (eax != 0)
-                {
+                if (eax != 0) {
                     eax = CALL(0x4abd70, eax, vertrix_lift_edx);
                 }
                 sprite = eax;
@@ -116,8 +107,7 @@ uint32_t vertrix_port_letter_grid_46eda0(PORT_SIGNATURE)
                 edi = sprite;
                 port_set16(&port, sprite, 0x10, across);
                 port_set16(&port, sprite, 0x18, 0xffd8);
-                if (line >= port_u32(&port, ebp, -0x44u))
-                {
+                if (line >= port_u32(&port, ebp, -0x44u)) {
                     uint32_t height;
                     uint32_t top;
                     CALL(0x4ac8f0, sprite, 0x457e40);

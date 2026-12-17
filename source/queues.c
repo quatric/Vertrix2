@@ -2,12 +2,10 @@
 
 /* The queued sound requests. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, const LiftEntry *entry,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, const LiftEntry *entry, const uint32_t *stack, unsigned count)
 {
-    return port_call_registers(port, target, eax, edx, ebx, ecx, esi, entry->edi, entry->ebp, stack,
-                               count);
+    return port_call_registers(port, target, eax, edx, ebx, ecx, esi, entry->edi, entry->ebp, stack, count);
 }
 
 /* Original 0x48bca0: under the lock 0x5328d8 (the imports 0x4f1b48 and 0x4f1c40), unless the
@@ -29,13 +27,10 @@ uint32_t vertrix_port_sound_queue_take_48bca0(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     args[0] = 0x5328d8;
     call_frame(&port, 0x4f1b48, owner, record, ebx, entry->ecx, owner, entry, args, 1);
-    if (port_forward_esi(&port, entry, 0x48d5f0, queue, vertrix_lift_edx, ebx, queue, owner) != 1)
-    {
+    if (port_forward_esi(&port, entry, 0x48d5f0, queue, vertrix_lift_edx, ebx, queue, owner) != 1) {
         head = port_forward_esi(&port, entry, 0x48d620, queue, vertrix_lift_edx, ebx, queue, owner);
-        if (head != 0)
-        {
-            for (i = 8; i < 0x10; i++)
-            {
+        if (head != 0) {
+            for (i = 8; i < 0x10; i++) {
                 port_set8(&port, record, i, port_u8(&port, head, i));
             }
             port_set32(&port, record, 0x2c, port_u32(&port, head, 0x2c));
@@ -46,8 +41,7 @@ uint32_t vertrix_port_sound_queue_take_48bca0(PORT_SIGNATURE)
         }
     }
     eax = port_forward_esi(&port, entry, 0x48d5f0, queue, vertrix_lift_edx, ebx, queue, owner);
-    if (eax == 1)
-    {
+    if (eax == 1) {
         args[0] = port_u32(&port, 0, 0x5bb49c);
         eax = call_frame(&port, 0x4f1c7c, eax, args[0], ebx, queue, owner, entry, args, 1);
     }

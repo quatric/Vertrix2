@@ -3,8 +3,7 @@
 #include "board_effects.h"
 #include "scene_fall.h"
 
-typedef struct
-{
+typedef struct {
     VertrixBoardEffects effects;
     VertrixSceneFrame frame;
     VertrixScenePiece *piece;

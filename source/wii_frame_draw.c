@@ -1,12 +1,9 @@
 #include "wii_frame_draw.h"
 
-int vertrix_wii_frame_draw(VertrixWiiTexture *texture, int16_t x, int16_t y, uint16_t width,
-                           uint16_t height)
+int vertrix_wii_frame_draw(VertrixWiiTexture *texture, int16_t x, int16_t y, uint16_t width, uint16_t height)
 {
     if (!texture || !texture->ready || !texture->pixels.data || !width || !height ||
-        !(texture->u_limit > 0 && texture->u_limit <= 1) ||
-        !(texture->v_limit > 0 && texture->v_limit <= 1))
-    {
+        !(texture->u_limit > 0 && texture->u_limit <= 1) || !(texture->v_limit > 0 && texture->v_limit <= 1)) {
         return 0;
     }
     GX_SetNumChans(0);

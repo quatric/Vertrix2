@@ -13,17 +13,14 @@
  * stored through the 0xf0000000 pseudo call (LIFT_GLOBAL_STORE in lift_runtime.h: eax the
  * address, edx the value, one stack argument the width), as lift_load and lift_store do. Without
  * `globals` an unresolvable access clears `ok` instead. */
-typedef struct VertrixNativeMemory
-{
+typedef struct VertrixNativeMemory {
     const VertrixCalls *calls;
     const VertrixFactoryServices *services;
     const VertrixGlobals *globals;
     int ok;
 } VertrixNativeMemory;
 
-uint32_t vertrix_native_get(VertrixNativeMemory *memory, uint32_t base, size_t offset,
-                            unsigned width);
-void vertrix_native_put(VertrixNativeMemory *memory, uint32_t base, size_t offset, unsigned width,
-                        uint32_t value);
+uint32_t vertrix_native_get(VertrixNativeMemory *memory, uint32_t base, size_t offset, unsigned width);
+void vertrix_native_put(VertrixNativeMemory *memory, uint32_t base, size_t offset, unsigned width, uint32_t value);
 
 #endif

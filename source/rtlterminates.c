@@ -1,7 +1,6 @@
 #include "rtlterminates.h"
 
-enum
-{
+enum {
     FORMAT_OUTPUT = 0x4df320,
     /* Appends a character at the buffer's pointer. */
     PUT_CHARACTER = 0x4cd090
@@ -15,8 +14,7 @@ uint32_t vertrix_port_rtl_vsprintf_4cd0a4(PORT_SIGNATURE)
     Port port;
     port_open(&port, calls, services, globals, entry);
     const uint32_t buffer = entry->eax;
-    const uint32_t length =
-        port_call(&port, FORMAT_OUTPUT, buffer, entry->edx, entry->ebx, PUT_CHARACTER);
+    const uint32_t length = port_call(&port, FORMAT_OUTPUT, buffer, entry->edx, entry->ebx, PUT_CHARACTER);
     port_set8(&port, buffer, length, 0);
     return port_return(&port, length, 0);
 }

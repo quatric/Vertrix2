@@ -2,8 +2,7 @@
 
 /* The runtime's fputc. */
 
-enum
-{
+enum {
     STREAM_POINTER = 0,
     STREAM_COUNT = 4,
     STREAM_INFO = 8,
@@ -37,15 +36,13 @@ enum
  * edx, ebx and ecx: the stream, the character and its ecx at that point. */
 static void call_lock(Port *port, uint32_t slot, uint32_t stream, uint32_t character, uint32_t ecx)
 {
-    port_call(port, port_u32(port, slot, 0), port_u32(port, stream, STREAM_LOCK), stream, character,
-              ecx);
+    port_call(port, port_u32(port, slot, 0), port_u32(port, stream, STREAM_LOCK), stream, character, ecx);
 }
 
 /* Store one byte in the buffer and count it. Returns the new count. */
 static uint32_t put_byte(Port *port, uint32_t stream, uint32_t byte)
 {
-    port_set8(port, stream, STREAM_FLAGS_HIGH,
-              port_u8(port, stream, STREAM_FLAGS_HIGH) | FLAG_WRITTEN);
+    port_set8(port, stream, STREAM_FLAGS_HIGH, port_u8(port, stream, STREAM_FLAGS_HIGH) | FLAG_WRITTEN);
     const uint32_t pointer = port_u32(port, stream, STREAM_POINTER);
     port_set8(port, pointer, 0, byte);
     /* The pointer is read again after the store, as the original does. */
@@ -69,44 +66,35 @@ uint32_t vertrix_port_rtl_put_char_4e3e00(PORT_SIGNATURE)
     call_lock(&port, LOCK_SLOT, stream, character, entry->ecx);
     const uint32_t info = port_u32(&port, stream, STREAM_INFO);
     const uint32_t orientation = port_u32(&port, info, INFO_ORIENTATION);
-    if (orientation == 0)
-    {
+    if (orientation == 0) {
         port_set32(&port, info, INFO_ORIENTATION, 1);
-    }
-    else if (orientation != 1)
-    {
+    } else if (orientation != 1) {
         call_lock(&port, UNLOCK_SLOT, stream, character, orientation);
         return port_return(&port, END_OF_FILE, 0);
     }
-    if ((port_u8(&port, stream, STREAM_FLAGS) & FLAG_WRITE) == 0)
-    {
+    if ((port_u8(&port, stream, STREAM_FLAGS) & FLAG_WRITE) == 0) {
         port_call(&port, SET_ERRNO, EBADF, 0, 0, 0);
         port_set8(&port, stream, STREAM_FLAGS, port_u8(&port, stream, STREAM_FLAGS) | FLAG_ERROR);
         call_lock(&port, UNLOCK_SLOT, stream, character, orientation);
         return port_return(&port, END_OF_FILE, 0);
     }
-    if (port_u32(&port, port_u32(&port, stream, STREAM_INFO), INFO_BUFFER) == 0)
-    {
+    if (port_u32(&port, port_u32(&port, stream, STREAM_INFO), INFO_BUFFER) == 0) {
         port_call(&port, BUFFER_ALLOCATE, stream, 0, character, orientation);
     }
 
     uint32_t flush_when = FLUSH_ALWAYS;
-    if (character == '\n')
-    {
+    if (character == '\n') {
         flush_when = FLUSH_NEWLINE;
         if ((port_u8(&port, stream, STREAM_FLAGS) & FLAG_BINARY) == 0 &&
             put_byte(&port, stream, '\r') == port_u32(&port, stream, STREAM_SIZE) &&
-            port_call(&port, FLUSH, stream, 0, character, 0) != 0)
-        {
+            port_call(&port, FLUSH, stream, 0, character, 0) != 0) {
             call_lock(&port, UNLOCK_SLOT, stream, character, flush_when);
             return port_return(&port, END_OF_FILE, 0);
         }
     }
     const uint32_t count = put_byte(&port, stream, character);
-    if (((port_u32(&port, stream, STREAM_FLAGS) & flush_when) != 0 ||
-         count == port_u32(&port, stream, STREAM_SIZE)) &&
-        port_call(&port, FLUSH, stream, 0, character, 0) != 0)
-    {
+    if (((port_u32(&port, stream, STREAM_FLAGS) & flush_when) != 0 || count == port_u32(&port, stream, STREAM_SIZE)) &&
+        port_call(&port, FLUSH, stream, 0, character, 0) != 0) {
         call_lock(&port, UNLOCK_SLOT, stream, character, flush_when);
         return port_return(&port, END_OF_FILE, 0);
     }

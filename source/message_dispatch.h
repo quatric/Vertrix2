@@ -8,11 +8,7 @@
 /* The stack locals the dispatcher leaves for its callees (the 0x14 bytes below the return address
  * and the two saved registers): the services resolve entry_esp - VERTRIX_DISPATCH_FRAME to their
  * storage. */
-enum
-{
-    VERTRIX_DISPATCH_FRAME = 0x1c,
-    VERTRIX_DISPATCH_FRAME_SIZE = 0x14
-};
+enum { VERTRIX_DISPATCH_FRAME = 0x1c, VERTRIX_DISPATCH_FRAME_SIZE = 0x14 };
 
 /* Original 0x4d2020 (eax = the object, edx = the message, ebx and ecx the message's registers;
  * `entry_esp` is the stack pointer on entry; one stack argument, the pointer to the handled
@@ -25,8 +21,8 @@ enum
  * locals holding ebx at +4 and the message - 0x132 at +8, the flag pointer) and answer its result
  * only when the flag is then set. Everything else answers zero. *result is the original's eax.
  * Returns zero when memory cannot be accessed. */
-int vertrix_message_dispatch(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                             uint32_t entry_esp, uint32_t object, uint32_t message, uint32_t ebx,
-                             uint32_t ecx, uint32_t flag_pointer, uint32_t *result);
+int vertrix_message_dispatch(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t entry_esp,
+                             uint32_t object, uint32_t message, uint32_t ebx, uint32_t ecx, uint32_t flag_pointer,
+                             uint32_t *result);
 
 #endif

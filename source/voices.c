@@ -12,9 +12,8 @@ static void guard_record(Port *port, uint32_t record, uint32_t guard)
     port_set32(port, record, 0xc, 0);
 }
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -25,10 +24,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * 1 without a sample, 2 past its end, otherwise 0. */
 uint32_t vertrix_port_sound_buffer_fill_40bcc0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x24
-    };
+    enum { BELOW = 0x24 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t sample = entry->eax;
@@ -38,12 +34,10 @@ uint32_t vertrix_port_sound_buffer_fill_40bcc0(PORT_SIGNATURE)
     uint32_t methods;
     uint32_t stack[8];
     port_open_frame(&port, calls, services, globals, entry, BELOW);
-    if (sample == 0 || port_u32(&port, sample, 4) == 0 || port_u32(&port, sample, 0) == 0)
-    {
+    if (sample == 0 || port_u32(&port, sample, 4) == 0 || port_u32(&port, sample, 0) == 0) {
         return port_return(&port, 1, entry->edx);
     }
-    if (offset + size > port_u32(&port, sample, 8))
-    {
+    if (offset + size > port_u32(&port, sample, 8)) {
         return port_return(&port, 2, entry->edx);
     }
     buffer = port_u32(&port, sample, 4);
@@ -57,27 +51,21 @@ uint32_t vertrix_port_sound_buffer_fill_40bcc0(PORT_SIGNATURE)
     stack[5] = ebp - 0x1c;
     stack[6] = ebp - 0x14;
     stack[7] = 0;
-    if (call_frame(&port, port_u32(&port, methods, 0x2c), methods, ebp - 0x20, size, buffer, offset,
-                   sample, ebp, stack, 8) != 0)
-    {
+    if (call_frame(&port, port_u32(&port, methods, 0x2c), methods, ebp - 0x20, size, buffer, offset, sample, ebp, stack,
+                   8) != 0) {
         buffer = port_u32(&port, ebp, -0x10u);
         methods = port_u32(&port, buffer, 0);
         stack[0] = buffer;
-        call_frame(&port, port_u32(&port, methods, 0x50), methods, vertrix_lift_edx, buffer, buffer,
-                   offset, sample, ebp, stack, 1);
+        call_frame(&port, port_u32(&port, methods, 0x50), methods, vertrix_lift_edx, buffer, buffer, offset, sample,
+                   ebp, stack, 1);
         return port_return(&port, 2, vertrix_lift_edx);
     }
-    if ((port_u8(&port, sample, 0x16) & 1) != 0)
-    {
-        port_call_with(&port, 0x4eb5e0, port_u32(&port, ebp, -0x20u),
-                       port_u32(&port, sample, 0) + offset, port_u32(&port, ebp, -0x18u), buffer,
-                       offset, sample, ebp);
-    }
-    else
-    {
+    if ((port_u8(&port, sample, 0x16) & 1) != 0) {
+        port_call_with(&port, 0x4eb5e0, port_u32(&port, ebp, -0x20u), port_u32(&port, sample, 0) + offset,
+                       port_u32(&port, ebp, -0x18u), buffer, offset, sample, ebp);
+    } else {
         uint32_t index;
-        for (index = 0; index < port_u32(&port, ebp, -0x18u); index++)
-        {
+        for (index = 0; index < port_u32(&port, ebp, -0x18u); index++) {
             uint32_t value = port_u8(&port, offset, port_u32(&port, sample, 0)) ^ 0x80;
             offset++;
             port_set8(&port, port_u32(&port, ebp, -0x20u), index, value);
@@ -90,8 +78,8 @@ uint32_t vertrix_port_sound_buffer_fill_40bcc0(PORT_SIGNATURE)
     stack[2] = port_u32(&port, ebp, -0x18u);
     stack[3] = port_u32(&port, ebp, -0x1cu);
     stack[4] = port_u32(&port, ebp, -0x14u);
-    call_frame(&port, port_u32(&port, methods, 0x4c), methods, stack[1], stack[4], buffer, stack[3],
-               stack[2], ebp, stack, 5);
+    call_frame(&port, port_u32(&port, methods, 0x4c), methods, stack[1], stack[4], buffer, stack[3], stack[2], ebp,
+               stack, 5);
     return port_return(&port, 0, vertrix_lift_edx);
 }
 
@@ -102,10 +90,7 @@ uint32_t vertrix_port_sound_buffer_fill_40bcc0(PORT_SIGNATURE)
  * description's word +0x16. 1 for a bad channel. */
 uint32_t vertrix_port_sound_channel_buffer_40bdb0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t channel = entry->eax;
@@ -116,24 +101,21 @@ uint32_t vertrix_port_sound_channel_buffer_40bdb0(PORT_SIGNATURE)
     uint32_t ecx = entry->ecx;
     uint32_t stack[3];
     port_open_frame(&port, calls, services, globals, entry, BELOW);
-    if (channel >= 0x20 || description == 0)
-    {
+    if (channel >= 0x20 || description == 0) {
         return port_return(&port, 1, entry->edx);
     }
     port_set32(&port, ebp, -0x14u, port_u32(&port, description, 4));
     slot = channel * 4;
     buffer = port_u32(&port, slot, 0x52f178);
-    if (buffer != 0)
-    {
+    if (buffer != 0) {
         methods = port_u32(&port, buffer, 0);
         stack[0] = buffer;
-        call_frame(&port, port_u32(&port, methods, 0x48), buffer, methods, channel, ecx,
-                   description, slot, ebp, stack, 1);
+        call_frame(&port, port_u32(&port, methods, 0x48), buffer, methods, channel, ecx, description, slot, ebp, stack,
+                   1);
         buffer = port_u32(&port, slot, 0x52f178);
         methods = port_u32(&port, buffer, 0);
         stack[0] = buffer;
-        call_frame(&port, port_u32(&port, methods, 8), buffer, methods, channel, ecx, description,
-                   slot, ebp, stack, 1);
+        call_frame(&port, port_u32(&port, methods, 8), buffer, methods, channel, ecx, description, slot, ebp, stack, 1);
         ecx = 0;
         port_set32(&port, slot, 0x52f178, 0);
     }
@@ -143,9 +125,8 @@ uint32_t vertrix_port_sound_channel_buffer_40bdb0(PORT_SIGNATURE)
         stack[0] = sound;
         stack[1] = port_u32(&port, ebp, -0x14u);
         stack[2] = 0x52f178 + slot;
-        if (call_frame(&port, port_u32(&port, methods, 0x14), sound, methods, slot, ecx,
-                       description, stack[1], ebp, stack, 3) != 0)
-        {
+        if (call_frame(&port, port_u32(&port, methods, 0x14), sound, methods, slot, ecx, description, stack[1], ebp,
+                       stack, 3) != 0) {
             return port_return(&port, 8, vertrix_lift_edx);
         }
     }
@@ -153,15 +134,14 @@ uint32_t vertrix_port_sound_channel_buffer_40bdb0(PORT_SIGNATURE)
     methods = port_u32(&port, buffer, 0);
     stack[0] = buffer;
     stack[1] = 0;
-    call_frame(&port, port_u32(&port, methods, 0x34), buffer, vertrix_lift_edx, slot, ecx,
-               description, methods, ebp, stack, 2);
+    call_frame(&port, port_u32(&port, methods, 0x34), buffer, vertrix_lift_edx, slot, ecx, description, methods, ebp,
+               stack, 2);
     buffer = port_u32(&port, slot, 0x52f178);
     methods = port_u32(&port, buffer, 0);
     ecx = port_u32(&port, slot, 0x52f780);
     stack[0] = buffer;
     stack[1] = ecx;
-    call_frame(&port, port_u32(&port, methods, 0x44), buffer, methods, slot, ecx, description,
-               methods, ebp, stack, 2);
+    call_frame(&port, port_u32(&port, methods, 0x44), buffer, methods, slot, ecx, description, methods, ebp, stack, 2);
     buffer = port_u32(&port, slot, 0x52f178);
     methods = port_u32(&port, buffer, 0);
     {
@@ -169,8 +149,7 @@ uint32_t vertrix_port_sound_channel_buffer_40bdb0(PORT_SIGNATURE)
         ecx = port_u32(&port, pan * 4, 0x52f1fc);
         stack[0] = buffer;
         stack[1] = ecx;
-        call_frame(&port, port_u32(&port, methods, 0x3c), buffer, methods, slot, ecx, description,
-                   pan, ebp, stack, 2);
+        call_frame(&port, port_u32(&port, methods, 0x3c), buffer, methods, slot, ecx, description, pan, ebp, stack, 2);
     }
     buffer = port_u32(&port, slot, 0x52f178);
     methods = port_u32(&port, buffer, 0);
@@ -179,8 +158,7 @@ uint32_t vertrix_port_sound_channel_buffer_40bdb0(PORT_SIGNATURE)
         ecx = port_u32(&port, rate * 4, 0x52f300);
         stack[0] = buffer;
         stack[1] = ecx;
-        call_frame(&port, port_u32(&port, methods, 0x40), buffer, rate, slot, ecx, description,
-                   methods, ebp, stack, 2);
+        call_frame(&port, port_u32(&port, methods, 0x40), buffer, rate, slot, ecx, description, methods, ebp, stack, 2);
     }
     port_set32(&port, slot, 0x52f700, port_u16(&port, description, 0x16));
     return port_return(&port, 0, vertrix_lift_edx);
@@ -197,12 +175,10 @@ uint32_t vertrix_port_sound_channel_play_40beb0(PORT_SIGNATURE)
     uint32_t looping;
     uint32_t stack[4];
     port_open(&port, calls, services, globals, entry);
-    if (channel >= 0x20)
-    {
+    if (channel >= 0x20) {
         return port_return(&port, 1, entry->edx);
     }
-    if (port_u32(&port, channel * 4, 0x52f178) == 0)
-    {
+    if (port_u32(&port, channel * 4, 0x52f178) == 0) {
         return port_return(&port, 0, entry->edx);
     }
     looping = (port_u8(&port, channel * 4, 0x52f700) & 0x10) != 0;
@@ -212,9 +188,8 @@ uint32_t vertrix_port_sound_channel_play_40beb0(PORT_SIGNATURE)
     stack[1] = 0;
     stack[2] = 0;
     stack[3] = looping;
-    if (port_forward_stack(&port, entry, port_u32(&port, methods, 0x30), buffer, looping,
-                           entry->ebx, methods, entry->esi, stack, 4) == 0)
-    {
+    if (port_forward_stack(&port, entry, port_u32(&port, methods, 0x30), buffer, looping, entry->ebx, methods,
+                           entry->esi, stack, 4) == 0) {
         return port_return(&port, 0, entry->edx);
     }
     return port_return(&port, 1, entry->edx);
@@ -230,8 +205,7 @@ uint32_t vertrix_port_file_read_word_swapped_40c360(PORT_SIGNATURE)
     uint32_t value;
     port_open(&port, calls, services, globals, entry);
     file = port_u32(&port, 0, 0x52f90c);
-    if (port_forward_esi(&port, entry, 0x4ebec0, word, 1, 2, file, word) != 2)
-    {
+    if (port_forward_esi(&port, entry, 0x4ebec0, word, 1, 2, file, word) != 2) {
         port_forward_esi(&port, entry, 0x4eb5c0, word, 0, 2, file, word);
     }
     value = port_u16(&port, word, 0);
@@ -249,74 +223,63 @@ uint32_t vertrix_port_option_record_step_up_412430(PORT_SIGNATURE)
     uint32_t edx = entry->edx;
     uint32_t value;
     port_open(&port, calls, services, globals, entry);
-    switch (entry->ebx)
-    {
-        case 0:
-            value = port_u8(&port, record, 0);
-            edx = (edx & 0xffff00ffu) | (value << 8);
-            if ((int8_t)value < 1)
-            {
-                port_set8(&port, record, 0, value + 1);
-            }
-            break;
-        case 1:
-            edx = (uint32_t)(int32_t)(int8_t)port_u8(&port, record, 1);
-            if ((int32_t)edx < 0xa)
-            {
-                port_set8(&port, record, 1, edx + 1);
-            }
-            break;
-        case 2:
-            edx = port_u8(&port, record, 2);
-            if (edx < 0x64)
-            {
-                port_set8(&port, record, 2, edx + 1);
-            }
-            break;
-        case 3:
-            edx = (uint32_t)(int32_t)(int16_t)port_u16(&port, record, 4);
-            if ((int32_t)edx < 0xc8)
-            {
-                port_set16(&port, record, 4, edx + 1);
-            }
-            break;
-        case 4:
-            edx = port_u8(&port, record, 6);
-            if (edx < 0xd)
-            {
-                port_set8(&port, record, 6, edx + 1);
-            }
-            break;
-        case 5:
-            value = port_u8(&port, record, 7);
-            if ((int8_t)value < 2)
-            {
-                port_set8(&port, record, 7, value + 1);
-            }
-            break;
-        case 7:
-            edx = port_u16(&port, record, 0xa);
-            if (edx < 0xfe)
-            {
-                edx++;
-                port_set16(&port, record, 0xa, edx);
-            }
-            else
-            {
-                port_set16(&port, record, 0xa, 0);
-            }
-            break;
-        case 6:
-            value = port_u8(&port, record, 8);
-            edx = (edx & 0xffffff00u) | value;
-            if ((int8_t)value < 1)
-            {
-                edx = (edx & 0xffff00ffu) | (((value + 1) & 0xff) << 8);
-                port_set8(&port, record, 8, value + 1);
-            }
-            break;
-        default:
-            break;
+    switch (entry->ebx) {
+    case 0:
+        value = port_u8(&port, record, 0);
+        edx = (edx & 0xffff00ffu) | (value << 8);
+        if ((int8_t)value < 1) {
+            port_set8(&port, record, 0, value + 1);
+        }
+        break;
+    case 1:
+        edx = (uint32_t)(int32_t)(int8_t)port_u8(&port, record, 1);
+        if ((int32_t)edx < 0xa) {
+            port_set8(&port, record, 1, edx + 1);
+        }
+        break;
+    case 2:
+        edx = port_u8(&port, record, 2);
+        if (edx < 0x64) {
+            port_set8(&port, record, 2, edx + 1);
+        }
+        break;
+    case 3:
+        edx = (uint32_t)(int32_t)(int16_t)port_u16(&port, record, 4);
+        if ((int32_t)edx < 0xc8) {
+            port_set16(&port, record, 4, edx + 1);
+        }
+        break;
+    case 4:
+        edx = port_u8(&port, record, 6);
+        if (edx < 0xd) {
+            port_set8(&port, record, 6, edx + 1);
+        }
+        break;
+    case 5:
+        value = port_u8(&port, record, 7);
+        if ((int8_t)value < 2) {
+            port_set8(&port, record, 7, value + 1);
+        }
+        break;
+    case 7:
+        edx = port_u16(&port, record, 0xa);
+        if (edx < 0xfe) {
+            edx++;
+            port_set16(&port, record, 0xa, edx);
+        } else {
+            port_set16(&port, record, 0xa, 0);
+        }
+        break;
+    case 6:
+        value = port_u8(&port, record, 8);
+        edx = (edx & 0xffffff00u) | value;
+        if ((int8_t)value < 1) {
+            edx = (edx & 0xffff00ffu) | (((value + 1) & 0xff) << 8);
+            port_set8(&port, record, 8, value + 1);
+        }
+        break;
+    default:
+        break;
     }
     return port_return(&port, record, edx);
 }
@@ -330,74 +293,63 @@ uint32_t vertrix_port_option_record_step_down_412510(PORT_SIGNATURE)
     uint32_t edx = entry->edx;
     uint32_t value;
     port_open(&port, calls, services, globals, entry);
-    switch (entry->ebx)
-    {
-        case 0:
-            value = port_u8(&port, record, 0);
-            edx = (edx & 0xffff00ffu) | (value << 8);
-            if ((int8_t)value > 0)
-            {
-                port_set8(&port, record, 0, value - 1);
-            }
-            break;
-        case 1:
-            edx = (uint32_t)(int32_t)(int8_t)port_u8(&port, record, 1);
-            if ((int32_t)edx > 0)
-            {
-                port_set8(&port, record, 1, edx - 1);
-            }
-            break;
-        case 2:
-            edx = port_u8(&port, record, 2);
-            if (edx != 0)
-            {
-                port_set8(&port, record, 2, edx - 1);
-            }
-            break;
-        case 3:
-            edx = (uint32_t)(int32_t)(int16_t)port_u16(&port, record, 4);
-            if ((int32_t)edx > -200)
-            {
-                port_set16(&port, record, 4, edx - 1);
-            }
-            break;
-        case 4:
-            edx = port_u8(&port, record, 6);
-            if (edx != 0)
-            {
-                port_set8(&port, record, 6, edx - 1);
-            }
-            break;
-        case 5:
-            value = port_u8(&port, record, 7);
-            if ((int8_t)value > 0)
-            {
-                port_set8(&port, record, 7, value - 1);
-            }
-            break;
-        case 7:
-            edx = port_u16(&port, record, 0xa);
-            if (edx != 0)
-            {
-                edx--;
-                port_set16(&port, record, 0xa, edx);
-            }
-            else
-            {
-                port_set16(&port, record, 0xa, 0xfe);
-            }
-            break;
-        case 6:
-            value = port_u8(&port, record, 8);
-            edx = (edx & 0xffffff00u) | value;
-            if ((int8_t)value > 0)
-            {
-                edx = (edx & 0xffff00ffu) | (((value - 1) & 0xff) << 8);
-                port_set8(&port, record, 8, value - 1);
-            }
-            break;
-        default:
-            break;
+    switch (entry->ebx) {
+    case 0:
+        value = port_u8(&port, record, 0);
+        edx = (edx & 0xffff00ffu) | (value << 8);
+        if ((int8_t)value > 0) {
+            port_set8(&port, record, 0, value - 1);
+        }
+        break;
+    case 1:
+        edx = (uint32_t)(int32_t)(int8_t)port_u8(&port, record, 1);
+        if ((int32_t)edx > 0) {
+            port_set8(&port, record, 1, edx - 1);
+        }
+        break;
+    case 2:
+        edx = port_u8(&port, record, 2);
+        if (edx != 0) {
+            port_set8(&port, record, 2, edx - 1);
+        }
+        break;
+    case 3:
+        edx = (uint32_t)(int32_t)(int16_t)port_u16(&port, record, 4);
+        if ((int32_t)edx > -200) {
+            port_set16(&port, record, 4, edx - 1);
+        }
+        break;
+    case 4:
+        edx = port_u8(&port, record, 6);
+        if (edx != 0) {
+            port_set8(&port, record, 6, edx - 1);
+        }
+        break;
+    case 5:
+        value = port_u8(&port, record, 7);
+        if ((int8_t)value > 0) {
+            port_set8(&port, record, 7, value - 1);
+        }
+        break;
+    case 7:
+        edx = port_u16(&port, record, 0xa);
+        if (edx != 0) {
+            edx--;
+            port_set16(&port, record, 0xa, edx);
+        } else {
+            port_set16(&port, record, 0xa, 0xfe);
+        }
+        break;
+    case 6:
+        value = port_u8(&port, record, 8);
+        edx = (edx & 0xffffff00u) | value;
+        if ((int8_t)value > 0) {
+            edx = (edx & 0xffff00ffu) | (((value - 1) & 0xff) << 8);
+            port_set8(&port, record, 8, value - 1);
+        }
+        break;
+    default:
+        break;
     }
     return port_return(&port, record, edx);
 }
@@ -407,10 +359,7 @@ uint32_t vertrix_port_option_record_step_down_412510(PORT_SIGNATURE)
  * 0x4ca090) and, formatted with 0x50d649, the sound 0x5bb254 says (0x47faf0); guarded 0x513b88. */
 uint32_t vertrix_port_high_score_name_416990(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x34
-    };
+    enum { BELOW = 0x34 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t object = entry->eax;
@@ -419,12 +368,10 @@ uint32_t vertrix_port_high_score_name_416990(PORT_SIGNATURE)
     uint32_t stack[3];
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     guard_record(&port, ebp - 0x30, guard);
-    if (port_call_with(&port, 0x4ccfe0, object, 0x50d63f, guard, object, 0, entry->edi, ebp) == 0)
-    {
+    if (port_call_with(&port, 0x4ccfe0, object, 0x50d63f, guard, object, 0, entry->edi, ebp) == 0) {
         return port_return(&port, port_u32(&port, ebp, -0x30u), entry->edx);
     }
-    port_call_with(&port, 0x4ca070, ebp - 0x1c, vertrix_lift_edx, guard, object, 0, entry->edi,
-                   ebp);
+    port_call_with(&port, 0x4ca070, ebp - 0x1c, vertrix_lift_edx, guard, object, 0, entry->edi, ebp);
     port_set32(&port, ebp, -0x24u, 1);
     stack[0] = ebp - 0x1c;
     stack[1] = 0x50d640;
@@ -438,8 +385,7 @@ uint32_t vertrix_port_high_score_name_416990(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x24u, 1);
     stack[1] = 0x50d649;
     call_frame(&port, 0x4cdfb0, ebp - 0x1c, vertrix_lift_edx, guard, object, 0, 1, ebp, stack, 3);
-    port_call_with(&port, 0x47faf0, 0x5bb254, port_u32(&port, ebp, -0x1cu), guard, object, 0, 1,
-                   ebp);
+    port_call_with(&port, 0x47faf0, 0x5bb254, port_u32(&port, ebp, -0x1cu), guard, object, 0, 1, ebp);
     port_set32(&port, ebp, -0x24u, 0);
     port_call_with(&port, 0x4ca210, ebp - 0x1c, 0, guard, object, 0, 1, ebp);
     port_set32(&port, ebp, -0x24u, 0);
@@ -451,10 +397,7 @@ uint32_t vertrix_port_high_score_name_416990(PORT_SIGNATURE)
  * (0x4ca310); guarded 0x513bf4 with the temporaries released by 0x4cda12 and 0x4cda10. */
 uint32_t vertrix_port_clock_text_418170(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x38
-    };
+    enum { BELOW = 0x38 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t text = entry->eax;
@@ -484,14 +427,12 @@ uint32_t vertrix_port_clock_text_418170(PORT_SIGNATURE)
     stack[1] = ebp - 0x20;
     stack[2] = 0x50d7c5;
     stack[3] = ebp - 0x1c;
-    joined = call_frame(&port, 0x4ca4a0, ebp - 0x18, vertrix_lift_edx, text, rest, 0xa, 0, ebp,
-                        stack, 3);
+    joined = call_frame(&port, 0x4ca4a0, ebp - 0x18, vertrix_lift_edx, text, rest, 0xa, 0, ebp, stack, 3);
     port_set32(&port, ebp, -0x28u, 3);
     stack[0] = ebp - 0x14;
     stack[1] = joined;
     stack[2] = ebp - 0x1c;
-    joined =
-        call_frame(&port, 0x4ca430, ebp - 0x14, vertrix_lift_edx, text, 3, 4, 0, ebp, stack, 3);
+    joined = call_frame(&port, 0x4ca430, ebp - 0x14, vertrix_lift_edx, text, 3, 4, 0, ebp, stack, 3);
     port_set32(&port, ebp, -0x28u, 4);
     port_call_with(&port, 0x4ca310, text, joined, text, 3, 4, 0, ebp);
     joined = port_call_with(&port, 0x4cda12, 2, vertrix_lift_edx, text, 3, 4, 0, ebp);
@@ -506,10 +447,7 @@ uint32_t vertrix_port_clock_text_418170(PORT_SIGNATURE)
  * 0x41de80); when 0x471d10 gives 1 the game takes the state 0x41fe10 (0x418840). */
 uint32_t vertrix_port_game_teardown_41fd20(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t game = entry->eax;
@@ -517,8 +455,7 @@ uint32_t vertrix_port_game_teardown_41fd20(PORT_SIGNATURE)
     uint32_t eax;
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     guard_record(&port, ebp - 0x24, guard);
-#define CALL(target, value)                                                                        \
-    port_call_with(&port, (target), (value), vertrix_lift_edx, guard, game, 0, entry->edi, ebp)
+#define CALL(target, value) port_call_with(&port, (target), (value), vertrix_lift_edx, guard, game, 0, entry->edi, ebp)
     port_call_with(&port, 0x4b7d10, ebp - 0x24, 0x4ec1ec, guard, game, 0, entry->edi, ebp);
     CALL(0x41d670, game);
     CALL(0x41dec0, game);
@@ -535,8 +472,7 @@ uint32_t vertrix_port_game_teardown_41fd20(PORT_SIGNATURE)
     CALL(0x487020, 0x5b9c50);
     CALL(0x41d660, game);
     eax = CALL(0x41de80, game);
-    if (CALL(0x471d10, eax) == 1)
-    {
+    if (CALL(0x471d10, eax) == 1) {
         port_call_with(&port, 0x418840, game, 0x41fe10, guard, game, 0, entry->edi, ebp);
     }
 #undef CALL

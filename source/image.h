@@ -3,8 +3,7 @@
 
 #include "vf.h"
 
-typedef struct
-{
+typedef struct {
     uint32_t width;
     uint32_t height;
     unsigned char *rgba;
@@ -28,17 +27,15 @@ int vertrix_image_bmp_keyed(VertrixVf *archive, const char *name, VertrixImage *
 /* Original font crop482f80/47ce10, four-byte pixels and bordered sheets.
  * Output must be empty; crop must fit within the sheet and be narrower than it.
  * Pixel bytes, including transparent RGB, are copied unchanged. */
-int vertrix_image_font_crop(const VertrixImage *sheet, uint32_t x, uint32_t y, uint32_t width,
-                            uint32_t height, VertrixImage *output);
+int vertrix_image_font_crop(const VertrixImage *sheet, uint32_t x, uint32_t y, uint32_t width, uint32_t height,
+                            VertrixImage *output);
 
 /* Original block sheet slicing 0x45f0c0: seven rows, eight 24x24 frames.
  * Native colors 0..4 select sheet rows 1..5; stone 5 -> 0; bomb 6 -> 6.
  * Output must be empty; pixels retain the sheet's already processed channels. */
-int vertrix_image_block_frame(const VertrixImage *sheet, uint32_t color, uint32_t frame,
-                              VertrixImage *output);
+int vertrix_image_block_frame(const VertrixImage *sheet, uint32_t color, uint32_t frame, VertrixImage *output);
 
-typedef struct
-{
+typedef struct {
     uint32_t width;
     uint32_t height;
     unsigned char *indices;
@@ -62,11 +59,9 @@ int vertrix_image_mask_graded(VertrixImage *image, const VertrixPcx *mask, int32
 
 /* Load original BMP artwork and its binary PCX mask directly from VF.
  * Output must be initialized to zero; failure leaves it unchanged. */
-int vertrix_image_bmp_masked(VertrixVf *archive, const char *artwork, const char *mask,
-                             VertrixImage *output);
+int vertrix_image_bmp_masked(VertrixVf *archive, const char *artwork, const char *mask, VertrixImage *output);
 
-typedef struct
-{
+typedef struct {
     VertrixImage image;
     uint32_t frame_count;
     uint32_t metadata[10]; /* Original 40-byte frame descriptor, decoded LE. */
@@ -75,8 +70,7 @@ typedef struct
 /* Original .spr resources: u16 count, then 48-byte records and raw BGRA.
  * Output must be empty. Descriptor fields are retained for later layout recovery.
  * Supports the uncompressed four-byte format used by all original .spr files. */
-int vertrix_image_sprite(VertrixVf *archive, const char *name, uint32_t frame,
-                         VertrixSpriteFrame *output);
+int vertrix_image_sprite(VertrixVf *archive, const char *name, uint32_t frame, VertrixSpriteFrame *output);
 void vertrix_sprite_free(VertrixSpriteFrame *frame);
 /* Original fragment 0x483110: owned four-byte clone. Retain serialized metadata and frame
  * count; pixel ownership uses image.rgba. Output must be zero initialized. */
@@ -84,12 +78,11 @@ int vertrix_sprite_clone(const VertrixSpriteFrame *source, VertrixSpriteFrame *o
 /* Compose original487790 clone replacement then4877d0 horizontal mirror.
  * Destination owns its previous storage; source must be a distinct frame.
  * Allocate and validate before replacing destination. Preserve source metadata. */
-int vertrix_sprite_replace_mirrored(const VertrixSpriteFrame *source,
-                                    VertrixSpriteFrame *destination);
+int vertrix_sprite_replace_mirrored(const VertrixSpriteFrame *source, VertrixSpriteFrame *destination);
 /* Original composition 0x487790 then 0x4877d0 on a direct owned frame bank. Preserve all other
  * entries. Source/destination indices must differ and fit supplied storage. */
-int vertrix_sprite_bank_replace_mirrored(VertrixSpriteFrame *frames, size_t count,
-                                         size_t source_index, size_t destination_index);
+int vertrix_sprite_bank_replace_mirrored(VertrixSpriteFrame *frames, size_t count, size_t source_index,
+                                         size_t destination_index);
 /* Original fragment 0x45dd52..0x45de10: default frame substitutions. First source comes
  * from runtime5466c4; other pairs are9->10,11->12,28->29,24->25.
  * Direct owned bank; validate/allocate all replacements before publication. */
@@ -109,7 +102,7 @@ int vertrix_image_color_order(VertrixImage *image, const uint32_t masks[3]);
 /* Direct VF sprite loading with the original alpha and color processing.
  * Output must be empty. Failure leaves output unchanged.
  * Destination masks come from the caller's recovered graphics format. */
-int vertrix_image_sprite_processed(VertrixVf *archive, const char *name, uint32_t frame,
-                                   const uint32_t masks[3], VertrixSpriteFrame *output);
+int vertrix_image_sprite_processed(VertrixVf *archive, const char *name, uint32_t frame, const uint32_t masks[3],
+                                   VertrixSpriteFrame *output);
 
 #endif

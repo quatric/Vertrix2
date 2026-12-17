@@ -3,8 +3,7 @@
 /* The runtime library's stream reads. */
 
 /* The registers the read carries between its calls. */
-typedef struct
-{
+typedef struct {
     uint32_t edx;
     uint32_t ebx;
     uint32_t ecx;
@@ -15,8 +14,7 @@ typedef struct
 
 static uint32_t stream_call(Port *port, StreamRegs *regs, uint32_t target, uint32_t eax)
 {
-    eax = port_call_with(port, target, eax, regs->edx, regs->ebx, regs->ecx, regs->esi, regs->edi,
-                         regs->ebp);
+    eax = port_call_with(port, target, eax, regs->edx, regs->ebx, regs->ecx, regs->esi, regs->edi, regs->ebp);
     regs->edx = vertrix_lift_edx;
     return eax;
 }
@@ -25,12 +23,10 @@ static uint32_t stream_call(Port *port, StreamRegs *regs, uint32_t target, uint3
 static void copy_forward(Port *port, uint32_t to, uint32_t from, uint32_t count)
 {
     uint32_t at;
-    for (at = 0; at + 4 <= count && !port->env.failed; at += 4)
-    {
+    for (at = 0; at + 4 <= count && !port->env.failed; at += 4) {
         port_set32(port, to, at, port_u32(port, from, at));
     }
-    for (; at < count && !port->env.failed; at++)
-    {
+    for (; at < count && !port->env.failed; at++) {
         port_set8(port, to, at, port_u8(port, from, at));
     }
 }
@@ -55,10 +51,7 @@ static uint32_t take_char(Port *port, StreamRegs *regs)
  * error (bit 5) is marked. eax the items read (edx the remainder). */
 uint32_t vertrix_port_rtl_stream_read_4ebec0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t esp = entry->esp - 0x1c;
@@ -80,8 +73,7 @@ uint32_t vertrix_port_rtl_stream_read_4ebec0(PORT_SIGNATURE)
     regs.edi = entry->edi;
     regs.ebp = stream;
     stream_call(&port, &regs, port_u32(&port, 0, 0x507ca0), port_u32(&port, stream, 0x10));
-    if ((port_u8(&port, stream, 0xc) & 1) == 0)
-    {
+    if ((port_u8(&port, stream, 0xc) & 1) == 0) {
         stream_call(&port, &regs, 0x4dae70, 4);
         regs.edx = (regs.edx & 0xffff00ffu) | ((port_u8(&port, stream, 0xc) | 0x20) << 8);
         port_set8(&port, stream, 0xc, regs.edx >> 8);
@@ -89,29 +81,23 @@ uint32_t vertrix_port_rtl_stream_read_4ebec0(PORT_SIGNATURE)
         return port_return(&port, 0, regs.edx);
     }
     regs.ebx *= regs.edx;
-    if (regs.ebx == 0)
-    {
+    if (regs.ebx == 0) {
         stream_call(&port, &regs, port_u32(&port, 0, 0x507ca4), port_u32(&port, stream, 0x10));
         return port_return(&port, 0, regs.edx);
     }
-    if (port_u32(&port, port_u32(&port, stream, 8), 8) == 0)
-    {
+    if (port_u32(&port, port_u32(&port, stream, 8), 8) == 0) {
         stream_call(&port, &regs, 0x4e3b60, stream);
     }
     regs.esi = 0;
     regs.edx = (regs.edx & 0xffffff00u) | port_u8(&port, stream, 0xc);
     port_set32(&port, esp, 8, 0);
-    if ((regs.edx & 0x40) != 0)
-    {
+    if ((regs.edx & 0x40) != 0) {
         port_set32(&port, esp, 0xc, regs.ebx);
-        for (;;)
-        {
+        for (;;) {
             regs.edx = port_u32(&port, stream, 4);
-            if (regs.edx != 0)
-            {
+            if (regs.edx != 0) {
                 regs.ebx = port_u32(&port, esp, 0xc);
-                if (regs.edx > regs.ebx)
-                {
+                if (regs.edx > regs.ebx) {
                     regs.edx = regs.ebx;
                 }
                 regs.edi = port_u32(&port, esp, 0);
@@ -127,29 +113,24 @@ uint32_t vertrix_port_rtl_stream_read_4ebec0(PORT_SIGNATURE)
                 port_set32(&port, stream, 4, regs.edi);
             }
             regs.ecx = port_u32(&port, esp, 0xc);
-            if (regs.ecx == 0 || port.env.failed)
-            {
+            if (regs.ecx == 0 || port.env.failed) {
                 break;
             }
-            if (regs.ecx >= port_u32(&port, stream, 0x14) || (port_u8(&port, stream, 0xd) & 4) != 0)
-            {
+            if (regs.ecx >= port_u32(&port, stream, 0x14) || (port_u8(&port, stream, 0xd) & 4) != 0) {
                 port_set32(&port, stream, 4, 0);
                 regs.ebx = port_u32(&port, esp, 0xc);
                 regs.ecx = (regs.ecx & 0xffffff00u) | port_u8(&port, stream, 0xd);
                 port_set32(&port, stream, 0, port_u32(&port, port_u32(&port, stream, 8), 8));
-                if ((regs.ecx & 4) == 0 && regs.ebx > 0x200)
-                {
+                if ((regs.ecx & 4) == 0 && regs.ebx > 0x200) {
                     regs.ebx &= 0xfffffe00u;
                 }
                 regs.edx = port_u32(&port, esp, 0);
                 eax = stream_call(&port, &regs, 0x4ec3e0, port_u32(&port, stream, 0x10));
-                if (eax == 0xffffffffu)
-                {
+                if (eax == 0xffffffffu) {
                     port_set8(&port, stream, 0xc, port_u8(&port, stream, 0xc) | 0x20);
                     break;
                 }
-                if (eax == 0)
-                {
+                if (eax == 0) {
                     port_set8(&port, stream, 0xc, port_u8(&port, stream, 0xc) | 0x10);
                     break;
                 }
@@ -159,37 +140,27 @@ uint32_t vertrix_port_rtl_stream_read_4ebec0(PORT_SIGNATURE)
                 port_set32(&port, esp, 0, regs.edx);
                 port_set32(&port, esp, 0xc, regs.ebx);
                 port_set32(&port, esp, 8, regs.ecx);
-            }
-            else if (stream_call(&port, &regs, 0x4ec578, stream) == 0)
-            {
+            } else if (stream_call(&port, &regs, 0x4ec578, stream) == 0) {
                 break;
             }
         }
-    }
-    else
-    {
+    } else {
         regs.edx = port_u32(&port, esp, 0);
         regs.ebx += regs.edx;
         regs.ecx = (regs.ecx & 0xffffff00u) | 0xff;
         regs.edi = 0;
-        do
-        {
-            if (port_u32(&port, stream, 4) == 0 && stream_call(&port, &regs, 0x4ec578, stream) == 0)
-            {
+        do {
+            if (port_u32(&port, stream, 4) == 0 && stream_call(&port, &regs, 0x4ec578, stream) == 0) {
                 break;
             }
             eax = take_char(&port, &regs);
-            if (eax == 0xd)
-            {
-                if (port_u32(&port, stream, 4) == 0 &&
-                    stream_call(&port, &regs, 0x4ec578, stream) == 0)
-                {
+            if (eax == 0xd) {
+                if (port_u32(&port, stream, 4) == 0 && stream_call(&port, &regs, 0x4ec578, stream) == 0) {
                     break;
                 }
                 eax = take_char(&port, &regs);
             }
-            if (eax == 0x1a)
-            {
+            if (eax == 0x1a) {
                 port_set8(&port, stream, 0xc, port_u8(&port, stream, 0xc) | 0x10);
                 break;
             }

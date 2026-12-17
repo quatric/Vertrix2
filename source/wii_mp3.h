@@ -2,8 +2,7 @@
 #define VERTRIX_WII_MP3_H
 #include "vf.h"
 
-typedef struct
-{
+typedef struct {
     unsigned char *samples;
     void *allocation;
     uint32_t sample_rate;

@@ -1,7 +1,6 @@
 #include "rtljpegmarkersaves.h"
 
-enum
-{
+enum {
     /* The decompressor: the error manager, the memory manager, the source, the saved marker list,
      * the marker being read and the marker reader. */
     CINFO_ERR = 0,
@@ -48,19 +47,16 @@ enum
 
 /* The source's bytes: where the next one is and how many are left, as the original keeps them in
  * edi and esi. */
-typedef struct Input
-{
+typedef struct Input {
     uint32_t next;
     uint32_t left;
 } Input;
 
 /* fill_input_buffer (the source's +0xc) with the registers the original leaves; 0 when it
  * suspends. */
-static uint32_t fill(Port *port, uint32_t cinfo, uint32_t src, Input *in, uint32_t edx,
-                     uint32_t ebx, uint32_t ecx)
+static uint32_t fill(Port *port, uint32_t cinfo, uint32_t src, Input *in, uint32_t edx, uint32_t ebx, uint32_t ecx)
 {
-    if (port_call(port, port_u32(port, src, SRC_FILL), cinfo, edx, ebx, ecx) == 0)
-    {
+    if (port_call(port, port_u32(port, src, SRC_FILL), cinfo, edx, ebx, ecx) == 0) {
         return 0;
     }
     in->next = port_u32(port, src, SRC_NEXT);
@@ -99,36 +95,28 @@ uint32_t vertrix_port_jpeg_save_marker_4bf3e0(PORT_SIGNATURE)
     uint32_t limit;
     uint32_t bytes_read;
 
-    if (saved == 0)
-    {
-        if (in.left == 0 && !fill(&port, cinfo, src, &in, src, entry->ebx, saved))
-        {
+    if (saved == 0) {
+        if (in.left == 0 && !fill(&port, cinfo, src, &in, src, entry->ebx, saved)) {
             return port_return(&port, 0, entry->edx);
         }
         length = take(&port, &in) << 8;
-        if (in.left == 0 && !fill(&port, cinfo, src, &in, src, entry->ebx, saved))
-        {
+        if (in.left == 0 && !fill(&port, cinfo, src, &in, src, entry->ebx, saved)) {
             return port_return(&port, 0, entry->edx);
         }
         length = length + take(&port, &in) - 2;
-        if ((int32_t)length < 0)
-        {
+        if ((int32_t)length < 0) {
             limit = 0;
             bytes_read = 0;
             data = 0;
-        }
-        else
-        {
+        } else {
             const uint32_t code = port_u32(&port, cinfo, CINFO_UNREAD_MARKER);
             limit = code == M_COM ? port_u32(&port, marker, MARKER_LIMIT_COM)
                                   : port_u32(&port, marker + (code - M_APP0) * 4, MARKER_LIMIT_APP);
-            if (length < limit)
-            {
+            if (length < limit) {
                 limit = length;
             }
             const uint32_t mem = port_u32(&port, cinfo, CINFO_MEM);
-            saved = port_call(&port, port_u32(&port, mem, MEM_ALLOC_LARGE), cinfo, POOL_IMAGE,
-                              limit + SAVED_SIZE, mem);
+            saved = port_call(&port, port_u32(&port, mem, MEM_ALLOC_LARGE), cinfo, POOL_IMAGE, limit + SAVED_SIZE, mem);
             port_set32(&port, saved, SAVED_NEXT, 0);
             port_set8(&port, saved, SAVED_CODE, port_u8(&port, cinfo, CINFO_UNREAD_MARKER));
             port_set32(&port, saved, SAVED_LENGTH, length);
@@ -139,43 +127,33 @@ uint32_t vertrix_port_jpeg_save_marker_4bf3e0(PORT_SIGNATURE)
             port_set32(&port, marker, MARKER_CURRENT, saved);
             bytes_read = 0;
         }
-    }
-    else
-    {
+    } else {
         bytes_read = port_u32(&port, marker, MARKER_BYTES_READ);
         data = port_u32(&port, saved, SAVED_DATA) + bytes_read;
         limit = port_u32(&port, saved, SAVED_DATA_LENGTH);
     }
 
-    while (bytes_read < limit && !port.env.failed)
-    {
+    while (bytes_read < limit && !port.env.failed) {
         port_set32(&port, src, SRC_NEXT, in.next);
         port_set32(&port, src, SRC_LEFT, in.left);
         port_set32(&port, marker, MARKER_BYTES_READ, bytes_read);
-        if (in.left == 0 && !fill(&port, cinfo, src, &in, bytes_read, limit, src))
-        {
+        if (in.left == 0 && !fill(&port, cinfo, src, &in, bytes_read, limit, src)) {
             return port_return(&port, 0, entry->edx);
         }
-        while (bytes_read < limit && in.left != 0 && !port.env.failed)
-        {
+        while (bytes_read < limit && in.left != 0 && !port.env.failed) {
             port_set8(&port, data, 0, take(&port, &in));
             data++;
             bytes_read++;
         }
     }
 
-    if (saved != 0)
-    {
+    if (saved != 0) {
         const uint32_t list = port_u32(&port, cinfo, CINFO_MARKER_LIST);
-        if (list == 0)
-        {
+        if (list == 0) {
             port_set32(&port, cinfo, CINFO_MARKER_LIST, saved);
-        }
-        else
-        {
+        } else {
             uint32_t last = list;
-            while (port_u32(&port, last, SAVED_NEXT) != 0 && !port.env.failed)
-            {
+            while (port_u32(&port, last, SAVED_NEXT) != 0 && !port.env.failed) {
                 last = port_u32(&port, last, SAVED_NEXT);
             }
             port_set32(&port, last, SAVED_NEXT, saved);
@@ -187,13 +165,10 @@ uint32_t vertrix_port_jpeg_save_marker_4bf3e0(PORT_SIGNATURE)
 
     const uint32_t code = port_u32(&port, cinfo, CINFO_UNREAD_MARKER);
     uint32_t ecx;
-    if (code == M_APP0 || code == M_APP14)
-    {
+    if (code == M_APP0 || code == M_APP14) {
         port_call(&port, code == M_APP0 ? EXAMINE_APP0 : EXAMINE_APP14, cinfo, data, limit, length);
         ecx = length;
-    }
-    else
-    {
+    } else {
         const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
         port_set32(&port, err, ERR_CODE, JTRC_MISC_MARKER);
         port_set32(&port, err, ERR_PARM, code);
@@ -203,8 +178,7 @@ uint32_t vertrix_port_jpeg_save_marker_4bf3e0(PORT_SIGNATURE)
     }
     port_set32(&port, src, SRC_NEXT, in.next);
     port_set32(&port, src, SRC_LEFT, in.left);
-    if ((int32_t)length > 0)
-    {
+    if ((int32_t)length > 0) {
         port_call(&port, port_u32(&port, src, SRC_SKIP), cinfo, length, src, ecx);
     }
     return port_return(&port, 1, entry->edx);

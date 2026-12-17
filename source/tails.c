@@ -116,8 +116,7 @@ uint32_t vertrix_port_rtl_copy_blocks_4c98d0(PORT_SIGNATURE)
     uint32_t size = entry->ebx << 7;
     uint32_t offset;
     port_open(&port, calls, services, globals, entry);
-    for (offset = 0; offset < (size & ~3u); offset += 4)
-    {
+    for (offset = 0; offset < (size & ~3u); offset += 4) {
         port_set32(&port, entry->edx, offset, port_u32(&port, entry->eax, offset));
     }
     return port_return(&port, size, entry->edx);
@@ -131,20 +130,16 @@ uint32_t vertrix_port_text_find_byte_4ec1d0(PORT_SIGNATURE)
     uint32_t at = entry->eax;
     uint32_t edx;
     port_open(&port, calls, services, globals, entry);
-    if (port_u8(&port, at, 0) == wanted)
-    {
+    if (port_u8(&port, at, 0) == wanted) {
         return port_return(&port, at, entry->edx);
     }
-    for (;;)
-    {
+    for (;;) {
         edx = at;
         at++;
-        if (port_u8(&port, edx, 0) == 0)
-        {
+        if (port_u8(&port, edx, 0) == 0) {
             return port_return(&port, 0, edx);
         }
-        if (port_u8(&port, at, 0) == wanted)
-        {
+        if (port_u8(&port, at, 0) == wanted) {
             return port_return(&port, at, edx);
         }
     }

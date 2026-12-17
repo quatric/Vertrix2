@@ -3,8 +3,7 @@
 
 /* The four games of the Mac app, as the Wii launcher lists them (launcher/main.c). */
 
-typedef struct
-{
+typedef struct {
     const char *title;
     const char *year;
     const char *about;
@@ -14,10 +13,7 @@ typedef struct
     int whole_release; /* the game reads every file of its release, not one archive */
 } VertrixGame;
 
-enum
-{
-    VERTRIX_GAMES = 4
-};
+enum { VERTRIX_GAMES = 4 };
 
 extern const VertrixGame vertrix_games[VERTRIX_GAMES];
 

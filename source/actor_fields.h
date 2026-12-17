@@ -87,8 +87,7 @@ int vertrix_actor_set_words_3a(void *actor, size_t size, uint16_t a, uint16_t b,
 
 /* Original fragment 0x4b54d0: words +0xe = x, +0x16 = y; dwords +0xf4 = width and +0xf8 = height
  * (zero extended words). */
-int vertrix_actor_set_box(void *actor, size_t size, uint16_t x, uint16_t y, uint16_t width,
-                          uint16_t height);
+int vertrix_actor_set_box(void *actor, size_t size, uint16_t x, uint16_t y, uint16_t width, uint16_t height);
 
 /* Original fragment 0x4ac5b0 (counter +0xbc, period +0xc0) and 0x4ac6b0 (progress +0xdc, total
  * +0xe0): keep the remainder of the dword by the divisor (a zero divisor counts as one): the dword
@@ -114,8 +113,7 @@ uint32_t vertrix_actor_clear_field(void *actor, size_t size, uint32_t object, ui
 /* Shared operation for entrypoints 0x4ac7d0, 0x4ac8f0, 0x4ac490, 0x4ac710, 0x4ac860, 0x4ac910,
  * 0x4ac930, 0x4ac950, 0x4ac4f0: write edx to +0xc0, +0x154, +0xd0, +0xb8, +0xe0,
  * +0xec, +0xf0, +0xb4 or +0x11c, respectively, and return the object token. */
-uint32_t vertrix_actor_store_field(void *actor, size_t size, uint32_t object, uint32_t offset,
-                                   uint32_t value);
+uint32_t vertrix_actor_store_field(void *actor, size_t size, uint32_t object, uint32_t offset, uint32_t value);
 
 /* Shared operation for entrypoints 0x4ac740, 0x4ac750: increment (delta=1) or decrement
  * (delta=UINT32_MAX) frame counter +0xb8, wrapping in 32 bits, and return the object token. */
@@ -135,19 +133,17 @@ uint32_t vertrix_actor_test_frame_zero(const void *actor, size_t size);
 
 /* Shared operation for entrypoint 0x4ac4e0: write ebx to +0x114 and edx to +0x118; return the
  * object token. */
-uint32_t vertrix_actor_store_pair_114(void *actor, size_t size, uint32_t object, uint32_t first,
-                                      uint32_t second);
+uint32_t vertrix_actor_store_pair_114(void *actor, size_t size, uint32_t object, uint32_t first, uint32_t second);
 
 /* Shared operation for entrypoints 0x4ad510, 0x4ad520: store the low words of edx, ebx and ecx at
  * +0x2a/+0x2c/+0x2e or +0x3a/+0x3c/+0x3e, respectively; return the object token. */
-uint32_t vertrix_actor_store_word_triple(void *actor, size_t size, uint32_t object, uint32_t offset,
-                                         uint32_t first, uint32_t second, uint32_t third);
+uint32_t vertrix_actor_store_word_triple(void *actor, size_t size, uint32_t object, uint32_t offset, uint32_t first,
+                                         uint32_t second, uint32_t third);
 
 /* Shared operation for entrypoint 0x4b54d0: write low words of edx/ebx to +0xe/+0x16, zero-extended
  * ecx low word to +0xf4 and zero-extended stack height low word to +0xf8. Return the zero-extended
  * height. */
-uint32_t vertrix_actor_store_box(void *actor, size_t size, uint32_t x, uint32_t y, uint32_t width,
-                                 uint32_t height);
+uint32_t vertrix_actor_store_box(void *actor, size_t size, uint32_t x, uint32_t y, uint32_t width, uint32_t height);
 /* Individually named complete entrypoints. Short/null storage returns zero without changes. */
 
 /* Original 0x4ac510: clear dword +0xbc; return the original object token. */
@@ -169,8 +165,7 @@ uint32_t vertrix_actor_set_handler_full(void *actor, size_t size, uint32_t objec
 uint32_t vertrix_actor_set_d0_full(void *actor, size_t size, uint32_t object, uint32_t value);
 
 /* Original 0x4ac710: write value to +0xb8; return the original object token. */
-uint32_t vertrix_actor_set_frame_index_full(void *actor, size_t size, uint32_t object,
-                                            uint32_t value);
+uint32_t vertrix_actor_set_frame_index_full(void *actor, size_t size, uint32_t object, uint32_t value);
 
 /* Original 0x4ac860: write value to +0xe0; return the original object token. */
 uint32_t vertrix_actor_set_e0_full(void *actor, size_t size, uint32_t object, uint32_t value);
@@ -209,19 +204,17 @@ uint32_t vertrix_actor_progress_quotient_full(const void *actor, size_t size);
 uint32_t vertrix_actor_frame_counter_is_zero_full(const void *actor, size_t size);
 
 /* Original 0x4ac4e0: write first/second to +0x114/+0x118; return the object token. */
-uint32_t vertrix_actor_set_114_full(void *actor, size_t size, uint32_t object, uint32_t first,
-                                    uint32_t second);
+uint32_t vertrix_actor_set_114_full(void *actor, size_t size, uint32_t object, uint32_t first, uint32_t second);
 
 /* Original 0x4ad510: write low words to +0x2a/+0x2c/+0x2e; return the object token. */
-uint32_t vertrix_actor_set_words_2a_full(void *actor, size_t size, uint32_t object, uint32_t first,
-                                         uint32_t second, uint32_t third);
+uint32_t vertrix_actor_set_words_2a_full(void *actor, size_t size, uint32_t object, uint32_t first, uint32_t second,
+                                         uint32_t third);
 
 /* Original 0x4ad520: write low words to +0x3a/+0x3c/+0x3e; return the object token. */
-uint32_t vertrix_actor_set_words_3a_full(void *actor, size_t size, uint32_t object, uint32_t first,
-                                         uint32_t second, uint32_t third);
+uint32_t vertrix_actor_set_words_3a_full(void *actor, size_t size, uint32_t object, uint32_t first, uint32_t second,
+                                         uint32_t third);
 
 /* Original 0x4b54d0: write low-word position and zero-extended low-word dimensions; return the
  * zero-extended height. */
-uint32_t vertrix_actor_set_box_full(void *actor, size_t size, uint32_t x, uint32_t y,
-                                    uint32_t width, uint32_t height);
+uint32_t vertrix_actor_set_box_full(void *actor, size_t size, uint32_t x, uint32_t y, uint32_t width, uint32_t height);
 #endif

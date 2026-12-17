@@ -2,8 +2,7 @@
 
 /* The screens' frame loops and the display mode notice. */
 
-typedef struct
-{
+typedef struct {
     Port port;
     uint32_t eax;
     uint32_t edx;
@@ -25,8 +24,7 @@ static void guard_record(Port *port, uint32_t record, uint32_t guard)
 /* One call of the loop with eax and edx, keeping the result and the edx it leaves. */
 static void step(Loop *loop, uint32_t target, uint32_t eax, uint32_t edx)
 {
-    loop->eax = port_call_with(&loop->port, target, eax, edx, loop->ebx, loop->ecx, loop->esi,
-                               loop->edi, loop->ebp);
+    loop->eax = port_call_with(&loop->port, target, eax, edx, loop->ebx, loop->ecx, loop->esi, loop->edi, loop->ebp);
     loop->edx = vertrix_lift_edx;
 }
 
@@ -49,8 +47,7 @@ uint32_t vertrix_port_screen_frame_425260(PORT_SIGNATURE)
     loop.esi = entry->esi;
     loop.edi = entry->edi;
     loop.ebp = entry->ebp;
-    if (port_u8(&loop.port, 0, 0x540630) == 0)
-    {
+    if (port_u8(&loop.port, 0, 0x540630) == 0) {
         port_set8(&loop.port, 0, 0x540630, 1);
     }
     step(&loop, 0x4b7d10, loop.eax, loop.edx);
@@ -60,8 +57,7 @@ uint32_t vertrix_port_screen_frame_425260(PORT_SIGNATURE)
     step(&loop, 0x471b80, loop.eax, loop.edx);
     step(&loop, 0x471a60, loop.eax, loop.edx);
     step(&loop, 0x4854a0, 0x5b9c50, loop.edx);
-    if (loop.eax == 1)
-    {
+    if (loop.eax == 1) {
         step(&loop, 0x471a20, port_u32(&loop.port, 0, 0x558c84), port_u32(&loop.port, 0, 0x558c88));
         step(&loop, 0x471a40, port_u32(&loop.port, 0, 0x558c84), loop.edx);
         step(&loop, 0x485520, 0x5b9c50, loop.edx);
@@ -76,13 +72,11 @@ uint32_t vertrix_port_screen_frame_425260(PORT_SIGNATURE)
     step(&loop, 0x487020, 0x5b9c50, loop.edx);
     step(&loop, 0x41d660, screen, loop.edx);
     step(&loop, 0x41de80, screen, loop.edx);
-    if (port_u32(&loop.port, 0, 0x532a38) == 1)
-    {
+    if (port_u32(&loop.port, 0, 0x532a38) == 1) {
         step(&loop, 0x41aca0, screen, loop.edx);
     }
     step(&loop, 0x476480, 0x54d640, port_u16(&loop.port, 0, 0x532b7c));
-    if (loop.eax != 0)
-    {
+    if (loop.eax != 0) {
         loop.ebx = 0;
         step(&loop, 0x4762e0, 0x54d640, port_u16(&loop.port, 0, 0x532b7c));
         port_set8(&loop.port, 0, 0x540630, 0);
@@ -90,8 +84,7 @@ uint32_t vertrix_port_screen_frame_425260(PORT_SIGNATURE)
         step(&loop, 0x418840, screen, 0x4253b0);
     }
     step(&loop, 0x476480, 0x54d640, 1);
-    if (loop.eax == 0)
-    {
+    if (loop.eax == 0) {
         return port_return(&loop.port, loop.eax, entry->edx);
     }
     loop.esi = 0;
@@ -109,10 +102,8 @@ static uint32_t jingle_leave(Loop *loop, uint32_t screen, int clear_low)
 {
     step(loop, 0x471dd0, loop->eax, loop->edx);
     loop->ebx = port_u32(&loop->port, 0, 0x532b9c);
-    step(loop, 0x482a60, 0,
-         port_u32(&loop->port, 0, 0x533164 + port_u32(&loop->port, 0, 0x4f8198) * 4));
-    if (clear_low)
-    {
+    step(loop, 0x482a60, 0, port_u32(&loop->port, 0, 0x533164 + port_u32(&loop->port, 0, 0x4f8198) * 4));
+    if (clear_low) {
         loop->ebx &= 0xffffff00u;
     }
     step(loop, 0x418840, screen, 0x425630);
@@ -141,8 +132,7 @@ uint32_t vertrix_port_game_screen_frame_4254a0(PORT_SIGNATURE)
     loop.esi = entry->esi;
     loop.edi = entry->edi;
     loop.ebp = entry->ebp;
-    if (port_u8(&loop.port, 0, 0x540632) == 0)
-    {
+    if (port_u8(&loop.port, 0, 0x540632) == 0) {
         port_set8(&loop.port, 0, 0x540632, 1);
     }
     step(&loop, 0x4b7d10, loop.eax, loop.edx);
@@ -153,8 +143,7 @@ uint32_t vertrix_port_game_screen_frame_4254a0(PORT_SIGNATURE)
     step(&loop, 0x471b00, loop.eax, loop.edx);
     step(&loop, 0x471a60, loop.eax, loop.edx);
     step(&loop, 0x4854a0, 0x5b9c50, loop.edx);
-    if (loop.eax == 1)
-    {
+    if (loop.eax == 1) {
         step(&loop, 0x471a20, port_u32(&loop.port, 0, 0x558c84), port_u32(&loop.port, 0, 0x558c88));
         step(&loop, 0x471a40, port_u32(&loop.port, 0, 0x558c84), loop.edx);
         step(&loop, 0x485520, 0x5b9c50, loop.edx);
@@ -170,25 +159,20 @@ uint32_t vertrix_port_game_screen_frame_4254a0(PORT_SIGNATURE)
     step(&loop, 0x487020, 0x5b9c50, loop.edx);
     step(&loop, 0x41d660, screen, loop.edx);
     step(&loop, 0x41de80, screen, loop.edx);
-    if (port_u32(&loop.port, 0, 0x532a38) == 1)
-    {
+    if (port_u32(&loop.port, 0, 0x532a38) == 1) {
         step(&loop, 0x41aca0, screen, loop.edx);
     }
     state = port_u32(&loop.port, 0, 0x532a60);
     loop.eax = state;
     loop.ebx = port_u32(&loop.port, 0, 0x532a98);
-    if (state == loop.ebx)
-    {
+    if (state == loop.ebx) {
         return port_return(&loop.port, state, entry->edx);
     }
-    if (state == port_u32(&loop.port, 0, 0x4f7bc0))
-    {
+    if (state == port_u32(&loop.port, 0, 0x4f7bc0)) {
         return port_return(&loop.port, jingle_leave(&loop, screen, 1), entry->edx);
     }
-    if (state == port_u32(&loop.port, 0, 0x4f7bc4))
-    {
-        if (port_u32(&loop.port, 0, 0x532a84) == 1)
-        {
+    if (state == port_u32(&loop.port, 0, 0x4f7bc4)) {
+        if (port_u32(&loop.port, 0, 0x532a84) == 1) {
             step(&loop, 0x48c330, 0x5bb254, loop.edx);
         }
         return port_return(&loop.port, jingle_leave(&loop, screen, 0), entry->edx);
@@ -206,10 +190,7 @@ uint32_t vertrix_port_game_screen_frame_4254a0(PORT_SIGNATURE)
  * 0x4f81b0 with 0x532b9c at 0 and 4 (0x482a60). The guard record's chain. */
 uint32_t vertrix_port_menu_screen_frame_41f680(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     Loop loop;
     uint32_t ebp = entry->esp - 4;
     uint32_t screen = entry->eax;
@@ -225,8 +206,7 @@ uint32_t vertrix_port_menu_screen_frame_41f680(PORT_SIGNATURE)
     value = port_u8(&loop.port, 0, 0x54038e);
     loop.eax = ((ebp - 0x24) & 0xffff00ffu) | (value << 8);
     loop.edx = 0x4ec1ec;
-    if (value == 0)
-    {
+    if (value == 0) {
         port_set8(&loop.port, 0, 0x54038e, 1);
         step(&loop, 0x41d640, screen, 0x4ec101);
     }
@@ -246,15 +226,13 @@ uint32_t vertrix_port_menu_screen_frame_41f680(PORT_SIGNATURE)
     step(&loop, 0x487020, 0x5b9c50, loop.edx);
     step(&loop, 0x41d660, screen, loop.edx);
     step(&loop, 0x41de80, screen, loop.edx);
-    if (port_u32(&loop.port, 0, 0x532a38) == 1)
-    {
+    if (port_u32(&loop.port, 0, 0x532a38) == 1) {
         step(&loop, 0x41aca0, screen, loop.edx);
     }
     step(&loop, 0x476530, 0x54d640, 0);
     key = loop.eax;
     loop.ebx = key;
-    if ((key & 0xffff) == 0)
-    {
+    if ((key & 0xffff) == 0) {
         return port_return(&loop.port, port_u32(&loop.port, ebp, -0x24u), entry->edx);
     }
     port_set8(&loop.port, 0, 0x54038e, 0);
@@ -262,11 +240,9 @@ uint32_t vertrix_port_menu_screen_frame_41f680(PORT_SIGNATURE)
     step(&loop, 0x476320, 0x54d640, key & 0xffff);
     step(&loop, 0x471bb0, loop.eax, loop.edx);
     loop.ebx = port_u32(&loop.port, 0, 0x532b9c);
-    step(&loop, 0x482a60, 0,
-         port_u32(&loop.port, 0, 0x533164 + port_u32(&loop.port, 0, 0x4f81b0) * 4));
+    step(&loop, 0x482a60, 0, port_u32(&loop.port, 0, 0x533164 + port_u32(&loop.port, 0, 0x4f81b0) * 4));
     loop.ebx = port_u32(&loop.port, 0, 0x532b9c);
-    step(&loop, 0x482a60, 4,
-         port_u32(&loop.port, 0, 0x533164 + port_u32(&loop.port, 0, 0x4f81b0) * 4));
+    step(&loop, 0x482a60, 4, port_u32(&loop.port, 0, 0x533164 + port_u32(&loop.port, 0, 0x4f81b0) * 4));
     return port_return(&loop.port, port_u32(&loop.port, ebp, -0x24u), entry->edx);
 }
 
@@ -277,10 +253,7 @@ uint32_t vertrix_port_menu_screen_frame_41f680(PORT_SIGNATURE)
  * guard record's chain. */
 uint32_t vertrix_port_display_mode_notice_4163b0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x38
-    };
+    enum { BELOW = 0x38 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t edx = entry->eax;
@@ -295,42 +268,31 @@ uint32_t vertrix_port_display_mode_notice_4163b0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x30u, 0x4ec1ec);
     port_set32(&port, ebp, -0x2cu, 0x513ab4);
     port_set32(&port, ebp, -0x28u, 0);
-    if (edx != 0)
-    {
-        port_call_with(&port, 0x417260, port_u32(&port, 0, 0x4f819c), edx, 0x513ab4, ecx, 0, edi,
-                       ebp);
-        port_call_with(&port, 0x417290, port_u32(&port, 0, 0x4f819c), vertrix_lift_edx, 0x513ab4,
-                       ecx, 0, edi, ebp);
+    if (edx != 0) {
+        port_call_with(&port, 0x417260, port_u32(&port, 0, 0x4f819c), edx, 0x513ab4, ecx, 0, edi, ebp);
+        port_call_with(&port, 0x417290, port_u32(&port, 0, 0x4f819c), vertrix_lift_edx, 0x513ab4, ecx, 0, edi, ebp);
         edx = vertrix_lift_edx;
     }
     port_call_with(&port, 0x47f3d0, 0x5bb254, edx, 0x513ab4, ecx, 0, edi, ebp);
     ebx = port_u32(&port, 0, 0x532bf4);
-    if (port_call_with(&port, 0x47f9e0, 0x5bb254, port_u32(&port, 0, 0x532bf0), ebx, ecx, 0, edi,
-                       ebp) != 1)
-    {
+    if (port_call_with(&port, 0x47f9e0, 0x5bb254, port_u32(&port, 0, 0x532bf0), ebx, ecx, 0, edi, ebp) != 1) {
         local = ebp - 0x18;
         text = 0x50d527;
         mark = 5;
         edi = 5;
-    }
-    else if (port_call_with(&port, 0x48c480, 0x5bb254, vertrix_lift_edx, ebx, ecx, 0, edi, ebp) ==
-             1)
-    {
+    } else if (port_call_with(&port, 0x48c480, 0x5bb254, vertrix_lift_edx, ebx, ecx, 0, edi, ebp) == 1) {
         local = ebp - 0x20;
         text = 0x50d4e2;
         mark = 1;
         edi = 1;
-    }
-    else
-    {
+    } else {
         local = ebp - 0x1c;
         text = 0x50d4fc;
         mark = 3;
         ecx = 3;
     }
     text = port_call_with(&port, 0x4ca280, local, text, ebx, ecx, 0, edi, ebp);
-    if (mark == 3)
-    {
+    if (mark == 3) {
         ebx = 0;
     }
     port_set32(&port, ebp, -0x28u, mark);
@@ -350,8 +312,8 @@ uint32_t vertrix_port_display_mode_notice_4163b0(PORT_SIGNATURE)
  * drawn (0x41aaf0, 0x486d00, 0x471ae0, 0x471b60 and 0x471a50 on 0x558c7c, 0x4194b0, 0x41d6d0,
  * 0x41dd60, 0x486da0, 0x487020, 0x41d660, 0x41de80, and 0x41aca0 clearing `shown` when 0x532a38
  * is 1). Whether the state 0x532a4c changed from 0x532a98. */
-static int cutscene_frame(Loop *loop, uint32_t screen, uint32_t entered, uint32_t shown,
-                          uint32_t guard, int players, PORT_SIGNATURE)
+static int cutscene_frame(Loop *loop, uint32_t screen, uint32_t entered, uint32_t shown, uint32_t guard, int players,
+                          PORT_SIGNATURE)
 {
     uint32_t ebp = entry->esp - 4;
     uint32_t value;
@@ -367,8 +329,7 @@ static int cutscene_frame(Loop *loop, uint32_t screen, uint32_t entered, uint32_
     value = port_u8(&loop->port, 0, entered);
     loop->eax = ((ebp - 0x24) & 0xffff00ffu) | (value << 8);
     loop->edx = 0x4ec1ec;
-    if (value == 0)
-    {
+    if (value == 0) {
         port_set8(&loop->port, 0, entered, 1);
         step(loop, 0x41d640, screen, 0x4ec101);
         step(loop, 0x4b7cd0, loop->eax, loop->edx);
@@ -377,30 +338,25 @@ static int cutscene_frame(Loop *loop, uint32_t screen, uint32_t entered, uint32_
     step(loop, 0x4b7d10, loop->eax, loop->edx);
     step(loop, 0x41d670, screen, loop->edx);
     step(loop, 0x41dec0, screen, loop->edx);
-    if (players)
-    {
+    if (players) {
         step(loop, 0x419490, screen, loop->edx);
     }
     step(loop, 0x471a70, loop->eax, loop->edx);
     step(loop, 0x471a80, loop->eax, loop->edx);
     step(loop, 0x471b00, loop->eax, loop->edx);
-    if (port_u32(&loop->port, 0, shown) == 0)
-    {
+    if (port_u32(&loop->port, 0, shown) == 0) {
         step(loop, 0x471a60, loop->eax, loop->edx);
         step(loop, 0x471b70, loop->eax, loop->edx);
         step(loop, 0x471af0, loop->eax, 1);
         port_set32(&loop->port, 0, shown, loop->edx);
     }
     step(loop, 0x4854a0, 0x5b9c50, loop->edx);
-    if (loop->eax == 1)
-    {
+    if (loop->eax == 1) {
         frame = port_u32(&loop->port, 0, 0x558c84);
         place = port_u32(&loop->port, 0, 0x558c88);
         step(loop, 0x471ab0, frame, place);
-        step(loop, 0x471b30, port_u32(&loop->port, 0, 0x558c84),
-             port_u32(&loop->port, 0, 0x558c88));
-        step(loop, 0x471a20, port_u32(&loop->port, 0, 0x558c84),
-             port_u32(&loop->port, 0, 0x558c88));
+        step(loop, 0x471b30, port_u32(&loop->port, 0, 0x558c84), port_u32(&loop->port, 0, 0x558c88));
+        step(loop, 0x471a20, port_u32(&loop->port, 0, 0x558c84), port_u32(&loop->port, 0, 0x558c88));
         step(loop, 0x471ad0, port_u32(&loop->port, 0, 0x558c84), loop->edx);
         step(loop, 0x471b50, port_u32(&loop->port, 0, 0x558c84), loop->edx);
         step(loop, 0x471a40, port_u32(&loop->port, 0, 0x558c84), loop->edx);
@@ -418,8 +374,7 @@ static int cutscene_frame(Loop *loop, uint32_t screen, uint32_t entered, uint32_
     step(loop, 0x487020, 0x5b9c50, loop->edx);
     step(loop, 0x41d660, screen, loop->edx);
     step(loop, 0x41de80, screen, loop->edx);
-    if (port_u32(&loop->port, 0, 0x532a38) == 1)
-    {
+    if (port_u32(&loop->port, 0, 0x532a38) == 1) {
         step(loop, 0x41aca0, screen, loop->edx);
         port_set32(&loop->port, 0, shown, 0);
     }
@@ -436,11 +391,8 @@ uint32_t vertrix_port_cutscene_frame_41af30(PORT_SIGNATURE)
     Loop loop;
     uint32_t ebp = entry->esp - 4;
     uint32_t screen = entry->eax;
-    if (cutscene_frame(&loop, screen, 0x540320, 0x540324, 0x513ff8, 0, calls, services, globals,
-                       entry))
-    {
-        if (loop.eax == port_u32(&loop.port, 0, 0x4f7ba0))
-        {
+    if (cutscene_frame(&loop, screen, 0x540320, 0x540324, 0x513ff8, 0, calls, services, globals, entry)) {
+        if (loop.eax == port_u32(&loop.port, 0, 0x4f7ba0)) {
             port_set8(&loop.port, 0, 0x540320, 0);
             step(&loop, 0x418840, screen, 0x41b130);
             step(&loop, 0x477ed0, 0x5588f8, loop.edx);
@@ -462,11 +414,8 @@ uint32_t vertrix_port_cutscene_frame_41b130(PORT_SIGNATURE)
     Loop loop;
     uint32_t ebp = entry->esp - 4;
     uint32_t screen = entry->eax;
-    if (cutscene_frame(&loop, screen, 0x540328, 0x54032c, 0x513ffc, 1, calls, services, globals,
-                       entry))
-    {
-        if (loop.eax == port_u32(&loop.port, 0, 0x4f7b94))
-        {
+    if (cutscene_frame(&loop, screen, 0x540328, 0x54032c, 0x513ffc, 1, calls, services, globals, entry)) {
+        if (loop.eax == port_u32(&loop.port, 0, 0x4f7b94)) {
             step(&loop, 0x4719e0, loop.eax, loop.edx);
             step(&loop, 0x461360, loop.eax, loop.edx);
             step(&loop, 0x418840, screen, 0x41b820);
@@ -491,10 +440,7 @@ static uint32_t key_down(Loop *loop, uint32_t code)
  * else 0x41cc30 (0x418820). The guard record's chain. */
 uint32_t vertrix_port_screen_keys_41c9e0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     Loop loop;
     uint32_t ebp = entry->esp - 4;
     uint32_t screen = entry->eax;
@@ -512,30 +458,19 @@ uint32_t vertrix_port_screen_keys_41c9e0(PORT_SIGNATURE)
     step(&loop, 0x4719e0, loop.eax, loop.edx);
     step(&loop, 0x45f9f0, loop.eax, loop.edx);
     step(&loop, 0x418840, screen, loop.edx);
-    if (port_u32(&loop.port, 0, 0x532b3c) == 1 && (key_down(&loop, 0x2a) || key_down(&loop, 0x36)))
-    {
+    if (port_u32(&loop.port, 0, 0x532b3c) == 1 && (key_down(&loop, 0x2a) || key_down(&loop, 0x36))) {
         state = 0x420040;
-    }
-    else if ((port_u32(&loop.port, 0, 0x532b3c) == 1 || port_u32(&loop.port, 0, 0x532b38) == 1) &&
-             (key_down(&loop, 0x1d) || key_down(&loop, 0x57)) &&
-             (key_down(&loop, 0x38) || key_down(&loop, 0x5a)))
-    {
+    } else if ((port_u32(&loop.port, 0, 0x532b3c) == 1 || port_u32(&loop.port, 0, 0x532b38) == 1) &&
+               (key_down(&loop, 0x1d) || key_down(&loop, 0x57)) && (key_down(&loop, 0x38) || key_down(&loop, 0x5a))) {
         state = 0x421be0;
-    }
-    else if (port_u32(&loop.port, 0, 0x532b3c) == 1 &&
-             (key_down(&loop, 0x1d) || key_down(&loop, 0x57)))
-    {
+    } else if (port_u32(&loop.port, 0, 0x532b3c) == 1 && (key_down(&loop, 0x1d) || key_down(&loop, 0x57))) {
         state = 0x420f10;
-    }
-    else if ((port_u32(&loop.port, 0, 0x532b3c) == 1 || port_u32(&loop.port, 0, 0x532b38) == 1) &&
-             (key_down(&loop, 0x38) || key_down(&loop, 0x5a)))
-    {
+    } else if ((port_u32(&loop.port, 0, 0x532b3c) == 1 || port_u32(&loop.port, 0, 0x532b38) == 1) &&
+               (key_down(&loop, 0x38) || key_down(&loop, 0x5a))) {
         state = 0x41f9b0;
         port_set32(&loop.port, 0, 0x532a64, 0);
         port_set32(&loop.port, 0, 0x53d944, 0);
-    }
-    else
-    {
+    } else {
         state = 0x41cc30;
     }
     step(&loop, 0x418820, screen, state);
@@ -553,10 +488,7 @@ uint32_t vertrix_port_screen_keys_41c9e0(PORT_SIGNATURE)
  * (0x415c00), else with 0x513c60 when 0x415c30 allows, else 0x41c6d0. The guard record's chain. */
 uint32_t vertrix_port_screen_finish_41ede0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x2c
-    };
+    enum { BELOW = 0x2c };
     Loop loop;
     uint32_t ebp = entry->esp - 4;
     uint32_t screen = entry->eax;
@@ -580,29 +512,22 @@ uint32_t vertrix_port_screen_finish_41ede0(PORT_SIGNATURE)
     step(&loop, 0x4766b0, 0x54d640, loop.edx);
     step(&loop, 0x418840, screen, 0x421f10);
     loop.edi = port_u32(&loop.port, 0, 0x532a90);
-    if (loop.edi == 1)
-    {
+    if (loop.edi == 1) {
         kind = 1;
-    }
-    else
-    {
+    } else {
         kind = port_u32(&loop.port, 0, 0x532a94) == 1 ? 2 : 0;
     }
     finish = port_u32(&loop.port, 0, 0x532a8c);
-    if (finish == 0)
-    {
-        if (kind == 1)
-        {
+    if (finish == 0) {
+        if (kind == 1) {
             step(&loop, 0x415d40, 1, 0);
             step(&loop, 0x418820, screen, loop.eax == 0 ? 0x41f9b0 : 0x41f080);
             return port_return(&loop.port, port_u32(&loop.port, ebp, -0x28u), entry->edx);
         }
-        if (kind == 2)
-        {
+        if (kind == 2) {
             step(&loop, 0x415b30, port_u32(&loop.port, 0, 0x532a68), 0);
             step(&loop, 0x415c00, loop.eax, loop.edx);
-            if (loop.eax == 1)
-            {
+            if (loop.eax == 1) {
                 port_set32(&loop.port, 0, 0x54000c, port_u8(&loop.port, 0, 0x53fe1c));
                 step(&loop, 0x418820, screen, 0x41f500);
                 return port_return(&loop.port, port_u32(&loop.port, ebp, -0x28u), entry->edx);
@@ -611,35 +536,28 @@ uint32_t vertrix_port_screen_finish_41ede0(PORT_SIGNATURE)
         step(&loop, 0x418820, screen, 0x41c6d0);
         return port_return(&loop.port, port_u32(&loop.port, ebp, -0x28u), entry->edx);
     }
-    if (finish == 1 || finish == 2)
-    {
+    if (finish == 1 || finish == 2) {
         step(&loop, 0x418820, screen, 0x41c6d0);
         return port_return(&loop.port, port_u32(&loop.port, ebp, -0x28u), entry->edx);
     }
-    if (finish != 3)
-    {
+    if (finish != 3) {
         return port_return(&loop.port, port_u32(&loop.port, ebp, -0x28u), entry->edx);
     }
     loop.eax = kind;
     loop.edx = 3;
-    if (kind == 1)
-    {
+    if (kind == 1) {
         step(&loop, 0x415b40, port_u32(&loop.port, 0, 0x532a6c), 3);
-    }
-    else if (kind == 2)
-    {
+    } else if (kind == 2) {
         step(&loop, 0x415b30, port_u32(&loop.port, 0, 0x532a68), 3);
     }
     step(&loop, 0x415c00, loop.eax, loop.edx);
-    if (loop.eax == 1)
-    {
+    if (loop.eax == 1) {
         port_set32(&loop.port, 0, 0x54000c, port_u8(&loop.port, 0, 0x513c61));
         step(&loop, 0x418820, screen, 0x41f500);
         return port_return(&loop.port, port_u32(&loop.port, ebp, -0x28u), entry->edx);
     }
     step(&loop, 0x415c30, loop.eax, loop.edx);
-    if (loop.eax == 1)
-    {
+    if (loop.eax == 1) {
         port_set32(&loop.port, 0, 0x54000c, port_u8(&loop.port, 0, 0x513c60));
         step(&loop, 0x418820, screen, 0x41f500);
         return port_return(&loop.port, port_u32(&loop.port, ebp, -0x28u), entry->edx);
@@ -649,11 +567,11 @@ uint32_t vertrix_port_screen_finish_41ede0(PORT_SIGNATURE)
 }
 
 /* step with stack arguments, the nearest to esp first. */
-static void step_arguments(Loop *loop, uint32_t target, uint32_t eax, uint32_t edx,
-                           const uint32_t *stack, unsigned count)
+static void step_arguments(Loop *loop, uint32_t target, uint32_t eax, uint32_t edx, const uint32_t *stack,
+                           unsigned count)
 {
-    loop->eax = port_call_registers(&loop->port, target, eax, edx, loop->ebx, loop->ecx, loop->esi,
-                                    loop->edi, loop->ebp, stack, count);
+    loop->eax = port_call_registers(&loop->port, target, eax, edx, loop->ebx, loop->ecx, loop->esi, loop->edi,
+                                    loop->ebp, stack, count);
     loop->edx = vertrix_lift_edx;
 }
 
@@ -672,8 +590,7 @@ uint32_t vertrix_port_screen_frame_421f10(PORT_SIGNATURE)
     loop.esi = entry->esi;
     loop.edi = entry->edi;
     loop.ebp = entry->ebp;
-    if (port_u8(&loop.port, 0, 0x5405b4) == 0)
-    {
+    if (port_u8(&loop.port, 0, 0x5405b4) == 0) {
         port_set8(&loop.port, 0, 0x5405b4, 1);
         step(&loop, 0x4b7cd0, loop.eax, loop.edx);
         step(&loop, 0x472170, loop.eax, loop.edx);
@@ -681,8 +598,7 @@ uint32_t vertrix_port_screen_frame_421f10(PORT_SIGNATURE)
     step(&loop, 0x4b7d10, loop.eax, loop.edx);
     step(&loop, 0x472350, loop.eax, loop.edx);
     step(&loop, 0x472360, loop.eax, loop.edx);
-    if (loop.eax != 1)
-    {
+    if (loop.eax != 1) {
         return port_return(&loop.port, loop.eax, entry->edx);
     }
     step(&loop, 0x472330, loop.eax, loop.edx);
@@ -704,10 +620,7 @@ uint32_t vertrix_port_screen_frame_421f10(PORT_SIGNATURE)
  * cleared), clearing the mark. The guard record's chain. */
 uint32_t vertrix_port_picture_screen_frame_423600(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x38
-    };
+    enum { BELOW = 0x38 };
     Loop loop;
     uint32_t ebp = entry->esp - 4;
     uint32_t screen = entry->eax;
@@ -726,8 +639,7 @@ uint32_t vertrix_port_picture_screen_frame_423600(PORT_SIGNATURE)
     value = port_u8(&loop.port, 0, 0x5405e8);
     loop.eax = ((ebp - 0x34) & 0xffff00ffu) | (value << 8);
     loop.edx = 0x4ec1ec;
-    if (value == 0)
-    {
+    if (value == 0) {
         port_set32(&loop.port, 0, 0x5405ec, 0);
         port_set8(&loop.port, 0, 0x5405e8, 1);
         step(&loop, 0x4b7cd0, loop.eax, 0x4ec101);
@@ -747,8 +659,7 @@ uint32_t vertrix_port_picture_screen_frame_423600(PORT_SIGNATURE)
     port_set32(&loop.port, ebp, -0x18u, page);
     step(&loop, 0x486d00, 0x5b9c50, loop.edx);
     loop.ebx = port_u32(&loop.port, 0, 0x5405ec);
-    if (loop.ebx == 0)
-    {
+    if (loop.ebx == 0) {
         window = port_u32(&loop.port, 0, 0x558c80);
         loop.edi = port_u32(&loop.port, window, 8);
         args[0] = 0;
@@ -759,8 +670,7 @@ uint32_t vertrix_port_picture_screen_frame_423600(PORT_SIGNATURE)
         step_arguments(&loop, 0x47ce10, port_u32(&loop.port, 0, 0x558c7c), window, args, 4);
     }
     loop.edx = page;
-    if (page != port_u32(&loop.port, 0, 0x5405ec))
-    {
+    if (page != port_u32(&loop.port, 0, 0x5405ec)) {
         picture = port_u32(&loop.port, 0, 0x5405f0);
         port_set32(&loop.port, ebp, -0x20u, 0);
         port_set32(&loop.port, ebp, -0x1cu, 0);
@@ -787,8 +697,7 @@ uint32_t vertrix_port_picture_screen_frame_423600(PORT_SIGNATURE)
     step(&loop, 0x41de80, screen, loop.edx);
     step(&loop, 0x41ddf0, screen, loop.edx);
     step(&loop, 0x472360, loop.eax, loop.edx);
-    if (loop.eax == 1)
-    {
+    if (loop.eax == 1) {
         step(&loop, 0x472440, loop.eax, loop.edx);
         step(&loop, 0x472330, loop.eax, loop.edx);
         step(&loop, 0x41ac80, screen, loop.edx);
@@ -809,10 +718,7 @@ uint32_t vertrix_port_picture_screen_frame_423600(PORT_SIGNATURE)
  * mark. The guard record's chain. */
 uint32_t vertrix_port_picture_screen_frame_423fb0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x2c
-    };
+    enum { BELOW = 0x2c };
     Loop loop;
     uint32_t ebp = entry->esp - 4;
     uint32_t screen = entry->eax;
@@ -831,8 +737,7 @@ uint32_t vertrix_port_picture_screen_frame_423fb0(PORT_SIGNATURE)
     value = port_u8(&loop.port, 0, 0x54060c);
     loop.eax = ((ebp - 0x28) & 0xffff00ffu) | (value << 8);
     loop.edx = 0x4ec1ec;
-    if (value == 0)
-    {
+    if (value == 0) {
         port_set8(&loop.port, 0, 0x54060c, 1);
         kind = port_u8(&loop.port, screen, 0xc8);
         loop.edx = (0x4ec1ec & 0xffff00ffu) | (kind << 8);
@@ -842,8 +747,7 @@ uint32_t vertrix_port_picture_screen_frame_423fb0(PORT_SIGNATURE)
         step(&loop, 0x41d640, screen, loop.edx);
     }
     step(&loop, 0x4b7d10, loop.eax, loop.edx);
-    if (port_u32(&loop.port, screen, 0xd4) == 0)
-    {
+    if (port_u32(&loop.port, screen, 0xd4) == 0) {
         step(&loop, 0x41d670, screen, loop.edx);
         step(&loop, 0x41dec0, screen, loop.edx);
     }
@@ -852,8 +756,7 @@ uint32_t vertrix_port_picture_screen_frame_423fb0(PORT_SIGNATURE)
     port_set32(&loop.port, 0, 0x540614, loop.eax != 0 ? port_u32(&loop.port, loop.eax, 0x58) : 0);
     step(&loop, 0x486d00, 0x5b9c50, loop.edx);
     loop.ecx = port_u32(&loop.port, 0, 0x540610);
-    if (loop.ecx == 0)
-    {
+    if (loop.ecx == 0) {
         window = port_u32(&loop.port, 0, 0x558c80);
         loop.edi = port_u32(&loop.port, window, 4);
         args[0] = 0;
@@ -866,14 +769,12 @@ uint32_t vertrix_port_picture_screen_frame_423fb0(PORT_SIGNATURE)
     page = port_u32(&loop.port, 0, 0x540614);
     loop.eax = port_u32(&loop.port, 0, 0x540610);
     loop.edx = page;
-    if (loop.eax != page)
-    {
+    if (loop.eax != page) {
         loop.ebx = port_u32(&loop.port, 0, 0x558c80);
         loop.ecx = page;
         step(&loop, 0x47ab70, port_u32(&loop.port, 0, 0x558c7c), port_u32(&loop.port, 0, 0x558c88));
     }
-    if (port_u32(&loop.port, screen, 0xd4) == 0)
-    {
+    if (port_u32(&loop.port, screen, 0xd4) == 0) {
         step(&loop, 0x41d6d0, screen, loop.edx);
     }
     step(&loop, 0x486da0, 0x5b9c50, loop.edx);
@@ -882,15 +783,13 @@ uint32_t vertrix_port_picture_screen_frame_423fb0(PORT_SIGNATURE)
     loop.eax = port_u32(&loop.port, 0, 0x540614);
     port_set32(&loop.port, 0, 0x540610, loop.eax);
     loop.ebx = port_u32(&loop.port, screen, 0xd4);
-    if (loop.ebx == 0)
-    {
+    if (loop.ebx == 0) {
         step(&loop, 0x41d660, screen, loop.edx);
         step(&loop, 0x41de80, screen, loop.edx);
         step(&loop, 0x41ddf0, screen, loop.edx);
     }
     step(&loop, 0x472360, loop.eax, loop.edx);
-    if (loop.eax == 1)
-    {
+    if (loop.eax == 1) {
         step(&loop, 0x472330, loop.eax, loop.edx);
         step(&loop, 0x41ac80, screen, loop.edx);
         loop.ebx &= 0xffffff00u;
@@ -923,8 +822,7 @@ uint32_t vertrix_port_game_screen_close_425630(PORT_SIGNATURE)
     loop.esi = entry->esi;
     loop.edi = entry->edi;
     loop.ebp = entry->ebp;
-    if (port_u8(&loop.port, 0, 0x540633) == 0)
-    {
+    if (port_u8(&loop.port, 0, 0x540633) == 0) {
         port_set8(&loop.port, 0, 0x540633, 1);
     }
     step(&loop, 0x4b7d10, loop.eax, loop.edx);
@@ -935,8 +833,7 @@ uint32_t vertrix_port_game_screen_close_425630(PORT_SIGNATURE)
     step(&loop, 0x471b00, loop.eax, loop.edx);
     step(&loop, 0x471a60, loop.eax, loop.edx);
     step(&loop, 0x4854a0, 0x5b9c50, loop.edx);
-    if (loop.eax == 1)
-    {
+    if (loop.eax == 1) {
         step(&loop, 0x471a20, port_u32(&loop.port, 0, 0x558c84), port_u32(&loop.port, 0, 0x558c88));
         step(&loop, 0x471a40, port_u32(&loop.port, 0, 0x558c84), loop.edx);
         step(&loop, 0x485520, 0x5b9c50, loop.edx);
@@ -952,56 +849,40 @@ uint32_t vertrix_port_game_screen_close_425630(PORT_SIGNATURE)
     step(&loop, 0x487020, 0x5b9c50, loop.edx);
     step(&loop, 0x41d660, screen, loop.edx);
     step(&loop, 0x41de80, screen, loop.edx);
-    if (port_u32(&loop.port, 0, 0x532a38) == 1)
-    {
+    if (port_u32(&loop.port, 0, 0x532a38) == 1) {
         step(&loop, 0x41aca0, screen, loop.edx);
     }
     step(&loop, 0x471d50, loop.eax, loop.edx);
-    if (loop.eax != 1)
-    {
+    if (loop.eax != 1) {
         return port_return(&loop.port, loop.eax, entry->edx);
     }
     state = port_u32(&loop.port, 0, 0x532a60);
-    if (state == port_u32(&loop.port, 0, 0x4f7bc0))
-    {
+    if (state == port_u32(&loop.port, 0, 0x4f7bc0)) {
         step(&loop, 0x471b10, state, loop.edx);
         step(&loop, 0x424760, screen, 0x424990);
         loop.ebx &= 0xffffff00u;
         step(&loop, 0x418840, screen, loop.edx);
         port_set8(&loop.port, 0, 0x540633, 0);
-    }
-    else if (state == port_u32(&loop.port, 0, 0x4f7bc4))
-    {
+    } else if (state == port_u32(&loop.port, 0, 0x4f7bc4)) {
         step(&loop, 0x471b10, state, loop.edx);
         loop.edi = port_u32(&loop.port, 0, 0x532a7c);
-        if (loop.edi == 1)
-        {
+        if (loop.edi == 1) {
             step(&loop, 0x471ea0, 1, 1);
             second = 0;
-        }
-        else if (port_u32(&loop.port, 0, 0x532a80) == 1)
-        {
+        } else if (port_u32(&loop.port, 0, 0x532a80) == 1) {
             step(&loop, 0x471ea0, 1, 0);
-        }
-        else
-        {
+        } else {
             finish = port_u32(&loop.port, 0, 0x532a8c);
-            if (finish == 0 || finish == 1)
-            {
+            if (finish == 0 || finish == 1) {
                 step(&loop, 0x471ea0, 1, 0);
-            }
-            else if (finish == 2 || finish == 3)
-            {
+            } else if (finish == 2 || finish == 3) {
                 step(&loop, 0x471ea0, 1, 0);
                 second = 0;
-            }
-            else
-            {
+            } else {
                 second = 2;
             }
         }
-        if (second != 2)
-        {
+        if (second != 2) {
             step(&loop, 0x471ea0, 2, second);
         }
         step(&loop, 0x418840, screen, 0x425810);
@@ -1043,40 +924,30 @@ uint32_t vertrix_port_game_close_425810(PORT_SIGNATURE)
     step(&loop, 0x471eb0, 2, loop.edx);
     second = loop.eax;
     port_set32(&loop.port, 0, 0x532a94, second);
-    if (first == 1 && second == 1)
-    {
+    if (first == 1 && second == 1) {
         loop.edi = 0;
         port_set32(&loop.port, 0, 0x532a90, 0);
         port_set32(&loop.port, 0, 0x532a94, 0);
         winner = 0;
-    }
-    else
-    {
+    } else {
         loop.ecx = port_u32(&loop.port, 0, 0x532a90);
-        if (loop.ecx == 1)
-        {
+        if (loop.ecx == 1) {
             winner = 1;
-        }
-        else
-        {
+        } else {
             winner = port_u32(&loop.port, 0, 0x532a94) == 1 ? 2 : 0;
         }
     }
     loop.edx = winner;
-    if (port_u32(&loop.port, 0, 0x532a8c) != 0)
-    {
+    if (port_u32(&loop.port, 0, 0x532a8c) != 0) {
         step(&loop, 0x471ec0, 1, loop.edx);
         port_set32(&loop.port, 0, 0x532aa4, loop.eax);
-    }
-    else if (winner == 1)
-    {
+    } else if (winner == 1) {
         step(&loop, 0x471ec0, 1, 1);
         port_set32(&loop.port, 0, 0x532aa4, loop.eax);
     }
     step(&loop, 0x471ec0, 2, loop.edx);
     port_set32(&loop.port, 0, 0x532aa8, loop.eax);
-    if (loop.edx == 1)
-    {
+    if (loop.edx == 1) {
         step(&loop, 0x471ed0, 1, 1);
         points = loop.eax;
         loop.ecx = port_u32(&loop.port, 0, 0x532aa4);
@@ -1084,9 +955,7 @@ uint32_t vertrix_port_game_close_425810(PORT_SIGNATURE)
         loop.edi = port_u32(&loop.port, 0, 0x532aac) + 1;
         port_set32(&loop.port, 0, 0x532aa4, loop.eax);
         port_set32(&loop.port, 0, 0x532aac, loop.edi);
-    }
-    else if (loop.edx == 2)
-    {
+    } else if (loop.edx == 2) {
         step(&loop, 0x471ed0, 2, 2);
         points = loop.eax;
         loop.ecx = port_u32(&loop.port, 0, 0x532aa8);
@@ -1102,8 +971,7 @@ uint32_t vertrix_port_game_close_425810(PORT_SIGNATURE)
     args[3] = port_u32(&loop.port, window, 8);
     loop.ebx = 0;
     loop.ecx = 0;
-    step_arguments(&loop, 0x47ce10, window,
-                   port_u32(&loop.port, port_u32(&loop.port, 0, 0x544070), 0x268), args, 4);
+    step_arguments(&loop, 0x47ce10, window, port_u32(&loop.port, port_u32(&loop.port, 0, 0x544070), 0x268), args, 4);
     step(&loop, 0x4719f0, port_u32(&loop.port, 0, 0x558c80), loop.edx);
     step(&loop, 0x41a9e0, screen, loop.edx);
     step(&loop, 0x4719e0, loop.eax, loop.edx);
@@ -1113,8 +981,7 @@ uint32_t vertrix_port_game_close_425810(PORT_SIGNATURE)
     step(&loop, 0x45ea80, loop.eax, loop.edx);
     port_set32(&loop.port, 0, 0x532a10, 0);
     port_set32(&loop.port, 0, 0x532a14, 0);
-    if (port_u32(&loop.port, 0, 0x532b40) == 1)
-    {
+    if (port_u32(&loop.port, 0, 0x532b40) == 1) {
         step(&loop, 0x415530, 1, loop.edx);
         step(&loop, 0x472d50, loop.eax, loop.edx);
     }

@@ -8,8 +8,7 @@
 #define VERTRIX_EVENT_STACK_CAPACITY 9
 
 /* One stack record, fields named by their original offsets. */
-typedef struct
-{
+typedef struct {
     uint8_t b00;
     uint8_t b01;
     uint32_t d04;
@@ -27,8 +26,7 @@ typedef struct
 } VertrixEventRecord;
 
 /* Optional destinations for a pop; a null member is skipped like the original null pointer. */
-typedef struct
-{
+typedef struct {
     uint8_t *b00;
     uint8_t *b01;
     uint32_t *d04;
@@ -46,8 +44,7 @@ typedef struct
 } VertrixEventPopRefs;
 
 /* Optional sources for a top replacement; a null member leaves that field unchanged. */
-typedef struct
-{
+typedef struct {
     const uint8_t *b00;
     const uint8_t *b01;
     const uint32_t *d04;

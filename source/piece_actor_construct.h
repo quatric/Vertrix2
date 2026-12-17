@@ -2,18 +2,16 @@
 #define VERTRIX_PIECE_ACTOR_CONSTRUCT_H
 #include "board_cells.h"
 #include "piece_child_update.h"
-typedef struct
-{
+typedef struct {
     uint32_t left_x, left_y, right_x, right_y, width, height;
     uint16_t row_height;
 } VertrixPiecePlacement;
 /* Original0x42acf0: construction with explicit snapshots of placement globals
  * 0x4f89e8..0x4f89fc and 0x4f90ac. Preserve original
  * low-word wrapping, including runtime changes to placement and dimensions. */
-int vertrix_piece_actor_construct_placed(void *parent, size_t parent_size, void *children,
-                                         size_t children_size, const uint32_t frames[7],
-                                         const uint32_t handles[7], uint8_t side, int difficulty,
-                                         int level, const VertrixPiecePlacement *placement);
+int vertrix_piece_actor_construct_placed(void *parent, size_t parent_size, void *children, size_t children_size,
+                                         const uint32_t frames[7], const uint32_t handles[7], uint8_t side,
+                                         int difficulty, int level, const VertrixPiecePlacement *placement);
 /* Original fragment 0x42acf0 using original initial placement globals: left138/right488,
  * baseline248, clip width14/height202. Count non-ffffffff values in seven
  * entries, then use the first count entries exactly as the original does.
@@ -21,9 +19,8 @@ int vertrix_piece_actor_construct_placed(void *parent, size_t parent_size, void 
  * Supply original4f90ac row height, difficulty0..2 and level0..9. Parent must
  * already be constructed. Invalid inputs preserve all caller storage.
  * Runtime changes to placement globals and heap ownership remain separate. */
-int vertrix_piece_actor_construct(void *parent, size_t parent_size, void *children,
-                                  size_t children_size, const uint32_t frames[7],
-                                  const uint32_t handles[7], uint8_t side, int difficulty,
+int vertrix_piece_actor_construct(void *parent, size_t parent_size, void *children, size_t children_size,
+                                  const uint32_t frames[7], const uint32_t handles[7], uint8_t side, int difficulty,
                                   int level, uint16_t row_height);
 /* Original 0x429880: construct a slotted actor (base fields 0x4abd70) with class
  * token 0x514624, flag byte +0x274 = 0xff and dword +0x278 = 1, then clear
@@ -54,6 +51,5 @@ typedef void (*VertrixPieceFinish)(uint32_t actor, int32_t kind, void *context);
  * when stored or already occupied, 0 for short storage, an unresolvable
  * allocation, or a failed construction (storage preserved). */
 int vertrix_piece_actor_spawn(void *board, size_t size, int32_t kind, VertrixPieceAllocate allocate,
-                              VertrixPieceFinish finish, VertrixObjectStorage resolve,
-                              void *context);
+                              VertrixPieceFinish finish, VertrixObjectStorage resolve, void *context);
 #endif

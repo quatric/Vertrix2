@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 /* Largest value the score display shows (eight decimal digits). */
-#define VERTRIX_SCORE_TEXT_MAX 99999999u
+#define VERTRIX_SCORE_TEXT_MAX  99999999u
 /* Bytes needed for the text of a score, including the terminating zero. */
 #define VERTRIX_SCORE_TEXT_SIZE 9u
 

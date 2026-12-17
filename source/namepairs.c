@@ -11,9 +11,8 @@ static void guard_record(Port *port, uint32_t record, uint32_t guard)
     port_set32(port, record, 0xc, 0);
 }
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -26,10 +25,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * stored by 0x4ca310 and released by 0x4ca210). eax is the guard's link. */
 uint32_t vertrix_port_session_names_48c6c0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x34
-    };
+    enum { BELOW = 0x34 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t guard = 0x5177c8;
@@ -52,46 +48,33 @@ uint32_t vertrix_port_session_names_48c6c0(PORT_SIGNATURE)
     ecx = record + 0x40;
     side = port_u32(&port, record, 0x44);
     ebx = record + 0x3c;
-    if (side == 1)
-    {
+    if (side == 1) {
         port_call_with(&port, 0x4ca310, 0x532c1c, ebx, ebx, ecx, 0, side, ebp);
         port_call_with(&port, 0x4ca310, 0x532c20, ecx, ebx, ecx, 0, side, ebp);
-        eax = port_call_with(&port, 0x4ccfe0, port_u32(&port, 0, 0x532c20), 0x510c68, ebx, ecx, 0,
-                             side, ebp);
-        if (eax != 0)
-        {
+        eax = port_call_with(&port, 0x4ccfe0, port_u32(&port, 0, 0x532c20), 0x510c68, ebx, ecx, 0, side, ebp);
+        if (eax != 0) {
             ecx = port_u32(&port, 0, 0x5bb498);
             args[0] = ecx;
-            eax =
-                call_frame(&port, 0x4f1ca0, eax, vertrix_lift_edx, ebx, ecx, 0, side, ebp, args, 1);
-        }
-        else
-        {
+            eax = call_frame(&port, 0x4f1ca0, eax, vertrix_lift_edx, ebx, ecx, 0, side, ebp, args, 1);
+        } else {
             ebx = port_u32(&port, 0, 0x5bb498);
             args[0] = ebx;
-            eax =
-                call_frame(&port, 0x4f1c7c, eax, vertrix_lift_edx, ebx, ecx, 0, side, ebp, args, 1);
+            eax = call_frame(&port, 0x4f1c7c, eax, vertrix_lift_edx, ebx, ecx, 0, side, ebp, args, 1);
         }
         esi = port_u32(&port, 0, 0x5bb490);
         args[0] = esi;
         call_frame(&port, 0x4f1c7c, eax, vertrix_lift_edx, ebx, ecx, esi, side, ebp, args, 1);
-    }
-    else
-    {
+    } else {
         first = ecx;
         second = ebx;
         port_call_with(&port, 0x4ca310, 0x532c1c, first, ebx, ecx, 0, side, ebp);
         port_call_with(&port, 0x4ca310, 0x532c20, second, ebx, ecx, 0, side, ebp);
-        eax = port_call_with(&port, 0x4ccfe0, port_u32(&port, 0, 0x532c1c), 0x510c69, ebx, ecx, 0,
-                             side, ebp);
-        if (eax == 0)
-        {
+        eax = port_call_with(&port, 0x4ccfe0, port_u32(&port, 0, 0x532c1c), 0x510c69, ebx, ecx, 0, side, ebp);
+        if (eax == 0) {
             edx = port_u32(&port, 0, 0x5bb498);
             args[0] = edx;
             call_frame(&port, 0x4f1c7c, eax, edx, ebx, ecx, 0, side, ebp, args, 1);
-        }
-        else
-        {
+        } else {
             eax = port_u32(&port, 0, 0x5bb498);
             args[0] = eax;
             call_frame(&port, 0x4f1ca0, eax, vertrix_lift_edx, ebx, ecx, 0, side, ebp, args, 1);

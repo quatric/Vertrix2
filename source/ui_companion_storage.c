@@ -1,17 +1,15 @@
 #include "ui_companion_storage.h"
 #include "ui_display_layout.h"
 
-int vertrix_ui_companion_storage_construct(void *storage, size_t size, size_t pair, unsigned side,
-                                           int16_t offset_x, int16_t offset_y, uint32_t frame,
-                                           const void *configuration, size_t configuration_size,
-                                           uint32_t sentinel, uint32_t parameter_one,
+int vertrix_ui_companion_storage_construct(void *storage, size_t size, size_t pair, unsigned side, int16_t offset_x,
+                                           int16_t offset_y, uint32_t frame, const void *configuration,
+                                           size_t configuration_size, uint32_t sentinel, uint32_t parameter_one,
                                            uint32_t parameter_other)
 {
     int16_t x, y;
     if (!vertrix_ui_display_position(pair, side, offset_x, offset_y, &x, &y) ||
-        !vertrix_sprite_actor_storage_construct(storage, size, x, y, frame, configuration,
-                                                configuration_size, 64 + (uint32_t)pair, sentinel))
-    {
+        !vertrix_sprite_actor_storage_construct(storage, size, x, y, frame, configuration, configuration_size,
+                                                64 + (uint32_t)pair, sentinel)) {
         return 0;
     }
     vertrix_actor_storage_write(storage, size, 4, 4, 0x17 + side);

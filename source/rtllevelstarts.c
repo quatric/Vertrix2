@@ -1,7 +1,6 @@
 #include "rtllevelstarts.h"
 
-enum
-{
+enum {
     /* The frame under the return slot, and the level name buffer in it. */
     BELOW = 0x130,
     NAME = 0x130,
@@ -79,22 +78,18 @@ uint32_t vertrix_port_level_start_41fe10(PORT_SIGNATURE)
 
     uint32_t level = port_u32(&port, LEVEL, 0) + 1;
     const uint32_t scene = port_u32(&port, LEVEL_SCENES + level * 4, 0);
-    if (level >= LEVELS)
-    {
+    if (level >= LEVELS) {
         port_set32(&port, WRAPPED, 0, 1);
         level = 0;
     }
-    for (;;)
-    {
+    for (;;) {
         ebx = port_u32(&port, LEVEL_ENABLED + level * 4, 0);
         port_set32(&port, LEVEL, 0, level);
-        if (ebx != 0 || port.env.failed)
-        {
+        if (ebx != 0 || port.env.failed) {
             break;
         }
         level++;
-        if (level >= LEVELS)
-        {
+        if (level >= LEVELS) {
             port_set32(&port, WRAPPED, 0, 1);
             level = 0;
         }
@@ -118,8 +113,7 @@ uint32_t vertrix_port_level_start_41fe10(PORT_SIGNATURE)
     game_call(&port, 0x41ab60, game, ebx);
     game_call(&port, 0x41aaa0, game, ebx);
     port_set8(&port, game, GAME_READY, 1);
-    if (scene < SCENE_COUNT)
-    {
+    if (scene < SCENE_COUNT) {
         port_call(&port, SCENE_SET, game, scene_routines[scene], ebx, game);
     }
     port_call(&port, STATE_SET, game, NEXT_STATE, ebx, game);

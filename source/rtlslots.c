@@ -2,9 +2,8 @@
 
 /* Application slots, surface name lookups and window message dispatch. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -14,11 +13,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * 0x4dbac0; the value looked up in the thread's array from TlsGetValue, slot 0x4f1cdc). */
 static uint32_t thread_slot(PORT_SIGNATURE)
 {
-    enum
-    {
-        SLOTS = 0x5c77a8,
-        SLOTS_STORAGE = 0x5c7770
-    };
+    enum { SLOTS = 0x5c77a8, SLOTS_STORAGE = 0x5c7770 };
     Port port;
     uint32_t key = entry->eax;
     uint32_t make = entry->edx;
@@ -29,15 +24,12 @@ static uint32_t thread_slot(PORT_SIGNATURE)
     uint32_t value = 0;
     uint32_t argument;
     port_open(&port, calls, services, globals, entry);
-    if (port_u32(&port, key, 0) == 0)
-    {
-        if (port_u32(&port, 0, SLOTS) == 0)
-        {
+    if (port_u32(&port, key, 0) == 0) {
+        if (port_u32(&port, 0, SLOTS) == 0) {
             port_set32(&port, 0, SLOTS, port_call(&port, 0x4dbac0, SLOTS_STORAGE, 1, key, ecx));
             edx = vertrix_lift_edx;
         }
-        port_set32(&port, key, 0,
-                   port_call(&port, 0x4dbb30, port_u32(&port, 0, SLOTS), edx, key, ecx));
+        port_set32(&port, key, 0, port_call(&port, 0x4dbb30, port_u32(&port, 0, SLOTS), edx, key, ecx));
         edx = vertrix_lift_edx;
     }
     table = port_u32(&port, 0, SLOTS);
@@ -46,12 +38,10 @@ static uint32_t thread_slot(PORT_SIGNATURE)
     /* The thread's slot array through TlsGetValue: its count at +8, the values at +0xc. */
     table = port_call_stack(&port, 0x4f1cdc, table, edx, key, ecx, &argument, 1);
     edx = vertrix_lift_edx;
-    if (table != 0 && (int32_t)index < (int32_t)port_u32(&port, table, 8))
-    {
+    if (table != 0 && (int32_t)index < (int32_t)port_u32(&port, table, 8)) {
         value = port_u32(&port, port_u32(&port, table, 0xc), index * 4);
     }
-    if (value != 0)
-    {
+    if (value != 0) {
         return port_return(&port, value, edx);
     }
     value = port_call(&port, make, 0, edx, key, 0);
@@ -74,10 +64,7 @@ uint32_t vertrix_port_rtl_application_4ce220(PORT_SIGNATURE)
  * name (+0x4c, 0x47fc50 into the frame, 0x4ca370). eax the text. */
 uint32_t vertrix_port_surface_name_47f1b0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x124
-    };
+    enum { BELOW = 0x124 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -103,8 +90,7 @@ uint32_t vertrix_port_surface_name_47f1b0(PORT_SIGNATURE)
     surface = port_call_with(&port, 0x47f190, self, ebx, ebx, 0x5168c8, text, self, ebp);
     ecx = surface;
     eax = port_call_with(&port, 0x4ca280, text, 0x50ee80, ebx, ecx, text, self, ebp);
-    if (surface != 0)
-    {
+    if (surface != 0) {
         ebx = port_u32(&port, surface, 0x4c);
         ecx = 0xffffffffu;
         port_call_with(&port, 0x47fc50, self, ebp - 0x120, ebx, ecx, text, self, ebp);
@@ -131,51 +117,36 @@ uint32_t vertrix_port_rtl_message_dispatch_4d0740(PORT_SIGNATURE)
     uint32_t edx;
     uint32_t args[3];
     port_open(&port, calls, services, globals, entry);
-    if (port_u32(&port, message, 0) == 1)
-    {
-        eax = port_call_with(&port, 0x4ce220, self, entry->edx, message, ecx, self, entry->edi,
-                             entry->ebp);
+    if (port_u32(&port, message, 0) == 1) {
+        eax = port_call_with(&port, 0x4ce220, self, entry->edx, message, ecx, self, entry->edi, entry->ebp);
         edx = port_u32(&port, eax, 0x54);
-        if (edx == port_u32(&port, self, 0x1c))
-        {
+        if (edx == port_u32(&port, self, 0x1c)) {
             args[0] = port_u32(&port, eax, 0x58);
-        }
-        else
-        {
+        } else {
             args[0] = port_u32(&port, self, 0x1c);
-            eax = call_frame(&port, 0x4f19b0, eax, edx, message, ecx, self, entry->edi, entry->ebp,
-                             args, 1);
+            eax = call_frame(&port, 0x4f19b0, eax, edx, message, ecx, self, entry->edi, entry->ebp, args, 1);
             edx = vertrix_lift_edx;
             args[0] = eax;
         }
-        eax = call_frame(&port, 0x4e1210, eax, edx, message, ecx, self, entry->edi, entry->ebp,
-                         args, 1);
-        eax = port_call_with(&port, 0x4d06d0, eax, port_u32(&port, message, 8), message, ecx, self,
-                             entry->edi, entry->ebp);
+        eax = call_frame(&port, 0x4e1210, eax, edx, message, ecx, self, entry->edi, entry->ebp, args, 1);
+        eax = port_call_with(&port, 0x4d06d0, eax, port_u32(&port, message, 8), message, ecx, self, entry->edi,
+                             entry->ebp);
         edx = vertrix_lift_edx;
-        if (eax != 0)
-        {
+        if (eax != 0) {
             ecx = port_u32(&port, eax, 0);
-            port_call_with(&port, port_u32(&port, ecx, 0x18), eax, message, message, ecx, self,
-                           entry->edi, entry->ebp);
+            port_call_with(&port, port_u32(&port, ecx, 0x18), eax, message, message, ecx, self, entry->edi, entry->ebp);
             edx = vertrix_lift_edx;
         }
-    }
-    else
-    {
+    } else {
         args[0] = port_u32(&port, self, 0x1c);
         args[1] = port_u32(&port, message, 4);
         args[2] = 1;
-        eax = call_frame(&port, 0x4d1a50, args[1], entry->edx, message, ecx, self, entry->edi,
-                         entry->ebp, args, 3);
+        eax = call_frame(&port, 0x4d1a50, args[1], entry->edx, message, ecx, self, entry->edi, entry->ebp, args, 3);
         edx = vertrix_lift_edx;
-        if (eax != 0)
-        {
-            eax =
-                port_call_with(&port, 0x4d1e50, eax, 0, message, ecx, self, entry->edi, entry->ebp);
+        if (eax != 0) {
+            eax = port_call_with(&port, 0x4d1e50, eax, 0, message, ecx, self, entry->edi, entry->ebp);
             edx = vertrix_lift_edx;
-            if (eax != 0)
-            {
+            if (eax != 0) {
                 return port_return(&port, eax, edx);
             }
         }

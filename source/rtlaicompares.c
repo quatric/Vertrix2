@@ -5,20 +5,16 @@
 /* A count graded 1 to 4 by the bounds (0 below the first). */
 static uint32_t grade(int32_t count, int32_t first, int32_t second, int32_t third, int32_t fourth)
 {
-    if (count < first)
-    {
+    if (count < first) {
         return 0;
     }
-    if (count < second)
-    {
+    if (count < second) {
         return 1;
     }
-    if (count < third)
-    {
+    if (count < third) {
         return 2;
     }
-    if (count < fourth)
-    {
+    if (count < fourth) {
         return 3;
     }
     return 4;
@@ -27,20 +23,16 @@ static uint32_t grade(int32_t count, int32_t first, int32_t second, int32_t thir
 /* A count of tall rows graded: none 0, under 3 1, under 5 2, 5 3; more keeps the grade. */
 static uint32_t grade_tall(int32_t count, uint32_t grade)
 {
-    if (count == 0)
-    {
+    if (count == 0) {
         return 0;
     }
-    if (count < 3)
-    {
+    if (count < 3) {
         return 1;
     }
-    if (count < 5)
-    {
+    if (count < 5) {
         return 2;
     }
-    if (count == 5)
-    {
+    if (count == 5) {
         return 3;
     }
     return grade;
@@ -61,18 +53,14 @@ static uint32_t edge_score(Port *port, uint32_t board)
 {
     uint32_t score = 0;
     int32_t row;
-    for (row = 1; row >= 0; row--)
-    {
-        if (port_u8(port, board + (uint32_t)row * 0xd, 0) != 0xff)
-        {
+    for (row = 1; row >= 0; row--) {
+        if (port_u8(port, board + (uint32_t)row * 0xd, 0) != 0xff) {
             score += (uint32_t)row + 1;
             break;
         }
     }
-    for (row = 3; row < 5; row++)
-    {
-        if (port_u8(port, board + (uint32_t)row * 0xd, 0) != 0xff)
-        {
+    for (row = 3; row < 5; row++) {
+        if (port_u8(port, board + (uint32_t)row * 0xd, 0) != 0xff) {
             score += 5 - (uint32_t)row;
             break;
         }
@@ -88,10 +76,7 @@ static uint32_t edge_score(Port *port, uint32_t board)
  * +0x17c) first cell filled. eax the grades, edx the rival's kind 5 grade. */
 uint32_t vertrix_port_ai_compare_boards_428110(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x78
-    };
+    enum { BELOW = 0x78 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t own = entry->edx;
@@ -114,53 +99,38 @@ uint32_t vertrix_port_ai_compare_boards_428110(PORT_SIGNATURE)
     port_set32(&port, entry->esp, -4u, entry->esi);
     port_set32(&port, entry->esp, -8u, entry->edi);
     port_set32(&port, entry->esp, -0xcu, entry->ebp);
-    for (row = 0; row < 5; row++)
-    {
+    for (row = 0; row < 5; row++) {
         int32_t own_height = 13;
         int32_t rival_height = 13;
-        for (column = 0; column < 13 && port_u8(&port, own + row * 0xd + column, 0) == 0xff;
-             column++)
-        {
+        for (column = 0; column < 13 && port_u8(&port, own + row * 0xd + column, 0) == 0xff; column++) {
             own_height--;
         }
-        for (column = 0; column < 13 && port_u8(&port, rival + row * 0xd + column, 0) == 0xff;
-             column++)
-        {
+        for (column = 0; column < 13 && port_u8(&port, rival + row * 0xd + column, 0) == 0xff; column++) {
             rival_height--;
         }
-        if (own_height > 6)
-        {
+        if (own_height > 6) {
             own_tall++;
         }
-        if (rival_height > 6)
-        {
+        if (rival_height > 6) {
             rival_tall++;
         }
     }
-    for (row = 0; row < 5; row++)
-    {
-        for (column = 0; column < 13; column++)
-        {
+    for (row = 0; row < 5; row++) {
+        for (column = 0; column < 13; column++) {
             uint32_t mine = port_u8(&port, own + row * 0xd + column, 0);
             uint32_t theirs = port_u8(&port, rival + row * 0xd + column, 0);
-            if (mine != 0xff)
-            {
+            if (mine != 0xff) {
                 own_filled++;
             }
-            if (theirs != 0xff)
-            {
+            if (theirs != 0xff) {
                 rival_filled++;
             }
-            if (mine == 5)
-            {
+            if (mine == 5) {
                 own_fives++;
-            }
-            else if (mine == 6)
-            {
+            } else if (mine == 6) {
                 own_sixes++;
             }
-            if (theirs == 5)
-            {
+            if (theirs == 5) {
                 rival_fives++;
             }
         }
@@ -177,19 +147,15 @@ uint32_t vertrix_port_ai_compare_boards_428110(PORT_SIGNATURE)
     edx = rival_fives == 0 ? 0 : grade(rival_fives, 1, 7, 0xf, 0x14);
     put_grades(&port, out + 3, eax, edx);
     eax = own_sixes;
-    if (eax != 0 && eax != 1 && eax != 2 && eax != 3)
-    {
+    if (eax != 0 && eax != 1 && eax != 2 && eax != 3) {
         eax = 4;
     }
     put_grades(&port, out + 4, eax, edx);
     port_set8(&port, out, 0x10, port_u8(&port, own, 0x1a) != 0xff ? 4 : 0);
     port_set8(&port, out, 0x11, port_u8(&port, rival, 0x1a) != 0xff ? 4 : 0);
-    if (port_u8(&port, entry->eax, 0x17c) == 0)
-    {
+    if (port_u8(&port, entry->eax, 0x17c) == 0) {
         port_set8(&port, out, 0x12, port_u8(&port, rival, 0xd) != 0xff ? 4 : 0);
-    }
-    else
-    {
+    } else {
         port_set8(&port, out, 0x12, port_u8(&port, rival, 0x27) != 0xff ? 4 : 0);
     }
     return port_return(&port, out, edx);

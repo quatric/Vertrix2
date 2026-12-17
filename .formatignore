@@ -1,0 +1,8 @@
+# Paths (directories or files) that the C formatter must leave alone.
+# Third-party, generated and Objective-C code is kept byte-for-byte.
+launcher/font.c
+source/hud_layout.c
+source/lift_imports.c
+source/lift_imports.h
+source/lifted_dispatch.c
+source/render_tables.h

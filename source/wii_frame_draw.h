@@ -7,6 +7,5 @@
  * Source alpha never removes final-frame RGB. Texture padding is excluded by
  * its limits. Invalid inputs issue no GX commands. Does not copy/swap video
  * buffers or wait for vertical sync; those belong to the application loop. */
-int vertrix_wii_frame_draw(VertrixWiiTexture *texture, int16_t x, int16_t y, uint16_t width,
-                           uint16_t height);
+int vertrix_wii_frame_draw(VertrixWiiTexture *texture, int16_t x, int16_t y, uint16_t width, uint16_t height);
 #endif

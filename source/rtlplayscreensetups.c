@@ -1,7 +1,6 @@
 #include "rtlplayscreensetups.h"
 
-enum
-{
+enum {
     /* The frame below the return slot (PORT_FRAMES), and its locals the callees reach by address
      * (offsets from the original's ebp, entry->esp - 4): the background's name, the path buffer,
      * and the speed chosen for the board (left as the caller's stack held it when none is). */
@@ -85,8 +84,8 @@ static void panel(Port *port, uint32_t at)
 {
     const uint32_t stack[2] = {port_u32(port, at, 0xc), PANEL_DEPTH};
     const uint32_t layer = port_u32(port, port_u32(port, SCREEN, 0), SCREEN_LAYER);
-    port_call_stack(port, PANEL_ADD, layer, port_u32(port, at, 0), port_u32(port, at, 4),
-                    port_u32(port, at, 8), stack, 2);
+    port_call_stack(port, PANEL_ADD, layer, port_u32(port, at, 0), port_u32(port, at, 4), port_u32(port, at, 8), stack,
+                    2);
 }
 
 /* The board's speed for the players in play (`players`: 1 or 2 when one of them is, 0 when
@@ -96,20 +95,13 @@ static void panel(Port *port, uint32_t at)
 static void choose_speed(Port *port, uint32_t speed_at, uint32_t players)
 {
     uint32_t speed;
-    if (players == 0)
-    {
+    if (players == 0) {
         speed = SPEED_ALONE;
-    }
-    else if (port_u32(port, NETWORK_MODE, 0) == 1 && port_u32(port, NETWORK_SIDE, 0) == 1)
-    {
+    } else if (port_u32(port, NETWORK_MODE, 0) == 1 && port_u32(port, NETWORK_SIDE, 0) == 1) {
         speed = players == 1 ? SPEED_FIRST : SPEED_SECOND;
-    }
-    else if (port_u32(port, NETWORK_MODE, 0) != 1 || port_u32(port, PLAYER_ONE_HUMAN, 0) == 1)
-    {
+    } else if (port_u32(port, NETWORK_MODE, 0) != 1 || port_u32(port, PLAYER_ONE_HUMAN, 0) == 1) {
         speed = players == 1 ? SPEED_SECOND : SPEED_FIRST;
-    }
-    else
-    {
+    } else {
         return;
     }
     port_set32(port, speed_at, 0, port_u32(port, speed, 0));
@@ -139,36 +131,29 @@ uint32_t vertrix_port_play_screen_setup_41e780(PORT_SIGNATURE)
     const uint32_t self = entry->eax;
     const uint32_t path = frame - PATH;
 
-    if (port_u32(&port, NETWORK_MODE, 0) == 1)
-    {
+    if (port_u32(&port, NETWORK_MODE, 0) == 1) {
         const uint32_t handle = port_u32(&port, START_HANDLE, 0);
         port_call_stack(&port, RESET_EVENT, 0, 0, 0, 0, &handle, 1);
     }
-    port_call(&port, STRING_FROM_SHORT, frame - NAME,
-              BACKGROUND_NAMES + port_u32(&port, LEVEL, 0) * 4, 0, 0);
+    port_call(&port, STRING_FROM_SHORT, frame - NAME, BACKGROUND_NAMES + port_u32(&port, LEVEL, 0) * 4, 0, 0);
     port_call(&port, PATH_JOIN, path, BACKGROUND_FOLDER, port_u32(&port, frame - NAME, 0), 0);
-    if (port_call(&port, FILE_EXISTS, path, 0, 0, 0) == 0)
-    {
+    if (port_call(&port, FILE_EXISTS, path, 0, 0, 0) == 0) {
         const uint32_t character = port_u8(&port, CHARACTER, 0);
-        port_call(&port, PATH_JOIN, path, CHARACTER_FOLDER,
-                  port_u32(&port, CHARACTER_BACKGROUNDS + character * 4, 0), 0);
+        port_call(&port, PATH_JOIN, path, CHARACTER_FOLDER, port_u32(&port, CHARACTER_BACKGROUNDS + character * 4, 0),
+                  0);
     }
     port_call(&port, BACKGROUND_LOAD, self, path, 0, 0);
 
     uint32_t players = 0;
-    if (port_u32(&port, PLAYER_ONE_ACTIVE, 0) == 1)
-    {
+    if (port_u32(&port, PLAYER_ONE_ACTIVE, 0) == 1) {
         players = 1;
-    }
-    else if (port_u32(&port, PLAYER_TWO_ACTIVE, 0) == 1)
-    {
+    } else if (port_u32(&port, PLAYER_TWO_ACTIVE, 0) == 1) {
         players = 2;
     }
     choose_speed(&port, frame - SPEED, players);
     port_call(&port, BOARD_SPEED, self, port_u32(&port, frame - SPEED, 0), 1, 0);
     port_call(&port, SPRITES_MAKE, 0, 0, 0, 0);
-    if (port_u32(&port, MUSIC_ON, 0) == 1)
-    {
+    if (port_u32(&port, MUSIC_ON, 0) == 1) {
         port_call(&port, MUSIC_START, 1, 0, 1, 0);
     }
 
@@ -178,8 +163,7 @@ uint32_t vertrix_port_play_screen_setup_41e780(PORT_SIGNATURE)
     port_call(&port, HUD_SHOW, HUD, 1, 0, 0);
     port_call(&port, HUD_KEY, HUD, vertrix_lift_edx, 0, 0);
     uint32_t last = 0;
-    for (uint32_t key = HUD_KEYS; key < HUD_KEYS + 3 && !port.env.failed; key++)
-    {
+    for (uint32_t key = HUD_KEYS; key < HUD_KEYS + 3 && !port.env.failed; key++) {
         last = port_call(&port, HUD_KEY, HUD, key, 0, 0);
     }
     port_call(&port, MUSIC_LEVEL, last, 0, 0, 0);

@@ -2,8 +2,7 @@
 #define VERTRIX_SCENE_LOCK_H
 #include "scene_frame.h"
 
-typedef struct
-{
+typedef struct {
     uint32_t handle;
     uint32_t children[3];
     int16_t x, y;
@@ -15,7 +14,6 @@ typedef struct
  * Caller owns all objects and supplies actual destructors through visit.
  * Returns API success separately from original lock result. Runtime resolution
  * failure may leave earlier children transferred. No allocation. */
-int vertrix_scene_lock(VertrixScene *scene, VertrixScenePiece *piece, int16_t origin_x,
-                       int16_t origin_y, VertrixSceneResolve resolve, VertrixObjectVisit visit,
-                       void *context, int *locked);
+int vertrix_scene_lock(VertrixScene *scene, VertrixScenePiece *piece, int16_t origin_x, int16_t origin_y,
+                       VertrixSceneResolve resolve, VertrixObjectVisit visit, void *context, int *locked);
 #endif

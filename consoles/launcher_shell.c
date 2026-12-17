@@ -27,9 +27,7 @@ u64 gettime(void)
 
 /* --- the canvas ---------------------------------------------------------------------------- */
 
-void gfx_init(void)
-{
-}
+void gfx_init(void) {}
 
 void gfx_present(void)
 {
@@ -37,9 +35,7 @@ void gfx_present(void)
     shell_wait_frame();
 }
 
-void gfx_black(void)
-{
-}
+void gfx_black(void) {}
 
 int gfx_widescreen(void)
 {
@@ -56,9 +52,7 @@ s32 INPUT_Init(void)
     return 0;
 }
 
-void INPUT_Shutdown(void)
-{
-}
+void INPUT_Shutdown(void) {}
 
 void INPUT_SetScreenSize(int width, int height)
 {
@@ -68,8 +62,7 @@ void INPUT_SetScreenSize(int width, int height)
 
 void INPUT_Update(void)
 {
-    static const struct
-    {
+    static const struct {
         uint32_t shell;
         u32 wpad;
     } map[] = {{SHELL_PAD_UP, WPAD_BUTTON_UP},
@@ -86,28 +79,22 @@ void INPUT_Update(void)
     const uint32_t pads = shell_pad(0) | shell_pad(1);
     held_before = held;
     held = 0;
-    for (unsigned i = 0; i < sizeof map / sizeof map[0]; ++i)
-    {
+    for (unsigned i = 0; i < sizeof map / sizeof map[0]; ++i) {
         held |= pads & map[i].shell ? map[i].wpad : 0;
     }
     /* The touch screen: the pointer while touched, and A where it was let go. */
     int x, y;
     tapped = 0;
-    if (shell_pointer(&x, &y))
-    {
+    if (shell_pointer(&x, &y)) {
         cursor_moved = !cursor_active || x != cursor_x || y != cursor_y;
         cursor_x = x;
         cursor_y = y;
         cursor_active = touching = 1;
-    }
-    else if (touching)
-    {
+    } else if (touching) {
         touching = 0;
         cursor_moved = 0;
         tapped = WPAD_BUTTON_A; /* the cursor stays for this frame, where the tap was */
-    }
-    else
-    {
+    } else {
         cursor_active = cursor_moved = 0;
     }
 }
@@ -153,23 +140,16 @@ void INPUT_MouseDelta(int *dx, int *dy, int *wheel)
 
 /* --- the music ----------------------------------------------------------------------------- */
 
-void ASND_Init(void)
-{
-}
+void ASND_Init(void) {}
 
-void ASND_End(void)
-{
-}
+void ASND_End(void) {}
 
 void ASND_Pause(s32 paused)
 {
     common_audio_pause(paused);
 }
 
-enum
-{
-    INPUT_SIZE = 16384
-};
+enum { INPUT_SIZE = 16384 };
 
 static pthread_t decoder;
 static volatile int decoding, stop_decoding;
@@ -200,23 +180,18 @@ static void *decode(void *unused)
     mad_synth_init(&synth);
     unsigned rate = 0;
     int end = 0;
-    while (!stop_decoding)
-    {
-        if (stream.buffer == NULL || stream.error == MAD_ERROR_BUFLEN)
-        {
-            if (end)
-            {
+    while (!stop_decoding) {
+        if (stream.buffer == NULL || stream.error == MAD_ERROR_BUFLEN) {
+            if (end) {
                 break;
             }
             size_t kept = 0;
-            if (stream.next_frame != NULL)
-            {
+            if (stream.next_frame != NULL) {
                 kept = (size_t)(stream.bufend - stream.next_frame);
                 memmove(input, stream.next_frame, kept);
             }
             s32 got = reader(reader_data, input + kept, (s32)(INPUT_SIZE - kept));
-            if (got <= 0)
-            {
+            if (got <= 0) {
                 /* The last frame needs MAD_BUFFER_GUARD zero bytes after it. */
                 end = 1;
                 memset(input + kept, 0, MAD_BUFFER_GUARD);
@@ -225,27 +200,22 @@ static void *decode(void *unused)
             mad_stream_buffer(&stream, input, kept + (size_t)got);
             stream.error = MAD_ERROR_NONE;
         }
-        if (mad_frame_decode(&frame, &stream) != 0)
-        {
-            if (MAD_RECOVERABLE(stream.error) || stream.error == MAD_ERROR_BUFLEN)
-            {
+        if (mad_frame_decode(&frame, &stream) != 0) {
+            if (MAD_RECOVERABLE(stream.error) || stream.error == MAD_ERROR_BUFLEN) {
                 continue;
             }
             break;
         }
-        if (filter)
-        {
+        if (filter) {
             filter(&stream, &frame);
         }
         mad_synth_frame(&synth, &frame);
-        if (synth.pcm.samplerate != rate)
-        {
+        if (synth.pcm.samplerate != rate) {
             rate = synth.pcm.samplerate;
             shell_audio_open(rate, 2, 16);
         }
         const unsigned stereo = synth.pcm.channels == 2;
-        for (unsigned i = 0; i < synth.pcm.length; ++i)
-        {
+        for (unsigned i = 0; i < synth.pcm.length; ++i) {
             const int16_t left = sample(synth.pcm.samples[0][i]);
             const int16_t right = stereo ? sample(synth.pcm.samples[1][i]) : left;
             out[4 * i] = (uint8_t)left;
@@ -262,14 +232,11 @@ static void *decode(void *unused)
     return NULL;
 }
 
-void MP3Player_Init(void)
-{
-}
+void MP3Player_Init(void) {}
 
 void MP3Player_Stop(void)
 {
-    if (!decoder)
-    {
+    if (!decoder) {
         return;
     }
     stop_decoding = 1;
@@ -288,8 +255,7 @@ s32 MP3Player_PlayFile(void *cb_data, s32 (*read)(void *, void *, s32),
     filter = filterfunc;
     stop_decoding = 0;
     decoding = 1;
-    if (pthread_create(&decoder, NULL, decode, NULL) != 0)
-    {
+    if (pthread_create(&decoder, NULL, decode, NULL) != 0) {
         decoding = 0;
         decoder = 0;
         return -1;
@@ -313,8 +279,7 @@ void MP3Player_Volume(u32 value)
 int vertrix_app_boot(const char *path, int argc, const char *const *args)
 {
     struct stat info;
-    if (stat(path, &info) != 0 || !common_chain(path, argc > 1 ? args[1] : NULL))
-    {
+    if (stat(path, &info) != 0 || !common_chain(path, argc > 1 ? args[1] : NULL)) {
         return -1;
     }
     MP3Player_Stop();

@@ -4,8 +4,7 @@
  * When a thread ends, each map it has is deleted: its objects lose their handles and are deleted
  * with it. */
 
-enum
-{
+enum {
     /* The thread's maps (eax 0: give the map without creating one; 0 when there is none). */
     DC_MAP = 0x4dd3e0,
     GDI_MAP = 0x4ddbe0,
@@ -46,25 +45,21 @@ static uint32_t delete_map(Port *port, const LiftEntry *entry, uint32_t map)
     const uint32_t permanent = map + PERMANENT;
     const uint32_t start = port_u32(port, permanent, MAP_COUNT) == 0 ? 0 : BEFORE_START;
     port_set32(port, position, 0, start);
-    while (port_u32(port, position, 0) != 0 && !port->env.failed)
-    {
+    while (port_u32(port, position, 0) != 0 && !port->env.failed) {
         port_call(port, GET_NEXT_ASSOC, permanent, position, key, value);
         const uint32_t object = port_u32(port, value, 0);
         const uint32_t handles = object + port_u32(port, map, HANDLE_OFFSET);
         port_set32(port, handles, 0, 0);
-        if (port_u32(port, map, HANDLE_COUNT) == 2)
-        {
+        if (port_u32(port, map, HANDLE_COUNT) == 2) {
             port_set32(port, handles, 4, 0);
         }
-        if (port_u32(port, value, 0) != 0)
-        {
+        if (port_u32(port, value, 0) != 0) {
             const uint32_t object_now = port_u32(port, value, 0);
             const uint32_t methods = port_u32(port, object_now, 0);
             /* A virtual call, compared in every register: ebx holds the method table as in the
              * original, and ecx the value's address (what the verifier's GetNextAssoc stub leaves;
              * the destructor reads only eax and edx). */
-            port_call(port, port_u32(port, methods, DESTRUCTOR), object_now, DELETE_TOO, methods,
-                      value);
+            port_call(port, port_u32(port, methods, DESTRUCTOR), object_now, DELETE_TOO, methods, value);
         }
     }
     return port_call(port, REMOVE_ALL, permanent, 0, 0, 0);
@@ -77,8 +72,7 @@ static uint32_t delete_thread_map(PORT_SIGNATURE, uint32_t fetch)
     uint8_t stack[BELOW + 8];
     port_open_stack(&port, stack, calls, services, globals, entry, BELOW);
     const uint32_t map = port_call(&port, fetch, 0, 0, 0, 0);
-    if (map == 0)
-    {
+    if (map == 0) {
         return port_return(&port, 0, 0);
     }
     return port_return(&port, delete_map(&port, entry, map), 0);

@@ -1,7 +1,6 @@
 #include "rtlsingleadds.h"
 
-enum
-{
+enum {
     SIGN = 0x80000000u,
     INFINITY_BITS = 0x7f800000u,
     ROUND = 0x80,
@@ -38,10 +37,8 @@ uint32_t vertrix_port_rtl_single_add_4d80d5(PORT_SIGNATURE)
     uint32_t larger = mantissa(a);
     uint32_t smaller = mantissa(b);
     uint8_t shift = (uint8_t)(exponent - exponent_b);
-    if (shift != 0)
-    {
-        if (exponent < exponent_b)
-        {
+    if (shift != 0) {
+        if (exponent < exponent_b) {
             exponent = exponent_b;
             shift = (uint8_t)-shift;
             const uint32_t swap = larger;
@@ -53,56 +50,42 @@ uint32_t vertrix_port_rtl_single_add_4d80d5(PORT_SIGNATURE)
     }
     uint32_t sum;
     uint8_t sign;
-    if ((flags & 1) == 0)
-    {
+    if ((flags & 1) == 0) {
         sign = (flags >> 1) & 1;
         sum = larger + smaller;
-        if (sum < larger)
-        {
+        if (sum < larger) {
             sum = (sum >> 1) | SIGN;
             exponent++;
-            if (exponent == 0)
-            {
+            if (exponent == 0) {
                 port_call(&port, RANGE_ERROR, (sum >> 1) | ((uint32_t)sign << 31), smaller, 0, 0);
                 port_call(&port, FLOAT_ERROR, OVERFLOW_CODE, vertrix_lift_edx, 0, 0);
                 return port_return(&port, ((uint32_t)sign << 31) | INFINITY_BITS, vertrix_lift_edx);
             }
         }
-    }
-    else
-    {
+    } else {
         sign = (flags >> 2) & 1;
         sum = larger - smaller;
-        if (larger < smaller)
-        {
+        if (larger < smaller) {
             sign++;
             sum = 0u - sum;
-        }
-        else if (sum == 0)
-        {
+        } else if (sum == 0) {
             return port_return(&port, 0, smaller);
         }
     }
     /* Round, then shift the integer bit out (normalizing). */
     const uint32_t rounded = sum + ROUND;
     sum = rounded & 0xffffff00u;
-    if (rounded < ROUND)
-    {
+    if (rounded < ROUND) {
         exponent++;
-    }
-    else
-    {
-        for (;;)
-        {
+    } else {
+        for (;;) {
             const uint32_t top = sum & SIGN;
             sum <<= 1;
-            if (top != 0)
-            {
+            if (top != 0) {
                 break;
             }
             exponent--;
-            if (exponent == 0)
-            {
+            if (exponent == 0) {
                 return port_return(&port, 0, smaller);
             }
         }

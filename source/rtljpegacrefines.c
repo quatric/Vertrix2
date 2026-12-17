@@ -4,8 +4,7 @@
  * block's AC coefficients. Newly nonzero coefficients get +-1 in the bit being coded, nonzero ones
  * a correction bit; when the input suspends, the newly nonzero ones are zeroed again. */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot. The bit reader's working state, whose address
      * the fill and the slow decode take, and the positions of the newly nonzero coefficients
      * (indexed by a count the data drives) stay at the original's places below the saved ebp. */
@@ -53,8 +52,7 @@ enum
     PROCESS_RESTART = 0x4c26f0
 };
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t state;
     uint32_t get_buffer;
@@ -71,9 +69,7 @@ static void reload(Bits *bits)
 /* jpeg_fill_bit_buffer for at least `nbits` bits. Returns 0 when it fails. */
 static int fill(Bits *bits, uint32_t nbits)
 {
-    if (port_call(bits->port, FILL_BIT_BUFFER, bits->state, bits->get_buffer,
-                  (uint32_t)bits->bits_left, nbits) == 0)
-    {
+    if (port_call(bits->port, FILL_BIT_BUFFER, bits->state, bits->get_buffer, (uint32_t)bits->bits_left, nbits) == 0) {
         return 0;
     }
     reload(bits);
@@ -90,8 +86,7 @@ static int check(Bits *bits, uint32_t count)
 static uint32_t get_bits(Bits *bits, uint32_t count)
 {
     bits->bits_left -= (int32_t)count;
-    return (uint32_t)((int32_t)bits->get_buffer >> (bits->bits_left & 31)) &
-           ((1u << (count & 31)) - 1);
+    return (uint32_t)((int32_t)bits->get_buffer >> (bits->bits_left & 31)) & ((1u << (count & 31)) - 1);
 }
 
 /* HUFF_DECODE: the lookahead when 8 bits are there, else jpeg_huff_decode. Returns the symbol, or
@@ -99,28 +94,22 @@ static uint32_t get_bits(Bits *bits, uint32_t count)
 static int32_t huff_decode(Bits *bits, uint32_t table)
 {
     uint32_t min_bits = 1;
-    if (bits->bits_left < HUFF_LOOKAHEAD && !fill(bits, 0))
-    {
+    if (bits->bits_left < HUFF_LOOKAHEAD && !fill(bits, 0)) {
         return -1;
     }
-    if (bits->bits_left >= HUFF_LOOKAHEAD)
-    {
-        const uint32_t look =
-            (uint32_t)((int32_t)bits->get_buffer >> ((bits->bits_left - 8) & 31)) & 0xff;
+    if (bits->bits_left >= HUFF_LOOKAHEAD) {
+        const uint32_t look = (uint32_t)((int32_t)bits->get_buffer >> ((bits->bits_left - 8) & 31)) & 0xff;
         const uint32_t nbits = port_u32(bits->port, table, TABLE_LOOK_NBITS + look * 4);
-        if (nbits != 0)
-        {
+        if (nbits != 0) {
             bits->bits_left -= (int32_t)nbits;
             return (int32_t)port_u8(bits->port, table, TABLE_LOOK_SYM + look);
         }
         min_bits = HUFF_LOOKAHEAD + 1;
     }
     const uint32_t stack_arguments[1] = {min_bits};
-    const int32_t symbol =
-        (int32_t)port_call_stack(bits->port, HUFF_DECODE, bits->state, bits->get_buffer,
-                                 (uint32_t)bits->bits_left, table, stack_arguments, 1);
-    if (symbol >= 0)
-    {
+    const int32_t symbol = (int32_t)port_call_stack(bits->port, HUFF_DECODE, bits->state, bits->get_buffer,
+                                                    (uint32_t)bits->bits_left, table, stack_arguments, 1);
+    if (symbol >= 0) {
         reload(bits);
     }
     return symbol;
@@ -136,15 +125,12 @@ static uint32_t coefficient(Port *port, uint32_t block, int32_t k)
  * the magnitude grows by it. Returns 0 when the input fails. */
 static int correct(Bits *bits, uint32_t coef, uint32_t p1, uint32_t m1)
 {
-    if (!check(bits, 1))
-    {
+    if (!check(bits, 1)) {
         return 0;
     }
-    if (get_bits(bits, 1) != 0)
-    {
+    if (get_bits(bits, 1) != 0) {
         const int32_t value = (int16_t)port_u16(bits->port, coef, 0);
-        if (((uint32_t)value & p1) == 0)
-        {
+        if (((uint32_t)value & p1) == 0) {
             port_set16(bits->port, coef, 0, (uint32_t)value + (value >= 0 ? p1 : m1));
         }
     }
@@ -170,20 +156,16 @@ uint32_t vertrix_port_jpeg_decode_ac_refine_4c2d60(PORT_SIGNATURE)
     const uint32_t p1 = port_shl(1, port_u8(&port, cinfo, CINFO_AL));
     const uint32_t m1 = port_shl(0xffffffffu, port_u8(&port, cinfo, CINFO_AL));
 
-    if (port_u32(&port, cinfo, CINFO_RESTART_INTERVAL) != 0 &&
-        port_u32(&port, entropy, ENTROPY_RESTARTS_TO_GO) == 0 &&
-        port_call(&port, PROCESS_RESTART, cinfo, 0, 0, 0) == 0)
-    {
+    if (port_u32(&port, cinfo, CINFO_RESTART_INTERVAL) != 0 && port_u32(&port, entropy, ENTROPY_RESTARTS_TO_GO) == 0 &&
+        port_call(&port, PROCESS_RESTART, cinfo, 0, 0, 0) == 0) {
         return port_return(&port, 0, entry->edx);
     }
 
-    if (port_u32(&port, entropy, ENTROPY_INSUFFICIENT_DATA) == 0)
-    {
+    if (port_u32(&port, entropy, ENTROPY_INSUFFICIENT_DATA) == 0) {
         Bits bits = {&port, frame - STATE, 0, 0};
         const uint32_t src = port_u32(&port, cinfo, CINFO_SRC);
         port_set32(&port, bits.state, STATE_CINFO, cinfo);
-        port_set32(&port, bits.state, STATE_NEXT_INPUT_BYTE,
-                   port_u32(&port, src, SRC_NEXT_INPUT_BYTE));
+        port_set32(&port, bits.state, STATE_NEXT_INPUT_BYTE, port_u32(&port, src, SRC_NEXT_INPUT_BYTE));
         port_set32(&port, bits.state, STATE_BYTES_IN_BUFFER,
                    port_u32(&port, port_u32(&port, cinfo, CINFO_SRC), SRC_BYTES_IN_BUFFER));
         uint32_t eobrun = port_u32(&port, entropy, ENTROPY_EOBRUN);
@@ -195,44 +177,33 @@ uint32_t vertrix_port_jpeg_decode_ac_refine_4c2d60(PORT_SIGNATURE)
         int32_t k = (int32_t)port_u32(&port, cinfo, CINFO_SS);
         int suspended = 0;
 
-        if (eobrun == 0)
-        {
-            for (; k <= se && !port.env.failed; k++)
-            {
+        if (eobrun == 0) {
+            for (; k <= se && !port.env.failed; k++) {
                 const int32_t symbol = huff_decode(&bits, table);
-                if (symbol < 0)
-                {
+                if (symbol < 0) {
                     suspended = 1;
                     break;
                 }
                 int32_t r = symbol >> 4;
                 uint32_t s = (uint32_t)symbol & 0xf;
-                if (s != 0)
-                {
-                    if (s != 1)
-                    {
-                        port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE,
-                                   JWRN_HUFF_BAD_CODE);
+                if (s != 0) {
+                    if (s != 1) {
+                        port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE, JWRN_HUFF_BAD_CODE);
                         const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
-                        port_call(&port, port_u32(&port, err, ERR_EMIT_MESSAGE), cinfo,
-                                  (uint32_t)WARNING_LEVEL, (uint32_t)bits.bits_left, err);
+                        port_call(&port, port_u32(&port, err, ERR_EMIT_MESSAGE), cinfo, (uint32_t)WARNING_LEVEL,
+                                  (uint32_t)bits.bits_left, err);
                     }
-                    if (!check(&bits, 1))
-                    {
+                    if (!check(&bits, 1)) {
                         suspended = 1;
                         break;
                     }
                     s = get_bits(&bits, 1) != 0 ? p1 : m1;
-                }
-                else if (r != 15)
-                {
+                } else if (r != 15) {
                     /* EOBr: the run is 2^r plus r appended bits; the rest of the block is handled
                      * by the end-of-band pass. */
                     eobrun = port_shl(1, (uint32_t)r);
-                    if (r != 0)
-                    {
-                        if (!check(&bits, (uint32_t)r))
-                        {
+                    if (r != 0) {
+                        if (!check(&bits, (uint32_t)r)) {
                             suspended = 1;
                             break;
                         }
@@ -242,31 +213,23 @@ uint32_t vertrix_port_jpeg_decode_ac_refine_4c2d60(PORT_SIGNATURE)
                 }
                 /* Pass already nonzero coefficients, appending their correction bits, and r
                  * still zero ones. The original counts k * 4 against Se * 4. */
-                do
-                {
+                do {
                     const uint32_t coef = coefficient(&port, block, k);
-                    if (port_u16(&port, coef, 0) != 0)
-                    {
-                        if (!correct(&bits, coef, p1, m1))
-                        {
+                    if (port_u16(&port, coef, 0) != 0) {
+                        if (!correct(&bits, coef, p1, m1)) {
                             suspended = 1;
                             break;
                         }
-                    }
-                    else if (--r < 0)
-                    {
+                    } else if (--r < 0) {
                         /* The target zero coefficient. */
                         break;
                     }
                     k++;
-                } while ((int32_t)((uint32_t)k * 4) <= (int32_t)((uint32_t)se * 4) &&
-                         !port.env.failed);
-                if (suspended)
-                {
+                } while ((int32_t)((uint32_t)k * 4) <= (int32_t)((uint32_t)se * 4) && !port.env.failed);
+                if (suspended) {
                     break;
                 }
-                if (s != 0)
-                {
+                if (s != 0) {
                     /* The newly nonzero coefficient, remembered in case the input suspends. */
                     const uint32_t pos = port_u32(&port, NATURAL_ORDER, (uint32_t)k * 4);
                     port_set16(&port, block + pos * 2, 0, s);
@@ -276,30 +239,23 @@ uint32_t vertrix_port_jpeg_decode_ac_refine_4c2d60(PORT_SIGNATURE)
             }
         }
 
-        if (!suspended && eobrun != 0)
-        {
+        if (!suspended && eobrun != 0) {
             /* The coefficients after the end of band: correction bits for the nonzero ones. */
-            for (; (int32_t)((uint32_t)k * 4) <= (int32_t)((uint32_t)se * 4) && !port.env.failed;
-                 k++)
-            {
+            for (; (int32_t)((uint32_t)k * 4) <= (int32_t)((uint32_t)se * 4) && !port.env.failed; k++) {
                 const uint32_t coef = coefficient(&port, block, k);
-                if (port_u16(&port, coef, 0) != 0 && !correct(&bits, coef, p1, m1))
-                {
+                if (port_u16(&port, coef, 0) != 0 && !correct(&bits, coef, p1, m1)) {
                     suspended = 1;
                     break;
                 }
             }
-            if (!suspended)
-            {
+            if (!suspended) {
                 eobrun--;
             }
         }
 
-        if (suspended)
-        {
+        if (suspended) {
             /* Zero the newly nonzero coefficients again. */
-            for (int32_t n = (int32_t)(num_newnz * 4); n > 0 && !port.env.failed; n -= 4)
-            {
+            for (int32_t n = (int32_t)(num_newnz * 4); n > 0 && !port.env.failed; n -= 4) {
                 const uint32_t pos = port_u32(&port, newnz_pos, (uint32_t)n - 4);
                 port_set16(&port, block + pos * 2, 0, 0);
             }
@@ -314,7 +270,6 @@ uint32_t vertrix_port_jpeg_decode_ac_refine_4c2d60(PORT_SIGNATURE)
         port_set32(&port, entropy, ENTROPY_BITS_LEFT, (uint32_t)bits.bits_left);
         port_set32(&port, entropy, ENTROPY_EOBRUN, eobrun);
     }
-    port_set32(&port, entropy, ENTROPY_RESTARTS_TO_GO,
-               port_u32(&port, entropy, ENTROPY_RESTARTS_TO_GO) - 1);
+    port_set32(&port, entropy, ENTROPY_RESTARTS_TO_GO, port_u32(&port, entropy, ENTROPY_RESTARTS_TO_GO) - 1);
     return port_return(&port, 1, entropy);
 }

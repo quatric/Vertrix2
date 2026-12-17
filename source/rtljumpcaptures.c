@@ -1,7 +1,6 @@
 #include "rtljumpcaptures.h"
 
-enum
-{
+enum {
     BELOW = 0,
 
     /* The buffer: the registers, the return address, the stack after the return, the six segment
@@ -37,8 +36,7 @@ uint32_t vertrix_port_rtl_jump_capture_4d9f06(PORT_SIGNATURE)
     port_set32(&port, buffer, SAVED_EBP, entry->ebp);
     port_set32(&port, buffer, SAVED_RETURN, port_u32(&port, entry->esp, 0));
     port_set32(&port, buffer, SAVED_ESP, entry->esp + 4);
-    for (uint32_t i = 0; i < SEGMENT_COUNT; i++)
-    {
+    for (uint32_t i = 0; i < SEGMENT_COUNT; i++) {
         port_set16(&port, buffer, SAVED_SEGMENTS + 2 * i, 0);
     }
     port_set32(&port, buffer, SAVED_CHAIN, port.env.chain);

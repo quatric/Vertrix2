@@ -5,11 +5,7 @@
 
 /* The launcher draws into a 640x480 canvas of 0xRRGGBB pixels, which is converted to the TV's
  * YUV frame buffer once a frame (gfx_wii.c), or handed to the console shell (consoles/). */
-enum
-{
-    GFX_WIDTH = 640,
-    GFX_HEIGHT = 480
-};
+enum { GFX_WIDTH = 640, GFX_HEIGHT = 480 };
 
 void gfx_init(void);
 /* Show the canvas on the next field. */

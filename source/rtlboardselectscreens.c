@@ -4,8 +4,7 @@
  * marker, the keys each player picks with, the shared board, the screen's labels and switches,
  * and in a timed game the two panels and the start button. */
 
-enum
-{
+enum {
     ALLOCATE = 0x4ca000,
     CONSTRUCT_ACTOR = 0x4abd70,
     CONSTRUCT_PANEL = 0x4b6350,
@@ -57,8 +56,7 @@ enum
     SCREEN_WIDTH = 0x280
 };
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t first_keys[3], second_keys[3]; /* the key words each side's key actors hold */
     uint32_t first_flag, second_flag;       /* whether that side has no pad keys */
@@ -91,8 +89,7 @@ static void initialise(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint3
     port_call_stack(port, INITIALISE, actor, x, y, 0, stack, 5);
 }
 
-static void hit_area(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint32_t width,
-                     uint32_t height)
+static void hit_area(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 {
     const uint32_t stack[1] = {height};
     port_call_stack(port, SET_HIT_AREA, actor, x, y, width, stack, 1);
@@ -110,16 +107,13 @@ static void bounds(Port *port, uint32_t actor, uint32_t x_at, uint32_t y_at, uin
 
 /* Whether none of `count` keys is a pad key (0x476650), stopping at the first that is. The
  * last key is read from what the calls leave in edx, which starts as `edx`. */
-static int no_pad_keys(Port *port, const uint32_t *keys, unsigned count, uint32_t edx,
-                       int last_from_edx)
+static int no_pad_keys(Port *port, const uint32_t *keys, unsigned count, uint32_t edx, int last_from_edx)
 {
-    for (unsigned i = 0; i < count; i++)
-    {
+    for (unsigned i = 0; i < count; i++) {
         const uint32_t key = (i == count - 1 && last_from_edx) ? edx & 0xffff : keys[i];
         const int pad = port_call(port, IS_PAD_KEY, key, edx, 0, 0) == 1;
         edx = vertrix_lift_edx;
-        if (pad)
-        {
+        if (pad) {
             return 0;
         }
     }
@@ -136,8 +130,7 @@ static void panel(Port *port, uint32_t number)
     const uint32_t left = number == 1 ? 0 : word(width >> 1);
     const uint32_t right = number == 1 ? word((width >> 1) - 1) : word(width - 1);
     const uint32_t stack[3] = {right, 0, bottom};
-    port_call_stack(port, SET_BOUNDS, actor, number == 1 ? 0x50e528 : 0x50e529,
-                    colour(port, 0x54001a), left, stack, 3);
+    port_call_stack(port, SET_BOUNDS, actor, number == 1 ? 0x50e528 : 0x50e529, colour(port, 0x54001a), left, stack, 3);
     port_call(port, SET_LAYER, actor, 2, 0, 0);
     port_set8(port, actor, 0x52, 9);
     port_set8(port, actor, 0x44, 9);
@@ -166,14 +159,12 @@ static void area(Port *port, uint32_t side, uint32_t area_at, const uint32_t han
     port_call(port, SET_ARRIVAL, actor, 0, 0, 0);
     port_set8(port, actor, 0x8e, 3);
     bounds(port, actor, x_at, y_at, AREA_SIZE);
-    if (side == 0)
-    {
+    if (side == 0) {
         port_set32(port, actor, 0x124, 1);
     }
     hit_area(port, actor, word(at(port, x_at)), word(at(port, y_at)), port_u32(port, AREA_SIZE, 0),
              port_u32(port, AREA_SIZE + 4, 0));
-    if (side == 1)
-    {
+    if (side == 1) {
         port_set32(port, actor, 0x124, 1);
     }
     port_set16(port, actor, 0x148, side);
@@ -231,8 +222,7 @@ static void key_picture(Port *port, uint32_t place, uint32_t sprite, int third)
     const uint32_t actor = new_actor(port, 0x15c, CONSTRUCT_ACTOR);
     initialise(port, actor, word(port_u32(port, place, 0)), word(port_u32(port, place + 4, 0)), 0);
     port_call(port, SET_LAYER, actor, 2, 0, 0);
-    if (third)
-    {
+    if (third) {
         port_call(port, SET_FRAMES, actor, 0xa, 0, 0);
     }
     port_call(port, SET_ARRIVAL, actor, 0, 0, 0);
@@ -248,21 +238,17 @@ static void key_picture(Port *port, uint32_t place, uint32_t sprite, int third)
 }
 
 /* A key button at `place` run by `handler`; with `key` set it holds that key and `flag`. */
-static void key_button(Port *port, uint32_t place, uint32_t handler, int third, int holds,
-                       uint32_t key, uint32_t flag)
+static void key_button(Port *port, uint32_t place, uint32_t handler, int third, int holds, uint32_t key, uint32_t flag)
 {
     const uint32_t actor = new_actor(port, 0x15c, CONSTRUCT_ACTOR);
-    initialise(port, actor, word(port_u32(port, place, 0)), word(port_u32(port, place + 4, 0)),
-               handler);
+    initialise(port, actor, word(port_u32(port, place, 0)), word(port_u32(port, place + 4, 0)), handler);
     port_call(port, SET_LAYER, actor, 2, 0, 0);
-    if (third)
-    {
+    if (third) {
         port_call(port, SET_FRAMES, actor, 0xa, 0, 0);
     }
     port_call(port, SET_ARRIVAL, actor, 0, 0, 0);
     port_set32(port, actor, 0x124, 1);
-    if (holds)
-    {
+    if (holds) {
         port_set32(port, actor, 0x64, key);
         port_set32(port, actor, 0x70, flag);
     }
@@ -271,43 +257,28 @@ static void key_button(Port *port, uint32_t place, uint32_t handler, int third, 
     port_call(port, REGISTER, ACTORS, actor, 0, 0);
 }
 
-typedef struct
-{
+typedef struct {
     uint32_t place[3];   /* positions, in the order made */
     uint32_t sprite[3];  /* the pictures' sprites */
     uint32_t handler[2]; /* the first two buttons' handlers */
     uint32_t third[2];   /* the third's, with and without big keys */
 } KeySet;
 
-static const KeySet KEY_SETS[3] = {{{0x4f8618, 0x4f8628, 0x4f8620},
-                                    {0x4fbed0, 0x4fbee0, 0x4fbed8},
-                                    {0x449500, 0x449660},
-                                    {0x449870, 0x4497c0}},
-                                   {{0x4f8630, 0x4f8640, 0x4f8638},
-                                    {0x4fbee8, 0x4fbef8, 0x4fbef0},
-                                    {0x449aa0, 0x449c00},
-                                    {0x449e10, 0x449d60}},
-                                   {{0x4f8648, 0x4f8658, 0x4f8650},
-                                    {0x4fbf00, 0x4fbf10, 0x4fbf08},
-                                    {0x44a040, 0x44a170},
-                                    {0x44a340, 0x44a2a0}}};
+static const KeySet KEY_SETS[3] = {
+    {{0x4f8618, 0x4f8628, 0x4f8620}, {0x4fbed0, 0x4fbee0, 0x4fbed8}, {0x449500, 0x449660}, {0x449870, 0x4497c0}},
+    {{0x4f8630, 0x4f8640, 0x4f8638}, {0x4fbee8, 0x4fbef8, 0x4fbef0}, {0x449aa0, 0x449c00}, {0x449e10, 0x449d60}},
+    {{0x4f8648, 0x4f8658, 0x4f8650}, {0x4fbf00, 0x4fbf10, 0x4fbf08}, {0x44a040, 0x44a170}, {0x44a340, 0x44a2a0}}};
 
 /* Key set `which`: pictures, or buttons (holding `keys` and `flag` when given). */
 static void keys(Port *port, unsigned which, int pictures, const uint32_t *held, uint32_t flag)
 {
     const KeySet *set = &KEY_SETS[which];
-    for (unsigned i = 0; i < 3; i++)
-    {
-        if (pictures)
-        {
+    for (unsigned i = 0; i < 3; i++) {
+        if (pictures) {
             key_picture(port, set->place[i], set->sprite[i], i == 2);
-        }
-        else
-        {
-            const uint32_t handler =
-                i < 2 ? set->handler[i] : set->third[port_u32(port, BIG_KEYS, 0) == 1 ? 0 : 1];
-            key_button(port, set->place[i], handler, i == 2, held != NULL,
-                       held != NULL ? held[i] : 0, flag);
+        } else {
+            const uint32_t handler = i < 2 ? set->handler[i] : set->third[port_u32(port, BIG_KEYS, 0) == 1 ? 0 : 1];
+            key_button(port, set->place[i], handler, i == 2, held != NULL, held != NULL ? held[i] : 0, flag);
         }
     }
 }
@@ -316,8 +287,7 @@ static void keys(Port *port, unsigned which, int pictures, const uint32_t *held,
 static void board(Port *port)
 {
     uint32_t actor = new_actor(port, 0x15c, CONSTRUCT_ACTOR);
-    initialise(port, actor, word(port_u32(port, BOARD, 0)), word(port_u32(port, BOARD + 4, 0)),
-               0x4492f0);
+    initialise(port, actor, word(port_u32(port, BOARD, 0)), word(port_u32(port, BOARD + 4, 0)), 0x4492f0);
     port_call(port, SET_LAYER, actor, 2, 0, 0);
     port_call(port, SET_ARRIVAL, actor, 0, 0, 0);
     port_set8(port, actor, 0x8e, 3);
@@ -355,17 +325,12 @@ static void board_title(Port *port)
 
     /* Lit when hosting, or when the players are ready. */
     int lit = port_u32(port, HOSTING, 0) == 1;
-    if (!lit)
-    {
+    if (!lit) {
         const int two_ready = port_u32(port, TWO_READY + 4 * port_u32(port, PLAYER_TWO, 0), 0) == 1;
-        if (port_u32(port, NETWORKED, 0) == 1)
-        {
+        if (port_u32(port, NETWORKED, 0) == 1) {
             lit = two_ready;
-        }
-        else
-        {
-            const int one_ready =
-                port_u32(port, ONE_READY + 4 * port_u32(port, PLAYER_ONE, 0), 0) == 1;
+        } else {
+            const int one_ready = port_u32(port, ONE_READY + 4 * port_u32(port, PLAYER_ONE, 0), 0) == 1;
             lit = two_ready || one_ready;
         }
     }
@@ -379,14 +344,12 @@ static void board_title(Port *port)
 /* The two switches. */
 static void switches(Port *port)
 {
-    for (unsigned i = 0; i < 2; i++)
-    {
+    for (unsigned i = 0; i < 2; i++) {
         const uint32_t place = i == 0 ? 0x4f8660 : 0x4f8670;
         const uint32_t actor = new_actor(port, 0x16c, CONSTRUCT_SWITCH);
         const uint32_t x = word(at(port, place)), y = word(at(port, place + 4));
         initialise(port, actor, x, y, i == 0 ? 0x44a570 : 0x44a5c0);
-        if (i == 1)
-        {
+        if (i == 1) {
             port_set32(port, actor, 0x160, 0);
         }
         port_set32(port, actor, 0x164, port_u32(port, 0x4f8668, 0));
@@ -399,29 +362,25 @@ static void switches(Port *port)
 
 /* A text in the label column at the row word at `row`, clickable over the top or bottom half of
  * the area at `hit`; `frame` is its first frame (0 for none). */
-static void label(Port *port, uint32_t text, uint32_t handler, uint32_t row, uint32_t hit,
-                  int bottom_half, uint32_t frame)
+static void label(Port *port, uint32_t text, uint32_t handler, uint32_t row, uint32_t hit, int bottom_half,
+                  uint32_t frame)
 {
     const uint32_t actor = new_actor(port, 0x180, CONSTRUCT_PANEL);
     initialise(port, actor, 0, 0, handler);
     const uint32_t y = word(at(port, row));
     const uint32_t stack[3] = {word(at(port, 0x4f869c)), y, y};
-    port_call_stack(port, SET_BOUNDS, actor, text, colour(port, 0x4f9c00), word(at(port, 0x4f8698)),
-                    stack, 3);
+    port_call_stack(port, SET_BOUNDS, actor, text, colour(port, 0x4f9c00), word(at(port, 0x4f8698)), stack, 3);
     port_call(port, SET_LAYER, actor, 2, 0, 0);
-    if (frame != 0)
-    {
+    if (frame != 0) {
         port_call(port, SET_FRAME, actor, frame, 0, 0);
     }
     port_set8(port, actor, 0x44, 8);
     port_set8(port, actor, 0x4e, 0x32);
-    if (frame != 0)
-    {
+    if (frame != 0) {
         port_set32(port, actor, 0x7c, 0);
     }
     const uint32_t half = port_u32(port, hit + 0xc, 0) >> 1;
-    const uint32_t top =
-        bottom_half ? word(half + port_u32(port, hit + 4, 0)) : word(at(port, hit + 4));
+    const uint32_t top = bottom_half ? word(half + port_u32(port, hit + 4, 0)) : word(at(port, hit + 4));
     port_set32(port, actor, 0x124, 1);
     hit_area(port, actor, word(at(port, hit)), top, port_u32(port, hit + 8, 0), half);
     port_set8(port, actor, 0x93, 1);
@@ -436,14 +395,12 @@ static void heading(Port *port, uint32_t text, uint32_t handler, uint32_t x_at, 
     const uint32_t actor = new_actor(port, 0x180, CONSTRUCT_PANEL);
     initialise(port, actor, 0, 0, handler);
     const uint32_t x = at(port, x_at), y = at(port, 0x4f85a4);
-    const uint32_t stack[3] = {word(x + at(port, width_at) - 1), word(y),
-                               word(y + at(port, 0x4f85a8) - 1)};
+    const uint32_t stack[3] = {word(x + at(port, width_at) - 1), word(y), word(y + at(port, 0x4f85a8) - 1)};
     port_call_stack(port, SET_BOUNDS, actor, text, colour(port, 0x540019), word(x), stack, 3);
     port_call(port, SET_LAYER, actor, 2, 0, 0);
     port_set8(port, actor, 0x44, 8);
     port_set32(port, actor, 0x124, 1);
-    hit_area(port, actor, word(x), word(y), port_u32(port, width_at, 0),
-             port_u32(port, 0x4f85a8, 0));
+    hit_area(port, actor, word(x), word(y), port_u32(port, width_at, 0), port_u32(port, 0x4f85a8, 0));
     port_set8(port, actor, 0x93, 1);
     port_set8(port, actor, 0x4e, 0x5a);
     port_set8(port, actor, 0x95, 1);
@@ -456,8 +413,7 @@ static void toggle(Port *port, uint32_t rect, uint32_t update)
     const uint32_t actor = new_actor(port, 0x160, CONSTRUCT_TOGGLE);
     initialise(port, actor, 0, 0, 0);
     const uint32_t none[1] = {0};
-    port_call_stack(port, TOGGLE_PLACE, actor, word(at(port, rect)), word(at(port, rect + 4)), 0,
-                    none, 1);
+    port_call_stack(port, TOGGLE_PLACE, actor, word(at(port, rect)), word(at(port, rect + 4)), 0, none, 1);
     port_set16(port, actor, 0x48, 0xf);
     port_call(port, SET_LAYER, actor, 2, 0, 0);
     port_set8(port, actor, 0x94, 0);
@@ -466,8 +422,8 @@ static void toggle(Port *port, uint32_t rect, uint32_t update)
     port_call(port, SET_BORDER, actor, 0xff000000, 0, 0);
     port_call(port, SET_UPDATE, actor, update, 0, 0);
     port_set32(port, actor, 0x124, 1);
-    hit_area(port, actor, word(at(port, rect) - 2), word(at(port, rect + 4) - 2),
-             port_u32(port, rect + 8, 0) + 4, port_u32(port, rect + 0xc, 0) + 4);
+    hit_area(port, actor, word(at(port, rect) - 2), word(at(port, rect + 4) - 2), port_u32(port, rect + 8, 0) + 4,
+             port_u32(port, rect + 0xc, 0) + 4);
     port_set32(port, actor, 0x7c, 0xffffffff);
     port_call(port, REGISTER, ACTORS, actor, 0, 0);
 }
@@ -476,9 +432,9 @@ static void start_button(Port *port)
 {
     const uint32_t width = port_u32(port, 0x4f8734, 0) + 4;
     const uint32_t stack[6] = {0x50e536, 0x416970, colour(port, 0x540018), 8, 0, 1};
-    const uint32_t button = port_call_stack(
-        port, NEW_BUTTON, word((SCREEN_WIDTH - width) >> 1), word(at(port, 0x4f8730) - 6),
-        word(at(port, 0x4f8734) + 4), word(at(port, 0x4f8738) + 0xc), stack, 6);
+    const uint32_t button =
+        port_call_stack(port, NEW_BUTTON, word((SCREEN_WIDTH - width) >> 1), word(at(port, 0x4f8730) - 6),
+                        word(at(port, 0x4f8734) + 4), word(at(port, 0x4f8738) + 0xc), stack, 6);
     port_set8(port, port_u32(port, button, 0x160), 0x52, 0);
     port_call(port, SET_ARRIVAL, button, 0, 0, 0);
     port_call(port, SET_UPDATE, button, 0x445d80, 0, 0);
@@ -495,34 +451,26 @@ uint32_t vertrix_port_board_select_screen_build_466d60(PORT_SIGNATURE)
     const uint32_t networked = port_u32(&port, NETWORKED, 0);
     const uint32_t hosting = port_u32(&port, HOSTING, 0);
     uint32_t one[4], two[4];
-    for (unsigned i = 0; i < 4; i++)
-    {
+    for (unsigned i = 0; i < 4; i++) {
         one[i] = at(&port, ONE_KEYS + 2 * i);
         two[i] = at(&port, TWO_KEYS + 2 * i);
     }
     /* Which side's keys come first, and whether each side has only keyboard keys. */
     const int second_first = networked == 1 && hosting == 0;
-    for (unsigned i = 0; i < 3; i++)
-    {
+    for (unsigned i = 0; i < 3; i++) {
         s.first_keys[i] = second_first ? two[i] : one[i];
         s.second_keys[i] = second_first ? one[i] : two[i];
     }
-    if (networked == 0 && hosting == 1)
-    {
+    if (networked == 0 && hosting == 1) {
         s.first_flag = no_pad_keys(&port, one, 4, vertrix_lift_edx, 0);
-    }
-    else if (second_first)
-    {
+    } else if (second_first) {
         s.second_flag = no_pad_keys(&port, one, 4, one[3], 1);
-    }
-    else
-    {
+    } else {
         s.first_flag = no_pad_keys(&port, one, 4, two[3], 0);
         s.second_flag = no_pad_keys(&port, two, 4, vertrix_lift_edx, 1);
     }
 
-    if (port_u32(&port, TIMED, 0) == 1)
-    {
+    if (port_u32(&port, TIMED, 0) == 1) {
         panel(&port, 1);
         panel(&port, 2);
     }
@@ -531,8 +479,7 @@ uint32_t vertrix_port_board_select_screen_build_466d60(PORT_SIGNATURE)
     area(&port, 0, ONE_AREA, ONE_HANDLERS);
     keys(&port, 0, port_u32(&port, NETWORKED, 0) == 1, s.first_keys, s.first_flag);
     area(&port, 1, TWO_AREA, TWO_HANDLERS);
-    keys(&port, 1, port_u32(&port, SHARED, 0) == 0 || port_u32(&port, HOSTING, 0) == 1,
-         s.second_keys, s.second_flag);
+    keys(&port, 1, port_u32(&port, SHARED, 0) == 0 || port_u32(&port, HOSTING, 0) == 1, s.second_keys, s.second_flag);
     board(&port);
     keys(&port, 2, port_u32(&port, SHARED, 0) == 0 || port_u32(&port, NETWORKED, 0) == 1, NULL, 0);
     board_title(&port);
@@ -547,13 +494,11 @@ uint32_t vertrix_port_board_select_screen_build_466d60(PORT_SIGNATURE)
     heading(&port, 0x50e534, 0x44b810, TWO_AREA, AREA_SIZE);
     heading(&port, 0x50e535, 0x44b980, BOARD, BOARD + 8);
     const uint32_t shared = port_u32(&port, SHARED, 0);
-    if (shared == 0 || shared == 1)
-    {
+    if (shared == 0 || shared == 1) {
         toggle(&port, 0x4f86c4, 0x44bac0);
         toggle(&port, 0x4f86b4, 0x44bb30);
     }
-    if (port_u32(&port, TIMED, 0) == 1)
-    {
+    if (port_u32(&port, TIMED, 0) == 1) {
         start_button(&port);
     }
     return port_return(&port, port.env.chain, entry->edx);

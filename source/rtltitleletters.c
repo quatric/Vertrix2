@@ -4,9 +4,9 @@
 
 /* A call (with count stack arguments, nearest first) that leaves its eax and edx in *eax and
  * *edx; the eax. */
-static uint32_t letter_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                            uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                            uint32_t ebp, const uint32_t *stack, unsigned count)
+static uint32_t letter_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                            uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack,
+                            unsigned count)
 {
     *eax = port_call_registers(port, target, a, d, ebx, ecx, esi, edi, ebp, stack, count);
     *edx = vertrix_lift_edx;
@@ -25,10 +25,7 @@ static uint32_t letter_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t t
  * restored chain, edx kept. */
 uint32_t vertrix_port_title_countdown_letter_4713d0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x38
-    };
+    enum { BELOW = 0x38 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t record = ebp - 0x34;
@@ -41,8 +38,7 @@ uint32_t vertrix_port_title_countdown_letter_4713d0(PORT_SIGNATURE)
     uint32_t edi = 1;
     uint32_t args[5];
     uint32_t y;
-#define CALL(target, a, d)                                                                         \
-    letter_call(&port, &eax, &edx, target, a, d, ebx, ecx, esi, edi, ebp, NULL, 0)
+#define CALL(target, a, d) letter_call(&port, &eax, &edx, target, a, d, ebx, ecx, esi, edi, ebp, NULL, 0)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, 0, entry->ebp);
     port_set32(&port, ebp, -4u, entry->ebx);
@@ -57,16 +53,13 @@ uint32_t vertrix_port_title_countdown_letter_4713d0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x28u, esi);
     CALL(0x4ca070, ebp - 0x20, edx);
     port_set32(&port, ebp, -0x28u, edi);
-    if (CALL(0x4ca000, 0x15c, edx) != 0)
-    {
+    if (CALL(0x4ca000, 0x15c, edx) != 0) {
         port_set32(&port, ebp, -0x1cu, eax);
         port_set32(&port, ebp, -0x28u, 2);
         CALL(0x4abd70, eax, 2);
         port_set32(&port, ebp, -0x28u, edi);
         edx = eax;
-    }
-    else
-    {
+    } else {
         edx = esi;
     }
     esi = edx;
@@ -74,14 +67,11 @@ uint32_t vertrix_port_title_countdown_letter_4713d0(PORT_SIGNATURE)
     args[1] = 0x50e62c;
     args[2] = 3;
     letter_call(&port, &eax, &edx, 0x4cdfb0, ebp - 0x20, edx, ebx, ecx, esi, edi, ebp, args, 3);
-    if (ecx == 1)
-    {
+    if (ecx == 1) {
         eax = port_u32(&port, 0, 0x4f8a48);
         port_set32(&port, edx, 4, 2);
         edx = port_u32(&port, 0, 0x4f8a4c);
-    }
-    else
-    {
+    } else {
         eax = port_u32(&port, 0, 0x4f8a50);
         port_set32(&port, edx, 4, 1);
         edx = port_u32(&port, 0, 0x4f8a54);

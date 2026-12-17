@@ -5,8 +5,7 @@
  * groups around each one. It reads an iMCU row into one of its two pointer lists and hands the row
  * groups to the postprocessor, the last one of each iMCU row postponed until the next row is in. */
 
-enum
-{
+enum {
     CINFO_NUM_COMPONENTS = 0x24,
     CINFO_COMP_INFO = 0xd8,
     CINFO_MIN_DCT_SCALED_SIZE = 0x13c,
@@ -74,8 +73,8 @@ static uint32_t row_at(uint32_t list, uint32_t row)
  */
 static int32_t row_group(Port *port, uint32_t cinfo, uint32_t component)
 {
-    const uint32_t imcu_height = port_u32(port, component, COMPONENT_V_SAMP_FACTOR) *
-                                 port_u32(port, component, COMPONENT_DCT_SCALED_SIZE);
+    const uint32_t imcu_height =
+        port_u32(port, component, COMPONENT_V_SAMP_FACTOR) * port_u32(port, component, COMPONENT_DCT_SCALED_SIZE);
     return quotient((int32_t)imcu_height, (int32_t)field(port, cinfo, CINFO_MIN_DCT_SCALED_SIZE));
 }
 
@@ -85,29 +84,21 @@ static void set_bottom_pointers(Port *port, uint32_t cinfo)
 {
     const uint32_t main = field(port, cinfo, CINFO_MAIN);
     uint32_t component = field(port, cinfo, CINFO_COMP_INFO);
-    for (int32_t ci = 0;
-         ci < (int32_t)field(port, cinfo, CINFO_NUM_COMPONENTS) && !port->env.failed; ci++)
-    {
-        const uint32_t imcu_height = port_u32(port, component, COMPONENT_V_SAMP_FACTOR) *
-                                     port_u32(port, component, COMPONENT_DCT_SCALED_SIZE);
-        const int32_t rgroup =
-            quotient((int32_t)imcu_height, (int32_t)field(port, cinfo, CINFO_MIN_DCT_SCALED_SIZE));
-        uint32_t rows_left =
-            remainder_of(port_u32(port, component, COMPONENT_DOWNSAMPLED_HEIGHT), imcu_height);
-        if (rows_left == 0)
-        {
+    for (int32_t ci = 0; ci < (int32_t)field(port, cinfo, CINFO_NUM_COMPONENTS) && !port->env.failed; ci++) {
+        const uint32_t imcu_height =
+            port_u32(port, component, COMPONENT_V_SAMP_FACTOR) * port_u32(port, component, COMPONENT_DCT_SCALED_SIZE);
+        const int32_t rgroup = quotient((int32_t)imcu_height, (int32_t)field(port, cinfo, CINFO_MIN_DCT_SCALED_SIZE));
+        uint32_t rows_left = remainder_of(port_u32(port, component, COMPONENT_DOWNSAMPLED_HEIGHT), imcu_height);
+        if (rows_left == 0) {
             rows_left = imcu_height;
         }
-        if (ci == 0)
-        {
-            port_set32(port, main, MAIN_ROWGROUPS_AVAIL,
-                       (uint32_t)quotient((int32_t)(rows_left - 1), rgroup) + 1);
+        if (ci == 0) {
+            port_set32(port, main, MAIN_ROWGROUPS_AVAIL, (uint32_t)quotient((int32_t)(rows_left - 1), rgroup) + 1);
         }
         const uint32_t xbuf = port_u32(port, current_xbuffer(port, main), (uint32_t)ci * 4);
         const uint32_t last = row_at(xbuf, rows_left);
         const int32_t copies = (int32_t)((uint32_t)rgroup * 2);
-        for (int32_t i = 0; i < copies && !port->env.failed; i++)
-        {
+        for (int32_t i = 0; i < copies && !port->env.failed; i++) {
             port_set32(port, last + (uint32_t)i * 4, 0, port_u32(port, last, (uint32_t)-4));
         }
         component += COMPONENT_BYTES;
@@ -121,15 +112,11 @@ static void set_wraparound_pointers(Port *port, uint32_t cinfo)
     const uint32_t main = field(port, cinfo, CINFO_MAIN);
     const uint32_t m = field(port, cinfo, CINFO_MIN_DCT_SCALED_SIZE);
     uint32_t component = field(port, cinfo, CINFO_COMP_INFO);
-    for (int32_t ci = 0;
-         ci < (int32_t)field(port, cinfo, CINFO_NUM_COMPONENTS) && !port->env.failed; ci++)
-    {
+    for (int32_t ci = 0; ci < (int32_t)field(port, cinfo, CINFO_NUM_COMPONENTS) && !port->env.failed; ci++) {
         const int32_t rgroup = row_group(port, cinfo, component);
         const uint32_t xbuf0 = port_u32(port, field(port, main, MAIN_XBUFFER), (uint32_t)ci * 4);
-        const uint32_t xbuf1 =
-            port_u32(port, field(port, main, MAIN_XBUFFER + 4), (uint32_t)ci * 4);
-        for (int32_t i = 0; i < rgroup && !port->env.failed; i++)
-        {
+        const uint32_t xbuf1 = port_u32(port, field(port, main, MAIN_XBUFFER + 4), (uint32_t)ci * 4);
+        for (int32_t i = 0; i < rgroup && !port->env.failed; i++) {
             const uint32_t row = (uint32_t)i;
             const uint32_t above = row - (uint32_t)rgroup;
             const uint32_t after = (uint32_t)rgroup * (m + 1) + row;
@@ -149,8 +136,8 @@ static uint32_t post_process(Port *port, uint32_t cinfo, uint32_t main, const ui
 {
     const uint32_t post = field(port, cinfo, CINFO_POST);
     const uint32_t xbuffer = current_xbuffer(port, main);
-    port_call_stack(port, port_u32(port, post, POST_POST_PROCESS_DATA), cinfo, xbuffer,
-                    main + MAIN_ROWGROUP_CTR, field(port, main, MAIN_ROWGROUPS_AVAIL), output, 3);
+    port_call_stack(port, port_u32(port, post, POST_POST_PROCESS_DATA), cinfo, xbuffer, main + MAIN_ROWGROUP_CTR,
+                    field(port, main, MAIN_ROWGROUPS_AVAIL), output, 3);
     return xbuffer;
 }
 
@@ -175,15 +162,12 @@ uint32_t vertrix_port_staged_buffer_step_wrap_pad_4bd9e0(PORT_SIGNATURE)
     const uint32_t main = field(&port, cinfo, CINFO_MAIN);
 
     uint32_t edx = field(&port, main, MAIN_BUFFER_FULL);
-    if (edx == 0)
-    {
+    if (edx == 0) {
         /* Read an iMCU row; decompress_data, a method, gets the main controller in ebx and the
          * coefficient controller in ecx. */
         const uint32_t coef = field(&port, cinfo, CINFO_COEF);
         edx = current_xbuffer(&port, main);
-        if (port_call(&port, port_u32(&port, coef, COEF_DECOMPRESS_DATA), cinfo, edx, main, coef) ==
-            0)
-        {
+        if (port_call(&port, port_u32(&port, coef, COEF_DECOMPRESS_DATA), cinfo, edx, main, coef) == 0) {
             return port_return(&port, 0, edx);
         }
         port_set32(&port, main, MAIN_BUFFER_FULL, 1);
@@ -191,34 +175,27 @@ uint32_t vertrix_port_staged_buffer_step_wrap_pad_4bd9e0(PORT_SIGNATURE)
     }
 
     const uint32_t state = field(&port, main, MAIN_CONTEXT_STATE);
-    if (state > CTX_POSTPONED_ROW)
-    {
+    if (state > CTX_POSTPONED_ROW) {
         return port_return(&port, state, edx);
     }
-    if (state == CTX_POSTPONED_ROW)
-    {
+    if (state == CTX_POSTPONED_ROW) {
         /* The last row group of the previous iMCU row. */
         const uint32_t xbuffer = post_process(&port, cinfo, main, output);
         const uint32_t done = field(&port, main, MAIN_ROWGROUP_CTR);
-        if (done < field(&port, main, MAIN_ROWGROUPS_AVAIL))
-        {
+        if (done < field(&port, main, MAIN_ROWGROUPS_AVAIL)) {
             return port_return(&port, done, xbuffer);
         }
         port_set32(&port, main, MAIN_CONTEXT_STATE, CTX_PREPARE_FOR_IMCU);
-        if (out_rows_avail <= port_u32(&port, out_row_ctr, 0))
-        {
+        if (out_rows_avail <= port_u32(&port, out_row_ctr, 0)) {
             return port_return(&port, out_row_ctr, xbuffer);
         }
     }
-    if (state != CTX_PROCESS_IMCU)
-    {
+    if (state != CTX_PROCESS_IMCU) {
         /* The first M-1 row groups of this iMCU row; at the bottom of the image only the real
          * ones. */
         port_set32(&port, main, MAIN_ROWGROUP_CTR, 0);
-        port_set32(&port, main, MAIN_ROWGROUPS_AVAIL,
-                   field(&port, cinfo, CINFO_MIN_DCT_SCALED_SIZE) - 1);
-        if (field(&port, main, MAIN_IMCU_ROW_CTR) == field(&port, cinfo, CINFO_TOTAL_IMCU_ROWS))
-        {
+        port_set32(&port, main, MAIN_ROWGROUPS_AVAIL, field(&port, cinfo, CINFO_MIN_DCT_SCALED_SIZE) - 1);
+        if (field(&port, main, MAIN_IMCU_ROW_CTR) == field(&port, cinfo, CINFO_TOTAL_IMCU_ROWS)) {
             set_bottom_pointers(&port, cinfo);
         }
         port_set32(&port, main, MAIN_CONTEXT_STATE, CTX_PROCESS_IMCU);
@@ -226,12 +203,10 @@ uint32_t vertrix_port_staged_buffer_step_wrap_pad_4bd9e0(PORT_SIGNATURE)
 
     post_process(&port, cinfo, main, output);
     const uint32_t done = field(&port, main, MAIN_ROWGROUP_CTR);
-    if (done < field(&port, main, MAIN_ROWGROUPS_AVAIL))
-    {
+    if (done < field(&port, main, MAIN_ROWGROUPS_AVAIL)) {
         return port_return(&port, done, main);
     }
-    if (field(&port, main, MAIN_IMCU_ROW_CTR) == 1)
-    {
+    if (field(&port, main, MAIN_IMCU_ROW_CTR) == 1) {
         set_wraparound_pointers(&port, cinfo);
     }
     /* Load the next iMCU row into the other list; its row group M+1 is the postponed one. */

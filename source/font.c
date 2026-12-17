@@ -1,7 +1,6 @@
 #include "font.h"
 
-enum
-{
+enum {
     FONT_GLYPH_INDEXES = 0x08,
     FONTS = 0x541988,
     FONT_SIZE = 0x20c,
@@ -28,15 +27,12 @@ uint32_t vertrix_port_font_glyph(PORT_SIGNATURE)
     int32_t font = (int8_t)entry->eax;
     uint32_t index;
     port_open(&port, calls, services, globals, entry);
-    index = port_call(&port, FONT_GLYPH_INDEX, (uint32_t)(font * FONT_SIZE) + FONTS, character,
-                      entry->ebx, character) &
+    index = port_call(&port, FONT_GLYPH_INDEX, (uint32_t)(font * FONT_SIZE) + FONTS, character, entry->ebx, character) &
             0xffff;
     port_set16(&port, 0, GLYPH_INDEX, index);
-    if (index == NO_GLYPH)
-    {
+    if (index == NO_GLYPH) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
-    return port_return(&port,
-                       port_u32(&port, 0, (uint32_t)((int32_t)(int16_t)index * 4) + GLYPH_IMAGES),
+    return port_return(&port, port_u32(&port, 0, (uint32_t)((int32_t)(int16_t)index * 4) + GLYPH_IMAGES),
                        vertrix_lift_edx);
 }

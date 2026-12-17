@@ -1,7 +1,6 @@
 #include "layout.h"
 
-enum
-{
+enum {
     SCREEN = 0x544070,
     SCREEN_WIDTH = 0x208,
     SCREEN_HEIGHT = 0x20c,
@@ -129,15 +128,13 @@ uint32_t vertrix_port_actor_layout(PORT_SIGNATURE)
     edi = set16(edi, port_u16(&port, 0, L_SAVED_DI));
     anchor = port_u32(&port, actor, ACTOR_ANCHOR);
     port_set32(&port, 0, L_ACTOR, actor);
-    if (anchor == 0)
-    {
+    if (anchor == 0) {
         goto done;
     }
     image = port_u32(&port, anchor, ACTOR_IMAGE);
     eax = anchor;
     port_set32(&port, 0, L_IMAGE, image);
-    if (image == 0)
-    {
+    if (image == 0) {
         goto done;
     }
     /* The anchor's position, clamped to the screen. */
@@ -147,49 +144,33 @@ uint32_t vertrix_port_actor_layout(PORT_SIGNATURE)
     edx = set16(image, port_u16(&port, screen, SCREEN_WIDTH));
     port_set16(&port, 0, L_SCREEN_HEIGHT, port_u16(&port, screen, SCREEN_HEIGHT));
     port_set16(&port, 0, L_SCREEN_WIDTH, edx);
-    if ((int32_t)high(&port, 0x5bb64a) < 0)
-    {
+    if ((int32_t)high(&port, 0x5bb64a) < 0) {
         ebx = 0;
         port_set16(&port, 0, L_X, 0);
-    }
-    else if ((int16_t)edx <= (int16_t)port_u16(&port, 0, L_X))
-    {
+    } else if ((int16_t)edx <= (int16_t)port_u16(&port, 0, L_X)) {
         port_set16(&port, 0, L_X, edx - 1);
     }
-    if ((int32_t)high(&port, L_X) < 0)
-    {
+    if ((int32_t)high(&port, L_X) < 0) {
         edi = 0;
         port_set16(&port, 0, L_Y, 0);
-    }
-    else
-    {
+    } else {
         ecx = set16(ecx, port_u16(&port, 0, L_SCREEN_HEIGHT));
-        if ((int16_t)port_u16(&port, 0, L_Y) >= (int16_t)ecx)
-        {
+        if ((int16_t)port_u16(&port, 0, L_Y) >= (int16_t)ecx) {
             port_set16(&port, 0, L_Y, ecx - 1);
         }
     }
     edx = high(&port, L_Y) * high(&port, L_X) + high(&port, 0x5bb64a);
     port_set32(&port, 0, L_INDEX, edx);
     /* The scale in sixteenths. */
-    if (port_u8(&port, anchor, ACTOR_SCREEN_SCALE) == 0)
-    {
+    if (port_u8(&port, anchor, ACTOR_SCREEN_SCALE) == 0) {
         scale = port_u8(&port, anchor, ACTOR_SCALE);
-    }
-    else
-    {
+    } else {
         screen = port_u32(&port, 0, SCREEN);
-        if (port_u8(&port, screen, SCREEN_SCALE_OFF) == 0)
-        {
+        if (port_u8(&port, screen, SCREEN_SCALE_OFF) == 0) {
             scale = port_u8(&port, screen, SCREEN_SCALE);
-        }
-        else
-        {
+        } else {
             ecx = port_u32(&port, 0, L_INDEX);
-            scale = (port_u8(&port, port_u32(&port, port_u32(&port, screen, SCREEN_SCALE_MAP), 0),
-                             ecx) +
-                     1) &
-                    0xff;
+            scale = (port_u8(&port, port_u32(&port, port_u32(&port, screen, SCREEN_SCALE_MAP), 0), ecx) + 1) & 0xff;
         }
     }
     port_set8(&port, 0, L_SCALE, scale);
@@ -228,61 +209,56 @@ uint32_t vertrix_port_actor_layout(PORT_SIGNATURE)
     edx--;
     ebx = set8(ebx, port_u8(&port, 0, L_SCALE));
     port_set16(&port, 0, L_BOTTOM, edx);
-    if ((ebx & 0xff) == SCALE_FULL)
-    {
+    if ((ebx & 0xff) == SCALE_FULL) {
         uint32_t align = port_u8(&port, 0, L_ALIGN_X);
         ebx = set8h(ebx, align);
-        switch (align)
-        {
-            case 0:
-                edx = high(&port, L_BOTTOM);
-                eax = half(edx) + high(&port, L_OFFSET_Y);
-                ecx = eax;
-                break;
-            case 1:
-                ecx = set16(ecx, port_u16(&port, 0, L_LEFT));
-                break;
-            case 2:
-                ecx = set16(ecx, port_u16(&port, 0, L_RIGHT));
-                break;
-            case 3:
-                ecx = set16(ecx, port_u16(&port, 0, L_ANCHOR_X));
-                break;
-            default:
-                ecx = 0;
-                break;
+        switch (align) {
+        case 0:
+            edx = high(&port, L_BOTTOM);
+            eax = half(edx) + high(&port, L_OFFSET_Y);
+            ecx = eax;
+            break;
+        case 1:
+            ecx = set16(ecx, port_u16(&port, 0, L_LEFT));
+            break;
+        case 2:
+            ecx = set16(ecx, port_u16(&port, 0, L_RIGHT));
+            break;
+        case 3:
+            ecx = set16(ecx, port_u16(&port, 0, L_ANCHOR_X));
+            break;
+        default:
+            ecx = 0;
+            break;
         }
         eax = set16(eax, port_u16(&port, 0, L_OFFSET_X));
         ecx -= eax;
         align = port_u8(&port, 0, L_ALIGN_Y);
         eax = set8h(eax, align);
-        switch (align)
-        {
-            case 0:
-                edx = high(&port, L_WIDTH);
-                eax = half(edx) + high(&port, L_LEFT);
-                ebx = eax;
-                break;
-            case 1:
-                ebx = set16(ebx, port_u16(&port, 0, L_TOP));
-                break;
-            case 2:
-                eax = set16(eax, port_u16(&port, 0, L_TOP));
-                ebx = set16(ebx, port_u16(&port, 0, L_HEIGHT));
-                ebx += eax;
-                ebx--;
-                break;
-            case 3:
-                ebx = edi;
-                break;
-            default:
-                ebx = 0;
-                break;
+        switch (align) {
+        case 0:
+            edx = high(&port, L_WIDTH);
+            eax = half(edx) + high(&port, L_LEFT);
+            ebx = eax;
+            break;
+        case 1:
+            ebx = set16(ebx, port_u16(&port, 0, L_TOP));
+            break;
+        case 2:
+            eax = set16(eax, port_u16(&port, 0, L_TOP));
+            ebx = set16(ebx, port_u16(&port, 0, L_HEIGHT));
+            ebx += eax;
+            ebx--;
+            break;
+        case 3:
+            ebx = edi;
+            break;
+        default:
+            ebx = 0;
+            break;
         }
         eax = set16(eax, port_u16(&port, 0, L_OFFSET_Y));
-    }
-    else
-    {
+    } else {
         /* Scaled by sixteenths: the scaled box and offsets. */
         uint32_t width;
         uint32_t height;
@@ -327,52 +303,48 @@ uint32_t vertrix_port_actor_layout(PORT_SIGNATURE)
         align = port_u8(&port, 0, L_ALIGN_X);
         ebx = set8h(ebx, align);
         port_set16(&port, 0, L_SCALED_BOTTOM, eax);
-        switch (align)
-        {
-            case 0:
-                eax = half(ecx) + high(&port, L_HEIGHT);
-                ecx = eax;
-                break;
-            case 1:
-                ecx = set16(ecx, port_u16(&port, 0, L_SCALED_LEFT));
-                break;
-            case 2:
-                ecx = set16(ecx, port_u16(&port, 0, L_SCALED_RIGHT));
-                break;
-            case 3:
-                ecx = set16(ecx, port_u16(&port, 0, L_ANCHOR_X));
-                break;
-            default:
-                ecx = 0;
-                break;
+        switch (align) {
+        case 0:
+            eax = half(ecx) + high(&port, L_HEIGHT);
+            ecx = eax;
+            break;
+        case 1:
+            ecx = set16(ecx, port_u16(&port, 0, L_SCALED_LEFT));
+            break;
+        case 2:
+            ecx = set16(ecx, port_u16(&port, 0, L_SCALED_RIGHT));
+            break;
+        case 3:
+            ecx = set16(ecx, port_u16(&port, 0, L_ANCHOR_X));
+            break;
+        default:
+            ecx = 0;
+            break;
         }
         align = port_u8(&port, 0, L_ALIGN_Y);
         eax = set8h(eax, align);
-        switch (align)
-        {
-            case 0:
-                ebx = half((uint32_t)(int32_t)(int16_t)esi) + high(&port, L_SCALED_LEFT);
-                break;
-            case 1:
-                ebx = set16(ebx, port_u16(&port, 0, L_SCALED_TOP));
-                break;
-            case 2:
-                ebx = set16(ebx, port_u16(&port, 0, L_SCALED_TOP));
-                ebx += esi;
-                ebx--;
-                break;
-            case 3:
-                ebx = edi;
-                break;
-            default:
-                ebx = 0;
-                break;
+        switch (align) {
+        case 0:
+            ebx = half((uint32_t)(int32_t)(int16_t)esi) + high(&port, L_SCALED_LEFT);
+            break;
+        case 1:
+            ebx = set16(ebx, port_u16(&port, 0, L_SCALED_TOP));
+            break;
+        case 2:
+            ebx = set16(ebx, port_u16(&port, 0, L_SCALED_TOP));
+            ebx += esi;
+            ebx--;
+            break;
+        case 3:
+            ebx = edi;
+            break;
+        default:
+            ebx = 0;
+            break;
         }
         port_set16(&port, 0, L_SCALED_OFFSET_X,
-                   divide(high(&port, L_ALIGN_X) * high(&port, L_SCALED_BOTTOM),
-                          port_u16(&port, 0, L_SOURCE_WIDTH)));
-        eax = divide((uint32_t)(int32_t)(int16_t)esi * high(&port, L_OFFSET_X),
-                     port_u16(&port, 0, L_SOURCE_HEIGHT));
+                   divide(high(&port, L_ALIGN_X) * high(&port, L_SCALED_BOTTOM), port_u16(&port, 0, L_SOURCE_WIDTH)));
+        eax = divide((uint32_t)(int32_t)(int16_t)esi * high(&port, L_OFFSET_X), port_u16(&port, 0, L_SOURCE_HEIGHT));
         port_set16(&port, 0, L_SCALED_OFFSET_Y, eax);
         eax = set16(eax, port_u16(&port, 0, L_SCALED_OFFSET_X));
         ecx -= eax;
@@ -411,13 +383,10 @@ uint32_t vertrix_port_ui_slide_sideways(PORT_SIGNATURE)
     port_set16(&port, panel, 0x1c, edx);
     edx = (edx & 0xffff0000u) | port_u16(&port, panel, 0xe);
     port_set16(&port, panel, 0x10, edx);
-    if (entry->edx == 1)
-    {
+    if (entry->edx == 1) {
         /* From the left: to -ebx - 4 + offset. */
         x = 0 - entry->ebx - 4 + offset;
-    }
-    else
-    {
+    } else {
         /* From the right: past the screen width (0x5b9c8e). */
         x = ((edx & 0xffff0000u) | port_u16(&port, 0, 0x5b9c8e)) + 4 + offset;
         edx = x;
@@ -431,8 +400,7 @@ uint32_t vertrix_port_ui_slide_sideways(PORT_SIGNATURE)
 
 uint32_t vertrix_port_point_heading(PORT_SIGNATURE)
 {
-    enum
-    {
+    enum {
         DELTA_X = 0x598dd8,
         DELTA_Y = 0x598dda,
         HEADING = 0x598ddc,
@@ -452,12 +420,9 @@ uint32_t vertrix_port_point_heading(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     port_set16(&port, 0, DELTA_X, ebx);
     port_set16(&port, 0, DELTA_Y, ecx);
-    if ((ebx & 0xffff) == 0 && (ecx & 0xffff) == 0)
-    {
+    if ((ebx & 0xffff) == 0 && (ecx & 0xffff) == 0) {
         port_set16(&port, 0, HEADING, ebx);
-    }
-    else
-    {
+    } else {
         int32_t dx = (int16_t)port_u16(&port, 0, DELTA_X);
         int32_t dy = (int16_t)port_u16(&port, 0, DELTA_Y);
         uint32_t guess = 1;
@@ -466,8 +431,7 @@ uint32_t vertrix_port_point_heading(PORT_SIGNATURE)
         uint32_t length;
         /* The distance by Newton's method on dx * dx + dy * dy, to within one. */
         port_set32(&port, 0, SQUARE, (uint32_t)(dx * dx) + (uint32_t)(dy * dy));
-        do
-        {
+        do {
             next = (port_u32(&port, 0, SQUARE) / guess + guess) >> 1;
             port_set32(&port, 0, GUESS, guess);
             port_set32(&port, 0, NEXT, next);
@@ -480,8 +444,7 @@ uint32_t vertrix_port_point_heading(PORT_SIGNATURE)
         length = next << 16;
         /* The angle whose cosine is |dx| / length (0x4849f0, 0x4845d0), negated for negative dx
          * and mirrored to 360 - angle for positive dy. */
-        if (dx < 0)
-        {
+        if (dx < 0) {
             uint32_t ratio;
             eax = (uint32_t)(-dx) << 16;
             port_set32(&port, 0, FRACTION_LENGTH, length);
@@ -490,9 +453,7 @@ uint32_t vertrix_port_point_heading(PORT_SIGNATURE)
             port_set32(&port, 0, RATIO, ratio);
             edx = 0u - ratio;
             port_set32(&port, 0, RATIO, edx);
-        }
-        else
-        {
+        } else {
             eax = (uint32_t)dx << 16;
             port_set32(&port, 0, FRACTION_LENGTH, length);
             port_set32(&port, 0, FRACTION_X, eax);
@@ -502,8 +463,7 @@ uint32_t vertrix_port_point_heading(PORT_SIGNATURE)
         eax = port_call(&port, 0x4845d0, port_u32(&port, 0, RATIO), edx, ebx, ecx);
         edx = (uint32_t)(int32_t)(int16_t)port_u16(&port, 0, DELTA_Y);
         port_set16(&port, 0, HEADING, eax);
-        if ((int32_t)edx > 0)
-        {
+        if ((int32_t)edx > 0) {
             edx = 0x168 - eax;
             port_set16(&port, 0, HEADING, edx);
         }
@@ -513,12 +473,7 @@ uint32_t vertrix_port_point_heading(PORT_SIGNATURE)
 
 uint32_t vertrix_port_object_construct_labeled_box(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x38,
-        GUARD_HANDLER = 0x4ec1ec,
-        BOX_GUARD = 0x518360
-    };
+    enum { BELOW = 0x38, GUARD_HANDLER = 0x4ec1ec, BOX_GUARD = 0x518360 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -541,8 +496,7 @@ uint32_t vertrix_port_object_construct_labeled_box(PORT_SIGNATURE)
     port_set32(&port, box, 0x158, 0x518404);
     port_call(&port, 0x4ca370, box + 0x15c, 0x5110b7, BOX_GUARD, box);
     port_set8(&port, box, 0x160, 0);
-    for (offset = 0x162; offset <= 0x170; offset += 2)
-    {
+    for (offset = 0x162; offset <= 0x170; offset += 2) {
         port_set16(&port, box, offset, 0);
     }
     port_set8(&port, box, 0x94, 0);
@@ -556,12 +510,7 @@ uint32_t vertrix_port_object_construct_labeled_box(PORT_SIGNATURE)
 
 uint32_t vertrix_port_object_place_label(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x28,
-        GUARD_HANDLER = 0x4ec1ec,
-        PLACE_GUARD = 0x517c2c
-    };
+    enum { BELOW = 0x28, GUARD_HANDLER = 0x4ec1ec, PLACE_GUARD = 0x517c2c };
     Port port;
     uint8_t stack[BELOW + 8 + 2 * 4];
     uint32_t ebp = entry->esp - 4;
@@ -583,8 +532,7 @@ uint32_t vertrix_port_object_place_label(PORT_SIGNATURE)
     port_set32(&port, object, 0x168, port_u32(&port, ebp, 8));
     port_set32(&port, object, 0x16c, port_u32(&port, ebp, 0xc));
     label = port_u32(&port, object, 0x160);
-    if (label != 0)
-    {
+    if (label != 0) {
         /* The label's text drawn at the object's position plus the offsets (+0x164, +0x166), or
          * against its far edges (+0xf4, +0xf8) when +0x168 or +0x16c is set (0x4b65d0). */
         uint32_t x;
@@ -594,23 +542,17 @@ uint32_t vertrix_port_object_place_label(PORT_SIGNATURE)
         uint32_t arguments[3];
         port_call(&port, 0x4ca370, text, port_u32(&port, label, 0x15c), entry->ebx, entry->ecx);
         port_set8(&port, ebp, -0xcu, port_u8(&port, port_u32(&port, object, 0x160), 0x160));
-        if (port_u32(&port, object, 0x168) == 0)
-        {
+        if (port_u32(&port, object, 0x168) == 0) {
             x = port_u16(&port, object, 0xe) + port_u16(&port, object, 0x164);
             left = x;
-        }
-        else
-        {
+        } else {
             left = port_u16(&port, object, 0xe);
             x = port_u16(&port, object, 0xf4) + left - 1;
         }
-        if (port_u32(&port, object, 0x16c) == 0)
-        {
+        if (port_u32(&port, object, 0x16c) == 0) {
             y = port_u16(&port, object, 0x16) + port_u16(&port, object, 0x166);
             top = y;
-        }
-        else
-        {
+        } else {
             top = port_u16(&port, object, 0x16);
             y = port_u16(&port, object, 0xf8) + top - 1;
         }
@@ -619,8 +561,8 @@ uint32_t vertrix_port_object_place_label(PORT_SIGNATURE)
         arguments[2] = (uint32_t)(int32_t)(int16_t)y;
         ebx = (uint32_t)(int32_t)(int8_t)port_u8(&port, ebp, -0xcu);
         ecx = (uint32_t)(int32_t)(int16_t)left;
-        port_call_stack(&port, 0x4b65d0, port_u32(&port, object, 0x160), port_u32(&port, text, 0),
-                        ebx, ecx, arguments, 3);
+        port_call_stack(&port, 0x4b65d0, port_u32(&port, object, 0x160), port_u32(&port, text, 0), ebx, ecx, arguments,
+                        3);
     }
     port_set32(&port, ebp, -0x18u, 0);
     port_call(&port, 0x4ca210, text, 0, ebx, ecx);
@@ -630,8 +572,7 @@ uint32_t vertrix_port_object_place_label(PORT_SIGNATURE)
 
 /* The box destructors' shared parts. Mode 4 destroys an array: each element by the element
  * destructor (0x4ccb9f), the block freed by 0x4ca040 (with edx 0 when `clear` is set). */
-static uint32_t box_destroy_array(Port *port, uint32_t ebp, uint32_t object, uint32_t element,
-                                  int clear)
+static uint32_t box_destroy_array(Port *port, uint32_t ebp, uint32_t object, uint32_t element, int clear)
 {
     uint32_t block;
     port_set32(port, ebp, -0x44u, object);
@@ -643,8 +584,8 @@ static uint32_t box_destroy_array(Port *port, uint32_t ebp, uint32_t object, uin
 }
 
 /* Otherwise the method table is set at +0x158 and a guard record is entered in the state given. */
-static void box_destroy_enter(Port *port, uint32_t ebp, uint32_t object, uint32_t mode,
-                              uint32_t table, uint32_t guard, uint32_t state)
+static void box_destroy_enter(Port *port, uint32_t ebp, uint32_t object, uint32_t mode, uint32_t table, uint32_t guard,
+                              uint32_t state)
 {
     port_set32(port, object, 0x158, table);
     port_set32(port, ebp, -0x1cu, object);
@@ -658,8 +599,7 @@ static void box_destroy_enter(Port *port, uint32_t ebp, uint32_t object, uint32_
 /* The base destructor's result is freed by 0x4ca050 when mode 2 is set. */
 static uint32_t box_destroy_free(Port *port, uint32_t result, uint32_t edx, uint32_t mode)
 {
-    if (mode & 2)
-    {
+    if (mode & 2) {
         port_call(port, 0x4ca050, result, edx, mode, result);
         edx = vertrix_lift_edx;
     }
@@ -668,8 +608,7 @@ static uint32_t box_destroy_free(Port *port, uint32_t result, uint32_t edx, uint
 
 /* 0x4b5420's shape: the method table `table`, the element destructor `element`, the guard
  * record `guard` and the base destructor `base`. */
-static uint32_t box_destroy_with(PORT_SIGNATURE, uint32_t table, uint32_t element, uint32_t guard,
-                                 uint32_t base)
+static uint32_t box_destroy_with(PORT_SIGNATURE, uint32_t table, uint32_t element, uint32_t guard, uint32_t base)
 {
     Port port;
     uint8_t stack[0x48 + 8];
@@ -678,8 +617,7 @@ static uint32_t box_destroy_with(PORT_SIGNATURE, uint32_t table, uint32_t elemen
     uint32_t mode = entry->edx;
     uint32_t result;
     port_open_stack(&port, stack, calls, services, globals, entry, 0x48);
-    if (mode & 4)
-    {
+    if (mode & 4) {
         return box_destroy_array(&port, ebp, object, element, 0);
     }
     box_destroy_enter(&port, ebp, object, mode, table, guard, 0);
@@ -690,56 +628,47 @@ static uint32_t box_destroy_with(PORT_SIGNATURE, uint32_t table, uint32_t elemen
 
 uint32_t vertrix_port_object_destroy_call(PORT_SIGNATURE)
 {
-    return box_destroy_with(calls, services, globals, entry, 0x518174, 0x518190, 0x518130,
-                            0x4ac130);
+    return box_destroy_with(calls, services, globals, entry, 0x518174, 0x518190, 0x518130, 0x4ac130);
 }
 
 uint32_t vertrix_port_object_destroy_call_425e40(PORT_SIGNATURE)
 {
-    return box_destroy_with(calls, services, globals, entry, 0x5144d4, 0x5144f0, 0x514490,
-                            0x4ac130);
+    return box_destroy_with(calls, services, globals, entry, 0x5144d4, 0x5144f0, 0x514490, 0x4ac130);
 }
 
 uint32_t vertrix_port_object_destroy_call_4296a0(PORT_SIGNATURE)
 {
-    return box_destroy_with(calls, services, globals, entry, 0x5145a4, 0x5145c0, 0x514560,
-                            0x4ac130);
+    return box_destroy_with(calls, services, globals, entry, 0x5145a4, 0x5145c0, 0x514560, 0x4ac130);
 }
 
 uint32_t vertrix_port_object_destroy_call_42b600(PORT_SIGNATURE)
 {
-    return box_destroy_with(calls, services, globals, entry, 0x514894, 0x5148b0, 0x514850,
-                            0x4ac130);
+    return box_destroy_with(calls, services, globals, entry, 0x514894, 0x5148b0, 0x514850, 0x4ac130);
 }
 
 uint32_t vertrix_port_object_destroy_call_42bb20(PORT_SIGNATURE)
 {
-    return box_destroy_with(calls, services, globals, entry, 0x514914, 0x514930, 0x5148d0,
-                            0x4ac130);
+    return box_destroy_with(calls, services, globals, entry, 0x514914, 0x514930, 0x5148d0, 0x4ac130);
 }
 
 uint32_t vertrix_port_object_destroy_call_43a0b0(PORT_SIGNATURE)
 {
-    return box_destroy_with(calls, services, globals, entry, 0x514b14, 0x514b30, 0x514ad0,
-                            0x4ac130);
+    return box_destroy_with(calls, services, globals, entry, 0x514b14, 0x514b30, 0x514ad0, 0x4ac130);
 }
 
 uint32_t vertrix_port_object_destroy_call_43d400(PORT_SIGNATURE)
 {
-    return box_destroy_with(calls, services, globals, entry, 0x514d54, 0x514d70, 0x514d00,
-                            0x4b5630);
+    return box_destroy_with(calls, services, globals, entry, 0x514d54, 0x514d70, 0x514d00, 0x4b5630);
 }
 
 uint32_t vertrix_port_object_destroy_call_4b3500(PORT_SIGNATURE)
 {
-    return box_destroy_with(calls, services, globals, entry, 0x517cf4, 0x517d10, 0x517ca0,
-                            0x4b3140);
+    return box_destroy_with(calls, services, globals, entry, 0x517cf4, 0x517d10, 0x517ca0, 0x4b3140);
 }
 
 /* 0x4b6460's shape: the method table `table`, the element destructor `element` and the guard
  * record `guard`. */
-static uint32_t box_destroy_label_with(PORT_SIGNATURE, uint32_t table, uint32_t element,
-                                       uint32_t guard)
+static uint32_t box_destroy_label_with(PORT_SIGNATURE, uint32_t table, uint32_t element, uint32_t guard)
 {
     Port port;
     uint8_t stack[0x48 + 8];
@@ -749,8 +678,7 @@ static uint32_t box_destroy_label_with(PORT_SIGNATURE, uint32_t table, uint32_t 
     uint32_t box;
     uint32_t result;
     port_open_stack(&port, stack, calls, services, globals, entry, 0x48);
-    if (mode & 4)
-    {
+    if (mode & 4) {
         return box_destroy_array(&port, ebp, object, element, 0);
     }
     box_destroy_enter(&port, ebp, object, mode, table, guard, 3);
@@ -781,8 +709,7 @@ uint32_t vertrix_port_parser_destroy(PORT_SIGNATURE)
     uint32_t mode = entry->edx;
     uint32_t result;
     port_open_stack(&port, stack, calls, services, globals, entry, 0x48);
-    if (mode & 4)
-    {
+    if (mode & 4) {
         return box_destroy_array(&port, ebp, object, 0x513f10, 0);
     }
     port_set32(&port, object, 0x14, 0x517644);
@@ -809,8 +736,7 @@ uint32_t vertrix_port_screen_panel_destroy(PORT_SIGNATURE)
     uint32_t mode = entry->edx;
     uint32_t result;
     port_open_stack(&port, stack, calls, services, globals, entry, 0x48);
-    if (mode & 4)
-    {
+    if (mode & 4) {
         /* An array (element destructor 0x515100, freed by 0x4ca040), with the mode kept in ebx. */
         uint32_t block;
         port_set32(&port, ebp, -0x44u, object);
@@ -851,20 +777,17 @@ static uint32_t label_box_place_with(PORT_SIGNATURE, uint32_t construct)
     /* A label box (0x45fe10) with the handlers 0x443460 and 0x4486f0 (0x4ac8f0, 0x4ac930,
      * 0x4ac910), laid out (0x471820) and added to the list 0x54671c (0x4b5e70). */
     box = port_call(&port, construct, (uint32_t)(int32_t)(int16_t)entry->ebx,
-                    (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0xcu),
-                    (uint32_t)(int32_t)(int16_t)entry->eax, (uint32_t)(int32_t)(int16_t)entry->edx);
+                    (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0xcu), (uint32_t)(int32_t)(int16_t)entry->eax,
+                    (uint32_t)(int32_t)(int16_t)entry->edx);
     port_call(&port, 0x4ac8f0, box, 0x443460, (uint32_t)(int32_t)(int16_t)entry->eax,
               (uint32_t)(int32_t)(int16_t)entry->edx);
-    port_call(&port, 0x4ac930, box, 0, port_u32(&port, ebp, 0x10),
-              (uint32_t)(int32_t)(int16_t)entry->edx);
+    port_call(&port, 0x4ac930, box, 0, port_u32(&port, ebp, 0x10), (uint32_t)(int32_t)(int16_t)entry->edx);
     ecx = port_u32(&port, ebp, 0xa);
     port_call(&port, 0x4ac910, box, 0x4486f0, port_u32(&port, ebp, 0x10), ecx);
     arguments[0] = (uint32_t)(int32_t)(int16_t)(entry->ebx - port_u32(&port, ebp, 0x10));
-    arguments[1] =
-        (uint32_t)(int32_t)(int16_t)(port_u32(&port, ebp, -0xcu) - port_u32(&port, ebp, 0x14));
+    arguments[1] = (uint32_t)(int32_t)(int16_t)(port_u32(&port, ebp, -0xcu) - port_u32(&port, ebp, 0x14));
     port_call_stack(&port, 0x471820, box, port_u32(&port, ebp, 0x18),
-                    (uint32_t)((int32_t)port_u32(&port, ebp, 6) >> 16),
-                    (uint32_t)((int32_t)ecx >> 16), arguments, 2);
+                    (uint32_t)((int32_t)port_u32(&port, ebp, 6) >> 16), (uint32_t)((int32_t)ecx >> 16), arguments, 2);
     port_call(&port, 0x4b5e70, 0x54671c, box, (uint32_t)((int32_t)port_u32(&port, ebp, 6) >> 16),
               (uint32_t)((int32_t)ecx >> 16));
     return port_return(&port, box, vertrix_lift_edx);

@@ -5,8 +5,7 @@
 
 /* One glyph: its coverage bitmap (width x height bytes at pixels + offset), drawn at (x, y) from
  * the line's top left, and the advance to the next one. */
-typedef struct
-{
+typedef struct {
     uint8_t code;
     uint8_t width;
     uint8_t height;
@@ -16,8 +15,7 @@ typedef struct
     uint32_t offset;
 } FontGlyph;
 
-typedef struct
-{
+typedef struct {
     int line;
     int baseline;
     const FontGlyph *glyphs; /* ordered by code */

@@ -15,7 +15,6 @@ uint32_t vertrix_scene_lookup_pair(const VertrixCalls *calls, uint32_t object, u
 /* Original 0x4725f0 (ebx and ecx the caller's registers): 0x4b5eb0 looks up kind 0x190 in the
  * list 0x546744; a non-zero result has its dword +0x94c cleared. Returns that result, zero when
  * the object does not resolve or nothing is found. */
-uint32_t vertrix_scene_clear_marker(const VertrixCalls *calls,
-                                    const VertrixFactoryServices *services, uint32_t ebx,
+uint32_t vertrix_scene_clear_marker(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t ebx,
                                     uint32_t ecx);
 #endif

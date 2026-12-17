@@ -8,8 +8,7 @@
  * are reached through the injected call boundary and keep edx, ebx and ecx except for the results
  * in eax. */
 
-typedef struct VertrixTableDims
-{
+typedef struct VertrixTableDims {
     uint32_t count;
     uint32_t columns;
     uint32_t cell_width;
@@ -28,13 +27,11 @@ uint32_t vertrix_resource_column_build(const VertrixCalls *calls);
  * the 0x544bf4 entry, hand it the argument through 0x482e10 with the cell position as ebx and ecx,
  * and finish it through 0x483ed0 with 0x5b9c60. Returns the last eax; the argument when the grid is
  * empty, zero for zero columns. */
-uint32_t vertrix_resource_grid_finish(const VertrixCalls *calls, const VertrixTableDims *dims,
-                                      uint32_t argument);
+uint32_t vertrix_resource_grid_finish(const VertrixCalls *calls, const VertrixTableDims *dims, uint32_t argument);
 
 /* One run of 0x45ee30: the origin and spacing globals of a row of cells, in the order the original
  * reads them (0x4f9090, 0x4f9094, 0x4f9098 and 0x4f909c for the first run). */
-typedef struct VertrixCellRow
-{
+typedef struct VertrixCellRow {
     uint32_t left;
     uint32_t top;
     uint32_t spacing;
@@ -43,28 +40,26 @@ typedef struct VertrixCellRow
 
 /* Original 0x45ed10: finish the entry of 0x544a6c selected by eax, handing it edx. Returns the
  * eax of 0x483ed0. */
-uint32_t vertrix_resource_single_finish(const VertrixCalls *calls, uint32_t selector,
-                                        uint32_t argument);
+uint32_t vertrix_resource_single_finish(const VertrixCalls *calls, uint32_t selector, uint32_t argument);
 
 /* Original 0x45ee30: three rows of cells (12 of 0x544ba0, 12 of 0x544bbc and 7 of 0x544bd8), each
  * entry handed the argument through 0x482e10 at ebx = (spacing + 1) * index + left and ecx = top
  * and finished through 0x483ed0 with 0x5b9c60. ebx and ecx are the caller's values for the first
  * call. Returns the last eax. */
-uint32_t vertrix_resource_cell_rows(const VertrixCalls *calls, const VertrixCellRow rows[3],
-                                    uint32_t argument, uint32_t ebx, uint32_t ecx);
+uint32_t vertrix_resource_cell_rows(const VertrixCalls *calls, const VertrixCellRow rows[3], uint32_t argument,
+                                    uint32_t ebx, uint32_t ecx);
 
 /* Original 0x45f020: the 13 entries of 0x544b84 handed the argument at ebx = first[i] and
  * ecx = second[i] (the dword tables 0x4fbfe0 and 0x4fc014), finished with ecx = 4 * (i + 1).
  * Returns the last eax. */
-uint32_t vertrix_resource_paired_finish(const VertrixCalls *calls, const uint32_t first[13],
-                                        const uint32_t second[13], uint32_t argument);
+uint32_t vertrix_resource_paired_finish(const VertrixCalls *calls, const uint32_t first[13], const uint32_t second[13],
+                                        uint32_t argument);
 
 /* Original 0x45f140: the eight entries of the 0x544ac0 row first[column] (table 0x4fc050) offset
  * by second[line] (table 0x4fc058) handed the argument and finished; both tables have seven bytes.
  */
-uint32_t vertrix_resource_indexed_finish(const VertrixCalls *calls, const uint8_t first[7],
-                                         const uint8_t second[7], uint32_t line, uint32_t column,
-                                         uint32_t argument);
+uint32_t vertrix_resource_indexed_finish(const VertrixCalls *calls, const uint8_t first[7], const uint8_t second[7],
+                                         uint32_t line, uint32_t column, uint32_t argument);
 
 /* Original 0x45f1f0: the eight entries of 0x544d28 at ebx = 1 + 31 * index and ecx = 1 handed the
  * argument and finished. Returns the last eax. */
@@ -73,8 +68,7 @@ uint32_t vertrix_resource_stride_finish(const VertrixCalls *calls, uint32_t argu
 /* Original 0x45f250: count entries of 0x544d60 (flag one) or 0x544d44 (flag zero) at ecx = 1 + 49 *
  * index handed the argument, through 0x483ce0 as well when the flag is one, and finished. The
  * argument is returned for a zero count. */
-uint32_t vertrix_resource_flagged_finish(const VertrixCalls *calls, uint32_t argument,
-                                         uint32_t flag, uint32_t count);
+uint32_t vertrix_resource_flagged_finish(const VertrixCalls *calls, uint32_t argument, uint32_t flag, uint32_t count);
 
 /* Original fragment 0x45f1e0: initialize seven scratch bytes to 0..6 (the comparison table at
  * 0x53bcc8, element-compared at 0x43635e/0x436404). */

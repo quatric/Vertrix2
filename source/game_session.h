@@ -7,29 +7,21 @@
 #include "spawn.h"
 #include "value_flash.h"
 
-enum
-{
-    VERTRIX_CELL_SIZE = 24,
-    VERTRIX_PIECE_BLOCKS = 3,
-    VERTRIX_SESSION_LEVELS = 10
-};
+enum { VERTRIX_CELL_SIZE = 24, VERTRIX_PIECE_BLOCKS = 3, VERTRIX_SESSION_LEVELS = 10 };
 
 /* Sound events the board raises; the caller plays and clears them. */
-enum
-{
+enum {
     VERTRIX_EVENT_LEVEL_REFILL = 1, /* 0x43b9c0 plays enum 4 (bip up) when the counter refills */
     VERTRIX_EVENT_FIGURE = 2,       /* 0x451920: a figure matched, enum 11 (particules) */
-    VERTRIX_EVENT_ALERT =
-        16, /* the bonus meter object plays enum 8 (alerte) 500 ms after it fills */
-    VERTRIX_EVENT_PUSH = 32, /* stones land on the board (0x4526ad plays enum 2, push up) */
-    VERTRIX_EVENT_WIN = 8,   /* 0x43b770 plays enum 13 (excellent) when the race is won */
-    VERTRIX_EVENT_CHAIN = 4, /* 0x451920: the third and sixth chain step, enum 13 (excellent) */
-    VERTRIX_EVENT_LASER_DOWN = 64, /* [0x4f8194], enum 5 (FX06): a speed or level went down */
-    VERTRIX_EVENT_LASER_UP = 128   /* [0x4f8198], enum 6 (FX07): a speed went up */
+    VERTRIX_EVENT_ALERT = 16,       /* the bonus meter object plays enum 8 (alerte) 500 ms after it fills */
+    VERTRIX_EVENT_PUSH = 32,        /* stones land on the board (0x4526ad plays enum 2, push up) */
+    VERTRIX_EVENT_WIN = 8,          /* 0x43b770 plays enum 13 (excellent) when the race is won */
+    VERTRIX_EVENT_CHAIN = 4,        /* 0x451920: the third and sixth chain step, enum 13 (excellent) */
+    VERTRIX_EVENT_LASER_DOWN = 64,  /* [0x4f8194], enum 5 (FX06): a speed or level went down */
+    VERTRIX_EVENT_LASER_UP = 128    /* [0x4f8198], enum 6 (FX07): a speed went up */
 };
 
-typedef enum
-{
+typedef enum {
     VERTRIX_PHASE_PLAYING,
     VERTRIX_PHASE_CLEARING,
     VERTRIX_PHASE_MIXING,    /* the mix bonus (0x454830): blocks are swapped in pairs, play waits */
@@ -40,8 +32,7 @@ typedef enum
     VERTRIX_PHASE_WON /* the race limit was reached (0x43b720), the other board is stopped */
 } VertrixPhase;
 
-typedef struct
-{
+typedef struct {
     unsigned left : 1;
     unsigned right : 1;
     unsigned down : 1;
@@ -53,8 +44,7 @@ typedef struct
  * figures first), collapse and the score 0x43ba90. The board origin is the pixel (0, 0). Level
  * progress follows the documented 0x43b9c0 (reward subtracted from a counter of 12). Pacing of the
  * clearing flash is a platform choice, not recovered. */
-typedef struct
-{
+typedef struct {
     uint8_t board[COLS][ROWS];
     uint8_t mask[COLS][ROWS];
     VertrixFallingPiece piece;
@@ -83,17 +73,17 @@ typedef struct
     uint32_t clear_timer;
     VertrixPhase phase;
     int paused;
-    int won;               /* player +0x464 */
-    uint32_t chain_total;  /* player +0x188: the rewards of the chain so far */
-    uint32_t outgoing;     /* stone rows this player sends (+0x3f0), read and cleared by the game */
-    uint32_t incoming;     /* stone rows waiting for this board (the opponent's +0x3f0) */
-    uint32_t meter;        /* the bonus meter, player +0x18c (0..3) */
-    int32_t alert_wait;    /* ms before the alert plays, -1 when idle */
-    uint32_t race_limit;   /* [0x532b34] while the mode is the race, else 0 */
-    uint8_t mix_mode;      /* player +0x434: 0 normal blocks, 1 with bombs, 2 all (0x435e80) */
-    uint32_t mix_timer;    /* milliseconds towards the next swap */
-    uint32_t freeze_left;  /* milliseconds the freeze bonus still holds the board */
-    uint32_t insert_timer; /* milliseconds the column has been sliding */
+    int won;                       /* player +0x464 */
+    uint32_t chain_total;          /* player +0x188: the rewards of the chain so far */
+    uint32_t outgoing;             /* stone rows this player sends (+0x3f0), read and cleared by the game */
+    uint32_t incoming;             /* stone rows waiting for this board (the opponent's +0x3f0) */
+    uint32_t meter;                /* the bonus meter, player +0x18c (0..3) */
+    int32_t alert_wait;            /* ms before the alert plays, -1 when idle */
+    uint32_t race_limit;           /* [0x532b34] while the mode is the race, else 0 */
+    uint8_t mix_mode;              /* player +0x434: 0 normal blocks, 1 with bombs, 2 all (0x435e80) */
+    uint32_t mix_timer;            /* milliseconds towards the next swap */
+    uint32_t freeze_left;          /* milliseconds the freeze bonus still holds the board */
+    uint32_t insert_timer;         /* milliseconds the column has been sliding */
     uint8_t insert_column[ROWS];   /* the dealt column, 0xff for an empty cell */
     uint8_t mix_marks[COLS][ROWS]; /* the marker grid: 1 waiting, 2 swapped (board +0xb94) */
     uint8_t rise_row[COLS];        /* the dealt bottom row, 0xff for none (board +0x980) */
@@ -112,16 +102,14 @@ void vertrix_session_start(VertrixSession *session, uint32_t seed, uint32_t diff
 /* As vertrix_session_start with the match options: the start speed (+0x17c, 0..9) and the level
  * limit of the race (0 for none), see the options page of the original. */
 void vertrix_session_start_options(VertrixSession *session, uint32_t seed, uint32_t difficulty,
-                                   const VertrixAnimationRange ranges[7], uint32_t speed,
-                                   uint32_t race_limit);
+                                   const VertrixAnimationRange ranges[7], uint32_t speed, uint32_t race_limit);
 /* The attack: stone rows the other player's chain sent (0x452250 / 0x4316c0). */
 void vertrix_session_receive(VertrixSession *session, uint32_t rows);
 /* The speed bonuses (0x43b810, 0x43b800, 0x452d70). */
 int vertrix_session_set_speed(VertrixSession *session, int32_t speed);
 int vertrix_session_add_speed(VertrixSession *session, int32_t amount);
 void vertrix_session_exchange_speeds(VertrixSession *a, VertrixSession *b);
-int vertrix_session_apply_speed_effect(VertrixSession *self, VertrixSession *opponent, int id,
-                                       uint32_t amount);
+int vertrix_session_apply_speed_effect(VertrixSession *self, VertrixSession *opponent, int id, uint32_t amount);
 /* The mix bonus (dispatcher id 7, parameter 1..3 selects the mode 0..2): returns 1 when it started
  * (the board is playing and at least two blocks are marked, 0x436030). */
 int vertrix_session_start_mix(VertrixSession *session, int parameter);
@@ -137,8 +125,7 @@ void vertrix_session_random_speed(VertrixSession *session);
 /* The effect dispatcher (0x43c140) for the ids ported so far: 2, 6 to 9, 12 to 16, 19 to 22 and
  * 0x18 (the parameter is the second table byte). Returns 1 when the id was applied. self is the
  * player who plays the bonus, target the opponent. */
-int vertrix_session_apply_effect(VertrixSession *self, VertrixSession *target, int id,
-                                 int parameter);
+int vertrix_session_apply_effect(VertrixSession *self, VertrixSession *target, int id, int parameter);
 /* The column bonuses (dispatcher ids 13 and 20, 0x453f40): type 0 deals random kinds, 1 alternates
  * stones and random kinds, 2 is all stones (the rows 0 to 2 of the pattern table 0x4f9ad8). The
  * column is dealt at once (0x431780, push up sound) and slides in for twelve ticks of 48 ms

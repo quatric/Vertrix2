@@ -40,39 +40,32 @@ static int copy_tree(const char *from, const char *to)
     mkdir(to, 0777);
     DIR *dir = opendir(from);
     struct dirent *entry;
-    while (dir && (entry = readdir(dir)) != NULL)
-    {
+    while (dir && (entry = readdir(dir)) != NULL) {
         char source[300];
         char target[300];
         snprintf(source, sizeof source, "%s/%s", from, entry->d_name);
         snprintf(target, sizeof target, "%s/%s", to, entry->d_name);
-        if (entry->d_type == DT_DIR)
-        {
+        if (entry->d_type == DT_DIR) {
             copied |= copy_tree(source, target);
             continue;
         }
         FILE *in = fopen(source, "rb");
         FILE *out = in ? fopen(target, "wb") : NULL;
-        if (out)
-        {
+        if (out) {
             static char buffer[64 * 1024];
             size_t n;
-            while ((n = fread(buffer, 1, sizeof buffer, in)) > 0 && fwrite(buffer, 1, n, out) == n)
-            {
+            while ((n = fread(buffer, 1, sizeof buffer, in)) > 0 && fwrite(buffer, 1, n, out) == n) {
             }
             copied = 1;
         }
-        if (out)
-        {
+        if (out) {
             fclose(out);
         }
-        if (in)
-        {
+        if (in) {
             fclose(in);
         }
     }
-    if (dir)
-    {
+    if (dir) {
         closedir(dir);
     }
     return copied;
@@ -82,8 +75,7 @@ static int copy_tree(const char *from, const char *to)
  * (tools/make_cia.sh). */
 int console_import_bundled(const char *folder)
 {
-    if (R_FAILED(romfsInit()))
-    {
+    if (R_FAILED(romfsInit())) {
         return 0;
     }
     const int copied = copy_tree("romfs:", folder);
@@ -100,8 +92,7 @@ uint64_t console_microseconds(void)
 /* Nintendo's labels to the shell's positions: A is the right face button, B the bottom one. */
 void console_read_input(uint32_t pads[2], int *touched, int *touch_x, int *touch_y)
 {
-    static const struct
-    {
+    static const struct {
         u32 key;
         uint32_t shell;
     } map[] = {{KEY_UP, SHELL_PAD_UP},
@@ -119,15 +110,13 @@ void console_read_input(uint32_t pads[2], int *touched, int *touch_x, int *touch
     hidScanInput();
     const u32 held = hidKeysHeld();
     pads[0] = 0;
-    for (unsigned i = 0; i < sizeof map / sizeof map[0]; ++i)
-    {
+    for (unsigned i = 0; i < sizeof map / sizeof map[0]; ++i) {
         pads[0] |= held & map[i].key ? map[i].shell : 0;
     }
     pads[1] = 0;
     touchPosition touch = {0};
     *touched = (held & KEY_TOUCH) != 0;
-    if (*touched)
-    {
+    if (*touched) {
         hidTouchRead(&touch);
     }
     *touch_x = touch.px;
@@ -137,8 +126,7 @@ void console_read_input(uint32_t pads[2], int *touched, int *touch_x, int *touch
 /* The programs are installed titles (the .cia files): unique IDs f7a10 to f7a14, as the Makefile
  * packs them. Run from the Homebrew Launcher or an emulator, there are none and the .3dsx files
  * beside the menu are started instead. */
-static const struct
-{
+static const struct {
     const char *name;
     u64 id;
 } titles[] = {{"vertrix", 0x000400000f7a1000ull},
@@ -150,20 +138,17 @@ static const struct
 static u64 installed_title(const char *path)
 {
     static int am = -1;
-    if (am < 0)
-    {
+    if (am < 0) {
         am = R_SUCCEEDED(amInit());
     }
     const char *name = strrchr(path, '/');
     name = name ? name + 1 : path;
-    for (unsigned i = 0; am && i < sizeof titles / sizeof titles[0]; ++i)
-    {
+    for (unsigned i = 0; am && i < sizeof titles / sizeof titles[0]; ++i) {
         const size_t length = strlen(titles[i].name);
         u64 id = titles[i].id;
         AM_TitleEntry entry;
         if (strncmp(name, titles[i].name, length) == 0 && strcmp(name + length, ".3dsx") == 0 &&
-            R_SUCCEEDED(AM_GetTitleInfo(MEDIATYPE_SD, 1, &id, &entry)))
-        {
+            R_SUCCEEDED(AM_GetTitleInfo(MEDIATYPE_SD, 1, &id, &entry))) {
             return id;
         }
     }
@@ -172,13 +157,11 @@ static u64 installed_title(const char *path)
 
 int console_program_state(const char *path)
 {
-    if (installed_title(path))
-    {
+    if (installed_title(path)) {
         return 2;
     }
     FILE *file = fopen(path, "rb");
-    if (file)
-    {
+    if (file) {
         fclose(file);
     }
     return file != NULL;
@@ -192,12 +175,10 @@ static u32 next_arguments[0x400 / 4];
 int console_chain(const char *path, const char *argument)
 {
     next_title = installed_title(path);
-    if (next_title)
-    {
+    if (next_title) {
         return 1;
     }
-    if (strncmp(path, "sdmc:/", 6) != 0)
-    {
+    if (strncmp(path, "sdmc:/", 6) != 0) {
         return 0;
     }
     snprintf(next_program, sizeof next_program, "%s", path + 5); /* "/3ds/...", as hb:ldr takes */
@@ -205,11 +186,9 @@ int console_chain(const char *path, const char *argument)
     char *out = (char *)&next_arguments[1];
     const char *end = (const char *)next_arguments + sizeof next_arguments;
     const char *args[2] = {path, argument};
-    for (int i = 0; i < 2 && args[i]; ++i)
-    {
+    for (int i = 0; i < 2 && args[i]; ++i) {
         const size_t length = strlen(args[i]) + 1;
-        if (out + length > end)
-        {
+        if (out + length > end) {
             break;
         }
         memcpy(out, args[i], length);
@@ -231,28 +210,23 @@ static Result hbldr_request(Handle service, u32 command, const void *data, u32 s
 
 void console_finish(int closing)
 {
-    if (closing)
-    {
+    if (closing) {
         return;
     }
-    if (next_title)
-    {
+    if (next_title) {
         aptSetChainloader(next_title, MEDIATYPE_SD);
         return;
     }
-    if (!next_program[0])
-    {
+    if (!next_program[0]) {
         return;
     }
     Handle service;
-    if (R_FAILED(svcConnectToPort(&service, "hb:ldr")))
-    {
+    if (R_FAILED(svcConnectToPort(&service, "hb:ldr"))) {
         return; /* not under Luma3DS's loader (an emulator): back to the HOME Menu */
     }
     /* 2: SetTarget, 3: SetArgv. */
     if (R_SUCCEEDED(hbldr_request(service, 2, next_program, strlen(next_program) + 1)) &&
-        R_SUCCEEDED(hbldr_request(service, 3, next_arguments, sizeof next_arguments)))
-    {
+        R_SUCCEEDED(hbldr_request(service, 3, next_arguments, sizeof next_arguments))) {
         aptSetChainloaderToSelf();
     }
     svcCloseHandle(service);

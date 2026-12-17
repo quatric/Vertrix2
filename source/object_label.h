@@ -17,9 +17,9 @@
  * +0x16 plus word +0xf8 minus one when +0x16c is set. 0x4ca210 releases the temporary.
  * The original returns the saved exception chain head, which no caller uses; returns one, or
  * zero when a storage is short or does not resolve. */
-int vertrix_object_place_label(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                               uint32_t object, uint32_t parent, uint32_t ebx, uint32_t ecx,
-                               uint32_t flag_x_arg, uint32_t flag_y_arg, uint32_t temp);
+int vertrix_object_place_label(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t object,
+                               uint32_t parent, uint32_t ebx, uint32_t ecx, uint32_t flag_x_arg, uint32_t flag_y_arg,
+                               uint32_t temp);
 
 /* Original 0x4b65d0 (eax = object, edx = text, ecx = x1, bl = glyph byte, stack arguments x2, y1
  * and y2 at ebp + 8..0x10, ret 0xc; frame is the token for ebp). 0x4ca370 assigns the text to
@@ -30,7 +30,7 @@ int vertrix_object_place_label(const VertrixCalls *calls, const VertrixFactorySe
  * become +0xf4 and +0xf8, the low words at -0x10 and -0xc become +0xe and +0x16. The call site
  * returns the four dwords in out_value, stack_rest[4], out_ebx and out_ecx. *result is the
  * original's eax, the dword at -0x14. Returns zero when a storage does not resolve. */
-int vertrix_object_label_text(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                              uint32_t frame, uint32_t object, uint32_t text, uint32_t x1,
-                              uint32_t glyph, const uint32_t arguments[3], uint32_t *result);
+int vertrix_object_label_text(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                              uint32_t object, uint32_t text, uint32_t x1, uint32_t glyph, const uint32_t arguments[3],
+                              uint32_t *result);
 #endif

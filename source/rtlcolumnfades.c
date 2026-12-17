@@ -3,8 +3,7 @@
 /* Screens faded in column by column. */
 
 /* The registers 0x422c50 carries from call to call. */
-typedef struct WipeRegisters
-{
+typedef struct WipeRegisters {
     uint32_t eax;
     uint32_t edx;
     uint32_t ebx;
@@ -14,18 +13,15 @@ typedef struct WipeRegisters
     uint32_t ebp;
 } WipeRegisters;
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
 
-static uint32_t call(Port *port, WipeRegisters *r, uint32_t target, const uint32_t *stack,
-                     unsigned count)
+static uint32_t call(Port *port, WipeRegisters *r, uint32_t target, const uint32_t *stack, unsigned count)
 {
-    r->eax = call_frame(port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp, stack,
-                        count);
+    r->eax = call_frame(port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp, stack, count);
     r->edx = vertrix_lift_edx;
     return r->eax;
 }
@@ -45,10 +41,7 @@ static uint32_t call(Port *port, WipeRegisters *r, uint32_t target, const uint32
  * 0x5405cc 0. eax the restored chain, edx kept. */
 uint32_t vertrix_port_screen_wipe_in_422c50(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x48
-    };
+    enum { BELOW = 0x48 };
     Port port;
     uint8_t stack[BELOW + 8];
     WipeRegisters r;
@@ -76,8 +69,7 @@ uint32_t vertrix_port_screen_wipe_in_422c50(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x40u, 0x4ec1ec);
     port_set32(&port, ebp, -0x3cu, 0x5141fc);
     port_set32(&port, ebp, -0x38u, 0);
-    if (port_u8(&port, 0, 0x5405cc) == 0)
-    {
+    if (port_u8(&port, 0, 0x5405cc) == 0) {
         r.edx = (r.edx & 0xffffff00u) | 1;
         port_set32(&port, 0, 0x5405d0, 0);
         port_set8(&port, 0, 0x5405cc, 1);
@@ -92,15 +84,13 @@ uint32_t vertrix_port_screen_wipe_in_422c50(PORT_SIGNATURE)
     call(&port, &r, 0x41d670, NULL, 0);
     call(&port, &r, 0x472350, NULL, 0);
     r.eax = 0x54676c;
-    if (call(&port, &r, 0x4b5eb0, NULL, 0) != 0)
-    {
+    if (call(&port, &r, 0x4b5eb0, NULL, 0) != 0) {
         r.eax = port_u32(&port, r.eax, 0x58);
     }
     port_set32(&port, ebp, -0x2cu, r.eax);
     r.eax = 0x5b9c50;
     call(&port, &r, 0x486d00, NULL, 0);
-    if (port_u32(&port, 0, 0x5405d0) == 0)
-    {
+    if (port_u32(&port, 0, 0x5405d0) == 0) {
         uint32_t picture = port_u32(&port, 0, 0x558c80);
         uint32_t args[4];
         args[0] = 0;
@@ -115,18 +105,15 @@ uint32_t vertrix_port_screen_wipe_in_422c50(PORT_SIGNATURE)
     }
     target = port_u32(&port, ebp, -0x2cu);
     r.esi = target;
-    if (target != port_u32(&port, 0, 0x5405d0))
-    {
-        if (port_u8(&port, screen, 0xc8) != 0)
-        {
+    if (target != port_u32(&port, 0, 0x5405d0)) {
+        if (port_u8(&port, screen, 0xc8) != 0) {
             uint32_t old = port_u32(&port, 0, 0x558c80);
             uint32_t shown = port_u32(&port, 0, 0x5405d0);
             uint32_t end;
             uint32_t args[4];
             r.edi = port_u32(&port, 0, 0x4f9d94);
             end = shown + r.edi;
-            if (end >= port_u32(&port, old, 4))
-            {
+            if (end >= port_u32(&port, old, 4)) {
                 end = port_u32(&port, old, 4);
             }
             args[0] = shown;
@@ -153,8 +140,7 @@ uint32_t vertrix_port_screen_wipe_in_422c50(PORT_SIGNATURE)
             r.ecx = 0;
             call(&port, &r, 0x47ce10, args, 4);
         }
-        if (port_u8(&port, screen, 0xc8) != 0)
-        {
+        if (port_u8(&port, screen, 0xc8) != 0) {
             uint32_t step;
             LiftFlags flags = {0};
             r.ebx = port_u32(&port, 0, 0x4f9d94) + 1;
@@ -168,17 +154,14 @@ uint32_t vertrix_port_screen_wipe_in_422c50(PORT_SIGNATURE)
             port_set32(&port, ebp, -0x30u, 0);
             port_set32(&port, ebp, -0x28u, 0);
             r.edx = step;
-            if (r.ecx != 0)
-            {
+            if (r.ecx != 0) {
                 r.edi = step;
                 port_set32(&port, ebp, -0x20u, step);
                 port_set8(&port, ebp, -0x18u, step);
                 r.eax = (step & 0xffff0000u) | (step & 0xff);
                 port_set8(&port, ebp, -0x1cu, step);
-                do
-                {
-                    if (r.esi < port_u32(&port, port_u32(&port, 0, 0x558c80), 4))
-                    {
+                do {
+                    if (r.esi < port_u32(&port, port_u32(&port, 0, 0x558c80), 4)) {
                         uint32_t args[1];
                         uint32_t sprite;
                         r.eax = port_u32(&port, 0, 0x558c88);
@@ -188,8 +171,7 @@ uint32_t vertrix_port_screen_wipe_in_422c50(PORT_SIGNATURE)
                         r.ebx = 0;
                         sprite = call(&port, &r, 0x4723a0, args, 1);
                         r.edx = sprite;
-                        if (sprite != 0)
-                        {
+                        if (sprite != 0) {
                             uint32_t kind;
                             r.ebx = port_u32(&port, ebp, -0x30u);
                             port_set16(&port, sprite, 0x16, r.ebx);
@@ -197,23 +179,18 @@ uint32_t vertrix_port_screen_wipe_in_422c50(PORT_SIGNATURE)
                             port_set16(&port, sprite, 0xe, r.esi);
                             kind = port_u8(&port, screen, 0xc8);
                             r.ecx = (r.ecx & 0xffffff00u) | kind;
-                            if (kind == 2)
-                            {
+                            if (kind == 2) {
                                 uint32_t fade = port_u8(&port, ebp, -0x1cu);
                                 r.ebx = (r.ebx & 0xffffff00u) | ((0x64 - fade) & 0xff);
                                 r.ecx = (r.ecx & 0xffff00ffu) | (fade << 8);
                                 port_set8(&port, sprite, 0x93, 1);
                                 port_set8(&port, sprite, 0x4e, 0x64 - fade);
-                            }
-                            else if (kind == 3)
-                            {
+                            } else if (kind == 3) {
                                 port_set8(&port, sprite, 0x4e, 0);
                                 r.ebx = 0x64 - r.edi;
                                 port_set8(&port, sprite, 0x93, 1);
                                 port_set16(&port, sprite, 0x48, r.ebx);
-                            }
-                            else if (kind == 4)
-                            {
+                            } else if (kind == 4) {
                                 port_set16(&port, sprite, 0x48, r.edi);
                             }
                             port_set8(&port, sprite, 0x94, 1);
@@ -221,8 +198,7 @@ uint32_t vertrix_port_screen_wipe_in_422c50(PORT_SIGNATURE)
                         }
                     }
                     {
-                        uint32_t fade =
-                            (port_u8(&port, ebp, -0x1cu) + port_u8(&port, ebp, -0x18u)) & 0xff;
+                        uint32_t fade = (port_u8(&port, ebp, -0x1cu) + port_u8(&port, ebp, -0x18u)) & 0xff;
                         r.eax = (r.eax & 0xffffff00u) | port_u8(&port, ebp, -0x18u);
                         r.edx = port_u32(&port, ebp, -0x20u);
                         r.esi++;
@@ -254,8 +230,7 @@ uint32_t vertrix_port_screen_wipe_in_422c50(PORT_SIGNATURE)
     call(&port, &r, 0x41de80, NULL, 0);
     r.eax = screen;
     call(&port, &r, 0x41ddf0, NULL, 0);
-    if (call(&port, &r, 0x472360, NULL, 0) == 1)
-    {
+    if (call(&port, &r, 0x472360, NULL, 0) == 1) {
         call(&port, &r, 0x472330, NULL, 0);
         r.eax = screen;
         call(&port, &r, 0x41ac80, NULL, 0);

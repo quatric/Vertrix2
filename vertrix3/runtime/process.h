@@ -20,8 +20,7 @@ extern const char v3_game_title[];
 extern const char v3_archive[];
 extern const char v3_wii_folder[];
 
-enum
-{
+enum {
     V3_HANDLE_THREAD = 1,
     V3_HANDLE_EVENT,
     V3_HANDLE_MUTEX,
@@ -33,13 +32,9 @@ enum
     V3_HANDLE_WAVE
 };
 
-enum
-{
-    V3_TLS_SLOTS = 64
-};
+enum { V3_TLS_SLOTS = 64 };
 
-typedef struct V3Thread
-{
+typedef struct V3Thread {
     Cpu cpu;
     uint32_t id;
     uint32_t handle;
@@ -68,8 +63,7 @@ void v3_note_region(uint32_t address, uint32_t size);
 void v3_process_init(const char *command_line);
 
 /* Import tables of the modules in vertrix3/win32. */
-typedef struct
-{
+typedef struct {
     const char *name;
     V3Code code;
 } V3Export;

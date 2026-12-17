@@ -16,16 +16,12 @@
  * +0x32 and the dwords +0x58, +0x5c and +0x60 are set around 0x4ac8f0 (handler 0x459be0), 0x4ad510
  * (bounds from the dwords at +6 and +8), 0x4ac7d0, 0x4ac510 and 0x4b5e70 (list 0x54671c), and
  * 0x4ca210 releases the local. The services resolve the globals and the string header. */
-enum
-{
-    VERTRIX_TITLE_FIRST_GLOBALS = 0x4f8a48,
-    VERTRIX_TITLE_SECOND_GLOBALS = 0x4f8a50
-};
+enum { VERTRIX_TITLE_FIRST_GLOBALS = 0x4f8a48, VERTRIX_TITLE_SECOND_GLOBALS = 0x4f8a50 };
 
-int vertrix_title_letter_first(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                               uint32_t frame, uint32_t mode);
-int vertrix_title_letter_second(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                                uint32_t frame, uint32_t mode);
+int vertrix_title_letter_first(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                               uint32_t mode);
+int vertrix_title_letter_second(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                                uint32_t mode);
 
 /* Original 0x4713d0: complete normal first-letter construction with mandatory Calls/resolve.
  * Runtime callbacks receive exact original register/stack arguments; actor/string/global reads
@@ -36,12 +32,10 @@ int vertrix_title_letter_second(const VertrixCalls *calls, const VertrixFactoryS
  * Missing boundaries reject before effects. Failed resolution returns zero retaining completed
  * effects; allocation/null-object faults, callback register clobbers and exception unwinding or
  * mutations to saved exception stack storage remain outside the normal boundary. */
-uint32_t vertrix_title_letter_first_call(const VertrixCalls *calls,
-                                         const VertrixFactoryServices *services, uint32_t frame,
-                                         uint32_t mode, uint32_t previous_exception);
+uint32_t vertrix_title_letter_first_call(const VertrixCalls *calls, const VertrixFactoryServices *services,
+                                         uint32_t frame, uint32_t mode, uint32_t previous_exception);
 /* Original 0x4715a0: same normal boundary for the second letter, with its alternate text/type
  * token and priority byte. */
-uint32_t vertrix_title_letter_second_call(const VertrixCalls *calls,
-                                          const VertrixFactoryServices *services, uint32_t frame,
-                                          uint32_t mode, uint32_t previous_exception);
+uint32_t vertrix_title_letter_second_call(const VertrixCalls *calls, const VertrixFactoryServices *services,
+                                          uint32_t frame, uint32_t mode, uint32_t previous_exception);
 #endif

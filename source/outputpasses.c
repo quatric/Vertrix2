@@ -25,85 +25,62 @@ uint32_t vertrix_port_decoder_output_pass_prepare_4c14b7(PORT_SIGNATURE)
     uint32_t inputs;
     port_open(&port, calls, services, globals, entry);
     master = port_u32(&port, cinfo, 0x1a4);
-    if (port_u32(&port, master, 8) != 0)
-    {
+    if (port_u32(&port, master, 8) != 0) {
         port_set32(&port, master, 8, 0);
         ecx = port_u32(&port, cinfo, 0x1cc);
-        port_call_with(&port, port_u32(&port, ecx, 0), cinfo, 0, entry->ebx, ecx, entry->esi,
-                       entry->edi, ebp);
+        port_call_with(&port, port_u32(&port, ecx, 0), cinfo, 0, entry->ebx, ecx, entry->esi, entry->edi, ebp);
         ecx = port_u32(&port, cinfo, 0x1b0);
-        port_call_with(&port, port_u32(&port, ecx, 0), cinfo, 2, entry->ebx, ecx, entry->esi,
-                       entry->edi, ebp);
+        port_call_with(&port, port_u32(&port, ecx, 0), cinfo, 2, entry->ebx, ecx, entry->esi, entry->edi, ebp);
         ecx = port_u32(&port, cinfo, 0x1a8);
-        port_call_with(&port, port_u32(&port, ecx, 0), cinfo, 2, entry->ebx, ecx, entry->esi,
-                       entry->edi, ebp);
-    }
-    else
-    {
-        if (port_u32(&port, cinfo, 0x54) != 0 && port_u32(&port, cinfo, 0x88) == 0)
-        {
-            if (port_u32(&port, cinfo, 0x5c) != 0 && port_u32(&port, cinfo, 0x6c) != 0)
-            {
+        port_call_with(&port, port_u32(&port, ecx, 0), cinfo, 2, entry->ebx, ecx, entry->esi, entry->edi, ebp);
+    } else {
+        if (port_u32(&port, cinfo, 0x54) != 0 && port_u32(&port, cinfo, 0x88) == 0) {
+            if (port_u32(&port, cinfo, 0x5c) != 0 && port_u32(&port, cinfo, 0x6c) != 0) {
                 port_set32(&port, cinfo, 0x1cc, port_u32(&port, master, 0x18));
                 port_set32(&port, master, 8, 1);
-            }
-            else if (port_u32(&port, cinfo, 0x64) != 0)
-            {
+            } else if (port_u32(&port, cinfo, 0x64) != 0) {
                 port_set32(&port, cinfo, 0x1cc, port_u32(&port, master, 0x14));
-            }
-            else
-            {
+            } else {
                 port_set32(&port, port_u32(&port, cinfo, 0), 0x14, 0x2e);
                 edx = port_u32(&port, cinfo, 0);
-                port_call_with(&port, port_u32(&port, edx, 0), cinfo, edx, entry->ebx, ecx,
-                               entry->esi, entry->edi, ebp);
+                port_call_with(&port, port_u32(&port, edx, 0), cinfo, edx, entry->ebx, ecx, entry->esi, entry->edi,
+                               ebp);
             }
         }
         edx = port_u32(&port, cinfo, 0x1c0);
-        port_call_with(&port, port_u32(&port, edx, 0), cinfo, edx, entry->ebx, ecx, entry->esi,
-                       entry->edi, ebp);
+        port_call_with(&port, port_u32(&port, edx, 0), cinfo, edx, entry->ebx, ecx, entry->esi, entry->edi, ebp);
         edx = port_u32(&port, cinfo, 0x1ac);
-        port_call_with(&port, port_u32(&port, edx, 8), cinfo, edx, entry->ebx, ecx, entry->esi,
-                       entry->edi, ebp);
-        if (port_u32(&port, cinfo, 0x44) == 0)
-        {
-            if (port_u32(&port, master, 0x10) == 0)
-            {
+        port_call_with(&port, port_u32(&port, edx, 8), cinfo, edx, entry->ebx, ecx, entry->esi, entry->edi, ebp);
+        if (port_u32(&port, cinfo, 0x44) == 0) {
+            if (port_u32(&port, master, 0x10) == 0) {
                 edx = port_u32(&port, cinfo, 0x1c8);
-                port_call_with(&port, port_u32(&port, edx, 0), cinfo, edx, entry->ebx, ecx,
-                               entry->esi, entry->edi, ebp);
+                port_call_with(&port, port_u32(&port, edx, 0), cinfo, edx, entry->ebx, ecx, entry->esi, entry->edi,
+                               ebp);
             }
             edx = port_u32(&port, cinfo, 0x1c4);
-            port_call_with(&port, port_u32(&port, edx, 0), cinfo, edx, entry->ebx, ecx, entry->esi,
-                           entry->edi, ebp);
-            if (port_u32(&port, cinfo, 0x54) != 0)
-            {
+            port_call_with(&port, port_u32(&port, edx, 0), cinfo, edx, entry->ebx, ecx, entry->esi, entry->edi, ebp);
+            if (port_u32(&port, cinfo, 0x54) != 0) {
                 ecx = port_u32(&port, cinfo, 0x1cc);
-                port_call_with(&port, port_u32(&port, ecx, 0), cinfo, port_u32(&port, master, 8),
-                               entry->ebx, ecx, entry->esi, entry->edi, ebp);
+                port_call_with(&port, port_u32(&port, ecx, 0), cinfo, port_u32(&port, master, 8), entry->ebx, ecx,
+                               entry->esi, entry->edi, ebp);
             }
             ecx = port_u32(&port, cinfo, 0x1b0);
             edx = port_u32(&port, master, 8) != 0 ? 3 : 0;
-            port_call_with(&port, port_u32(&port, ecx, 0), cinfo, edx, entry->ebx, ecx, entry->esi,
-                           entry->edi, ebp);
+            port_call_with(&port, port_u32(&port, ecx, 0), cinfo, edx, entry->ebx, ecx, entry->esi, entry->edi, ebp);
             ecx = port_u32(&port, cinfo, 0x1a8);
-            port_call_with(&port, port_u32(&port, ecx, 0), cinfo, 0, entry->ebx, ecx, entry->esi,
-                           entry->edi, ebp);
+            port_call_with(&port, port_u32(&port, ecx, 0), cinfo, 0, entry->ebx, ecx, entry->esi, entry->edi, ebp);
         }
     }
     eax = cinfo;
     progress = port_u32(&port, cinfo, 8);
-    if (progress != 0)
-    {
+    if (progress != 0) {
         port_set32(&port, progress, 0xc, port_u32(&port, master, 0xc));
         edx = port_u32(&port, master, 0xc) + (port_u32(&port, master, 8) != 0 ? 2 : 1);
         port_set32(&port, port_u32(&port, cinfo, 8), 0x10, edx);
-        if (port_u32(&port, cinfo, 0x40) != 0)
-        {
+        if (port_u32(&port, cinfo, 0x40) != 0) {
             inputs = port_u32(&port, cinfo, 0x1b4);
             eax = inputs;
-            if (port_u32(&port, inputs, 0x14) == 0)
-            {
+            if (port_u32(&port, inputs, 0x14) == 0) {
                 progress = port_u32(&port, cinfo, 8);
                 eax = port_u32(&port, cinfo, 0x6c) != 0 ? 2 : 1;
                 port_set32(&port, progress, 0x10, port_u32(&port, progress, 0x10) + eax);

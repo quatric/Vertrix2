@@ -11,6 +11,5 @@
  * No host floating arithmetic is used. x87 status/environment and unmasked traps
  * are excluded. Unsupported arithmetic or a missing required error boundary fails
  * without changing state. Signed-zero fast paths precede mode validation. */
-int vertrix_rtl_double_multiply_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call,
-                                     void *context);
+int vertrix_rtl_double_multiply_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call, void *context);
 #endif

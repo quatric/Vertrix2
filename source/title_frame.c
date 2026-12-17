@@ -1,8 +1,7 @@
 #include "title_frame.h"
 
 /* Static flags and slots of the original, named by what the frame does with them. */
-enum
-{
+enum {
     STARTED = 0x540338,       /* byte: the first frame's setup has run */
     LISTS_STARTED = 0x54033c, /* dword: the scene lists have been started this screen */
     SCREEN_MODE = 0x532b40,   /* dword: 1 while the screen has a transition */
@@ -45,11 +44,9 @@ static void install_handler(const VertrixCalls *calls, uint32_t form, uint32_t h
     call_with_edx(calls, 0x418840, form, handler);
 }
 
-uint32_t vertrix_title_frame(const VertrixCalls *calls, const VertrixGlobals *globals,
-                             uint32_t form)
+uint32_t vertrix_title_frame(const VertrixCalls *calls, const VertrixGlobals *globals, uint32_t form)
 {
-    if ((read_dword(globals, STARTED) & 0xff) == 0)
-    {
+    if ((read_dword(globals, STARTED) & 0xff) == 0) {
         vertrix_global_store(calls, STARTED, 1, 1);
         call_eax(calls, 0x41d640, form);
         vertrix_global_store(calls, LISTS_STARTED, 4, 0);
@@ -59,20 +56,16 @@ uint32_t vertrix_title_frame(const VertrixCalls *calls, const VertrixGlobals *gl
     call_eax(calls, 0x41dec0, form);
     call_eax(calls, 0x4ac1c0, 0);
     call_eax(calls, 0x419490, form);
-    if (read_dword(globals, SCREEN_MODE) == 1)
-    {
+    if (read_dword(globals, SCREEN_MODE) == 1) {
         call_eax(calls, 0x472d90, 0);
     }
     call_eax(calls, 0x471a70, 0);
-    if (read_dword(globals, LISTS_STARTED) == 0)
-    {
+    if (read_dword(globals, LISTS_STARTED) == 0) {
         call_eax(calls, 0x471a60, 0);
         vertrix_global_store(calls, LISTS_STARTED, 4, 1);
     }
-    if (call_eax(calls, 0x4854a0, DRAW_SURFACE) == 1)
-    {
-        call_with_edx(calls, 0x471a20, read_dword(globals, BACK_BUFFER_OBJECT),
-                      read_dword(globals, BACK_BUFFER_SIZE));
+    if (call_eax(calls, 0x4854a0, DRAW_SURFACE) == 1) {
+        call_with_edx(calls, 0x471a20, read_dword(globals, BACK_BUFFER_OBJECT), read_dword(globals, BACK_BUFFER_SIZE));
         call_eax(calls, 0x471a40, read_dword(globals, BACK_BUFFER_OBJECT));
         call_eax(calls, 0x485520, DRAW_SURFACE);
     }
@@ -80,16 +73,12 @@ uint32_t vertrix_title_frame(const VertrixCalls *calls, const VertrixGlobals *gl
     call_eax(calls, 0x486d00, DRAW_SURFACE);
     call_eax(calls, 0x471a50, read_dword(globals, FRONT_BUFFER_OBJECT));
     call_eax(calls, 0x4194b0, form);
-    if (read_dword(globals, SCREEN_MODE) == 1)
-    {
-        if (read_dword(globals, MODE_FORWARD) == 1)
-        {
+    if (read_dword(globals, SCREEN_MODE) == 1) {
+        if (read_dword(globals, MODE_FORWARD) == 1) {
             call_eax(calls, 0x415530, 0);
             vertrix_global_store(calls, CURRENT_SCREEN, 4, read_dword(globals, FIRST_SCREEN));
             call_eax(calls, 0x472d50, 0);
-        }
-        else if (read_dword(globals, MODE_BACKWARD) == 1)
-        {
+        } else if (read_dword(globals, MODE_BACKWARD) == 1) {
             call_eax(calls, 0x415530, 0);
             vertrix_global_store(calls, CURRENT_SCREEN, 4, read_dword(globals, SECOND_SCREEN));
             call_eax(calls, 0x415550, 0);
@@ -102,29 +91,23 @@ uint32_t vertrix_title_frame(const VertrixCalls *calls, const VertrixGlobals *gl
     call_eax(calls, 0x487020, DRAW_SURFACE);
     call_eax(calls, 0x41d660, form);
     call_eax(calls, 0x41de80, form);
-    if (read_dword(globals, CLOSING) == 1)
-    {
+    if (read_dword(globals, CLOSING) == 1) {
         call_eax(calls, 0x41aca0, form);
         vertrix_global_store(calls, LISTS_STARTED, 4, 0);
     }
     {
         uint32_t current = read_dword(globals, CURRENT_SCREEN);
-        if (current != read_dword(globals, REQUESTED_SCREEN))
-        {
-            if (current == read_dword(globals, FIRST_SCREEN))
-            {
+        if (current != read_dword(globals, REQUESTED_SCREEN)) {
+            if (current == read_dword(globals, FIRST_SCREEN)) {
                 install_handler(calls, form, TITLE_NEXT_HANDLER);
-            }
-            else if (current == read_dword(globals, SECOND_SCREEN))
-            {
+            } else if (current == read_dword(globals, SECOND_SCREEN)) {
                 install_handler(calls, form, MENU_NEXT_HANDLER);
             }
             vertrix_global_store(calls, CURRENT_SCREEN, 4, read_dword(globals, REQUESTED_SCREEN));
         }
     }
     if (read_dword(globals, PLAYING) == 1 && read_dword(globals, PLAY_READY) == 1 &&
-        call_eax(calls, 0x418130, 0) == 0)
-    {
+        call_eax(calls, 0x418130, 0) == 0) {
         install_handler(calls, form, MENU_NEXT_HANDLER);
     }
     return 0;

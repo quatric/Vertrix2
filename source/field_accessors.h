@@ -63,8 +63,7 @@ int vertrix_rect_commit(void *storage, size_t size);
 
 /* Original0x479b30: address of cell (row, column) in a 32-bit surface: base dword +0 plus
  * row * pitch dword +0x14 plus 4 * column, with 32-bit wrap. */
-int vertrix_surface_cell_address(const void *storage, size_t size, uint32_t row, uint32_t column,
-                                 uint32_t *address);
+int vertrix_surface_cell_address(const void *storage, size_t size, uint32_t row, uint32_t column, uint32_t *address);
 
 /* Original0x47e990: the dword at +0 is nonzero. */
 int vertrix_dword_set(const void *storage, size_t size, uint32_t *set);

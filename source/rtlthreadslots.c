@@ -1,7 +1,6 @@
 #include "rtlthreadslots.h"
 
-enum
-{
+enum {
     /* The slot set: its TLS index (-1: one shared record, guarded by the critical section +0x20),
      * the shared record (+4), the records' list (+0x18) and the slots each record holds (+0x10). */
     SET_INDEX = 0,
@@ -37,8 +36,8 @@ static int shared(Port *port, uint32_t set)
 }
 
 /* EnterCriticalSection or LeaveCriticalSection on the set's section; returns its eax. */
-static uint32_t section(Port *port, uint32_t target, uint32_t set, uint32_t eax, uint32_t edx,
-                        uint32_t ebx, uint32_t ecx)
+static uint32_t section(Port *port, uint32_t target, uint32_t set, uint32_t eax, uint32_t edx, uint32_t ebx,
+                        uint32_t ecx)
 {
     const uint32_t args[1] = {set + SET_SECTION};
     return port_call_stack(port, target, eax, edx, ebx, ecx, args, 1);
@@ -62,94 +61,68 @@ uint32_t vertrix_port_rtl_thread_slot_set_4dbd20(PORT_SIGNATURE)
     const uint32_t ecx = entry->ecx;
     uint32_t eax;
     uint32_t record;
-    if (shared(&port, set))
-    {
+    if (shared(&port, set)) {
         eax = section(&port, ENTER_CRITICAL_SECTION, set, set + SET_SECTION, slot, value, ecx);
         record = port_u32(&port, set, SET_SHARED);
-    }
-    else
-    {
+    } else {
         const uint32_t args[1] = {port_u32(&port, set, SET_INDEX)};
         eax = port_call_stack(&port, TLS_GET_VALUE, set, slot, value, ecx, args, 1);
         record = eax;
     }
-    if (record == 0 || (int32_t)slot >= (int32_t)port_u32(&port, record, RECORD_COUNT))
-    {
-        if (value == 0)
-        {
-            if (shared(&port, set))
-            {
-                eax = section(&port, LEAVE_CRITICAL_SECTION, set, set + SET_SECTION,
-                              vertrix_lift_edx, value, ecx);
+    if (record == 0 || (int32_t)slot >= (int32_t)port_u32(&port, record, RECORD_COUNT)) {
+        if (value == 0) {
+            if (shared(&port, set)) {
+                eax = section(&port, LEAVE_CRITICAL_SECTION, set, set + SET_SECTION, vertrix_lift_edx, value, ecx);
             }
             return port_return(&port, eax, vertrix_lift_edx);
         }
-        if (record == 0)
-        {
+        if (record == 0) {
             const uint32_t args[1] = {RECORD_SIZE};
             record = port_call_stack(&port, ALLOCATE, eax, vertrix_lift_edx, value, ecx, args, 1);
-            if (record != 0)
-            {
+            if (record != 0) {
                 port_set32(&port, record, RECORD_CLASS, RECORD_CLASS_VALUE);
             }
             port_set32(&port, record, RECORD_COUNT, 0);
             port_set32(&port, record, RECORD_SLOTS, 0);
-            if (shared(&port, set))
-            {
-                section(&port, ENTER_CRITICAL_SECTION, set, set + SET_SECTION, vertrix_lift_edx,
-                        value, ecx);
+            if (shared(&port, set)) {
+                section(&port, ENTER_CRITICAL_SECTION, set, set + SET_SECTION, vertrix_lift_edx, value, ecx);
             }
             port_call(&port, LINK, set + SET_RECORDS, record, value, ecx);
-            if (shared(&port, set))
-            {
-                section(&port, LEAVE_CRITICAL_SECTION, set, set + SET_SECTION, vertrix_lift_edx,
-                        value, ecx);
+            if (shared(&port, set)) {
+                section(&port, LEAVE_CRITICAL_SECTION, set, set + SET_SECTION, vertrix_lift_edx, value, ecx);
             }
         }
         const uint32_t bytes = port_u32(&port, set, SET_SLOTS) * 4;
         uint32_t slots;
-        if (port_u32(&port, record, RECORD_SLOTS) == 0)
-        {
+        if (port_u32(&port, record, RECORD_SLOTS) == 0) {
             const uint32_t args[2] = {0, bytes};
-            slots =
-                port_call_stack(&port, LOCAL_ALLOC, bytes, vertrix_lift_edx, value, ecx, args, 2);
-        }
-        else
-        {
+            slots = port_call_stack(&port, LOCAL_ALLOC, bytes, vertrix_lift_edx, value, ecx, args, 2);
+        } else {
             const uint32_t args[3] = {port_u32(&port, record, RECORD_SLOTS), bytes, LMEM_MOVEABLE};
-            slots =
-                port_call_stack(&port, LOCAL_REALLOC, bytes, vertrix_lift_edx, value, ecx, args, 3);
+            slots = port_call_stack(&port, LOCAL_REALLOC, bytes, vertrix_lift_edx, value, ecx, args, 3);
         }
         port_set32(&port, record, RECORD_SLOTS, slots);
-        if (port_u32(&port, record, RECORD_SLOTS) == 0)
-        {
-            if (shared(&port, set))
-            {
-                section(&port, LEAVE_CRITICAL_SECTION, set, set + SET_SECTION, vertrix_lift_edx,
-                        value, ecx);
+        if (port_u32(&port, record, RECORD_SLOTS) == 0) {
+            if (shared(&port, set)) {
+                section(&port, LEAVE_CRITICAL_SECTION, set, set + SET_SECTION, vertrix_lift_edx, value, ecx);
             }
-            port_call_with(&port, OUT_OF_MEMORY, 0, vertrix_lift_edx, value, ecx, set, record,
-                           value);
+            port_call_with(&port, OUT_OF_MEMORY, 0, vertrix_lift_edx, value, ecx, set, record, value);
         }
         const uint32_t count = port_u32(&port, record, RECORD_COUNT);
         port_call(&port, FILL, port_u32(&port, record, RECORD_SLOTS) + count * 4, 0,
                   (port_u32(&port, set, SET_SLOTS) - count) * 4, ecx);
         port_set32(&port, record, RECORD_COUNT, port_u32(&port, set, SET_SLOTS));
-        if (!shared(&port, set))
-        {
+        if (!shared(&port, set)) {
             const uint32_t args[2] = {port_u32(&port, set, SET_INDEX), record};
-            port_call_stack(&port, TLS_SET_VALUE, port_u32(&port, set, SET_SLOTS), vertrix_lift_edx,
-                            value, ecx, args, 2);
-        }
-        else
-        {
+            port_call_stack(&port, TLS_SET_VALUE, port_u32(&port, set, SET_SLOTS), vertrix_lift_edx, value, ecx, args,
+                            2);
+        } else {
             port_set32(&port, set, SET_SHARED, record);
         }
     }
     port_set32(&port, port_u32(&port, record, RECORD_SLOTS), slot * 4, value);
     eax = slot;
-    if (shared(&port, set))
-    {
+    if (shared(&port, set)) {
         eax = section(&port, LEAVE_CRITICAL_SECTION, set, set + SET_SECTION, vertrix_lift_edx,
                       port_u32(&port, record, RECORD_SLOTS), ecx);
     }

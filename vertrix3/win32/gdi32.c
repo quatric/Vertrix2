@@ -7,8 +7,7 @@
  * created object gets a handle that remembers its type, the display reports 640x480 at 16 bits,
  * and drawing has no effect. */
 
-enum
-{
+enum {
     OBJ_PEN = 1,
     OBJ_BRUSH = 2,
     OBJ_DC = 3,
@@ -37,20 +36,16 @@ static uint32_t new_object(int type)
 /* The types of the stock objects GetStockObject(0..19) hands out. */
 static int stock_type(uint32_t index)
 {
-    if (index <= 5)
-    {
+    if (index <= 5) {
         return OBJ_BRUSH;
     }
-    if (index <= 8)
-    {
+    if (index <= 8) {
         return OBJ_PEN;
     }
-    if (index == 15)
-    {
+    if (index == 15) {
         return OBJ_PAL;
     }
-    if (index == 21)
-    {
+    if (index == 21) {
         return OBJ_BITMAP;
     }
     return OBJ_FONT;
@@ -58,12 +53,10 @@ static int stock_type(uint32_t index)
 
 static int object_type(uint32_t handle)
 {
-    if (handle >= STOCK_BASE && handle < STOCK_BASE + 32u)
-    {
+    if (handle >= STOCK_BASE && handle < STOCK_BASE + 32u) {
         return stock_type(handle - STOCK_BASE);
     }
-    if (handle > OBJECT_BASE && handle <= OBJECT_BASE + OBJECTS)
-    {
+    if (handle > OBJECT_BASE && handle <= OBJECT_BASE + OBJECTS) {
         return object_types[handle - OBJECT_BASE - 1u];
     }
     return handle ? OBJ_DC : 0;
@@ -71,8 +64,7 @@ static int object_type(uint32_t handle)
 
 static void write_pair(uint32_t address, uint32_t x, uint32_t y)
 {
-    if (address)
-    {
+    if (address) {
         v3_w32(address, x);
         v3_w32(address + 4u, y);
     }
@@ -81,54 +73,53 @@ static void write_pair(uint32_t address, uint32_t x, uint32_t y)
 static void GetDeviceCaps(Cpu *c)
 {
     uint32_t value;
-    switch (ARG(1))
-    {
-        case 0: /* DRIVERVERSION */
-            value = 0x400;
-            break;
-        case 2: /* TECHNOLOGY: DT_RASDISPLAY */
-            value = 1;
-            break;
-        case 4: /* HORZSIZE, mm */
-            value = 320;
-            break;
-        case 6: /* VERTSIZE, mm */
-            value = 240;
-            break;
-        case 8: /* HORZRES */
-            value = 640;
-            break;
-        case 10: /* VERTRES */
-            value = 480;
-            break;
-        case 12: /* BITSPIXEL */
-            value = 16;
-            break;
-        case 14: /* PLANES */
-            value = 1;
-            break;
-        case 24: /* NUMCOLORS */
-            value = 0xffffffffu;
-            break;
-        case 38: /* RASTERCAPS: BITBLT, BITMAP64, DI_BITMAP, DIBTODEV, STRETCHBLT, STRETCHDIB */
-            value = 0x0001u | 0x0008u | 0x0080u | 0x0200u | 0x0800u | 0x2000u;
-            break;
-        case 88: /* LOGPIXELSX */
-        case 90: /* LOGPIXELSY */
-            value = 96;
-            break;
-        case 116: /* VREFRESH */
-            value = 60;
-            break;
-        case 118: /* DESKTOPVERTRES */
-            value = 480;
-            break;
-        case 117: /* DESKTOPHORZRES */
-            value = 640;
-            break;
-        default:
-            value = 0;
-            break;
+    switch (ARG(1)) {
+    case 0: /* DRIVERVERSION */
+        value = 0x400;
+        break;
+    case 2: /* TECHNOLOGY: DT_RASDISPLAY */
+        value = 1;
+        break;
+    case 4: /* HORZSIZE, mm */
+        value = 320;
+        break;
+    case 6: /* VERTSIZE, mm */
+        value = 240;
+        break;
+    case 8: /* HORZRES */
+        value = 640;
+        break;
+    case 10: /* VERTRES */
+        value = 480;
+        break;
+    case 12: /* BITSPIXEL */
+        value = 16;
+        break;
+    case 14: /* PLANES */
+        value = 1;
+        break;
+    case 24: /* NUMCOLORS */
+        value = 0xffffffffu;
+        break;
+    case 38: /* RASTERCAPS: BITBLT, BITMAP64, DI_BITMAP, DIBTODEV, STRETCHBLT, STRETCHDIB */
+        value = 0x0001u | 0x0008u | 0x0080u | 0x0200u | 0x0800u | 0x2000u;
+        break;
+    case 88: /* LOGPIXELSX */
+    case 90: /* LOGPIXELSY */
+        value = 96;
+        break;
+    case 116: /* VREFRESH */
+        value = 60;
+        break;
+    case 118: /* DESKTOPVERTRES */
+        value = 480;
+        break;
+    case 117: /* DESKTOPHORZRES */
+        value = 640;
+        break;
+    default:
+        value = 0;
+        break;
     }
     STDCALL_RETURN(2, value);
 }
@@ -147,35 +138,31 @@ static void GetObjectA(Cpu *c)
 {
     uint32_t handle = ARG(0), size = ARG(1), out = ARG(2);
     uint32_t needed;
-    switch (object_type(handle))
-    {
-        case OBJ_PEN:
-            needed = 16; /* LOGPEN */
-            break;
-        case OBJ_BRUSH:
-            needed = 12; /* LOGBRUSH */
-            break;
-        case OBJ_BITMAP:
-            needed = 24; /* BITMAP */
-            break;
-        case OBJ_PAL:
-            needed = 2; /* the entry count */
-            break;
-        default:
-            needed = 60; /* LOGFONTA */
-            break;
+    switch (object_type(handle)) {
+    case OBJ_PEN:
+        needed = 16; /* LOGPEN */
+        break;
+    case OBJ_BRUSH:
+        needed = 12; /* LOGBRUSH */
+        break;
+    case OBJ_BITMAP:
+        needed = 24; /* BITMAP */
+        break;
+    case OBJ_PAL:
+        needed = 2; /* the entry count */
+        break;
+    default:
+        needed = 60; /* LOGFONTA */
+        break;
     }
-    if (!out)
-    {
+    if (!out) {
         STDCALL_RETURN(3, needed);
     }
     uint32_t n = size < needed ? size : needed;
-    for (uint32_t i = 0; i < n; ++i)
-    {
+    for (uint32_t i = 0; i < n; ++i) {
         v3_w8(out + i, 0);
     }
-    if (object_type(handle) == OBJ_FONT && n >= 8)
-    {
+    if (object_type(handle) == OBJ_FONT && n >= 8) {
         v3_w32(out, (uint32_t)-FONT_HEIGHT); /* lfHeight */
         v3_w32(out + 4u, FONT_WIDTH);        /* lfWidth */
     }
@@ -185,8 +172,7 @@ static void GetObjectA(Cpu *c)
 static void GetTextMetricsA(Cpu *c)
 {
     uint32_t out = ARG(1);
-    for (uint32_t i = 0; i < 56; ++i)
-    {
+    for (uint32_t i = 0; i < 56; ++i) {
         v3_w8(out + i, 0);
     }
     v3_w32(out, FONT_HEIGHT);          /* tmHeight */
@@ -228,38 +214,37 @@ static void SaveDC(Cpu *c)
 static void SelectObject(Cpu *c)
 {
     /* The previous object: a stock object of the same type. */
-    switch (object_type(ARG(1)))
-    {
-        case OBJ_PEN:
-        case OBJ_EXTPEN:
-            STDCALL_RETURN(2, STOCK_BASE + 7u); /* BLACK_PEN */
-        case OBJ_BRUSH:
-            STDCALL_RETURN(2, STOCK_BASE + 0u); /* WHITE_BRUSH */
-        case OBJ_REGION:
-            STDCALL_RETURN(2, 2); /* SIMPLEREGION */
-        case OBJ_BITMAP:
-            STDCALL_RETURN(2, STOCK_BASE + 21u);
-        default:
-            STDCALL_RETURN(2, STOCK_BASE + 13u); /* SYSTEM_FONT */
+    switch (object_type(ARG(1))) {
+    case OBJ_PEN:
+    case OBJ_EXTPEN:
+        STDCALL_RETURN(2, STOCK_BASE + 7u); /* BLACK_PEN */
+    case OBJ_BRUSH:
+        STDCALL_RETURN(2, STOCK_BASE + 0u); /* WHITE_BRUSH */
+    case OBJ_REGION:
+        STDCALL_RETURN(2, 2); /* SIMPLEREGION */
+    case OBJ_BITMAP:
+        STDCALL_RETURN(2, STOCK_BASE + 21u);
+    default:
+        STDCALL_RETURN(2, STOCK_BASE + 13u); /* SYSTEM_FONT */
     }
 }
 
 /* Functions that set a value and return the previous one, or the old origin or extent. */
-#define SETTER(name, args, previous)                                                               \
-    static void name(Cpu *c)                                                                       \
-    {                                                                                              \
-        STDCALL_RETURN(args, previous);                                                            \
+#define SETTER(name, args, previous)                                                                                   \
+    static void name(Cpu *c)                                                                                           \
+    {                                                                                                                  \
+        STDCALL_RETURN(args, previous);                                                                                \
     }
-#define PAIR(name, args, out, x, y)                                                                \
-    static void name(Cpu *c)                                                                       \
-    {                                                                                              \
-        write_pair(ARG(out), x, y);                                                                \
-        STDCALL_RETURN(args, 1);                                                                   \
+#define PAIR(name, args, out, x, y)                                                                                    \
+    static void name(Cpu *c)                                                                                           \
+    {                                                                                                                  \
+        write_pair(ARG(out), x, y);                                                                                    \
+        STDCALL_RETURN(args, 1);                                                                                       \
     }
-#define CREATE(name, args, type)                                                                   \
-    static void name(Cpu *c)                                                                       \
-    {                                                                                              \
-        STDCALL_RETURN(args, new_object(type));                                                    \
+#define CREATE(name, args, type)                                                                                       \
+    static void name(Cpu *c)                                                                                           \
+    {                                                                                                                  \
+        STDCALL_RETURN(args, new_object(type));                                                                        \
     }
 
 CREATE(CreateBitmap, 5, OBJ_BITMAP)

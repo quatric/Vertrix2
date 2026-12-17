@@ -3,16 +3,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum
-{
-    VERTRIX_SETTINGS_SIZE = 0x22c,
-    VERTRIX_SETTINGS_CLASS = 0x514554
-};
+enum { VERTRIX_SETTINGS_SIZE = 0x22c, VERTRIX_SETTINGS_CLASS = 0x514554 };
 
 /* The four runtime globals the original copies into the defaults (0x532c98, 0x4f8300, 0x4f8370
  * and 0x4f81d0). */
-typedef struct
-{
+typedef struct {
     uint32_t first;
     uint32_t second;
     uint32_t third;

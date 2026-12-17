@@ -5,8 +5,8 @@
 typedef struct VertrixWiiMusic VertrixWiiMusic;
 /* Module must outlive the stream. Frames must be a nonzero multiple of eight.
  * Output is stereo little-endian PCM16. ASND must already be initialized. */
-VertrixWiiMusic *vertrix_wii_music_create(const VertrixSequenceModule *module, uint32_t rate,
-                                          uint32_t master_gain, int interpolate, size_t frames);
+VertrixWiiMusic *vertrix_wii_music_create(const VertrixSequenceModule *module, uint32_t rate, uint32_t master_gain,
+                                          int interpolate, size_t frames);
 /* Start once, with exclusive ownership of voice. Render two buffers before
  * starting playback. Volumes are explicit 0..255. */
 int vertrix_wii_music_start(VertrixWiiMusic *music, int voice, unsigned left, unsigned right);

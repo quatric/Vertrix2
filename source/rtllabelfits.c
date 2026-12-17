@@ -2,9 +2,8 @@
 
 /* Number labels laid out in their box. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -24,10 +23,7 @@ static uint32_t sign16(uint32_t value)
  * +0xe/+0x16. The temporary released. eax the restored chain, edx kept. */
 uint32_t vertrix_port_number_label_fit_43d4d0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x44
-    };
+    enum { BELOW = 0x44 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -53,13 +49,10 @@ uint32_t vertrix_port_number_label_fit_43d4d0(PORT_SIGNATURE)
     edi = 1;
     CALL(0x4ca070, ebp - 0x2c, vertrix_lift_edx);
     port_set32(&port, ebp, -0x34u, 1);
-    if (port_u32(&port, label, 0x184) != 1)
-    {
+    if (port_u32(&port, label, 0x184) != 1) {
         uint32_t args[3] = {ebp - 0x2c, 0x50e0ea, port_u32(&port, label, 0x180)};
         call_frame(&port, 0x4cdfb0, ebp - 0x2c, args[2], ebx, ecx, label, edi, ebp, args, 3);
-    }
-    else
-    {
+    } else {
         uint32_t length;
         ecx = 2;
         CALL(0x4ca070, ebp - 0x20, vertrix_lift_edx);
@@ -67,15 +60,13 @@ uint32_t vertrix_port_number_label_fit_43d4d0(PORT_SIGNATURE)
         ebx = port_u32(&port, label, 0x180);
         {
             uint32_t args[3] = {ebp - 0x20, 0x50e0e4, ebx};
-            call_frame(&port, 0x4cdfb0, ebp - 0x20, vertrix_lift_edx, ebx, ecx, label, edi, ebp,
-                       args, 3);
+            call_frame(&port, 0x4cdfb0, ebp - 0x20, vertrix_lift_edx, ebx, ecx, label, edi, ebp, args, 3);
         }
         CALL(0x4ca370, ebp - 0x2c, 0x50e0e7);
         length = port_u32(&port, port_u32(&port, ebp, -0x20u) - 0xc, 4);
         ecx = port_u32(&port, label, 0x188);
         ebx = length;
-        while (ecx > ebx && !port.env.failed)
-        {
+        while (ecx > ebx && !port.env.failed) {
             ecx--;
             CALL(0x4ca600, ebp - 0x2c, 0x50e0e8);
         }
@@ -86,8 +77,7 @@ uint32_t vertrix_port_number_label_fit_43d4d0(PORT_SIGNATURE)
     }
     ecx = label + 0x15c;
     CALL(0x4ca310, ecx, ebp - 0x2c);
-    if (CALL(0x4ccfe0, port_u32(&port, ecx, 0), 0x50e0ed) != 0)
-    {
+    if (CALL(0x4ccfe0, port_u32(&port, ecx, 0), 0x50e0ed) != 0) {
         uint32_t args[7] = {sign16(port_u32(&port, label, 0x166) >> 16),
                             port_u32(&port, ecx, 0),
                             port_u8(&port, label, 0x44),
@@ -97,8 +87,8 @@ uint32_t vertrix_port_number_label_fit_43d4d0(PORT_SIGNATURE)
                             ebp - 0x18};
         ebx = sign16(port_u32(&port, label, 0x162) >> 16);
         call_frame(&port, 0x4408e0, (uint32_t)(int32_t)(int8_t)port_u8(&port, label, 0x160),
-                   sign16(port_u32(&port, label, 0x160) >> 16), ebx,
-                   sign16(port_u32(&port, label, 0x164) >> 16), label, edi, ebp, args, 7);
+                   sign16(port_u32(&port, label, 0x160) >> 16), ebx, sign16(port_u32(&port, label, 0x164) >> 16), label,
+                   edi, ebp, args, 7);
         port_set16(&port, label, 0xe, port_u32(&port, ebp, -0x1cu));
         port_set16(&port, label, 0x16, port_u32(&port, ebp, -0x18u));
         port_set32(&port, label, 0xf4, port_u32(&port, ebp, -0x28u));
@@ -107,9 +97,7 @@ uint32_t vertrix_port_number_label_fit_43d4d0(PORT_SIGNATURE)
         port_set32(&port, ebp, -0x34u, 0);
         CALL(0x4ca210, ebp - 0x2c, 0);
         port_set32(&port, ebp, -0x34u, 0);
-    }
-    else
-    {
+    } else {
         CALL(0x4ca210, ebp - 0x2c, 0);
     }
 #undef CALL

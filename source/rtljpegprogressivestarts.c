@@ -4,8 +4,7 @@
  * the progression status of its components, picks the MCU decoder and builds the Huffman tables
  * the scan uses. */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_COEF_BITS = 0xa0,
     CINFO_RESTART_INTERVAL = 0x114,
@@ -59,15 +58,14 @@ static uint32_t field(Port *port, uint32_t cinfo, uint32_t offset)
 
 /* WARNMS2(JWRN_BOGUS_PROGRESSION) through emit_message, a method, with what the original leaves in
  * ebx and ecx (the error manager, or for a coefficient its coef_bits entry's address). */
-static void bogus_progression(Port *port, uint32_t cinfo, uint32_t cindex, uint32_t coefi,
-                              uint32_t ebx, int at_entry, uint32_t at)
+static void bogus_progression(Port *port, uint32_t cinfo, uint32_t cindex, uint32_t coefi, uint32_t ebx, int at_entry,
+                              uint32_t at)
 {
     port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_CODE, JWRN_BOGUS_PROGRESSION);
     port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_PARM, cindex);
     port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_PARM + 4, coefi);
     const uint32_t err = port_u32(port, cinfo, CINFO_ERR);
-    port_call(port, port_u32(port, err, ERR_EMIT_MESSAGE), cinfo, WARNING_LEVEL, ebx,
-              at_entry ? at : err);
+    port_call(port, port_u32(port, err, ERR_EMIT_MESSAGE), cinfo, WARNING_LEVEL, ebx, at_entry ? at : err);
 }
 
 /* Original 0x4c23f0 (eax = cinfo). Reached through a method pointer, so the eax and edx it leaves
@@ -88,60 +86,46 @@ uint32_t vertrix_port_jpeg_progressive_huff_start_pass_4c23f0(PORT_SIGNATURE)
 
     /* Validate the scan's parameters. */
     int bad = 0;
-    if (is_dc_band)
-    {
+    if (is_dc_band) {
         bad = field(&port, cinfo, CINFO_SE) != 0;
-    }
-    else
-    {
+    } else {
         const int32_t se = (int32_t)field(&port, cinfo, CINFO_SE);
         bad = (int32_t)ss > se || se >= (int32_t)DCTSIZE2;
         /* AC scans may have only one component. */
-        if (field(&port, cinfo, CINFO_COMPS_IN_SCAN) != 1)
-        {
+        if (field(&port, cinfo, CINFO_COMPS_IN_SCAN) != 1) {
             bad = 1;
         }
     }
     const uint32_t ah = field(&port, cinfo, CINFO_AH);
-    if (ah != 0 && ah - 1 != field(&port, cinfo, CINFO_AL))
-    {
+    if (ah != 0 && ah - 1 != field(&port, cinfo, CINFO_AL)) {
         bad = 1;
     }
-    if ((int32_t)field(&port, cinfo, CINFO_AL) > (int32_t)MAX_AL || bad)
-    {
+    if ((int32_t)field(&port, cinfo, CINFO_AL) > (int32_t)MAX_AL || bad) {
         port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE, JERR_BAD_PROGRESSION);
         port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM, ss);
-        port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM + 4,
-                   field(&port, cinfo, CINFO_SE));
-        port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM + 8,
-                   field(&port, cinfo, CINFO_AH));
-        port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM + 12,
-                   field(&port, cinfo, CINFO_AL));
+        port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM + 4, field(&port, cinfo, CINFO_SE));
+        port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM + 8, field(&port, cinfo, CINFO_AH));
+        port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM + 12, field(&port, cinfo, CINFO_AL));
         const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
         port_call(&port, port_u32(&port, err, ERR_ERROR_EXIT), cinfo, ss, ah, err);
     }
 
     /* Update the progression status, warning when the scan order is not legal. */
     uint32_t ebx = field(&port, cinfo, CINFO_COMPS_IN_SCAN);
-    for (int32_t ci = 0; ci < (int32_t)field(&port, cinfo, CINFO_COMPS_IN_SCAN) && !port.env.failed;
-         ci++)
-    {
+    for (int32_t ci = 0; ci < (int32_t)field(&port, cinfo, CINFO_COMPS_IN_SCAN) && !port.env.failed; ci++) {
         const uint32_t component = port_u32(&port, cinfo, CINFO_CUR_COMP_INFO + ci * 4);
         const uint32_t cindex = port_u32(&port, component, COMPONENT_INDEX);
         const uint32_t coef_bits = field(&port, cinfo, CINFO_COEF_BITS) + (cindex << 8);
-        if (!is_dc_band && (int32_t)port_u32(&port, coef_bits, 0) < 0)
-        {
+        if (!is_dc_band && (int32_t)port_u32(&port, coef_bits, 0) < 0) {
             /* An AC scan without a DC scan before it. */
             bogus_progression(&port, cinfo, cindex, 0, ebx, 0, 0);
         }
         int32_t coefi = (int32_t)field(&port, cinfo, CINFO_SS);
-        for (; coefi <= (int32_t)field(&port, cinfo, CINFO_SE) && !port.env.failed; coefi++)
-        {
+        for (; coefi <= (int32_t)field(&port, cinfo, CINFO_SE) && !port.env.failed; coefi++) {
             const uint32_t at = coef_bits + (uint32_t)coefi * 4;
             const int32_t bits = (int32_t)port_u32(&port, at, 0);
             const uint32_t expected = bits < 0 ? 0 : (uint32_t)bits;
-            if (expected != field(&port, cinfo, CINFO_AH))
-            {
+            if (expected != field(&port, cinfo, CINFO_AH)) {
                 bogus_progression(&port, cinfo, cindex, (uint32_t)coefi, (uint32_t)coefi, 1, at);
             }
             port_set32(&port, at, 0, field(&port, cinfo, CINFO_AL));
@@ -150,34 +134,24 @@ uint32_t vertrix_port_jpeg_progressive_huff_start_pass_4c23f0(PORT_SIGNATURE)
     }
 
     uint32_t decode_mcu;
-    if (field(&port, cinfo, CINFO_AH) == 0)
-    {
+    if (field(&port, cinfo, CINFO_AH) == 0) {
         decode_mcu = is_dc_band ? DECODE_MCU_DC_FIRST : DECODE_MCU_AC_FIRST;
-    }
-    else
-    {
+    } else {
         decode_mcu = is_dc_band ? DECODE_MCU_DC_REFINE : DECODE_MCU_AC_REFINE;
     }
     port_set32(&port, entropy, ENTROPY_DECODE_MCU, decode_mcu);
 
     /* The derived tables the scan needs (DC refinement needs none), and DC predictions of 0. */
-    for (int32_t ci = 0; ci < (int32_t)field(&port, cinfo, CINFO_COMPS_IN_SCAN) && !port.env.failed;
-         ci++)
-    {
+    for (int32_t ci = 0; ci < (int32_t)field(&port, cinfo, CINFO_COMPS_IN_SCAN) && !port.env.failed; ci++) {
         const uint32_t component = port_u32(&port, cinfo, CINFO_CUR_COMP_INFO + ci * 4);
-        if (!is_dc_band)
-        {
+        if (!is_dc_band) {
             const uint32_t tbl = port_u32(&port, component, COMPONENT_AC_TBL_NO);
-            port_call(&port, MAKE_D_DERIVED_TBL, cinfo, 0, tbl,
-                      entropy + ENTROPY_DERIVED_TBLS + tbl * 4);
+            port_call(&port, MAKE_D_DERIVED_TBL, cinfo, 0, tbl, entropy + ENTROPY_DERIVED_TBLS + tbl * 4);
             port_set32(&port, entropy, ENTROPY_AC_DERIVED_TBL,
                        port_u32(&port, entropy + tbl * 4, ENTROPY_DERIVED_TBLS));
-        }
-        else if (field(&port, cinfo, CINFO_AH) == 0)
-        {
+        } else if (field(&port, cinfo, CINFO_AH) == 0) {
             const uint32_t tbl = port_u32(&port, component, COMPONENT_DC_TBL_NO);
-            port_call(&port, MAKE_D_DERIVED_TBL, cinfo, 1, tbl,
-                      entropy + ENTROPY_DERIVED_TBLS + tbl * 4);
+            port_call(&port, MAKE_D_DERIVED_TBL, cinfo, 1, tbl, entropy + ENTROPY_DERIVED_TBLS + tbl * 4);
         }
         port_set32(&port, entropy + ci * 4, ENTROPY_LAST_DC_VAL, 0);
     }

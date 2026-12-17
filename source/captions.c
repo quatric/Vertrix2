@@ -20,49 +20,37 @@ uint32_t vertrix_port_text_table_refresh_415180(PORT_SIGNATURE)
     uint32_t length;
     int32_t last;
     port_open(&port, calls, services, globals, entry);
-    for (row = 0; row < 0x14; ++row)
-    {
-        for (text = 0; text < 9; ++text)
-        {
+    for (row = 0; row < 0x14; ++row) {
+        for (text = 0; text < 9; ++text) {
             place = 0x53bdfc + row * 0x24 + text * 4;
             port_call_with(&port, 0x4ca310, place, 0x53c0cc + language + row * 4 + text * 0xf0,
-                           0x53c0cc + language + row * 4 + text * 0xf0, place,
-                           0x53bdfc + (row + 1) * 0x24, row, ebp);
+                           0x53c0cc + language + row * 4 + text * 0xf0, place, 0x53bdfc + (row + 1) * 0x24, row, ebp);
         }
     }
-    for (row = 0; row < 6; ++row)
-    {
-        for (text = 0; text < 9; ++text)
-        {
+    for (row = 0; row < 6; ++row) {
+        for (text = 0; text < 9; ++text) {
             place = 0x53bdfc + (row + 1) * 0x24 + text * 4;
             port_call_with(&port, 0x4ca310, place, 0x53c93c + set + row * 4 + text * 0x1c8,
-                           0x53c93c + set + row * 4 + text * 0x1c8, place,
-                           0x53bdfc + (row + 2) * 0x24, row, ebp);
+                           0x53c93c + set + row * 4 + text * 0x1c8, place, 0x53bdfc + (row + 2) * 0x24, row, ebp);
         }
     }
-    for (row = 0; row < 0x14; ++row)
-    {
-        for (last = 8; last >= 0; --last)
-        {
+    for (row = 0; row < 0x14; ++row) {
+        for (last = 8; last >= 0; --last) {
             place = 0x53bdfc + row * 0x24 + (uint32_t)last * 4;
-            if (port_call_with(&port, 0x4ccfe0, port_u32(&port, place, 0), 0x50d383, (uint32_t)last,
-                               place, (uint32_t)last + 1, row * 4, ebp) != 0)
-            {
+            if (port_call_with(&port, 0x4ccfe0, port_u32(&port, place, 0), 0x50d383, (uint32_t)last, place,
+                               (uint32_t)last + 1, row * 4, ebp) != 0) {
                 break;
             }
         }
         port_set32(&port, 0, 0x53bd0c + row * 4, (uint32_t)(last + 1));
     }
-    for (row = 0; row < 0x14; ++row)
-    {
+    for (row = 0; row < 0x14; ++row) {
         count = 0;
         length = 0;
-        for (text = 0; text < 9; ++text)
-        {
+        for (text = 0; text < 9; ++text) {
             place = 0x53bdfc + row * 0x24 + text * 4;
-            if (port_call_with(&port, 0x4ccfe0, port_u32(&port, place, 0), 0x50d384, place, text,
-                               length, count, ebp) != 0)
-            {
+            if (port_call_with(&port, 0x4ccfe0, port_u32(&port, place, 0), 0x50d384, place, text, length, count, ebp) !=
+                0) {
                 ++count;
                 length += port_u32(&port, port_u32(&port, place, 0) - 0xc, 4);
             }

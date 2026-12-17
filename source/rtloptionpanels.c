@@ -2,8 +2,7 @@
 
 /* The options panel. */
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t eax;
     uint32_t edx;
@@ -14,8 +13,7 @@ typedef struct
     uint32_t ebp;
 } Panel;
 
-enum
-{
+enum {
     TEXT = 0x540350,
     TOP = 0x54034c,
     LEFT = 0x540348,
@@ -28,8 +26,7 @@ enum
 /* A call (with count stack arguments, nearest first) of the tracked registers. */
 static void panel_call(Panel *p, uint32_t target, const uint32_t *stack, unsigned count)
 {
-    p->eax = port_call_registers(p->port, target, p->eax, p->edx, p->ebx, p->ecx, p->esi, p->edi,
-                                 p->ebp, stack, count);
+    p->eax = port_call_registers(p->port, target, p->eax, p->edx, p->ebx, p->ecx, p->esi, p->edi, p->ebp, stack, count);
     p->edx = vertrix_lift_edx;
 }
 
@@ -44,20 +41,17 @@ static void copy_text(Panel *p)
 {
     uint32_t to = p->edi;
     uint32_t value;
-    while (!p->port->env.failed)
-    {
+    while (!p->port->env.failed) {
         value = port_u8(p->port, p->esi, 0);
         port_set8(p->port, to, 0, value);
-        if (value == 0)
-        {
+        if (value == 0) {
             break;
         }
         value = port_u8(p->port, p->esi, 1);
         p->esi += 2;
         port_set8(p->port, to, 1, value);
         to += 2;
-        if (value == 0)
-        {
+        if (value == 0) {
             break;
         }
     }
@@ -118,13 +112,10 @@ static void value_text(Panel *p, uint32_t width, uint32_t edi)
  * text (0x4ca370). */
 static void count_text(Panel *p, uint32_t count, uint32_t format, uint32_t zero, uint32_t many)
 {
-    if (count != 0 && count <= 0x270f)
-    {
+    if (count != 0 && count <= 0x270f) {
         uint32_t args[3] = {0x540370, format, count};
         panel_call(p, 0x4cdfb0, args, 3);
-    }
-    else
-    {
+    } else {
         p->edx = count == 0 ? zero : many;
         p->eax = 0x540370;
         panel_call(p, 0x4ca370, NULL, 0);
@@ -149,10 +140,7 @@ static void copy_count(Panel *p)
  * left it, edx kept. */
 uint32_t vertrix_port_options_panel_41d6d0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     Port port;
     uint8_t stack[BELOW + 8];
     Panel p;
@@ -175,15 +163,13 @@ uint32_t vertrix_port_options_panel_41d6d0(PORT_SIGNATURE)
     p.edx = 1;
     p.eax = 0x540384;
     panel_call(&p, 0x4d66cd, NULL, 0);
-    if (p.eax == 0)
-    {
+    if (p.eax == 0) {
         p.eax = 0x540370;
         panel_call(&p, 0x4ca070, NULL, 0);
         p.eax = 0x4f9d60;
         panel_call(&p, 0x4ec1f7, NULL, 0);
     }
-    if (g(&p, 0x532a08) != 1)
-    {
+    if (g(&p, 0x532a08) != 1) {
         return port_return(&port, p.eax, entry->edx);
     }
     port_set8(&port, p.ebp, -0x1cu, 0x32);

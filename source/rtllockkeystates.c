@@ -1,7 +1,6 @@
 #include "rtllockkeystates.h"
 
-enum
-{
+enum {
     /* MFC's status bar indicators. */
     INDICATOR_CAPS = 0xe701,
     INDICATOR_NUM = 0xe702,
@@ -38,27 +37,25 @@ uint32_t vertrix_port_lock_key_state_query_4d5bf8(PORT_SIGNATURE)
     const uint32_t id = port_u32(&port, cmd_ui, COMMAND_ID);
     uint32_t key;
     uint32_t bit = TOGGLED;
-    switch (id)
-    {
-        case INDICATOR_CAPS:
-            key = VK_CAPITAL;
-            break;
-        case INDICATOR_NUM:
-            key = VK_NUMLOCK;
-            break;
-        case INDICATOR_SCRL:
-            key = VK_SCROLL;
-            break;
-        case INDICATOR_KANA:
-            key = VK_KANA;
-            if (port_u32(&port, KANA_BY_DOWN, 0) != 0)
-            {
-                bit = DOWN;
-            }
-            break;
-        default:
-            port_set32(&port, cmd_ui, CONTINUE_ROUTING, 1);
-            return port_return(&port, id - INDICATOR_CAPS, cmd_ui);
+    switch (id) {
+    case INDICATOR_CAPS:
+        key = VK_CAPITAL;
+        break;
+    case INDICATOR_NUM:
+        key = VK_NUMLOCK;
+        break;
+    case INDICATOR_SCRL:
+        key = VK_SCROLL;
+        break;
+    case INDICATOR_KANA:
+        key = VK_KANA;
+        if (port_u32(&port, KANA_BY_DOWN, 0) != 0) {
+            bit = DOWN;
+        }
+        break;
+    default:
+        port_set32(&port, cmd_ui, CONTINUE_ROUTING, 1);
+        return port_return(&port, id - INDICATOR_CAPS, cmd_ui);
     }
     const uint32_t state = port_call_stack(&port, GET_KEY_STATE, 0, 0, 0, 0, &key, 1);
     const uint32_t enable = (uint32_t)(int32_t)(int16_t)state & bit;

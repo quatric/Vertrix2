@@ -7,15 +7,11 @@
 
 /* The stack locals the search works in (the 0x190 bytes below the frame): the services resolve
  * frame - VERTRIX_AI_SEARCH_FRAME_SIZE to their storage. */
-enum
-{
-    VERTRIX_AI_SEARCH_FRAME_SIZE = 0x190
-};
+enum { VERTRIX_AI_SEARCH_FRAME_SIZE = 0x190 };
 
 /* The arguments of 0x4270a0: registers eax (the AI object), edx, ebx and ecx (the three block
  * colours' bytes b, c and a, in that order) and six stack dwords (nearest esp first). */
-typedef struct VertrixAiSearch
-{
+typedef struct VertrixAiSearch {
     uint32_t object;
     uint32_t b;
     uint32_t c;
@@ -40,7 +36,7 @@ typedef struct VertrixAiSearch
  * through column_out and its rotation through kind_out, and 1 is returned; otherwise 0. The
  * score word is the call's out_value. *result is the original's eax. Returns zero when memory
  * cannot be accessed. */
-int vertrix_ai_search(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                      uint32_t frame, const VertrixAiSearch *search, uint32_t *result);
+int vertrix_ai_search(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                      const VertrixAiSearch *search, uint32_t *result);
 
 #endif

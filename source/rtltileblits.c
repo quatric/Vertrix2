@@ -41,10 +41,7 @@ static uint32_t g32(Port *port, uint32_t address)
  * each pixel's three channels from three indices. The source walk kept at 0x544088 / 0x5440dc. */
 uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t ebp = entry->esp - 4;
@@ -70,8 +67,7 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
     ecx = surface;
     set_low(&eax, port_u8(&port, surface, 0xd));
     set_high(&eax, port_u8(&port, ecx, 0xc));
-    if (high(eax) == 1)
-    {
+    if (high(eax) == 1) {
         /* 0x44219d: 8-bit. */
         ecx = port_u8(&port, ebp, -0x10u);
         ecx = 0x5440f8 + ecx * 12;
@@ -96,29 +92,23 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
         port_set32(&port, 0, 0x544084, edx);
         set_low(&edx, port_u8(&port, eax, 3));
         edi = g32(&port, 0x544088);
-        if (low(edx) != 0)
-        {
+        if (low(edx) != 0) {
             set_high(&ebx, 0xff);
             esi = g32(&port, 0x5440dc);
             set_low(&ebx, 0);
-            for (;;)
-            {
+            for (;;) {
                 set_low(&eax, g8(&port, 0x544081));
                 port_set32(&port, 0, 0x544088, edi);
-                if (low(eax) == 0 || port.env.failed)
-                {
+                if (low(eax) == 0 || port.env.failed) {
                     break;
                 }
                 set_low(&eax, g8(&port, 0x544094));
                 port_set8(&port, 0, 0x544080, eax);
-                if (low(eax) != 0)
-                {
-                    do
-                    {
+                if (low(eax) != 0) {
+                    do {
                         set_high(&ecx, port_u8(&port, edi, 0));
                         eax = edi;
-                        if (high(ecx) != 0)
-                        {
+                        if (high(ecx) != 0) {
                             set_low(&eax, high(ecx));
                             eax &= 0xff;
                             edx = g32(&port, 0x54408c);
@@ -150,24 +140,18 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
                 port_set32(&port, 0, 0x544084, edx);
                 port_set8(&port, 0, 0x544081, ecx);
             }
-        }
-        else
-        {
+        } else {
             esi = g32(&port, 0x5440dc);
-            for (;;)
-            {
+            for (;;) {
                 set_high(&edx, g8(&port, 0x544081));
                 port_set32(&port, 0, 0x544088, edi);
-                if (high(edx) == 0 || port.env.failed)
-                {
+                if (high(edx) == 0 || port.env.failed) {
                     break;
                 }
                 set_low(&eax, g8(&port, 0x544094));
                 port_set8(&port, 0, 0x544080, eax);
-                if (low(eax) != 0)
-                {
-                    do
-                    {
+                if (low(eax) != 0) {
+                    do {
                         eax = g32(&port, 0x54408c);
                         ecx = port_u32(&port, eax, port_u8(&port, edi, 0) * 4) & 0xe00000;
                         edx = port_u32(&port, eax, port_u8(&port, edi, 1) * 4) & 0xe000;
@@ -194,9 +178,7 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
                 port_set8(&port, 0, 0x544081, high(ecx));
             }
         }
-    }
-    else if (high(eax) == 4)
-    {
+    } else if (high(eax) == 4) {
         /* 0x44238f: 32-bit. */
         eax = port_u8(&port, ebp, -0x10u);
         port_set32(&port, ebp, -0x18u, eax);
@@ -221,31 +203,25 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
         edx -= ecx;
         set_high(&ecx, port_u8(&port, eax, 3));
         port_set32(&port, 0, 0x5440ac, edx);
-        if (high(ecx) != 0)
-        {
+        if (high(ecx) != 0) {
             set_high(&ebx, 0xff);
             ecx = 4;
             edi = g32(&port, 0x544088);
             esi = g32(&port, 0x5440dc);
             set_low(&ebx, 0);
-            for (;;)
-            {
+            for (;;) {
                 set_low(&eax, g8(&port, 0x54409d));
                 port_set32(&port, 0, 0x544088, edi);
-                if (low(eax) == 0 || port.env.failed)
-                {
+                if (low(eax) == 0 || port.env.failed) {
                     break;
                 }
                 set_low(&eax, g8(&port, 0x5440b0));
                 port_set8(&port, 0, 0x54409c, eax);
-                if (low(eax) != 0)
-                {
-                    do
-                    {
+                if (low(eax) != 0) {
+                    do {
                         eax = g32(&port, 0x5440a4);
                         set_low(&edx, port_u8(&port, eax, 0));
-                        if (low(edx) != 0)
-                        {
+                        if (low(edx) != 0) {
                             set_low(&eax, edx);
                             eax &= 0xff;
                             edx = g32(&port, 0x5440a8);
@@ -272,27 +248,21 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
                 port_set32(&port, 0, 0x5440a0, edx);
                 port_set8(&port, 0, 0x54409d, eax);
             }
-        }
-        else
-        {
+        } else {
             set_high(&ebx, 0xff);
             edi = g32(&port, 0x544088);
             esi = g32(&port, 0x5440dc);
             set_low(&ebx, 0);
-            for (;;)
-            {
+            for (;;) {
                 set_high(&ecx, g8(&port, 0x54409d));
                 port_set32(&port, 0, 0x544088, edi);
-                if (high(ecx) == 0 || port.env.failed)
-                {
+                if (high(ecx) == 0 || port.env.failed) {
                     break;
                 }
                 set_low(&eax, g8(&port, 0x5440b0));
                 port_set8(&port, 0, 0x54409c, eax);
-                if (low(eax) != 0)
-                {
-                    do
-                    {
+                if (low(eax) != 0) {
+                    do {
                         eax = g32(&port, 0x5440a4) + 1;
                         edx = port_u8(&port, eax, -1u);
                         port_set32(&port, 0, 0x5440a4, eax);
@@ -316,9 +286,7 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
                 port_set8(&port, 0, 0x54409d, high(edx));
             }
         }
-    }
-    else if (high(eax) == 2 && low(eax) == high(eax))
-    {
+    } else if (high(eax) == 2 && low(eax) == high(eax)) {
         /* 0x442553: 16-bit 5-6-5. */
         eax = port_u8(&port, ebp, -0x10u);
         port_set32(&port, ebp, -0x18u, eax);
@@ -341,30 +309,24 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
         port_set32(&port, 0, 0x5440c8, eax);
         eax = g32(&port, 0x5440c4);
         port_set32(&port, 0, 0x5440bc, edx);
-        if (port_u8(&port, eax, 3) != 0)
-        {
+        if (port_u8(&port, eax, 3) != 0) {
             set_high(&ebx, 0xff);
             edi = g32(&port, 0x544088);
             esi = g32(&port, 0x5440dc);
             set_low(&ebx, 0);
-            for (;;)
-            {
+            for (;;) {
                 set_high(&ecx, g8(&port, 0x5440b9));
                 port_set32(&port, 0, 0x544088, edi);
-                if (high(ecx) == 0 || port.env.failed)
-                {
+                if (high(ecx) == 0 || port.env.failed) {
                     break;
                 }
                 set_low(&eax, g8(&port, 0x5440cc));
                 port_set8(&port, 0, 0x5440b8, eax);
-                if (low(eax) != 0)
-                {
-                    do
-                    {
+                if (low(eax) != 0) {
+                    do {
                         eax = g32(&port, 0x5440c0);
                         set_low(&ecx, port_u8(&port, eax, 0));
-                        if (low(ecx) != 0)
-                        {
+                        if (low(ecx) != 0) {
                             edx = low(ecx) * 4;
                             eax = g32(&port, 0x5440c4) + edx;
                             value = port_u32(&port, eax, 0);
@@ -393,27 +355,21 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
                 port_set32(&port, 0, 0x5440bc, edx);
                 port_set8(&port, 0, 0x5440b9, g8(&port, 0x5440b9) + high(ebx));
             }
-        }
-        else
-        {
+        } else {
             set_high(&ebx, 0xff);
             edi = g32(&port, 0x544088);
             esi = g32(&port, 0x5440dc);
             set_low(&ebx, 0);
-            for (;;)
-            {
+            for (;;) {
                 set_low(&eax, g8(&port, 0x5440b9));
                 port_set32(&port, 0, 0x544088, edi);
-                if (low(eax) == 0 || port.env.failed)
-                {
+                if (low(eax) == 0 || port.env.failed) {
                     break;
                 }
                 set_low(&eax, g8(&port, 0x5440cc));
                 port_set8(&port, 0, 0x5440b8, eax);
-                if (low(eax) != 0)
-                {
-                    do
-                    {
+                if (low(eax) != 0) {
+                    do {
                         edx = g32(&port, 0x5440c0);
                         eax = port_u8(&port, edx, 0);
                         ecx = eax * 4;
@@ -456,9 +412,7 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
                 port_set8(&port, 0, 0x5440b9, ecx);
             }
         }
-    }
-    else if (high(eax) == 2 && low(eax) == 1)
-    {
+    } else if (high(eax) == 2 && low(eax) == 1) {
         /* 0x442796: 16-bit 5-5-5. */
         ecx = port_u8(&port, ebp, -0x10u);
         ecx = 0x5440f8 + ecx * 12;
@@ -484,29 +438,23 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
         esi = g32(&port, 0x5440dc);
         set_high(&ecx, port_u8(&port, eax, 3));
         port_set32(&port, 0, 0x5440d8, edx);
-        if (high(ecx) != 0)
-        {
+        if (high(ecx) != 0) {
             set_high(&ebx, 0xff);
             edi = g32(&port, 0x544088);
             set_low(&ebx, 0);
-            for (;;)
-            {
+            for (;;) {
                 set_low(&eax, g8(&port, 0x5440d5));
                 port_set32(&port, 0, 0x544088, edi);
-                if (low(eax) == 0 || port.env.failed)
-                {
+                if (low(eax) == 0 || port.env.failed) {
                     break;
                 }
                 set_low(&eax, g8(&port, 0x5440e8));
                 port_set8(&port, 0, 0x5440d4, eax);
-                if (low(eax) != 0)
-                {
-                    do
-                    {
+                if (low(eax) != 0) {
+                    do {
                         set_high(&ecx, port_u8(&port, esi, 0));
                         eax = esi;
-                        if (high(ecx) != 0)
-                        {
+                        if (high(ecx) != 0) {
                             eax = high(ecx) * 4 + g32(&port, 0x5440e0);
                             value = port_u32(&port, eax, 0);
                             ecx = (value & 0xf80000) >> 6;
@@ -535,24 +483,18 @@ uint32_t vertrix_port_tile_blit_442140(PORT_SIGNATURE)
                 port_set32(&port, 0, 0x5440d8, edx);
                 port_set8(&port, 0, 0x5440d5, ecx);
             }
-        }
-        else
-        {
+        } else {
             edi = g32(&port, 0x544088);
-            for (;;)
-            {
+            for (;;) {
                 set_high(&edx, g8(&port, 0x5440d5));
                 port_set32(&port, 0, 0x544088, edi);
-                if (high(edx) == 0 || port.env.failed)
-                {
+                if (high(edx) == 0 || port.env.failed) {
                     break;
                 }
                 set_low(&eax, g8(&port, 0x5440e8));
                 port_set8(&port, 0, 0x5440d4, eax);
-                if (low(eax) != 0)
-                {
-                    do
-                    {
+                if (low(eax) != 0) {
+                    do {
                         eax = g32(&port, 0x5440e0);
                         ecx = port_u32(&port, eax, port_u8(&port, esi, 0) * 4) & 0xf80000;
                         edx = port_u32(&port, eax, port_u8(&port, esi, 1) * 4) & 0xf800;

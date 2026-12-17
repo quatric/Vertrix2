@@ -3,9 +3,8 @@
 /* Marked board cells spun out and replaced. */
 
 /* A call that leaves its eax and edx in *eax and *edx; the eax. */
-static uint32_t spin_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                          uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                          uint32_t ebp)
+static uint32_t spin_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                          uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp)
 {
     *eax = port_call_with(port, target, a, d, ebx, ecx, esi, edi, ebp);
     *edx = vertrix_lift_edx;
@@ -21,9 +20,9 @@ static uint32_t spin_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t tar
  * at its spot (0x430800), its picture, layer and frame those of the old
  * (0x4ac490, 0x4ac7d0, 0x4ac710), +0x93 1, +0x4e 0x32, handed 0x44ccd0, started
  * and set spinning in. *ebx and *ecx are left as the old and new piece. */
-static void spin_cell(Port *port, uint32_t *eax, uint32_t *edx, uint32_t *ebx, uint32_t *ecx,
-                      uint32_t board, uint32_t edi, uint32_t ebp, uint32_t locate, uint32_t rowslot,
-                      uint32_t colslot, uint32_t turnslot, uint32_t oldslot, int fixed)
+static void spin_cell(Port *port, uint32_t *eax, uint32_t *edx, uint32_t *ebx, uint32_t *ecx, uint32_t board,
+                      uint32_t edi, uint32_t ebp, uint32_t locate, uint32_t rowslot, uint32_t colslot,
+                      uint32_t turnslot, uint32_t oldslot, int fixed)
 {
     uint32_t old;
     uint32_t fresh;
@@ -33,8 +32,7 @@ static void spin_cell(Port *port, uint32_t *eax, uint32_t *edx, uint32_t *ebx, u
     port_set32(port, ebp, turnslot, *eax);
     *eax += 4;
     port_set32(port, ebp, oldslot, *eax);
-    if ((int32_t)*eax > 7)
-    {
+    if ((int32_t)*eax > 7) {
         port_set32(port, ebp, oldslot, *eax - 7);
     }
     *ecx = ebp + colslot;
@@ -64,14 +62,11 @@ static void spin_cell(Port *port, uint32_t *eax, uint32_t *edx, uint32_t *ebx, u
     port_set32(port, old, 0x68, 2);
     port_set16(port, old, 0x24, port_u32(port, ebp, oldslot));
     port_set32(port, old, 0x6c, 1);
-    if (fixed)
-    {
+    if (fixed) {
         fresh = CALL(0x430800, board, 5);
         slot = board + port_u32(port, ebp, rowslot) * 0x34;
         port_set32(port, ebp, -0x20u, slot);
-    }
-    else
-    {
+    } else {
         fresh = CALL(0x430800, board, CALL(0x4826c0, 0x598d30, 5) & 0xffff);
         slot = board + port_u32(port, ebp, rowslot) * 0x34;
     }
@@ -111,10 +106,7 @@ static void spin_cell(Port *port, uint32_t *eax, uint32_t *edx, uint32_t *ebx, u
  * 0x436070 leaving edx 0; edx kept. */
 uint32_t vertrix_port_board_spin_marked_437fe0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x44
-    };
+    enum { BELOW = 0x44 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -137,20 +129,15 @@ uint32_t vertrix_port_board_spin_marked_437fe0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x18u, first);
     second = spin_call(&port, &eax, &edx, 0x436070, board, first, ebx, ecx, board, edi, ebp);
     port_set32(&port, ebp, -0x24u, second);
-    if (edx == 0 && second == 0)
-    {
+    if (edx == 0 && second == 0) {
         return port_return(&port, 0, entry->edx);
     }
-    for (edi = 0; edi < port_u32(&port, ebp, -0x18u) && !port.env.failed; edi++)
-    {
-        spin_cell(&port, &eax, &edx, &ebx, &ecx, board, edi, ebp, 0x4360b0, -0x34u, -0x30u, -0x40u,
-                  -0x38u, 0);
+    for (edi = 0; edi < port_u32(&port, ebp, -0x18u) && !port.env.failed; edi++) {
+        spin_cell(&port, &eax, &edx, &ebx, &ecx, board, edi, ebp, 0x4360b0, -0x34u, -0x30u, -0x40u, -0x38u, 0);
     }
     ebx = port_u32(&port, ebp, -0x24u);
-    for (edi = 0; edi < port_u32(&port, ebp, -0x24u) && !port.env.failed; edi++)
-    {
-        spin_cell(&port, &eax, &edx, &ebx, &ecx, board, edi, ebp, 0x436100, -0x2cu, -0x28u, -0x1cu,
-                  -0x3cu, 1);
+    for (edi = 0; edi < port_u32(&port, ebp, -0x24u) && !port.env.failed; edi++) {
+        spin_cell(&port, &eax, &edx, &ebx, &ecx, board, edi, ebp, 0x436100, -0x2cu, -0x28u, -0x1cu, -0x3cu, 1);
     }
     return port_return(&port, 1, entry->edx);
 }

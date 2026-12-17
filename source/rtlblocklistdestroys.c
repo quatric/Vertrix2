@@ -1,7 +1,6 @@
 #include "rtlblocklistdestroys.h"
 
-enum
-{
+enum {
     /* The flags in dl: bit 2 frees the instance, bit 4 takes the class's own release instead. */
     FLAG_FREE = 0x2,
     FLAG_CLASS_RELEASE = 0x4,
@@ -29,8 +28,7 @@ uint32_t vertrix_port_object_destroy_g_4d8b80(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t self = entry->eax;
 
-    if ((entry->edx & FLAG_CLASS_RELEASE) != 0)
-    {
+    if ((entry->edx & FLAG_CLASS_RELEASE) != 0) {
         const uint32_t released = port_call(&port, CLASS_RELEASE, self, CLASS, 0, 0);
         port_call(&port, CLASS_FINISH, released, vertrix_lift_edx, 0, 0);
         return port_return(&port, self, vertrix_lift_edx);
@@ -40,8 +38,7 @@ uint32_t vertrix_port_object_destroy_g_4d8b80(PORT_SIGNATURE)
     port_call(&port, BLOCKS_CLEAR, self, entry->edx, 0, 0);
     uint32_t edx = vertrix_lift_edx;
     port_set32(&port, self, 0, VTABLE_BASE);
-    if ((edx & FLAG_FREE) != 0)
-    {
+    if ((edx & FLAG_FREE) != 0) {
         port_call(&port, FREE_INSTANCE, self, edx, 0, 0);
         edx = vertrix_lift_edx;
     }

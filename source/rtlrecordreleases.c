@@ -2,8 +2,7 @@
 
 /* Releases an exception record and its stream under a guard frame. */
 
-enum
-{
+enum {
     /* The frame below the return slot; the guard record the helpers fill sits 0x34 below it. */
     BELOW = 0x50,
     GUARD = 0x34,
@@ -37,23 +36,18 @@ uint32_t vertrix_port_rtl_record_release_guarded_4e0ec7(PORT_SIGNATURE)
     port_open_stack(&port, stack, calls, services, globals, entry, BELOW);
     const uint32_t record = entry->eax;
     const uint32_t owner = entry->edx;
-    if (record == 0)
-    {
+    if (record == 0) {
         return port_return(&port, 0, 0);
     }
-    const uint32_t info =
-        port_call(&port, INFO_LOOKUP, port_u32(&port, record, RECORD_INFO), 0, 0, 0);
+    const uint32_t info = port_call(&port, INFO_LOOKUP, port_u32(&port, record, RECORD_INFO), 0, 0, 0);
     const uint32_t kind = port_u8(&port, info, 0);
-    if (kind == KIND_PLAIN || kind == KIND_STREAM)
-    {
+    if (kind == KIND_PLAIN || kind == KIND_STREAM) {
         const uint32_t handler = port_u32(&port, info, INFO_HANDLER);
-        if (handler != 0)
-        {
+        if (handler != 0) {
             const uint32_t guard = entry->esp - GUARD;
             port_call_stack(&port, GUARD_ENTER, guard, owner, 0, RUNNING, &record, 1);
             port_set8(&port, record, RECORD_STATE, RUNNING);
-            port_call_with(&port, handler, record + RECORD_STREAM, 0, 0, RUNNING, record, owner,
-                           handler);
+            port_call_with(&port, handler, record + RECORD_STREAM, 0, 0, RUNNING, record, owner, handler);
             port_call(&port, GUARD_LEAVE, guard, 0, 0, 0);
         }
     }

@@ -10,8 +10,7 @@ uint32_t vertrix_port_rtl_long_divide_4e88bf(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint64_t dividend = ((uint64_t)entry->edx << 32) | entry->eax;
     const uint64_t divisor = ((uint64_t)entry->ecx << 32) | entry->ebx;
-    if (divisor == 0)
-    {
+    if (divisor == 0) {
         return port_return(&port, entry->eax, entry->edx);
     }
     const uint64_t quotient = dividend / divisor;

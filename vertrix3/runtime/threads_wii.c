@@ -17,8 +17,7 @@ static cond_t event_changed = LWP_COND_NULL;
 /* The first call comes from the main thread before any other thread exists. */
 static void init_once(void)
 {
-    if (big_lock == LWP_MUTEX_NULL)
-    {
+    if (big_lock == LWP_MUTEX_NULL) {
         LWP_MutexInit(&big_lock, true);
         LWP_MutexInit(&event_lock, false);
         LWP_CondInit(&event_changed);
@@ -36,8 +35,7 @@ void v3_unlock(void)
     LWP_MutexUnlock(big_lock);
 }
 
-struct V3Event
-{
+struct V3Event {
     int manual;
     int signalled;
 };
@@ -68,30 +66,22 @@ void v3_event_reset(V3Event *e)
 
 static int ready(V3Event **events, unsigned count, int all)
 {
-    if (all)
-    {
-        for (unsigned i = 0; i < count; ++i)
-        {
-            if (!events[i]->signalled)
-            {
+    if (all) {
+        for (unsigned i = 0; i < count; ++i) {
+            if (!events[i]->signalled) {
                 return -1;
             }
         }
-        for (unsigned i = 0; i < count; ++i)
-        {
-            if (!events[i]->manual)
-            {
+        for (unsigned i = 0; i < count; ++i) {
+            if (!events[i]->manual) {
                 events[i]->signalled = 0;
             }
         }
         return 0;
     }
-    for (unsigned i = 0; i < count; ++i)
-    {
-        if (events[i]->signalled)
-        {
-            if (!events[i]->manual)
-            {
+    for (unsigned i = 0; i < count; ++i) {
+        if (events[i]->signalled) {
+            if (!events[i]->manual) {
                 events[i]->signalled = 0;
             }
             return (int)i;
@@ -105,20 +95,16 @@ int v3_event_wait(V3Event **events, unsigned count, int all, uint32_t timeout_ms
     const uint64_t until = v3_microseconds() + (uint64_t)timeout_ms * 1000u;
     LWP_MutexLock(event_lock);
     int got;
-    while ((got = ready(events, count, all)) < 0)
-    {
-        if (timeout_ms == 0)
-        {
+    while ((got = ready(events, count, all)) < 0) {
+        if (timeout_ms == 0) {
             break;
         }
-        if (timeout_ms == 0xffffffffu)
-        {
+        if (timeout_ms == 0xffffffffu) {
             LWP_CondWait(event_changed, event_lock);
             continue;
         }
         const uint64_t now = v3_microseconds();
-        if (now >= until)
-        {
+        if (now >= until) {
             break;
         }
         const uint64_t left = until - now;
@@ -129,8 +115,7 @@ int v3_event_wait(V3Event **events, unsigned count, int all, uint32_t timeout_ms
     return got;
 }
 
-struct V3Mutex
-{
+struct V3Mutex {
     mutex_t mutex;
 };
 
@@ -157,20 +142,14 @@ void v3_mutex_unlock(V3Mutex *m)
 }
 
 /* Each thread's own pointer, found by its LWP handle. */
-enum
-{
-    THREADS = 64,
-    HOST_STACK = 512 * 1024
-};
+enum { THREADS = 64, HOST_STACK = 512 * 1024 };
 
-static struct
-{
+static struct {
     lwp_t thread;
     void *self;
 } selves[THREADS];
 
-typedef struct
-{
+typedef struct {
     void (*entry)(void *);
     void *argument;
 } Start;
@@ -191,12 +170,10 @@ int v3_thread_start(void (*entry)(void *), void *argument, int priority)
     /* The game's threads (input, sound) run a little above its main loop, as their waits are
      * short; Windows' THREAD_PRIORITY_* maps around LWP's 64. */
     int lwp_priority = 64 + priority * 4;
-    if (lwp_priority < 1)
-    {
+    if (lwp_priority < 1) {
         lwp_priority = 1;
     }
-    if (lwp_priority > 120)
-    {
+    if (lwp_priority > 120) {
         lwp_priority = 120;
     }
     lwp_t thread;
@@ -208,10 +185,8 @@ void v3_thread_set_self(void *p)
 {
     const lwp_t me = LWP_GetSelf();
     v3_lock();
-    for (unsigned i = 0; i < THREADS; ++i)
-    {
-        if (selves[i].thread == me || !selves[i].self)
-        {
+    for (unsigned i = 0; i < THREADS; ++i) {
+        if (selves[i].thread == me || !selves[i].self) {
             selves[i].thread = me;
             selves[i].self = p;
             break;
@@ -223,10 +198,8 @@ void v3_thread_set_self(void *p)
 void *v3_thread_self(void)
 {
     const lwp_t me = LWP_GetSelf();
-    for (unsigned i = 0; i < THREADS; ++i)
-    {
-        if (selves[i].self && selves[i].thread == me)
-        {
+    for (unsigned i = 0; i < THREADS; ++i) {
+        if (selves[i].self && selves[i].thread == me) {
             return selves[i].self;
         }
     }

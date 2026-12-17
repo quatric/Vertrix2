@@ -1,7 +1,6 @@
 #include "rtlwindowbroadcasts.h"
 
-enum
-{
+enum {
     /* The frame under the return slot: four saved registers. */
     BELOW = 0x10,
     ARGUMENTS = 6,
@@ -28,9 +27,8 @@ enum
 };
 
 /* A call with stack arguments handing the callee esi, edi and ebp (0x4cf650 reads edi and ebp). */
-static uint32_t call_with_stack(Port *port, uint32_t target, uint32_t eax, uint32_t edx,
-                                uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                                uint32_t ebp, const uint32_t *stack, unsigned count)
+static uint32_t call_with_stack(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                                uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -52,55 +50,45 @@ uint32_t vertrix_port_rtl_window_broadcast_4d1ae0(PORT_SIGNATURE)
     const uint32_t deep = port_u32(&port, entry->esp, ARGUMENT_DEEP);
     const uint32_t controls = port_u32(&port, entry->esp, ARGUMENT_CONTROLS);
     uint32_t args[6] = {port_u32(&port, entry->esp, ARGUMENT_PARENT)};
-    uint32_t window = port_call_stack(&port, GET_TOP_WINDOW, entry->eax, entry->edx, entry->ebx,
-                                      entry->ecx, args, 1);
-    while (window != 0 && !port.env.failed)
-    {
-        if (controls != 0)
-        {
+    uint32_t window = port_call_stack(&port, GET_TOP_WINDOW, entry->eax, entry->edx, entry->ebx, entry->ecx, args, 1);
+    while (window != 0 && !port.env.failed) {
+        if (controls != 0) {
             args[0] = window;
-            const uint32_t control = port_call_stack(&port, CONTROL_OF, window, vertrix_lift_edx,
-                                                     window, entry->ecx, args, 1);
-            if (control != 0)
-            {
+            const uint32_t control =
+                port_call_stack(&port, CONTROL_OF, window, vertrix_lift_edx, window, entry->ecx, args, 1);
+            if (control != 0) {
                 args[0] = control;
                 args[1] = port_u32(&port, control, CONTROL_HANDLER);
                 args[2] = message;
                 args[3] = wparam;
                 args[4] = lparam;
-                call_with_stack(&port, CONTROL_DISPATCH, control, vertrix_lift_edx, window,
-                                entry->ecx, wparam, message, lparam, args, 5);
+                call_with_stack(&port, CONTROL_DISPATCH, control, vertrix_lift_edx, window, entry->ecx, wparam, message,
+                                lparam, args, 5);
             }
-        }
-        else
-        {
+        } else {
             args[0] = window;
             args[1] = message;
             args[2] = wparam;
             args[3] = lparam;
-            port_call_stack(&port, SEND_MESSAGE, window, vertrix_lift_edx, window, entry->ecx, args,
-                            4);
+            port_call_stack(&port, SEND_MESSAGE, window, vertrix_lift_edx, window, entry->ecx, args, 4);
         }
-        if (deep != 0)
-        {
+        if (deep != 0) {
             args[0] = window;
-            const uint32_t child = port_call_stack(&port, GET_TOP_WINDOW, window, vertrix_lift_edx,
-                                                   window, entry->ecx, args, 1);
-            if (child != 0)
-            {
+            const uint32_t child =
+                port_call_stack(&port, GET_TOP_WINDOW, window, vertrix_lift_edx, window, entry->ecx, args, 1);
+            if (child != 0) {
                 args[1] = message;
                 args[2] = wparam;
                 args[3] = lparam;
                 args[4] = deep;
                 args[5] = controls;
-                call_with_stack(&port, BROADCAST, child, vertrix_lift_edx, window, entry->ecx,
-                                wparam, message, lparam, args, 6);
+                call_with_stack(&port, BROADCAST, child, vertrix_lift_edx, window, entry->ecx, wparam, message, lparam,
+                                args, 6);
             }
         }
         args[0] = window;
         args[1] = NEXT_WINDOW;
-        window = port_call_stack(&port, GET_WINDOW, window, vertrix_lift_edx, window, entry->ecx,
-                                 args, 2);
+        window = port_call_stack(&port, GET_WINDOW, window, vertrix_lift_edx, window, entry->ecx, args, 2);
     }
     return port_return(&port, 0, vertrix_lift_edx);
 }

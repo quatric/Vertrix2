@@ -1,7 +1,6 @@
 #include "rtlsoundoutputopens.h"
 
-enum
-{
+enum {
     /* The frame below the return slot, and the structures the device methods get by address
      * (offsets from the original's ebp, entry->esp - 4): DSCAPS (0x60 bytes, its dwFlags at +4),
      * DSBUFFERDESC (0x14 bytes), the primary buffer's DSBCAPS (0x14 bytes, its dwBufferBytes at
@@ -87,8 +86,8 @@ enum
 
 /* A COM method: an unknown call, which reads all four registers, handed what the original leaves
  * in them. Its edx comes back in vertrix_lift_edx. */
-static uint32_t method(Port *port, uint32_t object, uint32_t slot, uint32_t eax, uint32_t edx,
-                       uint32_t ebx, uint32_t ecx, const uint32_t *stack, unsigned count)
+static uint32_t method(Port *port, uint32_t object, uint32_t slot, uint32_t eax, uint32_t edx, uint32_t ebx,
+                       uint32_t ecx, const uint32_t *stack, unsigned count)
 {
     const uint32_t vtable = port_u32(port, object, 0);
     return port_call_stack(port, port_u32(port, vtable, slot), eax, edx, ebx, ecx, stack, count);
@@ -127,8 +126,7 @@ uint32_t vertrix_port_sound_output_open_40b110(PORT_SIGNATURE)
     const uint32_t format = frame - FORMAT;
 
     port_call(&port, FILL, STATE, 0, STATE_SIZE, 0);
-    if (port_call(&port, DEVICE_CREATE, 0, STATE, 0, entry->ecx) != 0)
-    {
+    if (port_call(&port, DEVICE_CREATE, 0, STATE, 0, entry->ecx) != 0) {
         return port_return(&port, FAILED, entry->edx);
     }
 
@@ -138,9 +136,8 @@ uint32_t vertrix_port_sound_output_open_40b110(PORT_SIGNATURE)
     device = port_u32(&port, STATE, 0);
     /* Through the vtable read before the window was found. */
     const uint32_t level[3] = {device, window, PRIORITY};
-    if (port_call_stack(&port, port_u32(&port, first_vtable, SET_COOPERATIVE_LEVEL), window, device,
-                        first_vtable, entry->ecx, level, 3) != 0)
-    {
+    if (port_call_stack(&port, port_u32(&port, first_vtable, SET_COOPERATIVE_LEVEL), window, device, first_vtable,
+                        entry->ecx, level, 3) != 0) {
         return release(&port, entry->ecx, entry->edx);
     }
 
@@ -148,17 +145,14 @@ uint32_t vertrix_port_sound_output_open_40b110(PORT_SIGNATURE)
     device = port_u32(&port, STATE, 0);
     uint32_t vtable = port_u32(&port, device, 0);
     const uint32_t get_caps[2] = {device, caps};
-    if (method(&port, device, GET_CAPS, device, caps, first_vtable, vtable, get_caps, 2) != 0)
-    {
+    if (method(&port, device, GET_CAPS, device, caps, first_vtable, vtable, get_caps, 2) != 0) {
         return release(&port, vtable, entry->edx);
     }
 
-    if ((port_u8(&port, frame - CAPS_FLAGS, 0) & CAN_STEREO) == 0)
-    {
+    if ((port_u8(&port, frame - CAPS_FLAGS, 0) & CAN_STEREO) == 0) {
         port_set8(&port, config, CONFIG_STEREO, port_u8(&port, config, CONFIG_STEREO) & 0xfe);
     }
-    if ((port_u8(&port, frame - CAPS_FLAGS, 1) & CAN_16BIT) == 0)
-    {
+    if ((port_u8(&port, frame - CAPS_FLAGS, 1) & CAN_16BIT) == 0) {
         port_set8(&port, config, CONFIG_16BIT, port_u8(&port, config, CONFIG_16BIT) & 0xfe);
     }
     port_set16(&port, format, FORMAT_TAG, PCM);
@@ -169,15 +163,12 @@ uint32_t vertrix_port_sound_output_open_40b110(PORT_SIGNATURE)
     port_set32(&port, format, FORMAT_BYTES_PER_SECOND, rate);
     port_set16(&port, format, FORMAT_ALIGN, 1);
     port_set16(&port, format, FORMAT_EXTRA, 0);
-    if (port_u8(&port, config, CONFIG_STEREO) & 1)
-    {
+    if (port_u8(&port, config, CONFIG_STEREO) & 1) {
         port_set32(&port, format, FORMAT_BYTES_PER_SECOND, rate * 2);
         port_set16(&port, format, FORMAT_ALIGN, 2);
     }
-    if (port_u8(&port, config, CONFIG_16BIT) & 1)
-    {
-        port_set32(&port, format, FORMAT_BYTES_PER_SECOND,
-                   port_u32(&port, format, FORMAT_BYTES_PER_SECOND) * 2);
+    if (port_u8(&port, config, CONFIG_16BIT) & 1) {
+        port_set32(&port, format, FORMAT_BYTES_PER_SECOND, port_u32(&port, format, FORMAT_BYTES_PER_SECOND) * 2);
         port_set16(&port, format, FORMAT_ALIGN, port_u32(&port, format, FORMAT_ALIGN) * 2);
     }
 
@@ -189,30 +180,25 @@ uint32_t vertrix_port_sound_output_open_40b110(PORT_SIGNATURE)
     device = port_u32(&port, STATE, 0);
     vtable = port_u32(&port, device, 0);
     const uint32_t create_primary[4] = {device, desc, PRIMARY, 0};
-    if (method(&port, device, CREATE_SOUND_BUFFER, device, desc, 0, vtable, create_primary, 4) != 0)
-    {
+    if (method(&port, device, CREATE_SOUND_BUFFER, device, desc, 0, vtable, create_primary, 4) != 0) {
         return release(&port, vtable, entry->edx);
     }
 
     /* Set the primary buffer's format, halving the rate while it is refused. A failure from here
      * on releases the primary buffer before the device. */
     uint32_t primary_ecx;
-    for (;;)
-    {
+    for (;;) {
         const uint32_t primary = port_u32(&port, PRIMARY, 0);
         primary_ecx = port_u32(&port, primary, 0);
         const uint32_t set_format[2] = {primary, format};
-        if (method(&port, primary, SET_FORMAT, primary, format, 0, primary_ecx, set_format, 2) == 0)
-        {
+        if (method(&port, primary, SET_FORMAT, primary, format, 0, primary_ecx, set_format, 2) == 0) {
             break;
         }
-        if (port_u16(&port, config, CONFIG_RATE) <= LOWEST_RATE || port.env.failed)
-        {
+        if (port_u16(&port, config, CONFIG_RATE) <= LOWEST_RATE || port.env.failed) {
             goto release_primary;
         }
         port_set32(&port, format, FORMAT_RATE, port_u32(&port, format, FORMAT_RATE) >> 1);
-        port_set32(&port, format, FORMAT_BYTES_PER_SECOND,
-                   port_u32(&port, format, FORMAT_BYTES_PER_SECOND) >> 1);
+        port_set32(&port, format, FORMAT_BYTES_PER_SECOND, port_u32(&port, format, FORMAT_BYTES_PER_SECOND) >> 1);
         port_set16(&port, format, FORMAT_ALIGN, port_u16(&port, format, FORMAT_ALIGN) >> 1);
         port_set16(&port, config, CONFIG_RATE, port_u16(&port, config, CONFIG_RATE) >> 1);
     }
@@ -222,9 +208,8 @@ uint32_t vertrix_port_sound_output_open_40b110(PORT_SIGNATURE)
         const uint32_t primary = port_u32(&port, PRIMARY, 0);
         const uint32_t get_buffer_caps[2] = {primary, buffer_caps};
         primary_ecx = buffer_caps;
-        if (method(&port, primary, BUFFER_GET_CAPS, primary, port_u32(&port, primary, 0), 0,
-                   buffer_caps, get_buffer_caps, 2) != 0)
-        {
+        if (method(&port, primary, BUFFER_GET_CAPS, primary, port_u32(&port, primary, 0), 0, buffer_caps,
+                   get_buffer_caps, 2) != 0) {
             goto release_primary;
         }
     }
@@ -233,17 +218,13 @@ uint32_t vertrix_port_sound_output_open_40b110(PORT_SIGNATURE)
      * emulated driver), down to a multiple of 4. */
     const uint32_t per_second = port_u32(&port, format, FORMAT_BYTES_PER_SECOND);
     uint32_t bytes = port_u32(&port, frame - BUFFER_CAPS_BYTES, 0);
-    if (per_second * LONGEST_MS / MS_PER_SECOND < bytes)
-    {
+    if (per_second * LONGEST_MS / MS_PER_SECOND < bytes) {
         bytes = per_second * LONGEST_MS / MS_PER_SECOND;
     }
-    if (per_second * SHORTEST_MS / MS_PER_SECOND > bytes)
-    {
+    if (per_second * SHORTEST_MS / MS_PER_SECOND > bytes) {
         bytes = per_second * SHORTEST_MS / MS_PER_SECOND;
     }
-    if ((port_u8(&port, frame - CAPS_FLAGS, 0) & EMULATED) &&
-        per_second * EMULATED_MS / MS_PER_SECOND > bytes)
-    {
+    if ((port_u8(&port, frame - CAPS_FLAGS, 0) & EMULATED) && per_second * EMULATED_MS / MS_PER_SECOND > bytes) {
         bytes = per_second * EMULATED_MS / MS_PER_SECOND;
     }
     bytes &= ~3u;
@@ -257,17 +238,14 @@ uint32_t vertrix_port_sound_output_open_40b110(PORT_SIGNATURE)
     device = port_u32(&port, STATE, 0);
     vtable = port_u32(&port, device, 0);
     const uint32_t create_stream[4] = {device, desc, STREAM, 0};
-    if (method(&port, device, CREATE_SOUND_BUFFER, device, desc, DESC_SIZE, vtable, create_stream,
-               4) != 0)
-    {
+    if (method(&port, device, CREATE_SOUND_BUFFER, device, desc, DESC_SIZE, vtable, create_stream, 4) != 0) {
         return release(&port, vtable, entry->edx);
     }
     port_set32(&port, STREAM_POSITION, 0, 0);
     port_set32(&port, STREAM_BYTES, 0, port_u32(&port, desc, DESC_BYTES));
 
     static const uint32_t buffers[] = {PRIMARY, STREAM};
-    for (size_t i = 0; i < sizeof buffers / sizeof buffers[0]; i++)
-    {
+    for (size_t i = 0; i < sizeof buffers / sizeof buffers[0]; i++) {
         const uint32_t buffer = port_u32(&port, buffers[i], 0);
         const uint32_t play[4] = {buffer, 0, 0, PLAY_LOOPING};
         method(&port, buffer, PLAY, buffer, port_u32(&port, buffer, 0), 0, vtable, play, 4);
@@ -280,8 +258,7 @@ release_primary:
     {
         const uint32_t primary = port_u32(&port, PRIMARY, 0);
         const uint32_t release_primary[1] = {primary};
-        method(&port, primary, RELEASE, primary, port_u32(&port, primary, 0), 0, primary_ecx,
-               release_primary, 1);
+        method(&port, primary, RELEASE, primary, port_u32(&port, primary, 0), 0, primary_ecx, release_primary, 1);
         return release(&port, primary_ecx, entry->edx);
     }
 }

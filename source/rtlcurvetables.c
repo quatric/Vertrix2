@@ -2,8 +2,7 @@
 
 /* Builds a curve table from logarithms when the sound device opens. */
 
-enum
-{
+enum {
     /* The device kinds: 1 to 5 are known, only 1 builds the table. */
     FIRST_KIND = 1,
     LAST_KIND = 5,
@@ -45,47 +44,35 @@ uint32_t vertrix_port_curve_table_build_40ba00(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t kind = entry->eax;
     const uint32_t step = entry->edx;
-    if (kind < FIRST_KIND || kind > LAST_KIND)
-    {
+    if (kind < FIRST_KIND || kind > LAST_KIND) {
         return port_return(&port, UNKNOWN_KIND, entry->edx);
     }
-    if (kind != CURVE_KIND || step > STEP_LIMIT)
-    {
+    if (kind != CURVE_KIND || step > STEP_LIMIT) {
         return port_return(&port, 0, entry->edx);
     }
 
     port_set32(&port, TABLE, 0, SILENCE);
     uint32_t ebx = entry->ebx;
     uint32_t ecx = entry->ecx;
-    const uint32_t base_low =
-        port_call_with(&port, LOG, 0, ONE_256TH, ebx, ecx, entry->esi, step, entry->ebp);
+    const uint32_t base_low = port_call_with(&port, LOG, 0, ONE_256TH, ebx, ecx, entry->esi, step, entry->ebp);
     const uint32_t base_high = vertrix_lift_edx;
     uint32_t edx = base_high;
     uint32_t value = step;
-    for (uint32_t at = 4; at != TABLE_END && !port.env.failed; at += 4)
-    {
+    for (uint32_t at = 4; at != TABLE_END && !port.env.failed; at += 4) {
         uint32_t eax = value >> INDEX_SHIFT;
-        if (eax == 0)
-        {
+        if (eax == 0) {
             edx = MINUS_10000;
-        }
-        else
-        {
+        } else {
             eax = port_call_with(&port, FROM_INTEGER, eax, edx, ebx, ecx, at, value, base_low);
-            eax = port_call_with(&port, MULTIPLY, eax, vertrix_lift_edx, 0, ONE_256TH, at, value,
-                                 base_low);
-            eax = port_call_with(&port, LOG, eax, vertrix_lift_edx, 0, ONE_256TH, at, value,
-                                 base_low);
-            eax = port_call_with(&port, MULTIPLY, eax, vertrix_lift_edx, 0, MINUS_2000, at, value,
-                                 base_low);
+            eax = port_call_with(&port, MULTIPLY, eax, vertrix_lift_edx, 0, ONE_256TH, at, value, base_low);
+            eax = port_call_with(&port, LOG, eax, vertrix_lift_edx, 0, ONE_256TH, at, value, base_low);
+            eax = port_call_with(&port, MULTIPLY, eax, vertrix_lift_edx, 0, MINUS_2000, at, value, base_low);
             ebx = base_low;
             ecx = base_high;
-            eax =
-                port_call_with(&port, DIVIDE, eax, vertrix_lift_edx, ebx, ecx, at, value, base_low);
+            eax = port_call_with(&port, DIVIDE, eax, vertrix_lift_edx, ebx, ecx, at, value, base_low);
             edx = vertrix_lift_edx;
         }
-        const uint32_t entry_value =
-            port_call_with(&port, TO_INTEGER, eax, edx, ebx, ecx, at, value, base_low);
+        const uint32_t entry_value = port_call_with(&port, TO_INTEGER, eax, edx, ebx, ecx, at, value, base_low);
         edx = vertrix_lift_edx;
         port_set32(&port, TABLE + at, 0, entry_value);
         value += step;

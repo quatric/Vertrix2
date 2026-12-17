@@ -17,7 +17,7 @@
  * word becomes the bytes written and 0x4ec0e0 resizes the allocation (zero returns 8). *result is
  * the original's eax: zero, or 8 on an allocation failure. Returns zero when memory cannot be
  * accessed. */
-int vertrix_event_pack(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                       uint32_t number, uint32_t record, uint32_t ebx, uint32_t *result);
+int vertrix_event_pack(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t number,
+                       uint32_t record, uint32_t ebx, uint32_t *result);
 
 #endif

@@ -3,9 +3,8 @@
 /* The game's pictures loaded. */
 
 /* A call that leaves its eax and edx in *eax and *edx; the eax. */
-static uint32_t load_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                          uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                          uint32_t ebp)
+static uint32_t load_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                          uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp)
 {
     *eax = port_call_with(port, target, a, d, ebx, ecx, esi, edi, ebp);
     *edx = vertrix_lift_edx;
@@ -27,10 +26,7 @@ static uint32_t load_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t tar
  * game started (0x41d640). eax 1, edx kept. */
 uint32_t vertrix_port_pictures_load_418d50(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x24c
-    };
+    enum { BELOW = 0x24c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -45,7 +41,7 @@ uint32_t vertrix_port_pictures_load_418d50(PORT_SIGNATURE)
     uint32_t edi = 0x5332c0;
     uint32_t picture;
 #define CALL(target, a, d) load_call(&port, &eax, &edx, target, a, d, ebx, ecx, esi, edi, ebp)
-#define STEP() CALL(0x418270, 1, edx)
+#define STEP()             CALL(0x418270, 1, edx)
     port_open_stack(&port, stack, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, 0, entry->ebp);
     port_set32(&port, ebp, -4u, entry->ebx);
@@ -62,28 +58,23 @@ uint32_t vertrix_port_pictures_load_418d50(PORT_SIGNATURE)
     CALL(0x43eab0, record, edx);
     port_set32(&port, ebp, -0x18u, esi);
     STEP();
-    for (ecx = 0; ecx < 0x14 && !port.env.failed; ecx++)
-    {
+    for (ecx = 0; ecx < 0x14 && !port.env.failed; ecx++) {
         int loaded = 0;
         esi = 0;
-        if (CALL(0x4ccfe0, port_u32(&port, port_u32(&port, ebp, -0x18u), 0), 0x50d7c7) != 0)
-        {
+        if (CALL(0x4ccfe0, port_u32(&port, port_u32(&port, ebp, -0x18u), 0), 0x50d7c7) != 0) {
             ebx = port_u32(&port, port_u32(&port, ebp, -0x18u), 0);
             CALL(0x45f540, name, 0x4fc8c0);
-            if (CALL(0x45f590, name, edx) == 1)
-            {
+            if (CALL(0x45f590, name, edx) == 1) {
                 esi = CALL(0x423d70, name, edx);
                 CALL(0x45ed10, ecx, esi);
                 CALL(0x478d80, esi, edx);
                 loaded = 1;
             }
         }
-        if (!loaded && esi == 0 && CALL(0x4ccfe0, port_u32(&port, edi, 0), 0x50d7c8) != 0)
-        {
+        if (!loaded && esi == 0 && CALL(0x4ccfe0, port_u32(&port, edi, 0), 0x50d7c8) != 0) {
             ebx = port_u32(&port, edi, 0);
             CALL(0x45f540, name, 0x4fc290);
-            if (CALL(0x45f590, name, edx) == 1)
-            {
+            if (CALL(0x45f590, name, edx) == 1) {
                 esi = CALL(0x423d70, name, edx);
                 CALL(0x45ecd0, ecx, esi);
                 CALL(0x478d80, esi, edx);
@@ -101,8 +92,7 @@ uint32_t vertrix_port_pictures_load_418d50(PORT_SIGNATURE)
     CALL(0x45f540, other, 0x4fc5a8);
     picture = CALL(0x423ea0, name, other);
     edx = picture;
-    if (picture != 0)
-    {
+    if (picture != 0) {
         CALL(0x45ec50, picture, picture);
         CALL(0x478d80, edx, edx);
     }
@@ -117,8 +107,7 @@ uint32_t vertrix_port_pictures_load_418d50(PORT_SIGNATURE)
     CALL(0x45f540, other, 0x4fc5a8);
     picture = CALL(0x423ea0, name, other);
     edx = picture;
-    if (picture != 0)
-    {
+    if (picture != 0) {
         CALL(0x45f1f0, picture, picture);
         CALL(0x478d80, edx, edx);
     }
@@ -134,8 +123,7 @@ uint32_t vertrix_port_pictures_load_418d50(PORT_SIGNATURE)
     picture = CALL(0x423ea0, name, other);
     ecx = picture;
     edi = picture;
-    if (picture != 0)
-    {
+    if (picture != 0) {
         uint32_t second;
         CALL(0x45ed60, picture, edx);
         esi = port_u8(&port, 0, 0x513c3a);
@@ -145,8 +133,7 @@ uint32_t vertrix_port_pictures_load_418d50(PORT_SIGNATURE)
         CALL(0x45f540, other, 0x4fc5a8);
         second = CALL(0x423ea0, name, other);
         ebx = second;
-        if (second != 0)
-        {
+        if (second != 0) {
             CALL(0x45ef40, ecx, second);
             CALL(0x478d80, ebx, edx);
         }
@@ -163,8 +150,7 @@ uint32_t vertrix_port_pictures_load_418d50(PORT_SIGNATURE)
     CALL(0x45f540, other, 0x4fc5a8);
     picture = CALL(0x423ea0, name, other);
     edx = picture;
-    if (picture != 0)
-    {
+    if (picture != 0) {
         CALL(0x45ee30, picture, picture);
         CALL(0x478d80, edx, edx);
     }
@@ -179,8 +165,7 @@ uint32_t vertrix_port_pictures_load_418d50(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x20u, edi);
     port_set32(&port, ebp, -0x1cu, ecx);
     port_set32(&port, ebp, -0x24u, ebx);
-    do
-    {
+    do {
         port_set32(&port, ebp, -0x28u, edi * 0xf0);
         ebx = port_u32(&port, port_u32(&port, ebp, -0x24u), 0);
         CALL(0x45f540, name, 0x4fc9c8);
@@ -188,8 +173,7 @@ uint32_t vertrix_port_pictures_load_418d50(PORT_SIGNATURE)
         CALL(0x45f540, other, 0x4fc9c8);
         ebx = port_u32(&port, port_u32(&port, ebp, -0x20u), 0x5347f0);
         esi = CALL(0x423dc0, name, other);
-        if (esi != 0)
-        {
+        if (esi != 0) {
             ecx = port_u32(&port, port_u32(&port, ebp, -0x28u), 0x5384cc);
             ebx = port_u32(&port, port_u32(&port, ebp, -0x28u), 0x5372fc);
             CALL(0x45e7b0, edi, esi);

@@ -3,8 +3,7 @@
 /* libjpeg's examine_app0 (jdmarker.c): looks at an APP0 marker's first bytes for a JFIF or JFXX
  * header and traces what it finds. */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_SAW_JFIF_MARKER = 0x118,
     CINFO_JFIF_MAJOR_VERSION = 0x11c,
@@ -43,12 +42,10 @@ static void set_parm(Port *port, uint32_t cinfo, unsigned index, uint32_t value)
 
 /* cinfo->err->emit_message(cinfo, level) for a message whose code and parameters are set. A
  * method call: ebx and ecx are what the original leaves in them, given at each call. */
-static void emit(Port *port, uint32_t cinfo, uint32_t code, uint32_t level, uint32_t ebx,
-                 uint32_t ecx)
+static void emit(Port *port, uint32_t cinfo, uint32_t code, uint32_t level, uint32_t ebx, uint32_t ecx)
 {
     port_set32(port, error_manager(port, cinfo), ERR_MSG_CODE, code);
-    port_call(port, port_u32(port, error_manager(port, cinfo), ERR_EMIT_MESSAGE), cinfo, level, ebx,
-              ecx);
+    port_call(port, port_u32(port, error_manager(port, cinfo), ERR_EMIT_MESSAGE), cinfo, level, ebx, ecx);
 }
 
 /* TRACEMS1 and friends, after which the original leaves the error manager in ecx. */
@@ -64,10 +61,8 @@ static uint32_t word_be(Port *port, uint32_t data, uint32_t offset)
 
 static int matches(Port *port, uint32_t data, const char *tag)
 {
-    for (unsigned i = 0; i < 5; i++)
-    {
-        if (port_u8(port, data, i) != (uint8_t)tag[i])
-        {
+    for (unsigned i = 0; i < 5; i++) {
+        if (port_u8(port, data, i) != (uint8_t)tag[i]) {
             return 0;
         }
     }
@@ -84,8 +79,7 @@ uint32_t vertrix_port_jpeg_examine_app0_4bef10(PORT_SIGNATURE)
     const uint32_t datalen = entry->ebx;
     const uint32_t totallen = datalen + entry->ecx;
 
-    if (datalen >= APP0_DATA_LEN && matches(&port, data, "JFIF"))
-    {
+    if (datalen >= APP0_DATA_LEN && matches(&port, data, "JFIF")) {
         /* Found JFIF APP0 marker: save info. */
         port_set32(&port, cinfo, CINFO_SAW_JFIF_MARKER, 1);
         port_set8(&port, cinfo, CINFO_JFIF_MAJOR_VERSION, port_u8(&port, data, 5));
@@ -95,8 +89,7 @@ uint32_t vertrix_port_jpeg_examine_app0_4bef10(PORT_SIGNATURE)
         port_set16(&port, cinfo, CINFO_Y_DENSITY, word_be(&port, data, 10));
         const uint32_t major = port_u8(&port, cinfo, CINFO_JFIF_MAJOR_VERSION);
         const uint32_t minor = port_u8(&port, cinfo, CINFO_JFIF_MINOR_VERSION);
-        if (major != 1)
-        {
+        if (major != 1) {
             set_parm(&port, cinfo, 0, major);
             set_parm(&port, cinfo, 1, minor);
             emit(&port, cinfo, JWRN_JFIF_MAJOR, 0xffffffffu, error_manager(&port, cinfo), totallen);
@@ -109,54 +102,45 @@ uint32_t vertrix_port_jpeg_examine_app0_4bef10(PORT_SIGNATURE)
         emit(&port, cinfo, JTRC_JFIF, 1, error_manager(&port, cinfo), totallen);
         const uint32_t thumb_width = port_u8(&port, data, 12);
         const uint32_t thumb_height = port_u8(&port, data, 13);
-        if ((thumb_width | thumb_height) != 0)
-        {
+        if ((thumb_width | thumb_height) != 0) {
             set_parm(&port, cinfo, 0, thumb_width);
             set_parm(&port, cinfo, 1, thumb_height);
             emit(&port, cinfo, JTRC_JFIF_THUMBNAIL, 1, error_manager(&port, cinfo), totallen);
         }
         const uint32_t thumb_pixels = port_u8(&port, data, 12) * port_u8(&port, data, 13);
         const uint32_t rest = totallen - APP0_DATA_LEN;
-        if (rest != thumb_pixels * 3)
-        {
+        if (rest != thumb_pixels * 3) {
             set_parm(&port, cinfo, 0, rest);
             trace(&port, cinfo, JTRC_JFIF_BADTHUMBNAILSIZE, thumb_pixels);
         }
-    }
-    else if (datalen >= JFXX_DATA_LEN && matches(&port, data, "JFXX"))
-    {
+    } else if (datalen >= JFXX_DATA_LEN && matches(&port, data, "JFXX")) {
         /* Found JFIF "JFXX" extension APP0 marker. The original leaves 'X' over ebx's low byte. */
         const uint32_t ebx = (datalen & ~0xffu) | 'X';
         const uint32_t code = port_u8(&port, data, 5);
-        switch (code)
-        {
-            case 0x10:
-                set_parm(&port, cinfo, 0, totallen);
-                trace(&port, cinfo, JTRC_THUMB_JPEG, ebx);
-                break;
-            case 0x11:
-                set_parm(&port, cinfo, 0, totallen);
-                trace(&port, cinfo, JTRC_THUMB_PALETTE, ebx);
-                break;
-            case 0x13:
-                set_parm(&port, cinfo, 0, totallen);
-                trace(&port, cinfo, JTRC_THUMB_RGB, ebx);
-                break;
-            default:
-                set_parm(&port, cinfo, 0, code);
-                set_parm(&port, cinfo, 1, totallen);
-                trace(&port, cinfo, JTRC_JFIF_EXTENSION, error_manager(&port, cinfo));
-                break;
+        switch (code) {
+        case 0x10:
+            set_parm(&port, cinfo, 0, totallen);
+            trace(&port, cinfo, JTRC_THUMB_JPEG, ebx);
+            break;
+        case 0x11:
+            set_parm(&port, cinfo, 0, totallen);
+            trace(&port, cinfo, JTRC_THUMB_PALETTE, ebx);
+            break;
+        case 0x13:
+            set_parm(&port, cinfo, 0, totallen);
+            trace(&port, cinfo, JTRC_THUMB_RGB, ebx);
+            break;
+        default:
+            set_parm(&port, cinfo, 0, code);
+            set_parm(&port, cinfo, 1, totallen);
+            trace(&port, cinfo, JTRC_JFIF_EXTENSION, error_manager(&port, cinfo));
+            break;
         }
-    }
-    else
-    {
+    } else {
         /* Start of APP0 does not match "JFIF" or "JFXX", or too short. The original's ebx holds
          * data[2] in its low byte once the JFXX test has read it. */
         uint32_t ebx = datalen;
-        if (datalen >= JFXX_DATA_LEN && port_u8(&port, data, 0) == 'J' &&
-            port_u8(&port, data, 1) == 'F')
-        {
+        if (datalen >= JFXX_DATA_LEN && port_u8(&port, data, 0) == 'J' && port_u8(&port, data, 1) == 'F') {
             ebx = (datalen & ~0xffu) | port_u8(&port, data, 2);
         }
         set_parm(&port, cinfo, 0, totallen);

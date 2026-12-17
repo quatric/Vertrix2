@@ -1,7 +1,6 @@
 #include "rtlsinglemultiplies.h"
 
-enum
-{
+enum {
     SIGN = 0x80000000u,
     INFINITY_BITS = 0x7f800000u,
     BIAS = 0x7f,
@@ -45,18 +44,15 @@ uint32_t vertrix_port_rtl_single_multiply_4d8198(PORT_SIGNATURE)
     const int sum = (int8_t)(uint8_t)((a >> 23) - BIAS) + (int8_t)(uint8_t)((b >> 23) - BIAS);
     const uint8_t exponent_sum = (uint8_t)sum;
     const uint32_t working = (b << 9) | exponent_sum;
-    if (sum > 127)
-    {
+    if (sum > 127) {
         return overflow(&port, sign, working);
     }
-    if (sum < -128 || (int8_t)exponent_sum <= -127)
-    {
+    if (sum < -128 || (int8_t)exponent_sum <= -127) {
         return port_return(&port, 0, working);
     }
     uint8_t exponent = (uint8_t)(exponent_sum + 0x80);
     uint32_t high = (uint32_t)(((uint64_t)mantissa(a) * mantissa(b)) >> 32);
-    if ((high & SIGN) == 0)
-    {
+    if ((high & SIGN) == 0) {
         high <<= 1;
         exponent--;
     }
@@ -65,8 +61,7 @@ uint32_t vertrix_port_rtl_single_multiply_4d8198(PORT_SIGNATURE)
     const uint32_t rounded = high + round;
     exponent = (uint8_t)(exponent + (rounded < high));
     high = rounded;
-    if (exponent == 0)
-    {
+    if (exponent == 0) {
         return overflow(&port, sign & 0xffffff00u, high);
     }
     const uint32_t shifted = (high << 9) | exponent;

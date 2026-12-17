@@ -2,8 +2,7 @@
 
 #include "rtldebuggerreports.h"
 
-enum
-{
+enum {
     MESSAGE = 0xc,
     INNER = 8,
     INNER_STATE = 0xc,
@@ -27,8 +26,7 @@ uint32_t vertrix_port_rtl_fatal_terminate_4e0c0c(PORT_SIGNATURE)
     const uint32_t record = entry->edx;
     port_set32(&port, record, MESSAGE, entry->eax);
     const uint32_t inner = port_u32(&port, record, INNER);
-    if (inner != 0)
-    {
+    if (inner != 0) {
         port_set8(&port, inner, INNER_STATE, 3);
     }
     port_set8(&port, record, FLAGS, port_u8(&port, record, FLAGS) | 1);

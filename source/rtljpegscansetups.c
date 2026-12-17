@@ -5,8 +5,7 @@
  * decoder's and the coefficient controller's passes and makes the coefficient controller consume
  * the input. */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_MEM = 4,
     CINFO_IMAGE_WIDTH = 0x1c,
@@ -87,19 +86,14 @@ static uint32_t last_blocks(uint32_t blocks, uint32_t factor)
 static void per_scan_setup(Port *port, uint32_t cinfo, uint32_t caller_ebx)
 {
     const int32_t comps_in_scan = (int32_t)field(port, cinfo, CINFO_COMPS_IN_SCAN);
-    if (comps_in_scan == 1)
-    {
+    if (comps_in_scan == 1) {
         /* A noninterleaved scan: one block per MCU. */
         const uint32_t component = field(port, cinfo, CINFO_CUR_COMP_INFO);
-        port_set32(port, cinfo, CINFO_MCUS_PER_ROW,
-                   port_u32(port, component, COMPONENT_WIDTH_IN_BLOCKS));
-        port_set32(port, cinfo, CINFO_MCU_ROWS_IN_SCAN,
-                   port_u32(port, component, COMPONENT_HEIGHT_IN_BLOCKS));
-        port_set32(port, component, COMPONENT_MCU_SAMPLE_WIDTH,
-                   port_u32(port, component, COMPONENT_DCT_SCALED_SIZE));
+        port_set32(port, cinfo, CINFO_MCUS_PER_ROW, port_u32(port, component, COMPONENT_WIDTH_IN_BLOCKS));
+        port_set32(port, cinfo, CINFO_MCU_ROWS_IN_SCAN, port_u32(port, component, COMPONENT_HEIGHT_IN_BLOCKS));
+        port_set32(port, component, COMPONENT_MCU_SAMPLE_WIDTH, port_u32(port, component, COMPONENT_DCT_SCALED_SIZE));
         const uint32_t v = port_u32(port, component, COMPONENT_V_SAMP_FACTOR);
-        const uint32_t last_row =
-            last_blocks(port_u32(port, component, COMPONENT_HEIGHT_IN_BLOCKS), v);
+        const uint32_t last_row = last_blocks(port_u32(port, component, COMPONENT_HEIGHT_IN_BLOCKS), v);
         port_set32(port, component, COMPONENT_MCU_WIDTH, 1);
         port_set32(port, component, COMPONENT_MCU_HEIGHT, 1);
         port_set32(port, component, COMPONENT_MCU_BLOCKS, 1);
@@ -110,11 +104,9 @@ static void per_scan_setup(Port *port, uint32_t cinfo, uint32_t caller_ebx)
         return;
     }
 
-    if (comps_in_scan <= 0 || comps_in_scan > (int32_t)MAX_COMPS_IN_SCAN)
-    {
+    if (comps_in_scan <= 0 || comps_in_scan > (int32_t)MAX_COMPS_IN_SCAN) {
         port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_CODE, JERR_COMPONENT_COUNT);
-        port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_PARM,
-                   field(port, cinfo, CINFO_COMPS_IN_SCAN));
+        port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_PARM, field(port, cinfo, CINFO_COMPS_IN_SCAN));
         port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_PARM + 4, MAX_COMPS_IN_SCAN);
         const uint32_t err = port_u32(port, cinfo, CINFO_ERR);
         port_call(port, port_u32(port, err, ERR_ERROR_EXIT), cinfo, err, caller_ebx, cinfo);
@@ -122,21 +114,16 @@ static void per_scan_setup(Port *port, uint32_t cinfo, uint32_t caller_ebx)
     port_set32(port, cinfo, CINFO_MCUS_PER_ROW,
                port_call(port, JDIV_ROUND_UP, field(port, cinfo, CINFO_IMAGE_WIDTH),
                          field(port, cinfo, CINFO_MAX_H_SAMP_FACTOR) * DCTSIZE, 0, 0));
-    const uint32_t mcu_rows =
-        port_call(port, JDIV_ROUND_UP, field(port, cinfo, CINFO_IMAGE_HEIGHT),
-                  field(port, cinfo, CINFO_MAX_V_SAMP_FACTOR) * DCTSIZE, 0, 0);
+    const uint32_t mcu_rows = port_call(port, JDIV_ROUND_UP, field(port, cinfo, CINFO_IMAGE_HEIGHT),
+                                        field(port, cinfo, CINFO_MAX_V_SAMP_FACTOR) * DCTSIZE, 0, 0);
     port_set32(port, cinfo, CINFO_BLOCKS_IN_MCU, 0);
     port_set32(port, cinfo, CINFO_MCU_ROWS_IN_SCAN, mcu_rows);
 
-    for (int32_t ci = 0; ci < (int32_t)field(port, cinfo, CINFO_COMPS_IN_SCAN) && !port->env.failed;
-         ci++)
-    {
+    for (int32_t ci = 0; ci < (int32_t)field(port, cinfo, CINFO_COMPS_IN_SCAN) && !port->env.failed; ci++) {
         /* The sampling factors give the component's blocks in each MCU. */
         const uint32_t component = port_u32(port, cinfo, CINFO_CUR_COMP_INFO + ci * 4);
-        port_set32(port, component, COMPONENT_MCU_WIDTH,
-                   port_u32(port, component, COMPONENT_H_SAMP_FACTOR));
-        port_set32(port, component, COMPONENT_MCU_HEIGHT,
-                   port_u32(port, component, COMPONENT_V_SAMP_FACTOR));
+        port_set32(port, component, COMPONENT_MCU_WIDTH, port_u32(port, component, COMPONENT_H_SAMP_FACTOR));
+        port_set32(port, component, COMPONENT_MCU_HEIGHT, port_u32(port, component, COMPONENT_V_SAMP_FACTOR));
         const uint32_t width = port_u32(port, component, COMPONENT_MCU_WIDTH);
         const uint32_t height = port_u32(port, component, COMPONENT_MCU_HEIGHT);
         port_set32(port, component, COMPONENT_MCU_BLOCKS, width * height);
@@ -152,15 +139,12 @@ static void per_scan_setup(Port *port, uint32_t cinfo, uint32_t caller_ebx)
 
         /* The MCU's blocks, each marked with its component. */
         const uint32_t blocks = port_u32(port, component, COMPONENT_MCU_BLOCKS);
-        if ((int32_t)(field(port, cinfo, CINFO_BLOCKS_IN_MCU) + blocks) >
-            (int32_t)D_MAX_BLOCKS_IN_MCU)
-        {
+        if ((int32_t)(field(port, cinfo, CINFO_BLOCKS_IN_MCU) + blocks) > (int32_t)D_MAX_BLOCKS_IN_MCU) {
             port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_CODE, JERR_BAD_MCU_SIZE);
             const uint32_t err = port_u32(port, cinfo, CINFO_ERR);
             port_call(port, port_u32(port, err, ERR_ERROR_EXIT), cinfo, blocks, err, cinfo);
         }
-        for (int32_t left = (int32_t)blocks; left > 0 && !port->env.failed; left--)
-        {
+        for (int32_t left = (int32_t)blocks; left > 0 && !port->env.failed; left--) {
             const uint32_t index = field(port, cinfo, CINFO_BLOCKS_IN_MCU);
             port_set32(port, cinfo, CINFO_BLOCKS_IN_MCU, index + 1);
             port_set32(port, cinfo + index * 4, CINFO_MCU_MEMBERSHIP, (uint32_t)ci);
@@ -177,28 +161,22 @@ static void latch_quant_tables(Port *port, uint32_t cinfo, uint32_t *ebx, uint32
 {
     *ebx = field(port, cinfo, CINFO_COMPS_IN_SCAN);
     *ecx = 0;
-    for (int32_t ci = 0; ci < (int32_t)field(port, cinfo, CINFO_COMPS_IN_SCAN) && !port->env.failed;
-         ci++)
-    {
+    for (int32_t ci = 0; ci < (int32_t)field(port, cinfo, CINFO_COMPS_IN_SCAN) && !port->env.failed; ci++) {
         const uint32_t component = port_u32(port, cinfo, CINFO_CUR_COMP_INFO + ci * 4);
         *ebx = port_u32(port, component, COMPONENT_QUANT_TABLE);
-        if (*ebx == 0)
-        {
+        if (*ebx == 0) {
             const uint32_t qtblno = port_u32(port, component, COMPONENT_QUANT_TBL_NO);
             if ((int32_t)qtblno < 0 || (int32_t)qtblno >= (int32_t)NUM_QUANT_TBLS ||
-                port_u32(port, cinfo + qtblno * 4, CINFO_QUANT_TBL_PTRS) == 0)
-            {
-                port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_CODE,
-                           JERR_NO_QUANT_TABLE);
+                port_u32(port, cinfo + qtblno * 4, CINFO_QUANT_TBL_PTRS) == 0) {
+                port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_CODE, JERR_NO_QUANT_TABLE);
                 port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_PARM, qtblno);
                 const uint32_t err = port_u32(port, cinfo, CINFO_ERR);
                 port_call(port, port_u32(port, err, ERR_ERROR_EXIT), cinfo, err, 0, qtblno);
             }
             const uint32_t memory = field(port, cinfo, CINFO_MEM);
-            const uint32_t qtbl = port_call(port, port_u32(port, memory, MEM_ALLOC_SMALL), cinfo,
-                                            JPOOL_IMAGE, JQUANT_TBL_BYTES, qtblno);
-            port_copy(port, qtbl, port_u32(port, cinfo + qtblno * 4, CINFO_QUANT_TBL_PTRS),
-                      JQUANT_TBL_BYTES);
+            const uint32_t qtbl =
+                port_call(port, port_u32(port, memory, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE, JQUANT_TBL_BYTES, qtblno);
+            port_copy(port, qtbl, port_u32(port, cinfo + qtblno * 4, CINFO_QUANT_TBL_PTRS), JQUANT_TBL_BYTES);
             port_set32(port, component, COMPONENT_QUANT_TABLE, qtbl);
             *ebx = JQUANT_TBL_BYTES;
         }
@@ -225,8 +203,7 @@ uint32_t vertrix_port_jpeg_per_scan_setup_4bcbc0(PORT_SIGNATURE)
     port_call(&port, port_u32(&port, entropy, ENTROPY_START_PASS), cinfo, entropy, ebx, ecx);
     const uint32_t coef = field(&port, cinfo, CINFO_COEF);
     port_call(&port, port_u32(&port, coef, COEF_START_INPUT_PASS), cinfo, coef, ebx, ecx);
-    const uint32_t consume_data =
-        port_u32(&port, field(&port, cinfo, CINFO_COEF), COEF_CONSUME_DATA);
+    const uint32_t consume_data = port_u32(&port, field(&port, cinfo, CINFO_COEF), COEF_CONSUME_DATA);
     port_set32(&port, field(&port, cinfo, CINFO_INPUTCTL), INPUTCTL_CONSUME_INPUT, consume_data);
     return port_return(&port, consume_data, entry->edx);
 }

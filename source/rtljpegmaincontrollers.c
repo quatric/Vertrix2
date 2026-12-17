@@ -2,8 +2,7 @@
 
 /* libjpeg's jinit_d_main_controller (jdmainct.c). */
 
-enum
-{
+enum {
     /* cinfo fields. */
     CINFO_ERR = 0x0,
     CINFO_MEM = 0x4,
@@ -39,8 +38,7 @@ enum
 
 /* The registers the original holds when it calls a method: eax is cinfo, and the rest are what it
  * leaves in them (each method is an unknown call, which reads all four). */
-typedef struct
-{
+typedef struct {
     Port *port;
     const LiftEntry *entry;
     uint32_t cinfo;
@@ -49,8 +47,7 @@ typedef struct
 
 static uint32_t method(Main *m, uint32_t target, uint32_t edx, uint32_t ebx, uint32_t ecx)
 {
-    return port_call_with(m->port, target, m->cinfo, edx, ebx, ecx, m->cinfo, m->mem,
-                          m->entry->esp - 4);
+    return port_call_with(m->port, target, m->cinfo, edx, ebx, ecx, m->cinfo, m->mem, m->entry->esp - 4);
 }
 
 /* ERREXIT: the error code into err->msg_code and error_exit, eax = cinfo, edx = err. */
@@ -65,8 +62,7 @@ static void error_exit(Main *m, uint32_t code, uint32_t ebx, uint32_t ecx)
  * idiv's signed quotient. */
 static uint32_t row_group(Port *port, uint32_t cinfo, uint32_t component)
 {
-    uint32_t eax = port_u32(port, component, COMPONENT_V_SAMP) *
-                   port_u32(port, component, COMPONENT_DCT_SCALED);
+    uint32_t eax = port_u32(port, component, COMPONENT_V_SAMP) * port_u32(port, component, COMPONENT_DCT_SCALED);
     uint32_t edx = (uint32_t)((int32_t)eax >> 31);
     LiftFlags flags;
     memset(&flags, 0, sizeof flags);
@@ -94,39 +90,32 @@ uint32_t vertrix_port_jpeg_init_main_controller_4bdde0(PORT_SIGNATURE)
         method(&m, port_u32(&port, m.mem, MEM_ALLOC_SMALL), POOL_IMAGE, MAIN_SIZE, need_full);
     port_set32(&port, cinfo, CINFO_MAIN, main_controller);
     port_set32(&port, main_controller, 0, MAIN_START_PASS);
-    if (need_full != 0)
-    {
+    if (need_full != 0) {
         error_exit(&m, JERR_BAD_BUFFER_MODE, MAIN_SIZE, need_full);
     }
 
     uint32_t groups;
     const uint32_t upsample = port_u32(&port, cinfo, CINFO_UPSAMPLE);
-    if (port_u32(&port, upsample, UPSAMPLE_CONTEXT_ROWS) != 0)
-    {
-        if ((int32_t)port_u32(&port, cinfo, CINFO_MIN_DCT_SCALED) < 2)
-        {
+    if (port_u32(&port, upsample, UPSAMPLE_CONTEXT_ROWS) != 0) {
+        if ((int32_t)port_u32(&port, cinfo, CINFO_MIN_DCT_SCALED) < 2) {
             error_exit(&m, JERR_NOTIMPL, MAIN_SIZE, need_full);
         }
         const uint32_t controller = port_u32(&port, cinfo, CINFO_MAIN);
         m.mem = port_u32(&port, cinfo, CINFO_MEM);
         const uint32_t scaled = port_u32(&port, cinfo, CINFO_MIN_DCT_SCALED);
         const uint32_t components = port_u32(&port, cinfo, CINFO_COMPONENTS);
-        const uint32_t lists = method(&m, port_u32(&port, m.mem, MEM_ALLOC_SMALL), POOL_IMAGE,
-                                      components << 3, need_full);
+        const uint32_t lists =
+            method(&m, port_u32(&port, m.mem, MEM_ALLOC_SMALL), POOL_IMAGE, components << 3, need_full);
         port_set32(&port, controller, MAIN_XBUFFER0, lists);
         port_set32(&port, controller, MAIN_XBUFFER1,
-                   port_u32(&port, controller, MAIN_XBUFFER0) +
-                       (port_u32(&port, cinfo, CINFO_COMPONENTS) << 2));
+                   port_u32(&port, controller, MAIN_XBUFFER0) + (port_u32(&port, cinfo, CINFO_COMPONENTS) << 2));
         uint32_t component = port_u32(&port, cinfo, CINFO_COMP_INFO);
-        for (uint32_t ci = 0;
-             (int32_t)ci < (int32_t)port_u32(&port, cinfo, CINFO_COMPONENTS) && !port.env.failed;
-             ci++)
-        {
+        for (uint32_t ci = 0; (int32_t)ci < (int32_t)port_u32(&port, cinfo, CINFO_COMPONENTS) && !port.env.failed;
+             ci++) {
             const uint32_t rgroup = row_group(&port, cinfo, component);
             const uint32_t rows = rgroup * (scaled + 4);
             m.mem = port_u32(&port, cinfo, CINFO_MEM);
-            uint32_t xbuf =
-                method(&m, port_u32(&port, m.mem, MEM_ALLOC_SMALL), POOL_IMAGE, rows * 8, cinfo);
+            uint32_t xbuf = method(&m, port_u32(&port, m.mem, MEM_ALLOC_SMALL), POOL_IMAGE, rows * 8, cinfo);
             xbuf += rgroup * 4;
             port_set32(&port, port_u32(&port, controller, MAIN_XBUFFER0) + ci * 4, 0, xbuf);
             xbuf += rows * 4;
@@ -134,23 +123,18 @@ uint32_t vertrix_port_jpeg_init_main_controller_4bdde0(PORT_SIGNATURE)
             component += COMPONENT_SIZE;
         }
         groups = port_u32(&port, cinfo, CINFO_MIN_DCT_SCALED) + 2;
-    }
-    else
-    {
+    } else {
         groups = port_u32(&port, cinfo, CINFO_MIN_DCT_SCALED);
     }
 
     uint32_t component = port_u32(&port, cinfo, CINFO_COMP_INFO);
     uint32_t buffer = main_controller;
-    for (uint32_t ci = 0;
-         (int32_t)ci < (int32_t)port_u32(&port, cinfo, CINFO_COMPONENTS) && !port.env.failed; ci++)
-    {
+    for (uint32_t ci = 0; (int32_t)ci < (int32_t)port_u32(&port, cinfo, CINFO_COMPONENTS) && !port.env.failed; ci++) {
         const uint32_t rows = groups * row_group(&port, cinfo, component);
-        const uint32_t samples = port_u32(&port, component, COMPONENT_DCT_SCALED) *
-                                 port_u32(&port, component, COMPONENT_WIDTH);
+        const uint32_t samples =
+            port_u32(&port, component, COMPONENT_DCT_SCALED) * port_u32(&port, component, COMPONENT_WIDTH);
         m.mem = port_u32(&port, cinfo, CINFO_MEM);
-        const uint32_t array =
-            method(&m, port_u32(&port, m.mem, MEM_ALLOC_SARRAY), POOL_IMAGE, samples, rows);
+        const uint32_t array = method(&m, port_u32(&port, m.mem, MEM_ALLOC_SARRAY), POOL_IMAGE, samples, rows);
         port_set32(&port, buffer, MAIN_BUFFER, array);
         buffer += 4;
         component += COMPONENT_SIZE;

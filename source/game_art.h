@@ -8,8 +8,7 @@
 
 /* A bordered bitmap font sheet: glyph cells on a regular grid whose lines use the border color
  * (the pixel at x = 0, y = 1) over the key color (the pixel at 0, 0), which is transparent. */
-typedef struct
-{
+typedef struct {
     VertrixImage image;
     uint32_t pitch_x;
     uint32_t pitch_y;
@@ -17,8 +16,7 @@ typedef struct
 } VertrixGlyphSheet;
 
 /* Original artwork of one character's game screen, every image in the frame's channel order. */
-typedef struct
-{
+typedef struct {
     VertrixImage background;
     VertrixImage title;
     VertrixImage head;

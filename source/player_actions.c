@@ -3,8 +3,7 @@
 #include "event_stack.h"
 #include "object_access.h"
 
-enum
-{
+enum {
     PLAYER_BOARD = 0x15c,
     PLAYER_STACK = 0x19c,
     PLAYER_STACK_SIZE = 0x20c,
@@ -42,43 +41,35 @@ enum
     LOW_WORD = 0xffff
 };
 
-typedef struct
-{
+typedef struct {
     size_t offset;
     unsigned width;
 } Field;
 
 /* Player fields in record order: b00, b01, d04, b08, d0c, d10, b14, d2c. */
-static const Field player_fields[8] = {{PLAYER_B00, 1}, {PLAYER_B01, 1},    {PLAYER_D04, 4},
-                                       {PLAYER_B08, 1}, {PLAYER_D0C, 4},    {PLAYER_D10, 4},
-                                       {PLAYER_B14, 1}, {PLAYER_HANDLER, 4}};
+static const Field player_fields[8] = {{PLAYER_B00, 1}, {PLAYER_B01, 1}, {PLAYER_D04, 4}, {PLAYER_B08, 1},
+                                       {PLAYER_D0C, 4}, {PLAYER_D10, 4}, {PLAYER_B14, 1}, {PLAYER_HANDLER, 4}};
 
 /* Board fields in record order: d18, d1c, w20, w22, d24, d28. */
 static const Field board_fields[6] = {{BOARD_D18, 4}, {BOARD_D1C, 4}, {BOARD_W20, 2},
                                       {BOARD_W22, 2}, {BOARD_D24, 4}, {BOARD_D28, 4}};
 
-int vertrix_player_push_event(void *player, size_t size, VertrixObjectStorage resolve,
-                              void *context)
+int vertrix_player_push_event(void *player, size_t size, VertrixObjectStorage resolve, void *context)
 {
     uint32_t board, from_player[8], from_board[6];
     if (!player || size < PLAYER_STACK + PLAYER_STACK_SIZE ||
-        !vertrix_actor_storage_read(player, size, PLAYER_BOARD, 4, &board))
-    {
+        !vertrix_actor_storage_read(player, size, PLAYER_BOARD, 4, &board)) {
         return 0;
     }
-    for (int i = 0; i < 8; ++i)
-    {
-        if (!vertrix_actor_storage_read(player, size, player_fields[i].offset,
-                                        player_fields[i].width, &from_player[i]))
-        {
+    for (int i = 0; i < 8; ++i) {
+        if (!vertrix_actor_storage_read(player, size, player_fields[i].offset, player_fields[i].width,
+                                        &from_player[i])) {
             return 0;
         }
     }
-    for (int i = 0; i < 6; ++i)
-    {
-        if (!vertrix_object_read(board, resolve, context, board_fields[i].offset,
-                                 board_fields[i].width, &from_board[i]))
-        {
+    for (int i = 0; i < 6; ++i) {
+        if (!vertrix_object_read(board, resolve, context, board_fields[i].offset, board_fields[i].width,
+                                 &from_board[i])) {
             return 0;
         }
     }
@@ -100,17 +91,14 @@ int vertrix_player_push_event(void *player, size_t size, VertrixObjectStorage re
     return 1;
 }
 
-int vertrix_player_randomize_level(void *player, size_t size, VertrixSpawnDraw draw,
-                                   void *draw_context, VertrixLevelNotify notify,
-                                   void *notify_context)
+int vertrix_player_randomize_level(void *player, size_t size, VertrixSpawnDraw draw, void *draw_context,
+                                   VertrixLevelNotify notify, void *notify_context)
 {
     uint32_t current, level;
-    if (!vertrix_actor_storage_read(player, size, PLAYER_LEVEL, 4, &current))
-    {
+    if (!vertrix_actor_storage_read(player, size, PLAYER_LEVEL, 4, &current)) {
         return -1;
     }
-    do
-    {
+    do {
         level = draw(LEVEL_DRAW_LIMIT, draw_context);
     } while (level == current);
     return vertrix_player_set_level(player, size, (int32_t)level, notify, notify_context);
@@ -127,102 +115,87 @@ static int enter_state(void *player, size_t size, uint32_t state, uint32_t handl
            vertrix_actor_storage_write(player, size, PLAYER_HANDLER, 4, handler);
 }
 
-int vertrix_player_enter_452070(void *player, size_t size, VertrixObjectStorage resolve,
-                                void *context, uint32_t *changed)
+int vertrix_player_enter_452070(void *player, size_t size, VertrixObjectStorage resolve, void *context,
+                                uint32_t *changed)
 {
     uint32_t opponent, flag, state;
     *changed = 0;
     if (!read_opponent(player, size, &opponent) ||
-        !vertrix_object_read(opponent, resolve, context, PLAYER_B00, 1, &flag))
-    {
+        !vertrix_object_read(opponent, resolve, context, PLAYER_B00, 1, &flag)) {
         return 0;
     }
-    if (flag == FLAG_OPPONENT)
-    {
+    if (flag == FLAG_OPPONENT) {
         return 1;
     }
-    if (!vertrix_object_read(opponent, resolve, context, PLAYER_B08, 1, &state))
-    {
+    if (!vertrix_object_read(opponent, resolve, context, PLAYER_B08, 1, &state)) {
         return 0;
     }
-    if (state != STATE_IDLE && state != STATE_BUSY)
-    {
+    if (state != STATE_IDLE && state != STATE_BUSY) {
         return 1;
     }
     if (!vertrix_player_push_event(player, size, resolve, context) ||
-        !enter_state(player, size, STATE_DONE, HANDLER_452070))
-    {
+        !enter_state(player, size, STATE_DONE, HANDLER_452070)) {
         return 0;
     }
     *changed = 1;
     return 1;
 }
 
-int vertrix_player_enter_452370(void *player, size_t size, VertrixObjectStorage resolve,
-                                void *context)
+int vertrix_player_enter_452370(void *player, size_t size, VertrixObjectStorage resolve, void *context)
 {
     return vertrix_player_push_event(player, size, resolve, context) &&
            enter_state(player, size, STATE_DONE, HANDLER_452370);
 }
 
-int vertrix_player_enter_4520b0(void *player, size_t size, VertrixObjectStorage resolve,
-                                void *context, uint32_t *changed)
+int vertrix_player_enter_4520b0(void *player, size_t size, VertrixObjectStorage resolve, void *context,
+                                uint32_t *changed)
 {
     uint32_t opponent, state;
     *changed = 0;
     if (!read_opponent(player, size, &opponent) ||
-        !vertrix_object_read(opponent, resolve, context, PLAYER_B08, 1, &state))
-    {
+        !vertrix_object_read(opponent, resolve, context, PLAYER_B08, 1, &state)) {
         return 0;
     }
-    if (state != STATE_IDLE)
-    {
+    if (state != STATE_IDLE) {
         return 1;
     }
     if (!vertrix_player_push_event(player, size, resolve, context) ||
-        !enter_state(player, size, STATE_DONE, HANDLER_4520B0))
-    {
+        !enter_state(player, size, STATE_DONE, HANDLER_4520B0)) {
         return 0;
     }
     *changed = 1;
     return 1;
 }
 
-int vertrix_player_enter_4523d0(void *player, size_t size, VertrixObjectStorage resolve,
-                                void *context)
+int vertrix_player_enter_4523d0(void *player, size_t size, VertrixObjectStorage resolve, void *context)
 {
     uint32_t opponent;
     void *storage;
     size_t opponent_size;
-    if (!enter_state(player, size, STATE_BUSY, HANDLER_4523D0) ||
-        !read_opponent(player, size, &opponent) ||
+    if (!enter_state(player, size, STATE_BUSY, HANDLER_4523D0) || !read_opponent(player, size, &opponent) ||
         !resolve(opponent, &storage, &opponent_size, context) ||
         !vertrix_player_push_event(storage, opponent_size, resolve, context) ||
-        !enter_state(storage, opponent_size, STATE_BUSY, HANDLER_4523B0))
-    {
+        !enter_state(storage, opponent_size, STATE_BUSY, HANDLER_4523B0)) {
         return 0;
     }
     return 1;
 }
 
-int vertrix_player_draw_table_value(const void *player, size_t size, uint32_t low_row,
-                                    uint32_t width_row, uint32_t level, VertrixMemoryRead read,
-                                    void *read_context, VertrixSpawnDraw draw, void *draw_context,
-                                    VertrixPlayerDrawGlobals *globals, uint32_t *result)
+int vertrix_player_draw_table_value(const void *player, size_t size, uint32_t low_row, uint32_t width_row,
+                                    uint32_t level, VertrixMemoryRead read, void *read_context, VertrixSpawnDraw draw,
+                                    void *draw_context, VertrixPlayerDrawGlobals *globals, uint32_t *result)
 {
     uint32_t index, selector, low, width;
     uint32_t base = VALUE_TABLE + LEVEL_STRIDE * level;
     if (!vertrix_actor_storage_read(player, size, PLAYER_TABLE_INDEX, 4, &index) ||
         !read(SELECTOR_TABLE + 4 * index, 4, &selector, read_context) ||
         !read(base + ROW_STRIDE * low_row + 4 * selector, 4, &low, read_context) ||
-        !read(base + ROW_STRIDE * width_row + 4 * selector, 4, &width, read_context))
-    {
+        !read(base + ROW_STRIDE * width_row + 4 * selector, 4, &width, read_context)) {
         return 0;
     }
     globals->selector = selector;
     globals->low = low;
     globals->width = width;
-    *result =
-        (low & LOW_WORD) + ((width & LOW_WORD) != 0 ? draw((uint16_t)width, draw_context) : 0);
+    *result = (low & LOW_WORD) + ((width & LOW_WORD) != 0 ? draw((uint16_t)width, draw_context) : 0);
     return 1;
 }

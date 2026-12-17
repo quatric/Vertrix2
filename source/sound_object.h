@@ -16,8 +16,8 @@ int vertrix_sound_simple_clear(uint8_t *object, size_t size);
 
 /* Original 0x475790: byte +0 = kind, +4/+8/+0xc = three words from the caller, +0x10 and
  * +0x14 cleared. The last argument is a stack word. */
-int vertrix_sound_simple_set(uint8_t *object, size_t size, uint8_t kind, uint32_t first,
-                             uint32_t second, uint32_t third);
+int vertrix_sound_simple_set(uint8_t *object, size_t size, uint8_t kind, uint32_t first, uint32_t second,
+                             uint32_t third);
 
 /* Original 0x4768e0 (object of 0xd4 bytes): clear the object and return it. 0x476d20 clears
  * only the tail (+0x24..+0xa0 and +0xa4..+0xb0). */
@@ -39,22 +39,18 @@ int vertrix_sound_key_is_control(uint32_t key);
 
 /* Original 0x476c80: slot 7 on the interface at +0x10; negative results and a missing interface
  * store 0 at +4 and return 0, otherwise store and return 1. */
-int vertrix_sound_check_primary(uint8_t *object, size_t size, VertrixVirtualCall call,
-                                void *context);
+int vertrix_sound_check_primary(uint8_t *object, size_t size, VertrixVirtualCall call, void *context);
 
 /* Original 0x476cc0, 0x477320 and 0x477d10: reset the status dword and, when the owner byte is
  * zero, stop (slot 8, only while the playing flag is 1) and release (slot 2) the buffer, then
  * release the secondary interface. 0x476cc0: status +0, owner +8, playing +4, buffer +0x10,
  * secondary +0xc. 0x477320: owner +4, playing +0x10, buffer +0xc, secondary +8.
  * 0x477d10: owner +8, playing +0xc, buffer +0x30, secondary +4. */
-int vertrix_sound_release_primary(uint8_t *object, size_t size, VertrixVirtualCall call,
-                                  void *context);
+int vertrix_sound_release_primary(uint8_t *object, size_t size, VertrixVirtualCall call, void *context);
 /* Original 0x477320: Release the stream buffer and secondary interface. */
-int vertrix_sound_release_stream(uint8_t *object, size_t size, VertrixVirtualCall call,
-                                 void *context);
+int vertrix_sound_release_stream(uint8_t *object, size_t size, VertrixVirtualCall call, void *context);
 /* Original 0x477d10: Release the looped buffer and secondary interface. */
-int vertrix_sound_release_looped(uint8_t *object, size_t size, VertrixVirtualCall call,
-                                 void *context);
+int vertrix_sound_release_looped(uint8_t *object, size_t size, VertrixVirtualCall call, void *context);
 
 /* Unrecovered buffer builders called with the object handle and the caller's edx value. */
 typedef uint32_t (*VertrixSoundBuilder)(void *context, uint32_t object, uint32_t argument);
@@ -65,13 +61,12 @@ typedef uint32_t (*VertrixSoundBuilder)(void *context, uint32_t object, uint32_t
  * codes by mode (0: 0x78 0x79 0x76 0x77 0x7a, 1: 0x9c 0x9d 0x9a 0x9b 0x9e) at +0xb8..+0xc8;
  * it returns the result. 0x4772f0 always stores 1 at +0 and the flag at +4 and returns 1.
  * 0x477af0 stores the flag at +8 and the result at +0 and returns the result. */
-uint32_t vertrix_sound_open_keys(uint8_t *object, size_t size, uint32_t handle, uint32_t mode,
-                                 uint8_t flag, uint32_t argument, VertrixSoundBuilder build,
-                                 void *context);
+uint32_t vertrix_sound_open_keys(uint8_t *object, size_t size, uint32_t handle, uint32_t mode, uint8_t flag,
+                                 uint32_t argument, VertrixSoundBuilder build, void *context);
 /* Original 0x4772f0: Open the stream with the supplied builder boundary. */
-uint32_t vertrix_sound_open_stream(uint8_t *object, size_t size, uint32_t handle, uint8_t flag,
-                                   uint32_t argument, VertrixSoundBuilder build, void *context);
+uint32_t vertrix_sound_open_stream(uint8_t *object, size_t size, uint32_t handle, uint8_t flag, uint32_t argument,
+                                   VertrixSoundBuilder build, void *context);
 /* Original 0x477af0: Open the looped buffer with the supplied builder boundary. */
-uint32_t vertrix_sound_open_looped(uint8_t *object, size_t size, uint32_t handle, uint8_t flag,
-                                   uint32_t argument, VertrixSoundBuilder build, void *context);
+uint32_t vertrix_sound_open_looped(uint8_t *object, size_t size, uint32_t handle, uint8_t flag, uint32_t argument,
+                                   VertrixSoundBuilder build, void *context);
 #endif

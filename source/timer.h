@@ -3,14 +3,12 @@
 
 #include <stdint.h>
 
-typedef struct
-{
+typedef struct {
     uint32_t counter;
     uint32_t period;
 } VertrixTimer;
 
-typedef struct
-{
+typedef struct {
     uint32_t previous;
     uint32_t current;
     uint32_t elapsed;

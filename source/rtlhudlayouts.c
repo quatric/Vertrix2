@@ -5,8 +5,7 @@
 /* One placement: the routine, the step the running position 0x54406c takes before it, eax (a
  * name byte's address when byte is set), edx (the running position when at is set), ebx, ecx and
  * the stack argument (none for 0x43f190). */
-typedef struct
-{
+typedef struct {
     uint32_t target;
     uint32_t step;
     uint32_t eax;
@@ -67,10 +66,7 @@ static const Placement placements[] = {
  * 10 more after the last. eax as the last placement left it, edx kept. */
 uint32_t vertrix_port_hud_layout_43eab0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x10
-    };
+    enum { BELOW = 0x10 };
     Port port;
     uint32_t esi;
     uint32_t eax;
@@ -82,28 +78,23 @@ uint32_t vertrix_port_hud_layout_43eab0(PORT_SIGNATURE)
     port_set32(&port, entry->esp, -0xcu, entry->edx);
     port_set32(&port, entry->esp, -0x10u, entry->esi);
     esi = port_u32(&port, 0, 0x54406c);
-    eax = port_call_with(&port, 0x43fc50, entry->eax, entry->edx, entry->ebx, entry->ecx, esi,
-                         entry->edi, entry->ebp);
-    for (at = 0x5410f8; at <= 0x541984; at += 4)
-    {
+    eax = port_call_with(&port, 0x43fc50, entry->eax, entry->edx, entry->ebx, entry->ecx, esi, entry->edi, entry->ebp);
+    for (at = 0x5410f8; at <= 0x541984; at += 4) {
         port_set32(&port, 0, at, 0);
     }
     port_set32(&port, 0, 0x54406c, 0);
-    for (index = 0; index < sizeof placements / sizeof placements[0] && !port.env.failed; index++)
-    {
+    for (index = 0; index < sizeof placements / sizeof placements[0] && !port.env.failed; index++) {
         const Placement *place = &placements[index];
         uint32_t position = port_u32(&port, 0, 0x54406c);
         uint32_t pushed[1] = {place->pushed};
-        if (index > 0)
-        {
+        if (index > 0) {
             position += place->step;
             esi = position;
             port_set32(&port, 0, 0x54406c, position);
         }
-        eax = port_call_registers(
-            &port, place->target, place->byte ? port_u8(&port, 0, place->eax) : place->eax,
-            place->at ? position : place->edx, place->ebx, place->ecx, esi, entry->edi, entry->ebp,
-            pushed, place->target == 0x43f190 ? 0 : 1);
+        eax = port_call_registers(&port, place->target, place->byte ? port_u8(&port, 0, place->eax) : place->eax,
+                                  place->at ? position : place->edx, place->ebx, place->ecx, esi, entry->edi,
+                                  entry->ebp, pushed, place->target == 0x43f190 ? 0 : 1);
     }
     port_set32(&port, 0, 0x54406c, port_u32(&port, 0, 0x54406c) + 0xa);
     return port_return(&port, eax, entry->edx);

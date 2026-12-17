@@ -11,12 +11,8 @@
  * ret 0x2c. */
 uint32_t vertrix_port_event_stack_pop_482110(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0xc
-    };
-    static const struct
-    {
+    enum { BELOW = 0xc };
+    static const struct {
         uint8_t field;
         uint8_t size;
     } outs[11] = {{8, 1},    {0xc, 4},  {0x10, 4}, {0x14, 1}, {0x2c, 4}, {0x18, 4},
@@ -31,43 +27,31 @@ uint32_t vertrix_port_event_stack_pop_482110(PORT_SIGNATURE)
     unsigned i;
     port_open_arguments(&port, stack, calls, services, globals, entry, BELOW, 11);
     count = port_u8(&port, events, 0x208);
-    if ((int32_t)count <= 0)
-    {
+    if ((int32_t)count <= 0) {
         return port_return(&port, events, entry->edx);
     }
     record = count * 0x34 + events;
     eax = record;
-    if (entry->edx != 0)
-    {
+    if (entry->edx != 0) {
         port_set8(&port, entry->edx, 0, port_u8(&port, record, 0));
     }
-    if (entry->ebx != 0)
-    {
+    if (entry->ebx != 0) {
         port_set8(&port, entry->ebx, 0, port_u8(&port, record, 1));
     }
-    if (entry->ecx != 0)
-    {
+    if (entry->ecx != 0) {
         port_set32(&port, entry->ecx, 0, port_u32(&port, record, 4));
     }
-    for (i = 0; i < 11; i++)
-    {
+    for (i = 0; i < 11; i++) {
         to = port_u32(&port, entry->esp, 4 + i * 4);
-        if (to == 0)
-        {
+        if (to == 0) {
             continue;
         }
-        if (outs[i].size == 1)
-        {
+        if (outs[i].size == 1) {
             port_set8(&port, to, 0, port_u8(&port, record, outs[i].field));
-        }
-        else if (outs[i].size == 2)
-        {
+        } else if (outs[i].size == 2) {
             port_set16(&port, to, 0, port_u16(&port, record, outs[i].field));
-        }
-        else
-        {
-            if (i == 10)
-            {
+        } else {
+            if (i == 10) {
                 eax = port_u32(&port, record, outs[i].field);
             }
             port_set32(&port, to, 0, port_u32(&port, record, outs[i].field));

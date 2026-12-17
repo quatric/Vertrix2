@@ -1,7 +1,6 @@
 #include "rtlexponentformats.h"
 
-enum
-{
+enum {
     /* The format's fields: precision (+0), decimal point (+4), flags (+8: 4 the precision counts
      * significant digits, 8 no point, 0x10 a point always), the exponent letter (+0xc, 0 for
      * none), the exponent's digits (+0x10), and the lengths it fills in: the integer part's
@@ -39,8 +38,7 @@ static void zeros(Port *port, uint32_t to, uint32_t count, uint32_t ecx)
 static void digit(Port *port, uint32_t buffer, uint32_t *at, int32_t *exponent, int32_t unit)
 {
     int32_t quotient = 0;
-    if (*exponent >= unit)
-    {
+    if (*exponent >= unit) {
         quotient = *exponent / unit;
         *exponent -= quotient * unit;
     }
@@ -65,39 +63,29 @@ uint32_t vertrix_port_rtl_exponent_format_4ed2b5(PORT_SIGNATURE)
 
     int32_t precision = (int32_t)port_u32(&port, format, FORMAT_PRECISION);
     const int32_t point = (int32_t)port_u32(&port, format, FORMAT_POINT);
-    if (point > 0)
-    {
+    if (point > 0) {
         precision = precision - point + 1;
-    }
-    else
-    {
+    } else {
         precision += point;
     }
     uint32_t at = 0;
-    if (port_u8(&port, format, FORMAT_FLAGS) & FLAG_SIGNIFICANT)
-    {
-        if (count < precision)
-        {
+    if (port_u8(&port, format, FORMAT_FLAGS) & FLAG_SIGNIFICANT) {
+        if (count < precision) {
             precision = count;
         }
         precision--;
-        if (precision < 0)
-        {
+        if (precision < 0) {
             precision = 0;
         }
     }
 
     const int32_t integer = (int32_t)port_u32(&port, format, FORMAT_POINT);
-    if (integer <= 0)
-    {
+    if (integer <= 0) {
         port_set8(&port, buffer, at, ZERO);
         at++;
-    }
-    else
-    {
+    } else {
         int32_t copied = integer;
-        if (copied > count)
-        {
+        if (copied > count) {
             copied = count;
         }
         port_copy(&port, buffer + at, source, (uint32_t)copied);
@@ -105,8 +93,7 @@ uint32_t vertrix_port_rtl_exponent_format_4ed2b5(PORT_SIGNATURE)
         source += (uint32_t)copied;
         count -= copied;
         const int32_t wanted = (int32_t)port_u32(&port, format, FORMAT_POINT);
-        if (copied < wanted)
-        {
+        if (copied < wanted) {
             const uint32_t fill = (uint32_t)(wanted - copied);
             zeros(&port, buffer + at, fill, (uint32_t)copied);
             at += fill;
@@ -115,44 +102,34 @@ uint32_t vertrix_port_rtl_exponent_format_4ed2b5(PORT_SIGNATURE)
     port_set32(&port, format, FORMAT_INTEGER_END, at);
 
     const uint32_t flags = port_u8(&port, format, FORMAT_FLAGS);
-    if (!(flags & FLAG_NO_POINT) &&
-        (precision > 0 || (port_u8(&port, format, FORMAT_FLAGS) & FLAG_POINT)))
-    {
+    if (!(flags & FLAG_NO_POINT) && (precision > 0 || (port_u8(&port, format, FORMAT_FLAGS) & FLAG_POINT))) {
         port_set8(&port, buffer, at, '.');
         at++;
     }
     const int32_t leading = (int32_t)port_u32(&port, format, FORMAT_POINT);
-    if (leading < 0)
-    {
+    if (leading < 0) {
         const uint32_t fill = (uint32_t)-leading;
         zeros(&port, buffer + at, fill, at);
         at += fill;
     }
-    if (precision > 0)
-    {
-        if (precision < count)
-        {
+    if (precision > 0) {
+        if (precision < count) {
             count = precision;
         }
-        if (count != 0)
-        {
+        if (count != 0) {
             port_copy(&port, buffer + at, source, (uint32_t)count);
             at += (uint32_t)count;
         }
         port_set32(&port, format, FORMAT_FRACTION_END, at);
         port_set32(&port, format, FORMAT_ZEROS, (uint32_t)(precision - count));
     }
-    if (port_u32(&port, format, FORMAT_LETTER) != 0)
-    {
+    if (port_u32(&port, format, FORMAT_LETTER) != 0) {
         port_set8(&port, buffer, at, port_u8(&port, format, FORMAT_LETTER));
         at++;
     }
-    if (exponent >= 0)
-    {
+    if (exponent >= 0) {
         port_set8(&port, buffer, at, '+');
-    }
-    else
-    {
+    } else {
         exponent = (int32_t)(0u - (uint32_t)exponent);
         port_set8(&port, buffer, at, '-');
     }
@@ -160,36 +137,27 @@ uint32_t vertrix_port_rtl_exponent_format_4ed2b5(PORT_SIGNATURE)
 
     /* The jump table at 0x4ed2a5: digits 0 means 3 or 4, 1 to 3 at least that many. */
     uint32_t digits = port_u32(&port, format, FORMAT_EXPONENT_DIGITS);
-    if (digits == 0)
-    {
+    if (digits == 0) {
         digits = exponent >= 1000 ? 4 : 3;
-    }
-    else if (digits <= 3)
-    {
-        if (digits == 1 && exponent >= 10)
-        {
+    } else if (digits <= 3) {
+        if (digits == 1 && exponent >= 10) {
             digits = 2;
         }
-        if (digits <= 2 && exponent >= 100)
-        {
+        if (digits <= 2 && exponent >= 100) {
             digits = 3;
         }
-        if (exponent >= 1000)
-        {
+        if (exponent >= 1000) {
             digits = 4;
         }
     }
     port_set32(&port, format, FORMAT_EXPONENT_DIGITS, digits);
-    if ((int32_t)digits >= 4)
-    {
+    if ((int32_t)digits >= 4) {
         digit(&port, buffer, &at, &exponent, 1000);
     }
-    if ((int32_t)digits >= 3)
-    {
+    if ((int32_t)digits >= 3) {
         digit(&port, buffer, &at, &exponent, 100);
     }
-    if ((int32_t)digits >= 2)
-    {
+    if ((int32_t)digits >= 2) {
         digit(&port, buffer, &at, &exponent, 10);
     }
     port_set8(&port, buffer, at, (uint32_t)exponent + ZERO);

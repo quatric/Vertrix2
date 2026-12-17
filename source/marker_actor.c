@@ -2,8 +2,7 @@
 
 #include "actor_storage.h"
 
-enum
-{
+enum {
     BYTE_WIDTH = 1,
     WORD_WIDTH = 2,
     MARKER_SIZE = 0x15c,
@@ -29,16 +28,15 @@ static uint32_t sign16(uint32_t value)
     return (uint32_t)(int32_t)(int16_t)(uint16_t)value;
 }
 
-uint32_t vertrix_marker_spawn(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                              uint32_t x, uint32_t y, uint32_t frame)
+uint32_t vertrix_marker_spawn(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t x, uint32_t y,
+                              uint32_t frame)
 {
     static const uint32_t zeros[MARKER_INIT_ARGUMENTS] = {0, 0, 0, 0, 0};
     uint32_t actor = vertrix_call(calls, MARKER_ALLOCATE, MARKER_SIZE, y, frame, x, 0);
     uint32_t sy = sign16(y);
     void *storage;
     size_t size;
-    if (actor != 0)
-    {
+    if (actor != 0) {
         actor = vertrix_call(calls, MARKER_WRAP, actor, y, frame, x, 0);
     }
     vertrix_calln(calls, MARKER_INIT, actor, sign16(x), sy, 0, zeros, MARKER_INIT_ARGUMENTS, NULL);
@@ -49,8 +47,7 @@ uint32_t vertrix_marker_spawn(const VertrixCalls *calls, const VertrixFactorySer
         !vertrix_actor_storage_write(storage, size, MARKER_SHOWN, BYTE_WIDTH, 1) ||
         !vertrix_actor_storage_write(storage, size, MARKER_SHOWN_TOO, BYTE_WIDTH, 1) ||
         !vertrix_actor_storage_write(storage, size, MARKER_STATE, BYTE_WIDTH, 0) ||
-        !vertrix_actor_storage_write(storage, size, MARKER_OFFSET, WORD_WIDTH, MARKER_OFFSET_VALUE))
-    {
+        !vertrix_actor_storage_write(storage, size, MARKER_OFFSET, WORD_WIDTH, MARKER_OFFSET_VALUE)) {
         return 0;
     }
     return vertrix_call(calls, MARKER_REGISTER, MARKER_LIST, actor, sy, 0, 0);

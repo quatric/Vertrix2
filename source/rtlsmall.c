@@ -3,9 +3,8 @@
 /* Small routines: the mixer's sample output, string copies, piece spans, centring and a guarded
  * runtime call. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -15,10 +14,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * sum past 0x7fffffff is not clamped (jl and jg on the wrapped sum). eax and edx kept. */
 uint32_t vertrix_port_mixer_output_401010(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint8_t stack[BELOW + 8 + 3 * 4];
     uint32_t output;
@@ -28,16 +24,12 @@ uint32_t vertrix_port_mixer_output_401010(PORT_SIGNATURE)
     output = port_u32(&port, entry->esp, 4);
     input = port_u32(&port, entry->esp, 8);
     count = (int32_t)port_u32(&port, entry->esp, 0xc);
-    do
-    {
+    do {
         int64_t sum = (int64_t)(int32_t)port_u32(&port, input, 0) + 0x8000;
         uint32_t value = (uint32_t)sum;
-        if (sum < 0)
-        {
+        if (sum < 0) {
             value = 0;
-        }
-        else if ((int32_t)value > 0xffff)
-        {
+        } else if ((int32_t)value > 0xffff) {
             value = 0xffff;
         }
         input += 4;
@@ -53,10 +45,7 @@ uint32_t vertrix_port_mixer_output_401010(PORT_SIGNATURE)
  * filled by 0x4eb5e0 from eax's text offset by ecx. */
 uint32_t vertrix_port_rtl_string_copy_pair_4ca240(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 8
-    };
+    enum { BELOW = 8 };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t source = entry->eax;
@@ -67,19 +56,16 @@ uint32_t vertrix_port_rtl_string_copy_pair_4ca240(PORT_SIGNATURE)
     port_set32(&port, entry->esp, -4u, entry->esi);
     port_set32(&port, entry->esp, -8u, entry->edi);
     length = port_u32(&port, entry->esp, 4) + entry->ebx;
-    if (length == 0)
-    {
-        result = port_call_with(&port, 0x4ca060, source, 0, entry->ebx, entry->ecx, target, source,
-                                entry->ebp);
+    if (length == 0) {
+        result = port_call_with(&port, 0x4ca060, source, 0, entry->ebx, entry->ecx, target, source, entry->ebp);
         result = port_u32(&port, result, 0);
         port_set32(&port, target, 0, result);
         return port_return(&port, result, vertrix_lift_edx);
     }
-    port_call_with(&port, 0x4ca0d0, target, length, entry->ebx, entry->ecx, target, source,
-                   entry->ebp);
+    port_call_with(&port, 0x4ca0d0, target, length, entry->ebx, entry->ecx, target, source, entry->ebp);
     length = port_u32(&port, source, 0) + entry->ecx;
-    result = port_call_with(&port, 0x4eb5e0, port_u32(&port, target, 0), length, entry->ebx,
-                            entry->ecx, target, source, entry->ebp);
+    result = port_call_with(&port, 0x4eb5e0, port_u32(&port, target, 0), length, entry->ebx, entry->ecx, target, source,
+                            entry->ebp);
     return port_return(&port, result, vertrix_lift_edx);
 }
 
@@ -88,10 +74,7 @@ uint32_t vertrix_port_rtl_string_copy_pair_4ca240(PORT_SIGNATURE)
  * and the stack argument ecx. Returns 1. */
 uint32_t vertrix_port_board_piece_span_431b20(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t piece;
@@ -112,8 +95,8 @@ uint32_t vertrix_port_board_piece_span_431b20(PORT_SIGNATURE)
     args[0] = entry->ebx;
     call_frame(&port, 0x431ae0, entry->eax, x, y, entry->edx, entry->eax, y, ebp, args, 1);
     args[0] = port_u32(&port, ebp, -0x10u);
-    call_frame(&port, 0x431ae0, entry->eax, port_u32(&port, ebp, -0x14u), y + 0x47,
-               port_u32(&port, ebp, -0xcu), entry->eax, y, ebp, args, 1);
+    call_frame(&port, 0x431ae0, entry->eax, port_u32(&port, ebp, -0x14u), y + 0x47, port_u32(&port, ebp, -0xcu),
+               entry->eax, y, ebp, args, 1);
     return port_return(&port, 1, vertrix_lift_edx);
 }
 
@@ -122,10 +105,7 @@ uint32_t vertrix_port_board_piece_span_431b20(PORT_SIGNATURE)
  * +0x16 the word of +0xa plus the word of +8 less half the height. eax 0x4b14c0's, edx kept. */
 uint32_t vertrix_port_ui_center_on_anchor_457890(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t item = entry->eax;
@@ -139,8 +119,7 @@ uint32_t vertrix_port_ui_center_on_anchor_457890(PORT_SIGNATURE)
     port_set32(&port, ebp, -0xcu, entry->edx);
     port_set32(&port, ebp, -0x14u, 0);
     port_set32(&port, ebp, -0x10u, 0);
-    result = port_call_with(&port, 0x4b14c0, item, ebp - 0x14, ebp - 0x10, item, entry->esi,
-                            entry->edi, ebp);
+    result = port_call_with(&port, 0x4b14c0, item, ebp - 0x14, ebp - 0x10, item, entry->esi, entry->edi, ebp);
     edx = (uint32_t)((int32_t)port_u32(&port, item, 6) >> 16);
     ebx = port_u32(&port, ebp, -0x14u) >> 1;
     port_set16(&port, item, 0xe, edx - ebx);
@@ -155,10 +134,7 @@ uint32_t vertrix_port_ui_center_on_anchor_457890(PORT_SIGNATURE)
  * restores, edx kept. */
 uint32_t vertrix_port_rtl_zero_call3_4da66e(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint32_t esp = entry->esp - BELOW;
     uint32_t chain;

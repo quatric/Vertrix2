@@ -1,7 +1,6 @@
 #include "rtlscreenwipes.h"
 
-enum
-{
+enum {
     /* The frame under the return slot: ebp, five saved registers and 0x28 bytes of locals. From
      * ebp: the exception record (-0x3c: link, handler, class, state), the column object (-0x28),
      * the screen object (-0x24), the two steps (-0x20, -0x1c) and the column count (-0x18). */
@@ -67,8 +66,7 @@ enum
 
 /* The registers as the original holds them; a call takes them all (0x4d80a6 reads esi, edi and
  * ebp) and leaves its eax and edx. */
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t eax;
     uint32_t edx;
@@ -81,8 +79,7 @@ typedef struct
 
 static void call(Registers *r, uint32_t target)
 {
-    r->eax =
-        port_call_with(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp);
+    r->eax = port_call_with(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp);
     r->edx = vertrix_lift_edx;
 }
 
@@ -101,8 +98,7 @@ static void blit_line(Registers *r, uint32_t source, int line_set_first)
     const uint32_t width = r->edx;
     port_set32(r->port, r->ebp - COLUMNS_OBJECT, 0, r->eax);
     r->eax = r->esi;
-    if (line_set_first)
-    {
+    if (line_set_first) {
         r->ecx = r->edi;
     }
     call(r, SINGLE_TO_UNSIGNED);
@@ -155,8 +151,7 @@ uint32_t vertrix_port_rtl_screen_wipe_423960(PORT_SIGNATURE)
     port_set32(&port, r.ebp - RECORD_STATE, 0, 0);
     const uint32_t started = port_u8(&port, STARTED, 0);
     r.eax = ((r.ebp - RECORD_LINK) & 0xffff00ffu) | (started << 8);
-    if (started == 0)
-    {
+    if (started == 0) {
         r.edx = (r.edx & 0xffffff00u) | 1;
         r.esi = LINES;
         port_set8(&port, STARTED, 0, 1);
@@ -173,19 +168,16 @@ uint32_t vertrix_port_rtl_screen_wipe_423960(PORT_SIGNATURE)
     call(&r, INPUT_POLL);
     r.eax = LIST;
     call(&r, LIST_FIND);
-    if (r.eax != 0)
-    {
+    if (r.eax != 0) {
         r.eax = port_u32(&port, r.eax, LIST_COUNT);
     }
     const uint32_t count = r.eax;
     port_set32(&port, r.ebp - COUNT, 0, count);
     r.eax = DEVICE;
     call(&r, DEVICE_BEGIN);
-    if (port_u32(&port, LAST_COUNT, 0) == LINES)
-    {
+    if (port_u32(&port, LAST_COUNT, 0) == LINES) {
         r.edx = port_u32(&port, SOURCE, 0);
-        const uint32_t args[4] = {0, 0, port_u32(&port, r.edx, SOURCE_WIDTH),
-                                  port_u32(&port, r.edx, SOURCE_HEIGHT)};
+        const uint32_t args[4] = {0, 0, port_u32(&port, r.edx, SOURCE_WIDTH), port_u32(&port, r.edx, SOURCE_HEIGHT)};
         r.eax = port_u32(&port, SURFACE, 0);
         r.ecx = 0;
         r.ebx = 0;
@@ -193,13 +185,11 @@ uint32_t vertrix_port_rtl_screen_wipe_423960(PORT_SIGNATURE)
         r.edx = vertrix_lift_edx;
     }
     r.esi = count;
-    if (count != port_u32(&port, LAST_COUNT, 0))
-    {
+    if (count != port_u32(&port, LAST_COUNT, 0)) {
         const uint32_t first_step = step(&r, count);
         port_set32(&port, r.ebp - FIRST_STEP, 0, first_step);
         r.edi = 0;
-        for (uint32_t line = 0; line < count && !port.env.failed; line++)
-        {
+        for (uint32_t line = 0; line < count && !port.env.failed; line++) {
             blit_line(&r, SOURCE, 1);
             r.edx = first_step;
             r.eax = r.esi;
@@ -211,8 +201,7 @@ uint32_t vertrix_port_rtl_screen_wipe_423960(PORT_SIGNATURE)
         r.edi = count;
         const uint32_t second_step = step(&r, second_count);
         port_set32(&port, r.ebp - SECOND_STEP, 0, second_step);
-        while (r.edi < LINES && !port.env.failed)
-        {
+        while (r.edi < LINES && !port.env.failed) {
             blit_line(&r, SOURCE_TWO, 0);
             r.edx = second_step;
             r.eax = r.esi;
@@ -236,8 +225,7 @@ uint32_t vertrix_port_rtl_screen_wipe_423960(PORT_SIGNATURE)
     r.eax = screen;
     call(&r, SCREEN_FINISH);
     call(&r, INPUT_DONE);
-    if (r.eax == 1)
-    {
+    if (r.eax == 1) {
         call(&r, INPUT_STOP);
         r.eax = screen;
         call(&r, SCREEN_LEAVE);

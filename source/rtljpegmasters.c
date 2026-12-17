@@ -3,8 +3,7 @@
 /* libjpeg's jinit_master_decompress (jdmaster.c) with master_selection and
  * prepare_range_limit_table inlined. */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_MEM = 4,
     CINFO_PROGRESS = 8,
@@ -84,8 +83,7 @@ enum
 };
 
 /* The registers the original leaves for its callees: ebx, ecx, esi and edi (ebp is its frame). */
-typedef struct
-{
+typedef struct {
     uint32_t ebx;
     uint32_t ecx;
     uint32_t esi;
@@ -93,11 +91,10 @@ typedef struct
     uint32_t ebp;
 } Registers;
 
-static uint32_t call(Port *port, const Registers *registers, uint32_t target, uint32_t eax,
-                     uint32_t edx)
+static uint32_t call(Port *port, const Registers *registers, uint32_t target, uint32_t eax, uint32_t edx)
 {
-    return port_call_with(port, target, eax, edx, registers->ebx, registers->ecx, registers->esi,
-                          registers->edi, registers->ebp);
+    return port_call_with(port, target, eax, edx, registers->ebx, registers->ecx, registers->esi, registers->edi,
+                          registers->ebp);
 }
 
 /* ERREXIT: the error manager's error_exit (its first method) with the message code set. */
@@ -124,8 +121,7 @@ uint32_t vertrix_port_jpeg_master_decompress_4c17da(PORT_SIGNATURE)
     const uint32_t cinfo = entry->eax;
     const uint32_t mem = port_u32(&port, cinfo, CINFO_MEM);
     Registers registers = {MASTER_SIZE, mem, entry->esi, entry->edi, entry->esp - 4};
-    const uint32_t master =
-        call(&port, &registers, port_u32(&port, mem, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE);
+    const uint32_t master = call(&port, &registers, port_u32(&port, mem, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE);
     port_set32(&port, cinfo, CINFO_MASTER, master);
     port_set32(&port, master, MASTER_PREPARE_FOR_OUTPUT_PASS, PREPARE_FOR_OUTPUT_PASS);
     port_set32(&port, master, MASTER_FINISH_OUTPUT_PASS, FINISH_OUTPUT_PASS);
@@ -135,19 +131,16 @@ uint32_t vertrix_port_jpeg_master_decompress_4c17da(PORT_SIGNATURE)
 
     registers.ebx = TABLE_SIZE;
     registers.ecx = port_u32(&port, cinfo, CINFO_MEM);
-    uint32_t table = call(&port, &registers, port_u32(&port, registers.ecx, MEM_ALLOC_SMALL), cinfo,
-                          JPOOL_IMAGE);
+    uint32_t table = call(&port, &registers, port_u32(&port, registers.ecx, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE);
     table += TABLE_ZEROS;
     port_set32(&port, cinfo, CINFO_SAMPLE_RANGE_LIMIT, table);
     registers.ebx = TABLE_ZEROS;
     call(&port, &registers, MEMSET, table - TABLE_ZEROS, 0);
-    for (uint32_t i = 0; i <= MAXJSAMPLE; i++)
-    {
+    for (uint32_t i = 0; i <= MAXJSAMPLE; i++) {
         port_set8(&port, table, i, i);
     }
     table += CENTERJSAMPLE;
-    for (uint32_t i = CENTERJSAMPLE; i < TABLE_FULL_END; i++)
-    {
+    for (uint32_t i = CENTERJSAMPLE; i < TABLE_FULL_END; i++) {
         port_set8(&port, table, i, MAXJSAMPLE);
     }
     registers.ebx = TABLE_TAIL_ZEROS;
@@ -166,87 +159,63 @@ uint32_t vertrix_port_jpeg_master_decompress_4c17da(PORT_SIGNATURE)
     uint32_t edx = merged;
     port_set32(&port, installed, MASTER_QUANTIZER_1PASS, 0);
     port_set32(&port, installed, MASTER_QUANTIZER_2PASS, 0);
-    if (port_u32(&port, cinfo, CINFO_QUANTIZE_COLORS) == 0 ||
-        port_u32(&port, cinfo, CINFO_BUFFERED_IMAGE) == 0)
-    {
+    if (port_u32(&port, cinfo, CINFO_QUANTIZE_COLORS) == 0 || port_u32(&port, cinfo, CINFO_BUFFERED_IMAGE) == 0) {
         port_set32(&port, cinfo, CINFO_ENABLE_1PASS_QUANT, 0);
         port_set32(&port, cinfo, CINFO_ENABLE_EXTERNAL_QUANT, 0);
         port_set32(&port, cinfo, CINFO_ENABLE_2PASS_QUANT, 0);
     }
-    if (port_u32(&port, cinfo, CINFO_QUANTIZE_COLORS) != 0)
-    {
-        if (port_u32(&port, cinfo, CINFO_RAW_DATA_OUT) != 0)
-        {
+    if (port_u32(&port, cinfo, CINFO_QUANTIZE_COLORS) != 0) {
+        if (port_u32(&port, cinfo, CINFO_RAW_DATA_OUT) != 0) {
             error_exit(&port, &registers, cinfo, JERR_NOT_COMPILED);
             edx = vertrix_lift_edx;
         }
-        if (port_u32(&port, cinfo, CINFO_OUT_COLOR_COMPONENTS) != 3)
-        {
+        if (port_u32(&port, cinfo, CINFO_OUT_COLOR_COMPONENTS) != 3) {
             port_set32(&port, cinfo, CINFO_ENABLE_1PASS_QUANT, 1);
             port_set32(&port, cinfo, CINFO_ENABLE_EXTERNAL_QUANT, 0);
             port_set32(&port, cinfo, CINFO_ENABLE_2PASS_QUANT, 0);
             port_set32(&port, cinfo, CINFO_COLORMAP, 0);
-        }
-        else if (port_u32(&port, cinfo, CINFO_COLORMAP) != 0)
-        {
+        } else if (port_u32(&port, cinfo, CINFO_COLORMAP) != 0) {
             port_set32(&port, cinfo, CINFO_ENABLE_EXTERNAL_QUANT, 1);
-        }
-        else if (port_u32(&port, cinfo, CINFO_TWO_PASS_QUANTIZE) != 0)
-        {
+        } else if (port_u32(&port, cinfo, CINFO_TWO_PASS_QUANTIZE) != 0) {
             port_set32(&port, cinfo, CINFO_ENABLE_2PASS_QUANT, 1);
-        }
-        else
-        {
+        } else {
             port_set32(&port, cinfo, CINFO_ENABLE_1PASS_QUANT, 1);
         }
-        if (port_u32(&port, cinfo, CINFO_ENABLE_1PASS_QUANT) != 0)
-        {
+        if (port_u32(&port, cinfo, CINFO_ENABLE_1PASS_QUANT) != 0) {
             call(&port, &registers, JINIT_1PASS_QUANTIZER, cinfo, edx);
             edx = port_u32(&port, cinfo, CINFO_CQUANTIZE);
             port_set32(&port, installed, MASTER_QUANTIZER_1PASS, edx);
         }
         if (port_u32(&port, cinfo, CINFO_ENABLE_2PASS_QUANT) != 0 ||
-            port_u32(&port, cinfo, CINFO_ENABLE_EXTERNAL_QUANT) != 0)
-        {
+            port_u32(&port, cinfo, CINFO_ENABLE_EXTERNAL_QUANT) != 0) {
             call(&port, &registers, JINIT_2PASS_QUANTIZER, cinfo, edx);
             edx = port_u32(&port, cinfo, CINFO_CQUANTIZE);
             port_set32(&port, installed, MASTER_QUANTIZER_2PASS, edx);
         }
     }
-    if (port_u32(&port, cinfo, CINFO_RAW_DATA_OUT) == 0)
-    {
-        if (port_u32(&port, installed, MASTER_USING_MERGED_UPSAMPLE) != 0)
-        {
+    if (port_u32(&port, cinfo, CINFO_RAW_DATA_OUT) == 0) {
+        if (port_u32(&port, installed, MASTER_USING_MERGED_UPSAMPLE) != 0) {
             call(&port, &registers, JINIT_MERGED_UPSAMPLER, cinfo, edx);
-        }
-        else
-        {
+        } else {
             call(&port, &registers, JINIT_COLOR_DECONVERTER, cinfo, edx);
             call(&port, &registers, JINIT_UPSAMPLER, cinfo, vertrix_lift_edx);
         }
-        call(&port, &registers, JINIT_D_POST_CONTROLLER, cinfo,
-             port_u32(&port, cinfo, CINFO_ENABLE_2PASS_QUANT));
+        call(&port, &registers, JINIT_D_POST_CONTROLLER, cinfo, port_u32(&port, cinfo, CINFO_ENABLE_2PASS_QUANT));
         edx = vertrix_lift_edx;
     }
     call(&port, &registers, JINIT_INVERSE_DCT, cinfo, edx);
-    if (port_u32(&port, cinfo, CINFO_ARITH_CODE) != 0)
-    {
+    if (port_u32(&port, cinfo, CINFO_ARITH_CODE) != 0) {
         error_exit(&port, &registers, cinfo, JERR_ARITH_NOTIMPL);
-    }
-    else if (port_u32(&port, cinfo, CINFO_PROGRESSIVE_MODE) != 0)
-    {
+    } else if (port_u32(&port, cinfo, CINFO_PROGRESSIVE_MODE) != 0) {
         call(&port, &registers, JINIT_PHUFF_DECODER, cinfo, vertrix_lift_edx);
-    }
-    else
-    {
+    } else {
         call(&port, &registers, JINIT_HUFF_DECODER, cinfo, vertrix_lift_edx);
     }
     const uint32_t use_c_buffer =
         port_u32(&port, port_u32(&port, cinfo, CINFO_INPUTCTL), INPUTCTL_HAS_MULTIPLE_SCANS) != 0 ||
         port_u32(&port, cinfo, CINFO_BUFFERED_IMAGE) != 0;
     call(&port, &registers, JINIT_D_COEF_CONTROLLER, cinfo, use_c_buffer);
-    if (port_u32(&port, cinfo, CINFO_RAW_DATA_OUT) == 0)
-    {
+    if (port_u32(&port, cinfo, CINFO_RAW_DATA_OUT) == 0) {
         call(&port, &registers, JINIT_D_MAIN_CONTROLLER, cinfo, 0);
     }
     const uint32_t memory = port_u32(&port, cinfo, CINFO_MEM);
@@ -255,19 +224,15 @@ uint32_t vertrix_port_jpeg_master_decompress_4c17da(PORT_SIGNATURE)
     call(&port, &registers, port_u32(&port, inputctl, INPUTCTL_START_INPUT_PASS), cinfo, inputctl);
 
     /* The early returns leave cinfo, or the input controller, in eax (0x4c1b71..0x4c1b91). */
-    if (port_u32(&port, cinfo, CINFO_PROGRESS) == 0 ||
-        port_u32(&port, cinfo, CINFO_BUFFERED_IMAGE) != 0)
-    {
+    if (port_u32(&port, cinfo, CINFO_PROGRESS) == 0 || port_u32(&port, cinfo, CINFO_BUFFERED_IMAGE) != 0) {
         return port_return(&port, cinfo, entry->edx);
     }
     const uint32_t control = port_u32(&port, cinfo, CINFO_INPUTCTL);
-    if (port_u32(&port, control, INPUTCTL_HAS_MULTIPLE_SCANS) == 0)
-    {
+    if (port_u32(&port, control, INPUTCTL_HAS_MULTIPLE_SCANS) == 0) {
         return port_return(&port, control, entry->edx);
     }
     const uint32_t components = port_u32(&port, cinfo, CINFO_NUM_COMPONENTS);
-    const uint32_t nscans =
-        port_u32(&port, cinfo, CINFO_PROGRESSIVE_MODE) != 0 ? components * 3 + 2 : components;
+    const uint32_t nscans = port_u32(&port, cinfo, CINFO_PROGRESSIVE_MODE) != 0 ? components * 3 + 2 : components;
     /* cinfo->progress is read again for each store (0x4c1bbc..0x4c1c0e): the monitor may be
      * cinfo itself, whose progress field its pass limit then replaces. */
     port_set32(&port, port_u32(&port, cinfo, CINFO_PROGRESS), PROGRESS_PASS_COUNTER, 0);
@@ -276,7 +241,6 @@ uint32_t vertrix_port_jpeg_master_decompress_4c17da(PORT_SIGNATURE)
     port_set32(&port, port_u32(&port, cinfo, CINFO_PROGRESS), PROGRESS_COMPLETED_PASSES, 0);
     const uint32_t total = port_u32(&port, cinfo, CINFO_ENABLE_2PASS_QUANT) != 0 ? 3 : 2;
     port_set32(&port, port_u32(&port, cinfo, CINFO_PROGRESS), PROGRESS_TOTAL_PASSES, total);
-    port_set32(&port, installed, MASTER_PASS_NUMBER,
-               port_u32(&port, installed, MASTER_PASS_NUMBER) + 1);
+    port_set32(&port, installed, MASTER_PASS_NUMBER, port_u32(&port, installed, MASTER_PASS_NUMBER) + 1);
     return port_return(&port, installed, entry->edx);
 }

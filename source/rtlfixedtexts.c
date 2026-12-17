@@ -2,17 +2,11 @@
 
 /* The runtime's text for a 16.16 fixed-point number. */
 
-enum
-{
-    SPEC_PRECISION = 8,
-    DEFAULT_PRECISION = 4,
-    UNSIGNED_TO_TEXT = 0x4e636c
-};
+enum { SPEC_PRECISION = 8, DEFAULT_PRECISION = 4, UNSIGNED_TO_TEXT = 0x4e636c };
 
 static uint32_t text_end(Port *port, uint32_t text)
 {
-    while (port_u8(port, text, 0) != 0 && !port->env.failed)
-    {
+    while (port_u8(port, text, 0) != 0 && !port->env.failed) {
         text++;
     }
     return text;
@@ -20,8 +14,7 @@ static uint32_t text_end(Port *port, uint32_t text)
 
 static uint32_t skip_zeros(Port *port, uint32_t text)
 {
-    while (port_u8(port, text, 0) == '0' && !port->env.failed)
-    {
+    while (port_u8(port, text, 0) == '0' && !port->env.failed) {
         text++;
     }
     return text;
@@ -33,16 +26,13 @@ static uint32_t skip_zeros(Port *port, uint32_t text)
 static void round_up(Port *port, uint32_t start, uint32_t end)
 {
     uint32_t at = end;
-    while (at != start && !port->env.failed)
-    {
+    while (at != start && !port->env.failed) {
         at--;
-        if (port_u8(port, at, 0) == '.')
-        {
+        if (port_u8(port, at, 0) == '.') {
             at--;
         }
         const uint32_t digit = port_u8(port, at, 0);
-        if (digit != '9')
-        {
+        if (digit != '9') {
             port_set8(port, at, 0, digit + 1);
             return;
         }
@@ -50,8 +40,7 @@ static void round_up(Port *port, uint32_t start, uint32_t end)
     }
     port_set8(port, start, 0, '1');
     at = skip_zeros(port, start + 1);
-    if (port_u8(port, at, 0) == '.')
-    {
+    if (port_u8(port, at, 0) == '.') {
         port_set8(port, at, 0, '0');
         at++;
         port_set8(port, at, 0, '.');
@@ -72,33 +61,28 @@ uint32_t vertrix_port_rtl_format_fixed_point_4df978(PORT_SIGNATURE)
     const uint32_t spec = entry->ebx;
     uint32_t text = entry->eax;
     uint32_t value = entry->edx;
-    if ((int32_t)value < 0)
-    {
+    if ((int32_t)value < 0) {
         value = 0u - value;
         port_set8(&port, text, 0, '-');
         text++;
     }
-    if (port_u32(&port, spec, SPEC_PRECISION) == 0xffffffffu)
-    {
+    if (port_u32(&port, spec, SPEC_PRECISION) == 0xffffffffu) {
         port_set32(&port, spec, SPEC_PRECISION, DEFAULT_PRECISION);
     }
     port_call(&port, UNSIGNED_TO_TEXT, value >> 16, text, 10, 0);
     uint32_t end = text_end(&port, text);
-    if (port_u32(&port, spec, SPEC_PRECISION) != 0)
-    {
+    if (port_u32(&port, spec, SPEC_PRECISION) != 0) {
         port_set8(&port, end, 0, '.');
         end++;
-        for (int32_t digits = 0;
-             digits < (int32_t)port_u32(&port, spec, SPEC_PRECISION) && !port.env.failed; digits++)
-        {
+        for (int32_t digits = 0; digits < (int32_t)port_u32(&port, spec, SPEC_PRECISION) && !port.env.failed;
+             digits++) {
             value = (value & 0xffff) * 10;
             port_set8(&port, end, 0, '0' + ((value >> 16) & 0xff));
             end++;
         }
         port_set8(&port, end, 0, 0);
     }
-    if ((value & 0x8000) != 0)
-    {
+    if ((value & 0x8000) != 0) {
         round_up(&port, text, end);
     }
     return port_return(&port, 0, 0);

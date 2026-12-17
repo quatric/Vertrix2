@@ -28,6 +28,6 @@ uint32_t vertrix_angle_from_ratio(const uint16_t table[VERTRIX_RATIO_TABLE_SIZE]
 /* Original0x484700: heading in degrees (low 16 bits are the result) of the vector between two
  * points: the angle of the horizontal component over the distance, mirrored to 360 minus it
  * when the vertical component is positive. Identical points give zero. */
-uint16_t vertrix_point_heading(const uint16_t table[VERTRIX_RATIO_TABLE_SIZE], uint16_t x1,
-                               uint16_t y1, uint16_t x2, uint16_t y2, int *valid);
+uint16_t vertrix_point_heading(const uint16_t table[VERTRIX_RATIO_TABLE_SIZE], uint16_t x1, uint16_t y1, uint16_t x2,
+                               uint16_t y2, int *valid);
 #endif

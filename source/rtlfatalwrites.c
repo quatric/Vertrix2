@@ -2,8 +2,7 @@
 
 #include "rtlterminatehandlers.h"
 
-enum
-{
+enum {
     /* The count WriteFile reports, under the saved ebx, ecx, esi and edi. */
     BELOW = 0x14,
     WRITTEN = 0x14,
@@ -24,14 +23,12 @@ uint32_t vertrix_port_rtl_fatal_write_4e6250(PORT_SIGNATURE)
     const uint32_t text = entry->eax;
     const uint32_t code = entry->edx;
     uint32_t length = 0;
-    while (port_u8(&port, text, length) != 0 && !port.env.failed)
-    {
+    while (port_u8(&port, text, length) != 0 && !port.env.failed) {
         length++;
     }
     const uint32_t handle = port_u32(&port, port_u32(&port, STANDARD_HANDLES, 0), ERROR_OUTPUT);
     const uint32_t arguments[5] = {handle, text, length, entry->esp - WRITTEN, 0};
     const uint32_t ecx = entry->ecx & 0xffffff00u;
-    port_call_stack(&port, port_u32(&port, WRITE_FILE, 0), text, handle, text + length, ecx,
-                    arguments, 5);
+    port_call_stack(&port, port_u32(&port, WRITE_FILE, 0), text, handle, text + length, ecx, arguments, 5);
     return vertrix_rtl_exit(&port, code, vertrix_lift_edx, ecx);
 }

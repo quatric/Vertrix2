@@ -1,7 +1,6 @@
 #include "rtlthreaddatagrows.h"
 
-enum
-{
+enum {
     LOCK = 0x507cc8,              /* a procedure variable */
     UNLOCK = 0x507ccc,            /* a procedure variable */
     CURRENT_THREAD_ID = 0x4f1ba0, /* an import slot */
@@ -40,30 +39,22 @@ uint32_t vertrix_port_rtl_thread_data_grow_4e843c(PORT_SIGNATURE)
     Port port;
     port_open(&port, calls, services, globals, entry);
     uint32_t ecx = entry->ecx;
-    uint32_t eax =
-        port_call(&port, port_u32(&port, LOCK, 0), entry->eax, entry->edx, entry->ebx, ecx);
-    const uint32_t id = port_call(&port, port_u32(&port, CURRENT_THREAD_ID, 0), eax,
-                                  vertrix_lift_edx, entry->ebx, ecx);
+    uint32_t eax = port_call(&port, port_u32(&port, LOCK, 0), entry->eax, entry->edx, entry->ebx, ecx);
+    const uint32_t id = port_call(&port, port_u32(&port, CURRENT_THREAD_ID, 0), eax, vertrix_lift_edx, entry->ebx, ecx);
     uint32_t thread = port_u32(&port, THREADS, 0);
-    while (thread != 0 && port_u32(&port, thread, ENTRY_ID) != id && !port.env.failed)
-    {
+    while (thread != 0 && port_u32(&port, thread, ENTRY_ID) != id && !port.env.failed) {
         thread = port_u32(&port, thread, ENTRY_NEXT);
     }
     const uint32_t size = port_u32(&port, THREAD_DATA_SIZE, 0);
     uint32_t data;
-    if (port_u32(&port, thread, ENTRY_OWNED) != 0)
-    {
+    if (port_u32(&port, thread, ENTRY_OWNED) != 0) {
         data = port_call(&port, REALLOC, port_u32(&port, thread, ENTRY_DATA), size, thread, ecx);
-        if (data == 0)
-        {
+        if (data == 0) {
             port_call(&port, ERROR_MESSAGE, REALLOC_FAILED, 1, thread, ecx);
         }
-    }
-    else
-    {
+    } else {
         data = port_call(&port, CALLOC, 1, size, thread, ecx);
-        if (data == 0)
-        {
+        if (data == 0) {
             port_call(&port, ERROR_MESSAGE, ALLOC_FAILED, 1, thread, ecx);
         }
         const uint32_t old = port_u32(&port, thread, ENTRY_DATA);
@@ -77,8 +68,7 @@ uint32_t vertrix_port_rtl_thread_data_grow_4e843c(PORT_SIGNATURE)
     port_set8(&port, data, DATA_FLAG, 0);
     port_set32(&port, data, DATA_SIZE, size);
     const uint32_t arguments[2] = {port_u32(&port, TLS_INDEX, 0), data};
-    eax = port_call_stack(&port, port_u32(&port, TLS_SET_VALUE, 0), size, edx, thread, ecx,
-                          arguments, 2);
+    eax = port_call_stack(&port, port_u32(&port, TLS_SET_VALUE, 0), size, edx, thread, ecx, arguments, 2);
     port_call(&port, port_u32(&port, UNLOCK, 0), eax, vertrix_lift_edx, thread, ecx);
     return port_return(&port, data, entry->edx);
 }

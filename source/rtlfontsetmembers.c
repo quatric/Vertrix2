@@ -2,8 +2,7 @@
 
 /* The font set member's destructor, called only by vertrix_port_font_set_construct (0x48b711). */
 
-enum
-{
+enum {
     /* The flags in dl: bit 2 frees the instance, bit 4 takes the class's own release instead. */
     FLAG_FREE = 0x2,
     FLAG_CLASS_RELEASE = 0x4,
@@ -48,8 +47,7 @@ uint32_t vertrix_port_font_set_member_construct_47e680(PORT_SIGNATURE)
     const uint32_t self = entry->eax;
     const uint32_t flags = entry->edx & 0xff;
 
-    if ((flags & FLAG_CLASS_RELEASE) != 0)
-    {
+    if ((flags & FLAG_CLASS_RELEASE) != 0) {
         const uint32_t released = port_call(&port, CLASS_RELEASE, self, CLASS, 0, 0);
         port_call(&port, CLASS_FINISH, released, 0, 0, 0);
         return port_return(&port, self, vertrix_lift_edx);
@@ -67,8 +65,7 @@ uint32_t vertrix_port_font_set_member_construct_47e680(PORT_SIGNATURE)
     at = release_string(&port, at - THIRD_STEP);
     const uint32_t member = at - THIRD_STRING_TO_SELF;
     uint32_t edx = (vertrix_lift_edx & 0xffffff00u) | flags;
-    if ((flags & FLAG_FREE) != 0)
-    {
+    if ((flags & FLAG_FREE) != 0) {
         port_call(&port, FREE_INSTANCE, member, edx, 0, 0);
         edx = vertrix_lift_edx;
     }

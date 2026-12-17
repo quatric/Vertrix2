@@ -4,8 +4,7 @@
 #include "image.h"
 #include <stddef.h>
 
-typedef struct
-{
+typedef struct {
     uint32_t width;
     uint32_t height;
     uint32_t storage_width;

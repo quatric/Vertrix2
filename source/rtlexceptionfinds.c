@@ -1,7 +1,6 @@
 #include "rtlexceptionfinds.h"
 
-enum
-{
+enum {
     /* Under the saved ebx, ecx, edx, esi, edi and ebp: the stream record 0x4e6cf2 resets (+0),
      * whose +8 points at the answer (+0x54), and the query (+0x38) the handlers are given. */
     BELOW = 0x78,
@@ -54,8 +53,7 @@ uint32_t vertrix_port_rtl_find_exception_4e6d16(PORT_SIGNATURE)
     port_set32(&port, record, ANSWER, 0);
     port_call(&port, RESET_RECORD, record, record + ANSWER, entry->ebx, entry->ecx);
     const uint32_t header[] = {QUERY_CODE, 0, 0, 0, QUERY_PARAMETERS, 0, record};
-    for (uint32_t i = 0; i < sizeof header / sizeof header[0]; ++i)
-    {
+    for (uint32_t i = 0; i < sizeof header / sizeof header[0]; ++i) {
         port_set32(&port, query, 4 * i, header[i]);
     }
     uint32_t frame_found = 0;
@@ -65,51 +63,40 @@ uint32_t vertrix_port_rtl_find_exception_4e6d16(PORT_SIGNATURE)
     uint32_t eax = port.env.chain;
     uint32_t edx = record + ANSWER;
     uint32_t frame = port.env.chain;
-    for (; frame != CHAIN_END && frame != NO_CHAIN && !port.env.failed;
-         frame = port_u32(&port, frame, 0))
-    {
+    for (; frame != CHAIN_END && frame != NO_CHAIN && !port.env.failed; frame = port_u32(&port, frame, 0)) {
         const uint32_t handler = port_u32(&port, frame, 4);
         eax = port_call(&port, THUNK_TARGET, handler, edx, frame, entry->ecx);
         const uint32_t code = eax;
         static const char watcom[] = "WATCOM";
         int runtime = 1;
-        for (uint32_t i = 0; runtime && watcom[i] != 0; ++i)
-        {
+        for (uint32_t i = 0; runtime && watcom[i] != 0; ++i) {
             const uint32_t byte = port_u8(&port, code, SIGNATURE + i);
-            if (watcom[i + 1] != 0)
-            {
+            if (watcom[i + 1] != 0) {
                 edx = byte;
-            }
-            else
-            {
+            } else {
                 eax = byte;
             }
             runtime = byte == (uint8_t)watcom[i];
         }
-        if (!runtime)
-        {
+        if (!runtime) {
             continue;
         }
         const uint32_t arguments[] = {query, 0, 0, 0};
         eax = port_call_stack(&port, handler, query, edx, frame, entry->ecx, arguments, 4);
         edx = vertrix_lift_edx;
-        if (eax != 0)
-        {
+        if (eax != 0) {
             continue;
         }
         const uint32_t exception = answer(&port, record);
         eax = exception;
         frame_found = frame;
-        if (port_u8(&port, exception, EXCEPTION_FLAGS) & HANDLED)
-        {
+        if (port_u8(&port, exception, EXCEPTION_FLAGS) & HANDLED) {
             found = exception;
         }
     }
-    if (found == 0)
-    {
+    if (found == 0) {
         found = answer(&port, record);
-        if (found == 0)
-        {
+        if (found == 0) {
             found = port_call(&port, port_u32(&port, 0, THREAD_DATA), eax, edx, frame, entry->ecx) +
                     port_u32(&port, 0, THREAD_EXCEPTION);
         }

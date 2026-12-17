@@ -9,25 +9,19 @@ static int32_t transition_signed(uint32_t bits)
 
 int vertrix_word_transition(int16_t *current, int16_t target, int16_t step, uint32_t cycles)
 {
-    if (!current)
-    {
+    if (!current) {
         return -1;
     }
     uint32_t distance = cycles * (uint32_t)(int32_t)step;
     int32_t value = *current;
-    if (*current > target)
-    {
+    if (*current > target) {
         value = transition_signed((uint32_t)(int32_t)*current - distance);
-        if (value < target)
-        {
+        if (value < target) {
             value = target;
         }
-    }
-    else if (*current < target)
-    {
+    } else if (*current < target) {
         value = transition_signed((uint32_t)(int32_t)*current + distance);
-        if (value > target)
-        {
+        if (value > target) {
             value = target;
         }
     }

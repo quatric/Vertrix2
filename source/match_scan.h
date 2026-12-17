@@ -18,9 +18,8 @@
  * flag_a/flag_b are the two out-words (the caller's frame), reward and
  * mult the chain reward and score multiplier. Returns one when a figure or
  * line matched or any cell was swept, zero only when nothing happened. */
-uint32_t vertrix_match_scan(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                            VertrixMemoryRead read, void *read_context, uint32_t player,
-                            void *player_storage, size_t player_size, uint8_t side,
+uint32_t vertrix_match_scan(const VertrixCalls *calls, const VertrixFactoryServices *services, VertrixMemoryRead read,
+                            void *read_context, uint32_t player, void *player_storage, size_t player_size, uint8_t side,
                             uint32_t *flag_a, uint32_t *flag_b, uint32_t *reward, uint32_t *mult,
                             uint8_t image[COLS][ROWS], uint32_t mask[65], uint32_t dispatch_index,
                             const VertrixMatchBurstHooks *hooks);

@@ -2,9 +2,8 @@
 
 /* Board particles and sparks set up. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -20,10 +19,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * +0x870 with +0x94 1 and +0x95 4 set up by 0x43e840; +0x968 0. eax the board. */
 uint32_t vertrix_port_board_particles_setup_43e4d0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x30
-    };
+    enum { BELOW = 0x30 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t board = entry->eax;
@@ -46,8 +42,7 @@ uint32_t vertrix_port_board_particles_setup_43e4d0(PORT_SIGNATURE)
     mask = CALL(0x4816f0, entry->edx, 0);
     edx = vertrix_lift_edx;
     port_set32(&port, ebp, -0x14u, mask);
-    if (mask != 0)
-    {
+    if (mask != 0) {
         uint32_t width = port_u32(&port, mask, 4);
         uint32_t height = port_u32(&port, mask, 8);
         port_set32(&port, ebp, -0x1cu, width);
@@ -56,21 +51,16 @@ uint32_t vertrix_port_board_particles_setup_43e4d0(PORT_SIGNATURE)
         edi = 0;
         ecx = width;
         edx = 0;
-        if (width != 0)
-        {
-            do
-            {
+        if (width != 0) {
+            do {
                 esi = height;
                 ecx = 0;
-                if (height != 0)
-                {
+                if (height != 0) {
                     esi = port_u32(&port, ebp, -0x2cu) * 4 + board;
-                    do
-                    {
+                    do {
                         ebx = ecx;
                         eax = CALL(0x478f10, mask, edi);
-                        if (eax != 0 && port_u32(&port, ebp, -0x2cu) < 0x1e)
-                        {
+                        if (eax != 0 && port_u32(&port, ebp, -0x2cu) < 0x1e) {
                             eax = port_u32(&port, ebp, -0x2cu);
                             esi += 4;
                             port_set32(&port, esi, 0x870, edi);
@@ -89,12 +79,10 @@ uint32_t vertrix_port_board_particles_setup_43e4d0(PORT_SIGNATURE)
         edi = board;
         port_set32(&port, board, 0x964, port_u32(&port, ebp, -0x2cu));
         port_set32(&port, ebp, -0x24u, board + 0xc);
-        do
-        {
+        do {
             uint32_t spark;
             eax = CALL(0x4ca000, 0x15c, edx);
-            if (eax != 0)
-            {
+            if (eax != 0) {
                 eax = CALL(0x4abd70, eax, vertrix_lift_edx);
             }
             spark = eax;
@@ -130,12 +118,10 @@ uint32_t vertrix_port_board_particles_setup_43e4d0(PORT_SIGNATURE)
     }
     edi = board;
     port_set32(&port, ebp, -0x20u, board + 0x708);
-    do
-    {
+    do {
         uint32_t particle;
         eax = CALL(0x4ca000, 0x15c, edx);
-        if (eax != 0)
-        {
+        if (eax != 0) {
             eax = CALL(0x4abd70, eax, vertrix_lift_edx);
         }
         particle = eax;
@@ -153,8 +139,7 @@ uint32_t vertrix_port_board_particles_setup_43e4d0(PORT_SIGNATURE)
     } while (edi != ecx && !port.env.failed);
     edi = board;
     eax = CALL(0x4ca000, 0x15c, edx);
-    if (eax != 0)
-    {
+    if (eax != 0) {
         eax = CALL(0x4abd70, eax, vertrix_lift_edx);
     }
     esi = eax;

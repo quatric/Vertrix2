@@ -2,8 +2,7 @@
 
 /* The game's pictures loaded. */
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t eax;
     uint32_t edx;
@@ -16,8 +15,7 @@ typedef struct
 
 static void call(Registers *r, uint32_t target)
 {
-    r->eax = port_call_registers(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi,
-                                 r->ebp, NULL, 0);
+    r->eax = port_call_registers(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp, NULL, 0);
     r->edx = vertrix_lift_edx;
 }
 
@@ -56,18 +54,13 @@ static void load_picture(Registers *r, uint32_t which, uint32_t to)
  * edx kept. */
 uint32_t vertrix_port_game_pictures_load_45dca0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x110
-    };
+    enum { BELOW = 0x110 };
     static const uint32_t keys[5][2] = {
-        {0x5466c4, 0x4fbf28}, {0x4fbf48, 0x4fbf4c}, {0x4fbf50, 0x4fbf54},
-        {0x4fbf94, 0x4fbf98}, {0x4fbf84, 0x4fbf88},
+        {0x5466c4, 0x4fbf28}, {0x4fbf48, 0x4fbf4c}, {0x4fbf50, 0x4fbf54}, {0x4fbf94, 0x4fbf98}, {0x4fbf84, 0x4fbf88},
     };
     static const uint32_t middle[][2] = {
-        {0x513c54, 0x544c64}, {0x513c55, 0x544d0c}, {0x513c56, 0x544c80}, {0x513c57, 0x544c9c},
-        {0x513c58, 0x544cb8}, {0x513c59, 0x544cd4}, {0x513c5a, 0x544cf0}, {0x513c5b, 0x546500},
-        {0x513c5c, 0x54651c}, {0x513c5d, 0x546538},
+        {0x513c54, 0x544c64}, {0x513c55, 0x544d0c}, {0x513c56, 0x544c80}, {0x513c57, 0x544c9c}, {0x513c58, 0x544cb8},
+        {0x513c59, 0x544cd4}, {0x513c5a, 0x544cf0}, {0x513c5b, 0x546500}, {0x513c5c, 0x54651c}, {0x513c5d, 0x546538},
     };
     Port port;
     uint8_t stack[BELOW + 8];
@@ -90,8 +83,7 @@ uint32_t vertrix_port_game_pictures_load_45dca0(PORT_SIGNATURE)
     load_picture(&r, 0x513c4f, 0x5449e0);
     step(&r);
     load_picture(&r, 0x53bd09, 0x5449fc);
-    for (index = 0; index < 5 && !port.env.failed; index++)
-    {
+    for (index = 0; index < 5 && !port.env.failed; index++) {
         r.eax = 0x5449fc;
         r.ebx = port_u32(&port, 0, keys[index][0]);
         r.edx = port_u32(&port, 0, keys[index][1]);
@@ -120,8 +112,7 @@ uint32_t vertrix_port_game_pictures_load_45dca0(PORT_SIGNATURE)
     r.ebx = port_u32(&port, r.ebx, 0);
     load_named(&r, 0x544c2c);
     step(&r);
-    for (index = 0; index < sizeof middle / sizeof middle[0] && !port.env.failed; index++)
-    {
+    for (index = 0; index < sizeof middle / sizeof middle[0] && !port.env.failed; index++) {
         load_picture(&r, middle[index][0], middle[index][1]);
         step(&r);
     }

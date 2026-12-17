@@ -1,7 +1,6 @@
 #include "rtlstackprobes.h"
 
-enum
-{
+enum {
     BELOW = 0x48,
     SIZE = 4,
     PAGE = 0x1000,
@@ -21,8 +20,7 @@ uint32_t vertrix_port_rtl_stack_probe_4e08f0(PORT_SIGNATURE)
     int32_t size = (int32_t)port_u32(&port, entry->esp, SIZE);
     uint32_t touch = 0xfffffffcu;
     int32_t before;
-    do
-    {
+    do {
         port_set32(&port, entry->esp - FIRST_TOUCH + 4, touch, touch);
         touch -= PAGE;
         before = size;

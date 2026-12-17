@@ -1,7 +1,6 @@
 #include "rtlwidetexts.h"
 
-enum
-{
+enum {
     BELOW = 0x20,
     /* The multibyte character, under the saved esi, edi, es and ebp. */
     CHARACTER = 0x14,
@@ -26,22 +25,18 @@ uint32_t vertrix_port_rtl_wide_text_4dfac0(PORT_SIGNATURE)
     const uint32_t output = entry->ecx;
     const uint32_t character = entry->esp - CHARACTER;
     uint32_t text = entry->eax;
-    while ((int32_t)port_u32(&port, state, LEFT) > 0 && !port.env.failed)
-    {
+    while ((int32_t)port_u32(&port, state, LEFT) > 0 && !port.env.failed) {
         const uint32_t wide = port_u16(&port, text, 0);
         text += 2;
         const uint32_t length = port_call(&port, WIDE_TO_MULTIBYTE, character, wide, 0, 0);
-        if (length == 0xffffffffu)
-        {
+        if (length == 0xffffffffu) {
             continue;
         }
-        if ((int32_t)length > (int32_t)port_u32(&port, state, LEFT))
-        {
+        if ((int32_t)length > (int32_t)port_u32(&port, state, LEFT)) {
             port_set32(&port, state, LEFT, 0);
             break;
         }
-        for (uint32_t i = 0; i < length && !port.env.failed; i++)
-        {
+        for (uint32_t i = 0; i < length && !port.env.failed; i++) {
             port_call(&port, output, state, port_u8(&port, character, i), state, length - 1 - i);
             port_set32(&port, state, LEFT, port_u32(&port, state, LEFT) - 1);
         }

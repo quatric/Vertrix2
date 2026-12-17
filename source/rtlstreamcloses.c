@@ -1,7 +1,6 @@
 #include "rtlstreamcloses.h"
 
-enum
-{
+enum {
     /* The frame under the return slot: five saved registers, then the temporary file's name. */
     BELOW = 0x128,
     NAME = 0x128,
@@ -49,54 +48,43 @@ uint32_t vertrix_port_rtl_stream_close_4e7fc4(PORT_SIGNATURE)
     const uint32_t stream = entry->eax;
     const uint32_t close_handle = entry->edx;
     const uint32_t name = entry->esp - NAME;
-    if (port_u32(&port, stream, STREAM_FLAGS) == 0)
-    {
+    if (port_u32(&port, stream, STREAM_FLAGS) == 0) {
         return port_return(&port, FAILED, entry->edx);
     }
     uint32_t ebx = entry->ebx;
     uint32_t result = 0;
     uint32_t edx = close_handle;
-    if ((port_u8(&port, stream, STREAM_MODE) & MODE_WRITING) != 0)
-    {
+    if ((port_u8(&port, stream, STREAM_MODE) & MODE_WRITING) != 0) {
         result = port_call(&port, FLUSH, stream, edx, ebx, stream);
         edx = vertrix_lift_edx;
     }
-    port_call(&port, port_u32(&port, LOCK, 0), port_u32(&port, stream, STREAM_HANDLE), edx, ebx,
-              stream);
+    port_call(&port, port_u32(&port, LOCK, 0), port_u32(&port, stream, STREAM_HANDLE), edx, ebx, stream);
     const uint32_t place = port_call(&port, TELL, stream, vertrix_lift_edx, ebx, stream);
     edx = vertrix_lift_edx;
-    if (place != FAILED)
-    {
+    if (place != FAILED) {
         ebx = SEEK_START;
         port_call(&port, SEEK, port_u32(&port, stream, STREAM_HANDLE), place, ebx, stream);
         edx = vertrix_lift_edx;
     }
-    if (close_handle != 0)
-    {
-        result |= port_call(&port, CLOSE_HANDLE, port_u32(&port, stream, STREAM_HANDLE), edx, ebx,
-                            stream);
+    if (close_handle != 0) {
+        result |= port_call(&port, CLOSE_HANDLE, port_u32(&port, stream, STREAM_HANDLE), edx, ebx, stream);
         edx = vertrix_lift_edx;
     }
-    if ((port_u8(&port, stream, STREAM_FLAGS) & FLAG_ALLOCATED) != 0)
-    {
-        port_call(&port, FREE, port_u32(&port, port_u32(&port, stream, STREAM_BUFFER), BUFFER_BASE),
-                  edx, ebx, stream);
+    if ((port_u8(&port, stream, STREAM_FLAGS) & FLAG_ALLOCATED) != 0) {
+        port_call(&port, FREE, port_u32(&port, port_u32(&port, stream, STREAM_BUFFER), BUFFER_BASE), edx, ebx, stream);
         edx = vertrix_lift_edx;
         port_set32(&port, port_u32(&port, stream, STREAM_BUFFER), BUFFER_BASE, 0);
     }
-    if ((port_u8(&port, stream, STREAM_MODE) & MODE_TEMPORARY) != 0)
-    {
+    if ((port_u8(&port, stream, STREAM_MODE) & MODE_TEMPORARY) != 0) {
         edx = port_u8(&port, port_u32(&port, stream, STREAM_BUFFER), BUFFER_TEMPORARY);
         port_call(&port, TEMPORARY_NAME, name, edx, ebx, stream);
         port_call(&port, REMOVE, name, vertrix_lift_edx, ebx, stream);
         edx = vertrix_lift_edx;
     }
-    port_call(&port, port_u32(&port, UNLOCK, 0), port_u32(&port, stream, STREAM_HANDLE), edx, ebx,
-              stream);
-    if (close_handle != 0)
-    {
-        port_call(&port, port_u32(&port, RELEASE, 0), port_u32(&port, stream, STREAM_HANDLE),
-                  vertrix_lift_edx, ebx, stream);
+    port_call(&port, port_u32(&port, UNLOCK, 0), port_u32(&port, stream, STREAM_HANDLE), edx, ebx, stream);
+    if (close_handle != 0) {
+        port_call(&port, port_u32(&port, RELEASE, 0), port_u32(&port, stream, STREAM_HANDLE), vertrix_lift_edx, ebx,
+                  stream);
     }
     return port_return(&port, result, vertrix_lift_edx);
 }

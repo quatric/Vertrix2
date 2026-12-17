@@ -14,10 +14,7 @@
  * the mode loaded another value; edx the silence. */
 uint32_t vertrix_port_mode_colors_43bd90(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0xc
-    };
+    enum { BELOW = 0xc };
     Port port;
     uint8_t stack[BELOW + 8 + 2 * 4];
     uint32_t sound = entry->ecx;
@@ -44,120 +41,109 @@ uint32_t vertrix_port_mode_colors_43bd90(PORT_SIGNATURE)
     silence = port_u32(&port, 0, 0x4f81cc);
     port_set32(&port, sound, 0, silence);
     port_set32(&port, second, 0, silence);
-    switch (mode)
-    {
-        case 1:
-        case 4:
-        case 5:
-        case 0x1a:
-        case 0x1b:
-        case 0x1c:
-        case 0x1d:
-        case 0x1e:
-        case 0x1f:
-        case 0x20:
-        case 0x21:
-            drop_sound = 1;
-            break;
-        case 2:
-        case 0x17:
-        case 0x18:
-        case 0x22:
-        case 0x23:
-        case 0x24:
-        case 0x25:
-        case 0x26:
-        case 0x27:
-        case 0x28:
-        case 0x29:
-        case 0x2a:
-        case 0x2b:
-        case 0x2c:
-        case 0x2d:
-        case 0x2e:
-        case 0x2f:
-        case 0x30:
-        case 0x31:
-        case 0x32:
-        case 0x33:
-        case 0x34:
+    switch (mode) {
+    case 1:
+    case 4:
+    case 5:
+    case 0x1a:
+    case 0x1b:
+    case 0x1c:
+    case 0x1d:
+    case 0x1e:
+    case 0x1f:
+    case 0x20:
+    case 0x21:
+        drop_sound = 1;
+        break;
+    case 2:
+    case 0x17:
+    case 0x18:
+    case 0x22:
+    case 0x23:
+    case 0x24:
+    case 0x25:
+    case 0x26:
+    case 0x27:
+    case 0x28:
+    case 0x29:
+    case 0x2a:
+    case 0x2b:
+    case 0x2c:
+    case 0x2d:
+    case 0x2e:
+    case 0x2f:
+    case 0x30:
+    case 0x31:
+    case 0x32:
+    case 0x33:
+    case 0x34:
+        move_sound = 1;
+        break;
+    case 3:
+        eax = port_u32(&port, 0, 0x4f818c);
+        port_set32(&port, sound, 0, eax);
+        break;
+    case 6:
+    case 9:
+        flagged = 1;
+        move_sound = 1;
+        break;
+    case 7:
+    case 0xa:
+    case 0xb:
+    case 0xd:
+    case 0xe:
+    case 0xf:
+    case 0x10:
+    case 0x11:
+    case 0x13:
+    case 0x14:
+    case 0x15:
+    case 0x16:
+        flagged = 1;
+        drop_sound = 1;
+        break;
+    case 8:
+        if (flag == 1) {
+            port_set32(&port, second, 0, port_u32(&port, 0, 0x4f818c));
+        }
+        drop_sound = 1;
+        break;
+    case 0xc:
+        if (flag == 1) {
+            port_set32(&port, second, 0, move);
+        }
+        eax = port_u32(&port, 0, 0x4f81ac);
+        port_set32(&port, sound, 0, eax);
+        break;
+    case 0x12:
+        if (sub >= 1 && sub <= 4) {
             move_sound = 1;
-            break;
-        case 3:
-            eax = port_u32(&port, 0, 0x4f818c);
-            port_set32(&port, sound, 0, eax);
-            break;
-        case 6:
-        case 9:
-            flagged = 1;
-            move_sound = 1;
-            break;
-        case 7:
-        case 0xa:
-        case 0xb:
-        case 0xd:
-        case 0xe:
-        case 0xf:
-        case 0x10:
-        case 0x11:
-        case 0x13:
-        case 0x14:
-        case 0x15:
-        case 0x16:
+        } else if (sub == 5) {
             flagged = 1;
             drop_sound = 1;
-            break;
-        case 8:
-            if (flag == 1)
-            {
-                port_set32(&port, second, 0, port_u32(&port, 0, 0x4f818c));
-            }
+        }
+        break;
+    case 0x19:
+        eax = sub;
+        if (sub >= 1 && sub <= 8) {
             drop_sound = 1;
-            break;
-        case 0xc:
-            if (flag == 1)
-            {
-                port_set32(&port, second, 0, move);
-            }
-            eax = port_u32(&port, 0, 0x4f81ac);
-            port_set32(&port, sound, 0, eax);
-            break;
-        case 0x12:
-            if (sub >= 1 && sub <= 4)
-            {
-                move_sound = 1;
-            }
-            else if (sub == 5)
-            {
-                flagged = 1;
-                drop_sound = 1;
-            }
-            break;
-        case 0x19:
-            eax = sub;
-            if (sub >= 1 && sub <= 8)
-            {
-                drop_sound = 1;
-            }
-            break;
-        default:
-            break;
+        }
+        break;
+    default:
+        break;
     }
-    if (flagged && flag == 1)
-    {
+    if (flagged && flag == 1) {
         port_set32(&port, second, 0, move);
     }
-    if (move_sound)
-    {
+    if (move_sound) {
         port_set32(&port, sound, 0, move);
     }
-    if (drop_sound)
-    {
+    if (drop_sound) {
         port_set32(&port, sound, 0, drop);
     }
     silence = port_u32(&port, 0, 0x4f81cc);
-    if (silence == port_u32(&port, sound, 0))
-    {
+    if (silence == port_u32(&port, sound, 0)) {
         port_set32(&port, sound, 0, move);
     }
     port_set32(&port, 0, 0x4f8198, drop);

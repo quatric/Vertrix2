@@ -3,9 +3,8 @@
 /* The game screen entered. */
 
 /* A call that leaves its eax and edx in *eax and *edx; the eax. */
-static uint32_t screen_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                            uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                            uint32_t ebp)
+static uint32_t screen_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                            uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp)
 {
     *eax = port_call_with(port, target, a, d, ebx, ecx, esi, edi, ebp);
     *edx = vertrix_lift_edx;
@@ -27,10 +26,7 @@ static uint32_t screen_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t t
  * 0x418840); the text freed (0x4ca210). eax the restored chain, edx kept. */
 uint32_t vertrix_port_game_screen_420f10(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x23c
-    };
+    enum { BELOW = 0x23c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -63,8 +59,7 @@ uint32_t vertrix_port_game_screen_420f10(PORT_SIGNATURE)
     ebx = port_u32(&port, ebp, -0x1cu);
     port_set32(&port, ebp, -0x24u, 1);
     CALL(0x45f540, name, 0x4fc290);
-    if (CALL(0x45f590, name, edx) == 0)
-    {
+    if (CALL(0x45f590, name, edx) == 0) {
         ebx = port_u32(&port, port_u8(&port, 0, 0x513c1a) * 4, 0x5334a0);
         CALL(0x45f540, name, 0x4fc398);
     }
@@ -73,8 +68,7 @@ uint32_t vertrix_port_game_screen_420f10(PORT_SIGNATURE)
     ebx = port_u32(&port, ebp, -0x1cu);
     CALL(0x45f540, name, 0x4fcff8);
     board = CALL(0x4ca000, 0x7b8, edx);
-    if (board != 0)
-    {
+    if (board != 0) {
         ebx = 1;
         port_set32(&port, ebp, -0x24u, 2);
         port_set32(&port, ebp, -0x18u, board);
@@ -88,8 +82,7 @@ uint32_t vertrix_port_game_screen_420f10(PORT_SIGNATURE)
     CALL(0x4719f0, port_u32(&port, port_u32(&port, 0, 0x544070), 0x268), edx);
     CALL(0x4719e0, eax, edx);
     esi = port_u32(&port, 0, 0x532928);
-    if (esi != 0)
-    {
+    if (esi != 0) {
         ebx = port_u32(&port, esi, 0x7b4);
         CALL(port_u32(&port, ebx, 0), esi, 2);
     }
@@ -97,8 +90,7 @@ uint32_t vertrix_port_game_screen_420f10(PORT_SIGNATURE)
     ebx = port_u32(&port, ebp, -0x1cu);
     CALL(0x45f540, name, 0x4fcff8);
     board = CALL(0x4ca000, 0x7b8, edx);
-    if (board != 0)
-    {
+    if (board != 0) {
         edi = 4;
         port_set32(&port, ebp, -0x18u, board);
         port_set32(&port, ebp, -0x24u, edi);
@@ -114,8 +106,7 @@ uint32_t vertrix_port_game_screen_420f10(PORT_SIGNATURE)
     CALL(0x4765b0, 0x54d640, 1);
     CALL(0x476140, 0x54d640, edx);
     CALL(0x476140, 0x54d640, 0x3d);
-    for (mark = 2; mark <= 9 && !port.env.failed; mark++)
-    {
+    for (mark = 2; mark <= 9 && !port.env.failed; mark++) {
         CALL(0x476140, 0x54d640, mark);
     }
     CALL(0x4b7cd0, eax, edx);
@@ -127,8 +118,7 @@ uint32_t vertrix_port_game_screen_420f10(PORT_SIGNATURE)
     ebx = port_u32(&port, port_u32(&port, 0, 0x532a70) * 4, 0x534670);
     CALL(0x45f540, ebp - 0x238, 0x4fc7b8);
     esi = CALL(0x423ea0, name, ebp - 0x238);
-    if (esi != 0)
-    {
+    if (esi != 0) {
         ebx = 8;
         CALL(0x45f250, esi, 0);
         ebx = 8;

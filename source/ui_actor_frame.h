@@ -7,26 +7,25 @@
  * original5bb710==1. Unsupported class/interaction/chain/handler fails before
  * mutation. This is an actor-frame entry point, not scene-wide scheduling. */
 int vertrix_ui_actor_frame_update(void *storage, size_t size, const VertrixObjectList *list,
-                                  VertrixActorStorageResolve resolve, void *context,
-                                  int clear_refresh, int16_t start_y, uint32_t elapsed,
-                                  uint32_t *refresh_words, size_t refresh_count,
-                                  const VertrixFrameResource *resource_one,
-                                  const VertrixFrameResource *resource_other, size_t budget);
+                                  VertrixActorStorageResolve resolve, void *context, int clear_refresh, int16_t start_y,
+                                  uint32_t elapsed, uint32_t *refresh_words, size_t refresh_count,
+                                  const VertrixFrameResource *resource_one, const VertrixFrameResource *resource_other,
+                                  size_t budget);
 /* Same virtual update with shared original RNG598d30 for border callbacks.
  * The older entry point rejects these callbacks without a random state. */
 int vertrix_ui_actor_frame_update_random(void *storage, size_t size, const VertrixObjectList *list,
-                                         VertrixActorStorageResolve resolve, void *context,
-                                         int clear_refresh, int16_t start_y, uint32_t elapsed,
-                                         uint32_t *refresh_words, size_t refresh_count,
-                                         const VertrixFrameResource *resource_one,
+                                         VertrixActorStorageResolve resolve, void *context, int clear_refresh,
+                                         int16_t start_y, uint32_t elapsed, uint32_t *refresh_words,
+                                         size_t refresh_count, const VertrixFrameResource *resource_one,
                                          const VertrixFrameResource *resource_other, size_t budget,
                                          VertrixRandom *random);
 /* Explicit original4ae150 base call by a derived class. Does not dispatch the
  * class's virtual update; preserves its class token. Same interaction/child
  * and callback restrictions as the base-class virtual entry point. */
-int vertrix_ui_actor_base_frame_update_random(
-    void *storage, size_t size, const VertrixObjectList *list, VertrixActorStorageResolve resolve,
-    void *context, int clear_refresh, int16_t start_y, uint32_t elapsed, uint32_t *refresh_words,
-    size_t refresh_count, const VertrixFrameResource *resource_one,
-    const VertrixFrameResource *resource_other, size_t budget, VertrixRandom *random);
+int vertrix_ui_actor_base_frame_update_random(void *storage, size_t size, const VertrixObjectList *list,
+                                              VertrixActorStorageResolve resolve, void *context, int clear_refresh,
+                                              int16_t start_y, uint32_t elapsed, uint32_t *refresh_words,
+                                              size_t refresh_count, const VertrixFrameResource *resource_one,
+                                              const VertrixFrameResource *resource_other, size_t budget,
+                                              VertrixRandom *random);
 #endif

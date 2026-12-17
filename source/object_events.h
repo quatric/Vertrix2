@@ -8,8 +8,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum
-{
+enum {
     VERTRIX_EVENT_RELATED = 0x3b0,
     VERTRIX_EVENT_RELATED_DONE = 0x4c5,
     VERTRIX_EVENT_RELATED_STATE = 0x464,
@@ -44,21 +43,19 @@ enum
  * 0x43f420 verdict for the signed low byte of the flipped side and the byte at +0x58, then draw 11
  * minus five into the word at +0xc. Returns the eax of the last call minus five, or the first
  * verdict when it is not one. */
-uint32_t vertrix_object_flip_side(const VertrixCalls *calls, uint32_t object, void *storage,
-                                  size_t size);
+uint32_t vertrix_object_flip_side(const VertrixCalls *calls, uint32_t object, void *storage, size_t size);
 
 /* Original 0x450f80: zero when the related object (+0x3b0) has its byte at +0x4c5 set; otherwise
  * run 0x4ac8f0 with 0x4513d0 and, unless the related state is one and the object byte at +0x4c5 is
  * clear, 0x43bb00, then set *flag (global 0x532a3c) and return one. */
-uint32_t vertrix_object_start_hold(const VertrixCalls *calls,
-                                   const VertrixFactoryServices *services, uint32_t object,
+uint32_t vertrix_object_start_hold(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t object,
                                    void *storage, size_t size, uint32_t *flag);
 
 /* Original 0x452250: 0x4ac8f0 with 0x450ff0 and 0x43bae0 on zero; when the related object's byte
  * at +0x4c5 is set and the count at +0x188 is not zero, 0x43bb60, save the count at +0x3f0 with a
  * zero step at +0x3f4, 0x43bae0 on four and 0x4ac8f0 with 0x4522c0. */
-uint32_t vertrix_object_arm_hold(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                                 uint32_t object, void *storage, size_t size);
+uint32_t vertrix_object_arm_hold(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t object,
+                                 void *storage, size_t size);
 
 /* Supplied boundary for the cursor view method called as [cursor + 0x158 + 4]
  * with the cursor handle. The table is the dword at cursor + 0x158. Returns
@@ -75,18 +72,15 @@ typedef uint32_t (*VertrixCursorMethod)(uint32_t cursor, uint32_t table, void *c
  * call sites); only the low byte is set here. Returns the cursor method's
  * eax, or the 0x43bbf0 eax on the clear-+0x4c5 path. Zero when storage is
  * short or an object does not resolve. */
-uint32_t vertrix_object_enter_attack(const VertrixCalls *calls,
-                                     const VertrixFactoryServices *services, uint32_t object,
-                                     void *storage, size_t size, VertrixCursorMethod method,
-                                     void *context);
+uint32_t vertrix_object_enter_attack(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t object,
+                                     void *storage, size_t size, VertrixCursorMethod method, void *context);
 
 /* Supplied boundary for the match scan 0x432480. Runs the scan on the
  * cursor with the side byte and fills the four out-words (two flag words,
  * the chain reward and the score multiplier); returns nonzero on a match.
  * The out-words live in the caller's frame in the original. */
-typedef int (*VertrixPostLockMatch)(uint32_t cursor, uint8_t side, uint32_t *flag_a,
-                                    uint32_t *flag_b, uint32_t *reward, uint32_t *mult,
-                                    void *context);
+typedef int (*VertrixPostLockMatch)(uint32_t cursor, uint8_t side, uint32_t *flag_a, uint32_t *flag_b, uint32_t *reward,
+                                    uint32_t *mult, void *context);
 
 /* Supplied boundary for the original event-machine 0x4ac8f0. Runs the
  * handler token on the player. */
@@ -100,8 +94,7 @@ typedef void (*VertrixPostLockSfx)(uint32_t player, uint32_t effect, void *conte
 /* Supplied tables and globals for the post-lock handler, read live from the
  * executable in the original: four effect ids, the reward-loop effect, the
  * score difficulty, and the difficulty multiplier table. */
-typedef struct
-{
+typedef struct {
     uint32_t mode_effect;
     uint32_t chain_effect;
     uint32_t flag_effect;
@@ -114,8 +107,7 @@ typedef struct
 
 /* Full boundary set for the post-lock handler below. Randomness, side
  * allocation and object resolution follow the player-side conventions. */
-typedef struct
-{
+typedef struct {
     VertrixPostLockMatch match;
     VertrixCursorMethod cursor;
     VertrixPostLockEvent event;
@@ -142,9 +134,8 @@ typedef struct
  * Every path ends by running the cursor view method and returning its eax.
  * Sub-call results are ignored as in the original; returns 0 when the entry
  * reads fail (storage preserved). */
-uint32_t vertrix_object_post_lock(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                                  uint32_t object, void *storage, size_t size,
-                                  const VertrixPostLockServices *post);
+uint32_t vertrix_object_post_lock(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t object,
+                                  void *storage, size_t size, const VertrixPostLockServices *post);
 
 /* Original 0x451920: twin of 0x4517c0 sharing the prologue, the no-match
  * branches, the mode-0x24 prefix, the reward/score/counter sequence and the
@@ -152,8 +143,7 @@ uint32_t vertrix_object_post_lock(const VertrixCalls *calls, const VertrixFactor
  * different flag tail: flag_a == 0 plays the alt effect, otherwise the flag
  * effect (flag_b is not consulted). Same services, return and failure
  * contract as vertrix_object_post_lock. */
-uint32_t vertrix_object_post_lock_twin(const VertrixCalls *calls,
-                                       const VertrixFactoryServices *services, uint32_t object,
-                                       void *storage, size_t size,
+uint32_t vertrix_object_post_lock_twin(const VertrixCalls *calls, const VertrixFactoryServices *services,
+                                       uint32_t object, void *storage, size_t size,
                                        const VertrixPostLockServices *post);
 #endif

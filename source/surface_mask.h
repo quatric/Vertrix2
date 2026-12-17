@@ -11,8 +11,8 @@
  * 0x5bb79c) whose alpha byte is not zero the mask byte gets bit 0 set. Zero counts leave a loop
  * out: no rows for height zero, rows without pixels for width zero. The registers of the call
  * are the surface token, x and y sign extended and the source token. */
-void vertrix_surface_mask32(const VertrixCalls *calls, uint32_t surface, uint32_t mask_width,
-                            uint32_t source_token, uint32_t skip, uint32_t x, uint32_t y,
-                            uint32_t width, uint32_t height, const uint32_t *source, uint8_t *mask);
+void vertrix_surface_mask32(const VertrixCalls *calls, uint32_t surface, uint32_t mask_width, uint32_t source_token,
+                            uint32_t skip, uint32_t x, uint32_t y, uint32_t width, uint32_t height,
+                            const uint32_t *source, uint8_t *mask);
 
 #endif

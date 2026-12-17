@@ -5,8 +5,7 @@
 
 #include "lifted_dispatch.h"
 
-typedef struct Boundary
-{
+typedef struct Boundary {
     unsigned calls;
     unsigned comparator_calls;
     VertrixCallSite last;
@@ -15,8 +14,7 @@ typedef struct Boundary
 static uint32_t boundary_call(VertrixCallSite *site, void *context)
 {
     Boundary *boundary = context;
-    if (site->target == 0x418150)
-    {
+    if (site->target == 0x418150) {
         boundary->comparator_calls++;
         return site->eax < site->edx ? UINT32_MAX : site->eax > site->edx;
     }
@@ -65,18 +63,14 @@ int main(void)
     vertrix_lifted_set_trace(0);
     services.resolve = resolve_object;
     vertrix_lifted_calls_init(&adapter, &inner, &services, &globals);
-    assert(vertrix_lifted_count() >=
-           sizeof targets / sizeof targets[0] + sizeof screens / sizeof screens[0]);
-    for (i = 0; i < sizeof targets / sizeof targets[0]; ++i)
-    {
+    assert(vertrix_lifted_count() >= sizeof targets / sizeof targets[0] + sizeof screens / sizeof screens[0]);
+    for (i = 0; i < sizeof targets / sizeof targets[0]; ++i) {
         assert(vertrix_lifted_has(targets[i]));
     }
-    for (i = 0; i < sizeof unlifted / sizeof unlifted[0]; ++i)
-    {
+    for (i = 0; i < sizeof unlifted / sizeof unlifted[0]; ++i) {
         assert(!vertrix_lifted_has(unlifted[i]));
     }
-    for (i = 0; i < sizeof screens / sizeof screens[0]; ++i)
-    {
+    for (i = 0; i < sizeof screens / sizeof screens[0]; ++i) {
         assert(vertrix_lifted_has(screens[i]));
     }
     {
@@ -97,10 +91,8 @@ int main(void)
         assert(native_boundary.calls == 1);
         assert(memcmp(&native_boundary.last, &site, sizeof site) == 0);
     }
-    for (i = 0; i < sizeof leaves / sizeof leaves[0]; ++i)
-    {
-        for (j = 0; j < sizeof values / sizeof values[0]; ++j)
-        {
+    for (i = 0; i < sizeof leaves / sizeof leaves[0]; ++i) {
+        for (j = 0; j < sizeof values / sizeof values[0]; ++j) {
             uint32_t result = 0;
             site.target = leaves[i];
             site.eax = values[j];
@@ -111,10 +103,8 @@ int main(void)
         }
     }
     site.target = 0x418150;
-    for (i = 0; i < sizeof values / sizeof values[0]; ++i)
-    {
-        for (j = 0; j < sizeof values / sizeof values[0]; ++j)
-        {
+    for (i = 0; i < sizeof values / sizeof values[0]; ++i) {
+        for (j = 0; j < sizeof values / sizeof values[0]; ++j) {
             uint32_t expected = values[i] < values[j] ? UINT32_MAX : values[i] > values[j];
             uint32_t result = 0xabcdef01;
             site.eax = values[i];
@@ -145,7 +135,6 @@ int main(void)
     assert(adapter.calls.call(&site, adapter.calls.context) == 7);
     assert(boundary.calls == 1);
     assert(memcmp(&boundary.last, &site, sizeof site) == 0);
-    printf("Dispatch integration passed: %u routines, 36 unsigned cases, one boundary call.\n",
-           vertrix_lifted_count());
+    printf("Dispatch integration passed: %u routines, 36 unsigned cases, one boundary call.\n", vertrix_lifted_count());
     return 0;
 }

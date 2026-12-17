@@ -6,6 +6,5 @@
  * 4f8be8/4f8c18. side0=left, side1=right. Runtime offsets533d70/533d74.
  * Invalid pair/side preserves outputs. This computes actor position; full
  * constructor and resource/handler initialization are separate. */
-int vertrix_ui_display_position(size_t pair, unsigned side, int16_t offset_x, int16_t offset_y,
-                                int16_t *x, int16_t *y);
+int vertrix_ui_display_position(size_t pair, unsigned side, int16_t offset_x, int16_t offset_y, int16_t *x, int16_t *y);
 #endif

@@ -2,8 +2,7 @@
 
 /* An options menu slider: a bar split into a filled part and the rest by its value. */
 
-enum
-{
+enum {
     ACTOR_X = 0xe,
     ACTOR_Y = 0x16,
     ACTOR_PALETTE_OFFSET = 0x48,
@@ -61,15 +60,13 @@ uint32_t vertrix_port_split_bar_draw_4b3de0(PORT_SIGNATURE)
     const uint32_t x = port_u16(&port, slider, ACTOR_X);
     const uint32_t y = (uint32_t)(int32_t)(int16_t)port_u16(&port, slider, ACTOR_Y);
     const uint32_t height = port_u32(&port, slider, ACTOR_HEIGHT) & 0xffff;
-    port_call_stack(&port, SET_BOX, filled, (uint32_t)(int32_t)(int16_t)x, y, fill & 0xffff,
-                    &height, 1);
-    port_call_stack(&port, SET_BOX, rest, (uint32_t)(int32_t)(int16_t)(x + fill), y,
-                    (width - fill) & 0xffff, &height, 1);
+    port_call_stack(&port, SET_BOX, filled, (uint32_t)(int32_t)(int16_t)x, y, fill & 0xffff, &height, 1);
+    port_call_stack(&port, SET_BOX, rest, (uint32_t)(int32_t)(int16_t)(x + fill), y, (width - fill) & 0xffff, &height,
+                    1);
 
     draw(&port, filled, target, y);
     uint32_t result = draw(&port, rest, target, y);
-    if (port_u32(&port, slider, SLIDER_NO_ENDS) == 0)
-    {
+    if (port_u32(&port, slider, SLIDER_NO_ENDS) == 0) {
         draw(&port, port_u32(&port, slider, SLIDER_LEFT_END), target, y);
         result = draw(&port, port_u32(&port, slider, SLIDER_RIGHT_END), target, y);
     }

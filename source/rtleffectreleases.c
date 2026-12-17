@@ -1,7 +1,6 @@
 #include "rtleffectreleases.h"
 
-enum
-{
+enum {
     /* The object's two arrays of effect slots. */
     EFFECTS = 0x15c,
     EFFECT_COUNT = 500,

@@ -4,8 +4,7 @@
 
 /* The blended pixel: each channel the source's through the table `ours` plus the target's
  * through `theirs`, added and or-ed together as the original does, opaque. */
-static uint32_t blend_pixel(Port *port, uint32_t source, uint32_t target, uint32_t ours,
-                            uint32_t theirs)
+static uint32_t blend_pixel(Port *port, uint32_t source, uint32_t target, uint32_t ours, uint32_t theirs)
 {
     uint32_t red = port_u8(port, (port_u32(port, source, 0) >> 16) & 0xff, ours);
     uint32_t value = port_u8(port, theirs, (port_u32(port, target, 0) >> 16) & 0xff);
@@ -30,10 +29,7 @@ static uint32_t blend_pixel(Port *port, uint32_t source, uint32_t target, uint32
  * surfaces for other formats). ret 0x14. */
 uint32_t vertrix_port_surface_blend_47c930(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x14
-    };
+    enum { BELOW = 0x14 };
     Port port;
     uint8_t stack[BELOW + 8 + 0x14];
     uint32_t esp = entry->esp - BELOW;
@@ -53,8 +49,7 @@ uint32_t vertrix_port_surface_blend_47c930(PORT_SIGNATURE)
     port_set8(&port, 0, 0x558bbd, port_u8(&port, source, 0xc));
     port_set8(&port, 0, 0x558bbe, port_u8(&port, target, 0xd));
     port_set8(&port, 0, 0x558bbf, port_u8(&port, source, 0xd));
-    if (port_u8(&port, 0, 0x558bbc) == 4 && port_u8(&port, 0, 0x558bbd) == 4)
-    {
+    if (port_u8(&port, 0, 0x558bbc) == 4 && port_u8(&port, 0, 0x558bbd) == 4) {
         percent = port_u32(&port, esp, 0x28);
         ours = 0x558cf0 + (percent << 8);
         port_set32(&port, 0, 0x55f1f0, ours);
@@ -64,25 +59,20 @@ uint32_t vertrix_port_surface_blend_47c930(PORT_SIGNATURE)
         port_set32(&port, 0, 0x558ba8, port_u32(&port, 0, 0x558bb4) - port_u32(&port, esp, 0x20));
         port_set32(&port, 0, 0x558bac, port_u32(&port, 0, 0x558bb8) - port_u32(&port, esp, 0x20));
         port_set32(&port, 0, 0x558b9c,
-                   port_u32(&port, target, 0) + (port_u32(&port, 0, 0x558bb4) * entry->ecx << 2) +
-                       (entry->ebx << 2));
+                   port_u32(&port, target, 0) + (port_u32(&port, 0, 0x558bb4) * entry->ecx << 2) + (entry->ebx << 2));
         port_set32(&port, 0, 0x55f1f4, theirs);
-        eax = port_u32(&port, source, 0) +
-              port_u32(&port, 0, 0x558bb8) * port_u32(&port, esp, 0x1c) * 4;
+        eax = port_u32(&port, source, 0) + port_u32(&port, 0, 0x558bb8) * port_u32(&port, esp, 0x1c) * 4;
         from = (port_u32(&port, esp, 0x18) << 2) + eax;
         rows = port_u32(&port, esp, 0x24);
-        while (rows != 0 && !port.env.failed)
-        {
+        while (rows != 0 && !port.env.failed) {
             count = port_u32(&port, esp, 0x20);
             port_set32(&port, 0, 0x558ba4, count);
-            while (count != 0 && !port.env.failed)
-            {
-                if ((port_u32(&port, from, 0) >> 24) != 0)
-                {
+            while (count != 0 && !port.env.failed) {
+                if ((port_u32(&port, from, 0) >> 24) != 0) {
                     uint32_t at = port_u32(&port, 0, 0x558b9c);
-                    port_set32(&port, at, 0,
-                               blend_pixel(&port, from, at, port_u32(&port, 0, 0x55f1f0),
-                                           port_u32(&port, 0, 0x55f1f4)));
+                    port_set32(
+                        &port, at, 0,
+                        blend_pixel(&port, from, at, port_u32(&port, 0, 0x55f1f0), port_u32(&port, 0, 0x55f1f4)));
                 }
                 from += 4;
                 port_set32(&port, 0, 0x558b9c, port_u32(&port, 0, 0x558b9c) + 4);
@@ -102,8 +92,7 @@ uint32_t vertrix_port_surface_blend_47c930(PORT_SIGNATURE)
 }
 
 /* blend_pixel with the loads addressed as 0x47cb40 addresses them. */
-static uint32_t blend_pixel_masked(Port *port, uint32_t source, uint32_t target, uint32_t ours,
-                                   uint32_t theirs)
+static uint32_t blend_pixel_masked(Port *port, uint32_t source, uint32_t target, uint32_t ours, uint32_t theirs)
 {
     uint32_t red = port_u8(port, ours, (port_u32(port, source, 0) >> 16) & 0xff);
     uint32_t value = port_u8(port, (port_u32(port, target, 0) >> 16) & 0xff, theirs);
@@ -124,10 +113,7 @@ static uint32_t blend_pixel_masked(Port *port, uint32_t source, uint32_t target,
  * 0x558bcc). eax and edx are the last row step's (the surfaces for other formats). ret 0x14. */
 uint32_t vertrix_port_surface_blend_masked_47cb40(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     uint8_t stack[BELOW + 8 + 0x14];
     uint32_t esp = entry->esp - BELOW;
@@ -146,8 +132,7 @@ uint32_t vertrix_port_surface_blend_masked_47cb40(PORT_SIGNATURE)
     port_set8(&port, 0, 0x558bf1, port_u8(&port, source, 0xc));
     port_set8(&port, 0, 0x558bf2, port_u8(&port, target, 0xd));
     port_set8(&port, 0, 0x558bf3, port_u8(&port, source, 0xd));
-    if (port_u8(&port, 0, 0x558bf0) == 4 && port_u8(&port, 0, 0x558bf1) == 4)
-    {
+    if (port_u8(&port, 0, 0x558bf0) == 4 && port_u8(&port, 0, 0x558bf1) == 4) {
         percent = port_u32(&port, esp, 0x2c);
         port_set32(&port, 0, 0x55f1f0, 0x558cf0 + (percent << 8));
         port_set32(&port, 0, 0x558be8, port_u32(&port, target, 4));
@@ -155,24 +140,19 @@ uint32_t vertrix_port_surface_blend_masked_47cb40(PORT_SIGNATURE)
         port_set32(&port, 0, 0x558bdc, port_u32(&port, 0, 0x558be8) - port_u32(&port, esp, 0x24));
         port_set32(&port, 0, 0x55f1f4, 0x558cf0 + ((0x64 - percent) << 8));
         port_set32(&port, 0, 0x558bc8,
-                   port_u32(&port, target, 0) + (entry->ecx * port_u32(&port, 0, 0x558be8) << 2) +
-                       (entry->ebx << 2));
-        from = (port_u32(&port, 0, 0x558bec) * port_u32(&port, esp, 0x20) << 2) +
-               port_u32(&port, source, 0);
+                   port_u32(&port, target, 0) + (entry->ecx * port_u32(&port, 0, 0x558be8) << 2) + (entry->ebx << 2));
+        from = (port_u32(&port, 0, 0x558bec) * port_u32(&port, esp, 0x20) << 2) + port_u32(&port, source, 0);
         port_set32(&port, 0, 0x558be0, port_u32(&port, 0, 0x558bec) - port_u32(&port, esp, 0x24));
         eax = port_u32(&port, esp, 0x1c) << 2;
         from += eax;
         edx = port_u32(&port, esp, 0x28);
         rows = edx;
-        while (rows != 0 && !port.env.failed)
-        {
+        while (rows != 0 && !port.env.failed) {
             count = port_u32(&port, esp, 0x24);
             port_set32(&port, 0, 0x558bd8, count);
-            while (count != 0 && !port.env.failed)
-            {
+            while (count != 0 && !port.env.failed) {
                 at = port_u32(&port, 0, 0x558bc8);
-                if ((port_u32(&port, from, 0) >> 24) != 0 && (port_u32(&port, at, 0) >> 24) != 0)
-                {
+                if ((port_u32(&port, from, 0) >> 24) != 0 && (port_u32(&port, at, 0) >> 24) != 0) {
                     port_set32(&port, at, 0,
                                blend_pixel_masked(&port, from, at, port_u32(&port, 0, 0x55f1f0),
                                                   port_u32(&port, 0, 0x55f1f4)));
@@ -183,8 +163,7 @@ uint32_t vertrix_port_surface_blend_masked_47cb40(PORT_SIGNATURE)
                 port_set32(&port, 0, 0x558bd8, count);
                 edx = count;
             }
-            port_set32(&port, 0, 0x558bc8,
-                       port_u32(&port, 0, 0x558bc8) + (port_u32(&port, 0, 0x558bdc) << 2));
+            port_set32(&port, 0, 0x558bc8, port_u32(&port, 0, 0x558bc8) + (port_u32(&port, 0, 0x558bdc) << 2));
             eax = port_u32(&port, 0, 0x558be0) << 2;
             from += eax;
             rows = port_u32(&port, esp, 0x28) - 1;

@@ -6,8 +6,7 @@
  * action: 4 for a catch found here, 3 for the frame the search ends at, or what 0x4e8fa7 decides.
  */
 
-enum
-{
+enum {
     BELOW = 4,
     ARGUMENTS = 4,
     ARGUMENT_RECORD = 4,
@@ -49,43 +48,34 @@ uint32_t vertrix_port_rtl_exception_handler_thunk_4ec1ec(PORT_SIGNATURE)
     const uint32_t record = port_u32(&port, entry->esp, ARGUMENT_RECORD);
     const uint32_t frame = port_u32(&port, entry->esp, ARGUMENT_FRAME);
     uint32_t edx = record;
-    if (frame == 0)
-    {
+    if (frame == 0) {
         /* No frame: the context's stack pointer from the stack top. */
-        const uint32_t top =
-            port_call(&port, port_u32(&port, STACK_TOP, 0), entry->eax, record, 0, entry->ecx);
+        const uint32_t top = port_call(&port, port_u32(&port, STACK_TOP, 0), entry->eax, record, 0, entry->ecx);
         edx = vertrix_lift_edx;
         const uint32_t context = port_u32(&port, record, RECORD_CONTEXT);
-        port_set32(&port, port_u32(&port, context, CONTEXT_STACK), 0,
-                   port_u32(&port, STACK_BASE, 0) + top);
+        port_set32(&port, port_u32(&port, context, CONTEXT_STACK), 0, port_u32(&port, STACK_BASE, 0) + top);
         return port_return(&port, 0, edx);
     }
     const uint32_t flags = port_u8(&port, record, RECORD_FLAGS);
     if ((flags & UNWINDING) ||
-        ((flags & EXIT_UNWIND) && port_u32(&port, port_u32(&port, frame, FRAME_STATE), 0) == 4))
-    {
+        ((flags & EXIT_UNWIND) && port_u32(&port, port_u32(&port, frame, FRAME_STATE), 0) == 4)) {
         port_call(&port, FRAME_CLEANUP, 0, frame, frame, entry->ecx);
         return port_return(&port, 1, vertrix_lift_edx);
     }
-    if ((flags & EXIT_UNWIND) || (port_u32(&port, record, 0) & CODE_MASK) != CPP_EXCEPTION)
-    {
+    if ((flags & EXIT_UNWIND) || (port_u32(&port, record, 0) & CODE_MASK) != CPP_EXCEPTION) {
         return port_return(&port, 1, edx);
     }
     const uint32_t context = port_u32(&port, record, RECORD_CONTEXT);
-    if (frame == port_u32(&port, context, CONTEXT_CATCHING))
-    {
+    if (frame == port_u32(&port, context, CONTEXT_CATCHING)) {
         port_set32(&port, context, CONTEXT_CATCHING, 0);
     }
     /* The blocks of this frame: a catch (kind 2 or 7) becomes the catching block. */
     uint32_t block = port_u32(&port, context, CONTEXT_BLOCKS);
-    while (block != 0 && frame == port_u32(&port, block, BLOCK_FRAME) && !port.env.failed)
-    {
-        if (port_u32(&port, context, CONTEXT_CATCHING) == 0)
-        {
+    while (block != 0 && frame == port_u32(&port, block, BLOCK_FRAME) && !port.env.failed) {
+        if (port_u32(&port, context, CONTEXT_CATCHING) == 0) {
             const uint32_t kind = port_u8(&port, block, BLOCK_KIND);
             edx = (edx & 0xffffff00u) | kind;
-            if (kind != 2 && kind != 7)
-            {
+            if (kind != 2 && kind != 7) {
                 break;
             }
             edx = port_u32(&port, block, BLOCK_CATCHING);
@@ -93,24 +83,19 @@ uint32_t vertrix_port_rtl_exception_handler_thunk_4ec1ec(PORT_SIGNATURE)
         }
         block = port_u32(&port, block, BLOCK_NEXT);
     }
-    if (block != 0 && frame == port_u32(&port, block, BLOCK_FRAME))
-    {
+    if (block != 0 && frame == port_u32(&port, block, BLOCK_FRAME)) {
         port_set8(&port, context, CONTEXT_ACTION, ACTION_CATCH);
         return port_return(&port, 0, edx);
     }
-    if (port_u32(&port, context, CONTEXT_CATCHING) == 0)
-    {
-        const uint32_t action =
-            port_call(&port, MATCH_CATCH, context, frame, frame, context) & 0xff;
+    if (port_u32(&port, context, CONTEXT_CATCHING) == 0) {
+        const uint32_t action = port_call(&port, MATCH_CATCH, context, frame, frame, context) & 0xff;
         edx = vertrix_lift_edx;
-        if (action != 0)
-        {
+        if (action != 0) {
             port_set8(&port, context, CONTEXT_ACTION, action);
             return port_return(&port, 0, edx);
         }
     }
-    if (frame != port_u32(&port, context, CONTEXT_LAST_FRAME))
-    {
+    if (frame != port_u32(&port, context, CONTEXT_LAST_FRAME)) {
         return port_return(&port, 1, edx);
     }
     port_set8(&port, context, CONTEXT_ACTION, ACTION_LAST_FRAME);

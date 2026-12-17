@@ -2,14 +2,12 @@
 
 /* The text of a DirectDraw error for the error messages: a prefix and the result code's name. */
 
-enum
-{
+enum {
     /* The text's buffer. */
     ERROR_TEXT = 0x5b9a48
 };
 
-typedef struct
-{
+typedef struct {
     uint32_t code;
     uint32_t name;
 } ErrorName;
@@ -123,8 +121,7 @@ static const ErrorName NAMES[] = {
 static void copy(Port *port, uint32_t to, uint32_t from)
 {
     uint32_t c;
-    do
-    {
+    do {
         c = port_u8(port, from++, 0);
         port_set8(port, to++, 0, c);
     } while (c != 0 && !port->env.failed);
@@ -133,8 +130,7 @@ static void copy(Port *port, uint32_t to, uint32_t from)
 /* strcat: the copy after the text already there. */
 static void append(Port *port, uint32_t to, uint32_t from)
 {
-    while (port_u8(port, to, 0) != 0 && !port->env.failed)
-    {
+    while (port_u8(port, to, 0) != 0 && !port->env.failed) {
         to++;
     }
     copy(port, to, from);
@@ -148,10 +144,8 @@ uint32_t vertrix_port_ddraw_error_text_485700(PORT_SIGNATURE)
     Port port;
     port_open(&port, calls, services, globals, entry);
     copy(&port, ERROR_TEXT, entry->ebx);
-    for (size_t i = 0; i < sizeof NAMES / sizeof NAMES[0]; i++)
-    {
-        if (NAMES[i].code == entry->ecx)
-        {
+    for (size_t i = 0; i < sizeof NAMES / sizeof NAMES[0]; i++) {
+        if (NAMES[i].code == entry->ecx) {
             append(&port, ERROR_TEXT, NAMES[i].name);
             break;
         }

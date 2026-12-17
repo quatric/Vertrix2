@@ -1,7 +1,6 @@
 #include "frameresources.h"
 
-enum
-{
+enum {
     RESOURCE_FRAMES = 0x00,
     RESOURCE_CHILDREN = 0x0c,
     RESOURCE_CHILD_INDEXES = 0x10,
@@ -29,10 +28,8 @@ uint32_t vertrix_port_frame_resource_get(PORT_SIGNATURE)
     uint32_t edx = entry->edx;
     uint32_t frames;
     port_open(&port, calls, services, globals, entry);
-    while (port_call(&port, RESOURCE_KIND_CALL, record, edx, index, record) == KIND_COMPOSITE)
-    {
-        uint32_t child_index =
-            port_u32(&port, port_u32(&port, record, RESOURCE_CHILD_INDEXES), index * 4);
+    while (port_call(&port, RESOURCE_KIND_CALL, record, edx, index, record) == KIND_COMPOSITE) {
+        uint32_t child_index = port_u32(&port, port_u32(&port, record, RESOURCE_CHILD_INDEXES), index * 4);
         edx = port_u32(&port, record, RESOURCE_CHILDREN);
         record = port_u32(&port, edx, index * 4);
         index = child_index;
@@ -47,8 +44,7 @@ uint32_t vertrix_port_actor_lookup_image(PORT_SIGNATURE)
     uint32_t actor = entry->eax;
     uint32_t image;
     port_open(&port, calls, services, globals, entry);
-    if (port_u32(&port, actor, ACTOR_RESOURCE) == 0)
-    {
+    if (port_u32(&port, actor, ACTOR_RESOURCE) == 0) {
         return port_return(&port, actor, entry->edx);
     }
     image = port_call(&port, FRAME_RESOURCE_GET, port_u32(&port, actor, ACTOR_RESOURCE),

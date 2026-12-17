@@ -6,12 +6,10 @@
  * at 0x5448ec: a negative way is set aside (at 0x5448e8) with the speed turned in `scratch`
  * while it moves, then restored with the speed turned back in `turned`, as the original turns
  * them in its registers. */
-static void bounce_axis(Port *port, uint32_t piece, uint32_t way, uint32_t step, uint32_t *scratch,
-                        uint32_t *turned, uint32_t ebx, const uint32_t *esi, uint32_t edi,
-                        uint32_t ebp)
+static void bounce_axis(Port *port, uint32_t piece, uint32_t way, uint32_t step, uint32_t *scratch, uint32_t *turned,
+                        uint32_t ebx, const uint32_t *esi, uint32_t edi, uint32_t ebp)
 {
-    if ((int32_t)port_u32(port, piece, way) >> 16 >= 0)
-    {
+    if ((int32_t)port_u32(port, piece, way) >> 16 >= 0) {
         port_call_with(port, step, piece, port_u32(port, 0, 0x5448ec), ebx, piece, *esi, edi, ebp);
         return;
     }
@@ -36,10 +34,7 @@ static void bounce_axis(Port *port, uint32_t piece, uint32_t way, uint32_t step,
  * (0x4ac8f0). The registers but eax kept. */
 uint32_t vertrix_port_piece_bounce_443890(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x14
-    };
+    enum { BELOW = 0x14 };
     Port port;
     uint32_t piece = entry->eax;
     uint32_t ebp = entry->ebp;
@@ -62,27 +57,21 @@ uint32_t vertrix_port_piece_bounce_443890(PORT_SIGNATURE)
     port_call_with(&port, 0x4ac500, piece, 1, ebx, piece, esi, edi, ebp);
     port_call_with(&port, 0x4ac600, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
     eax = port_call_with(&port, 0x4ac620, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
-    if (eax == vertrix_lift_edx)
-    {
-        stride =
-            port_call_with(&port, 0x4ac640, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
+    if (eax == vertrix_lift_edx) {
+        stride = port_call_with(&port, 0x4ac640, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
         port_set32(&port, 0, 0x5448ec, stride);
         port_call_with(&port, 0x4ac6b0, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
         edx = vertrix_lift_edx;
         bounce_axis(&port, piece, 0x30, 0x4ad5e0, &edx, &ebx, ebx, &esi, edi, ebp);
         bounce_axis(&port, piece, 0x40, 0x4ad630, &esi, &edi, ebx, &esi, edi, ebp);
     }
-    if (port_call_with(&port, 0x4ac520, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp) == 1)
-    {
-        stride =
-            port_call_with(&port, 0x4ac540, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
+    if (port_call_with(&port, 0x4ac520, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp) == 1) {
+        stride = port_call_with(&port, 0x4ac540, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
         port_set32(&port, 0, 0x5448ec, stride);
         port_call_with(&port, 0x4ac5b0, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
         port_set32(&port, 0, 0x5448e4,
-                   port_call_with(&port, 0x4ace40, piece, port_u32(&port, 0, 0x5448ec), ebx, piece,
-                                  esi, edi, ebp));
-        port_call_with(&port, 0x4ad110, piece, port_u32(&port, 0, 0x5448ec), ebx, piece, esi, edi,
-                       ebp);
+                   port_call_with(&port, 0x4ace40, piece, port_u32(&port, 0, 0x5448ec), ebx, piece, esi, edi, ebp));
+        port_call_with(&port, 0x4ad110, piece, port_u32(&port, 0, 0x5448ec), ebx, piece, esi, edi, ebp);
     }
     port_call_with(&port, 0x4ad2c0, piece, 0x5448d4, 0x5448d6, piece, esi, edi, ebp);
     port_set16(&port, piece, 0xe, port_u16(&port, 0, 0x5448d4));
@@ -93,23 +82,17 @@ uint32_t vertrix_port_piece_bounce_443890(PORT_SIGNATURE)
     reach = (uint32_t)((int32_t)port_u32(&port, piece, 0x2e) >> 16) + eax;
     port_set32(&port, 0, 0x5448d8, reach);
     ebx = height;
-    if (height <= 0x28)
-    {
+    if (height <= 0x28) {
         port_set8(&port, piece, 0x44, 0x10);
-    }
-    else if (height >= reach)
-    {
+    } else if (height >= reach) {
         port_set8(&port, piece, 0x44, 8);
-    }
-    else
-    {
+    } else {
         level = 0x10 - ((height - 0x28) * 8) / (reach - 0x28);
         port_set32(&port, 0, 0x5448e0, level);
         eax = (int32_t)level >= 0x10 ? 0x10 : level;
         port_set8(&port, piece, 0x44, (int32_t)(eax & 0xff) <= 8 ? 8 : eax & 0xff);
     }
-    if (port_u32(&port, 0, 0x5448e4) == 0)
-    {
+    if (port_u32(&port, 0, 0x5448e4) == 0) {
         port_set8(&port, piece, 0x45, 0);
         port_set16(&port, piece, 0x46, 1);
         eax = port_call_with(&port, 0x4ac8f0, piece, 0x443ab0, ebx, piece, esi, edi, ebp);
@@ -128,10 +111,7 @@ uint32_t vertrix_port_piece_bounce_443890(PORT_SIGNATURE)
  * registers but eax kept. */
 uint32_t vertrix_port_piece_fall_444550(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x10
-    };
+    enum { BELOW = 0x10 };
     Port port;
     uint32_t piece = entry->eax;
     uint32_t ebp = entry->ebp;
@@ -153,41 +133,30 @@ uint32_t vertrix_port_piece_fall_444550(PORT_SIGNATURE)
     port_call_with(&port, 0x4ac500, piece, 1, ebx, piece, esi, edi, ebp);
     port_call_with(&port, 0x4ac600, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
     eax = port_call_with(&port, 0x4ac620, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
-    if (eax == vertrix_lift_edx)
-    {
-        stride =
-            port_call_with(&port, 0x4ac640, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
+    if (eax == vertrix_lift_edx) {
+        stride = port_call_with(&port, 0x4ac640, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
         port_set32(&port, 0, 0x5449a4, stride);
         port_call_with(&port, 0x4ac6b0, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
-        if ((int32_t)port_u32(&port, piece, 0x30) >> 16 >= 0)
-        {
+        if ((int32_t)port_u32(&port, piece, 0x30) >> 16 >= 0) {
             port_set32(&port, 0, 0x54499c,
-                       port_call_with(&port, 0x4ad5e0, piece, port_u32(&port, 0, 0x5449a4), ebx,
-                                      piece, esi, edi, ebp));
-        }
-        else
-        {
+                       port_call_with(&port, 0x4ad5e0, piece, port_u32(&port, 0, 0x5449a4), ebx, piece, esi, edi, ebp));
+        } else {
             port_set16(&port, 0, 0x5449a0, port_u16(&port, piece, 0x30));
             edx = 0u - ((vertrix_lift_edx & 0xffff0000u) | port_u16(&port, piece, 0x32));
             port_set16(&port, piece, 0x32, edx);
             port_set16(&port, piece, 0x30, 0);
             port_set32(&port, 0, 0x54499c,
-                       port_call_with(&port, 0x4ad5e0, piece, port_u32(&port, 0, 0x5449a4), ebx,
-                                      piece, esi, edi, ebp));
+                       port_call_with(&port, 0x4ad5e0, piece, port_u32(&port, 0, 0x5449a4), ebx, piece, esi, edi, ebp));
             ebx = 0u - ((ebx & 0xffff0000u) | port_u16(&port, piece, 0x32));
             port_set16(&port, piece, 0x30, port_u16(&port, 0, 0x5449a0));
             port_set16(&port, piece, 0x32, ebx);
         }
     }
-    if (port_call_with(&port, 0x4ac520, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp) == 1)
-    {
-        stride =
-            port_call_with(&port, 0x4ac540, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
+    if (port_call_with(&port, 0x4ac520, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp) == 1) {
+        stride = port_call_with(&port, 0x4ac540, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
         port_set32(&port, 0, 0x5449a4, stride);
         port_call_with(&port, 0x4ac5b0, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
-        if (port_call_with(&port, 0x4ace40, piece, port_u32(&port, 0, 0x5449a4), ebx, piece, esi,
-                           edi, ebp) == 0)
-        {
+        if (port_call_with(&port, 0x4ace40, piece, port_u32(&port, 0, 0x5449a4), ebx, piece, esi, edi, ebp) == 0) {
             port_set32(&port, 0, 0x54499c, 0);
         }
     }
@@ -201,28 +170,21 @@ uint32_t vertrix_port_piece_fall_444550(PORT_SIGNATURE)
     port_set32(&port, 0, 0x544990, reach);
     esi = height;
     eax = reach;
-    if (height <= 0x28)
-    {
+    if (height <= 0x28) {
         port_set8(&port, piece, 0x44, 0x10);
-        if (port_u32(&port, 0, 0x54499c) != 0)
-        {
+        if (port_u32(&port, 0, 0x54499c) != 0) {
             return port_return(&port, eax, entry->edx);
         }
-    }
-    else if (height > reach)
-    {
+    } else if (height > reach) {
         port_set8(&port, piece, 0x44, 0);
-    }
-    else
-    {
+    } else {
         ebx = reach - 0x28;
         level = 0x10 - ((height - 0x28) << 4) / ebx;
         port_set32(&port, 0, 0x544998, level);
         port_set8(&port, piece, 0x44, (int32_t)level >= 0x10 ? 0x10 : level);
         eax = port_u8(&port, piece, 0x44);
         port_set8(&port, piece, 0x44, eax);
-        if (eax != 0 && port_u32(&port, 0, 0x54499c) != 0)
-        {
+        if (eax != 0 && port_u32(&port, 0, 0x54499c) != 0) {
             return port_return(&port, eax, entry->edx);
         }
     }

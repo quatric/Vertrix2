@@ -1,8 +1,7 @@
 #include "object_scalars.h"
 #include "object_access.h"
 
-enum
-{
+enum {
     FLAG_TABLE = 0x5cc,
     PERIOD = 0xc0,
     COUNTER = 0xbc,
@@ -71,8 +70,7 @@ int vertrix_object_y_above_limit(const void *storage, size_t size, uint32_t *abo
 {
     uint32_t y, limit;
     if (!vertrix_actor_storage_read(storage, size, WORD_Y, 2, &y) ||
-        !vertrix_actor_storage_read(storage, size, WORD_LIMIT, 2, &limit))
-    {
+        !vertrix_actor_storage_read(storage, size, WORD_LIMIT, 2, &limit)) {
         return 0;
     }
     *above = (int16_t)y > (int16_t)limit;
@@ -92,8 +90,7 @@ int vertrix_player_e0(const void *storage, size_t size, uint32_t *value)
 int vertrix_player_has_e8(const void *storage, size_t size, uint32_t *flag)
 {
     uint32_t value;
-    if (!vertrix_actor_storage_read(storage, size, PLAYER_E8, 4, &value))
-    {
+    if (!vertrix_actor_storage_read(storage, size, PLAYER_E8, 4, &value)) {
         return 0;
     }
     *flag = value != 0;
@@ -113,8 +110,7 @@ int vertrix_player_set_cc(void *storage, size_t size, uint8_t value)
 int vertrix_player_c4_is_one(const void *storage, size_t size, uint32_t *flag)
 {
     uint32_t value;
-    if (!vertrix_actor_storage_read(storage, size, PLAYER_C4, 1, &value))
-    {
+    if (!vertrix_actor_storage_read(storage, size, PLAYER_C4, 1, &value)) {
         return 0;
     }
     *flag = value == 1;
@@ -125,23 +121,19 @@ int vertrix_player_enter_state(void *storage, size_t size)
 {
     uint32_t probe;
     if (!vertrix_actor_storage_read(storage, size, PLAYER_STATE_BYTE, 1, &probe) ||
-        !vertrix_actor_storage_read(storage, size, PLAYER_STATE_DWORD, 4, &probe))
-    {
+        !vertrix_actor_storage_read(storage, size, PLAYER_STATE_DWORD, 4, &probe)) {
         return 0;
     }
-    return vertrix_actor_storage_write(storage, size, PLAYER_STATE_BYTE, 1,
-                                       PLAYER_STATE_BYTE_VALUE) &&
-           vertrix_actor_storage_write(storage, size, PLAYER_STATE_DWORD, 4,
-                                       PLAYER_STATE_DWORD_VALUE);
+    return vertrix_actor_storage_write(storage, size, PLAYER_STATE_BYTE, 1, PLAYER_STATE_BYTE_VALUE) &&
+           vertrix_actor_storage_write(storage, size, PLAYER_STATE_DWORD, 4, PLAYER_STATE_DWORD_VALUE);
 }
 
-int vertrix_player_partner_not_cc_one(const void *storage, size_t size,
-                                      VertrixObjectStorage resolve, void *context, uint32_t *flag)
+int vertrix_player_partner_not_cc_one(const void *storage, size_t size, VertrixObjectStorage resolve, void *context,
+                                      uint32_t *flag)
 {
     uint32_t partner, value;
     if (!vertrix_actor_storage_read(storage, size, PLAYER_PARTNER, 4, &partner) ||
-        !vertrix_object_read(partner, resolve, context, PLAYER_CC, 1, &value))
-    {
+        !vertrix_object_read(partner, resolve, context, PLAYER_CC, 1, &value)) {
         return 0;
     }
     *flag = value != 1;
@@ -150,8 +142,7 @@ int vertrix_player_partner_not_cc_one(const void *storage, size_t size,
 
 int vertrix_global_set_cell(uint32_t *cells, uint32_t count, uint32_t index)
 {
-    if (!cells || index >= count)
-    {
+    if (!cells || index >= count) {
         return 0;
     }
     cells[index] = 1;
@@ -160,8 +151,7 @@ int vertrix_global_set_cell(uint32_t *cells, uint32_t count, uint32_t index)
 
 int vertrix_global_cell(const uint32_t *cells, uint32_t count, uint32_t index, uint32_t *value)
 {
-    if (!cells || index >= count)
-    {
+    if (!cells || index >= count) {
         return 0;
     }
     *value = cells[index];
@@ -180,8 +170,7 @@ void vertrix_global_increment(uint32_t *cell)
 
 void vertrix_global_clear_tables(uint32_t first[19], uint32_t second[19])
 {
-    for (int i = 0; i < 19; ++i)
-    {
+    for (int i = 0; i < 19; ++i) {
         first[i] = 0;
         second[i] = 0;
     }
@@ -195,8 +184,7 @@ int vertrix_global_next_index(uint32_t *index)
 
 void vertrix_global_reset_pair(uint32_t mode, uint32_t *first, uint32_t *second)
 {
-    if (mode == 1)
-    {
+    if (mode == 1) {
         *first = 0;
         *second = 0;
     }
@@ -210,139 +198,119 @@ int32_t vertrix_compare_unsigned(uint32_t left, uint32_t right)
 uint32_t vertrix_table_used_count(const uint32_t table[7])
 {
     uint32_t used = 0;
-    for (int i = 0; i < 7; ++i)
-    {
+    for (int i = 0; i < 7; ++i) {
         used += table[i] != 0xffffffffu;
     }
     return used;
 }
 
-int vertrix_player_partner_free(const void *storage, size_t size, VertrixObjectStorage resolve,
-                                void *context, uint32_t *flag)
+int vertrix_player_partner_free(const void *storage, size_t size, VertrixObjectStorage resolve, void *context,
+                                uint32_t *flag)
 {
     uint32_t partner, value;
     if (!vertrix_actor_storage_read(storage, size, PLAYER_PARTNER, 4, &partner) ||
-        !vertrix_object_read(partner, resolve, context, PLAYER_CC, 1, &value))
-    {
+        !vertrix_object_read(partner, resolve, context, PLAYER_CC, 1, &value)) {
         return 0;
     }
     *flag = value != 1 && value != 4;
     return 1;
 }
 
-int vertrix_global_set_first_cell_full(uint32_t eax, VertrixMemoryRead read,
-                                       VertrixMemoryWrite write, void *context, uint32_t *result)
+int vertrix_global_set_first_cell_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                       uint32_t *result)
 {
     (void)read;
-    if (!result)
-    {
+    if (!result) {
         return 0;
     }
-    if (!write || !write(0x5344a4u + eax * 4u, 4, 1, context))
-    {
+    if (!write || !write(0x5344a4u + eax * 4u, 4, 1, context)) {
         return 0;
     }
     *result = eax;
     return 1;
 }
 
-int vertrix_global_set_second_cell_full(uint32_t eax, VertrixMemoryRead read,
-                                        VertrixMemoryWrite write, void *context, uint32_t *result)
+int vertrix_global_set_second_cell_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                        uint32_t *result)
 {
     (void)read;
-    if (!result)
-    {
+    if (!result) {
         return 0;
     }
-    if (!write || !write(0x5344f0u + eax * 4u, 4, 1, context))
-    {
+    if (!write || !write(0x5344f0u + eax * 4u, 4, 1, context)) {
         return 0;
     }
     *result = eax;
     return 1;
 }
 
-int vertrix_global_set_current_cell_full(uint32_t eax, VertrixMemoryRead read,
-                                         VertrixMemoryWrite write, void *context, uint32_t *result)
+int vertrix_global_set_current_cell_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                         uint32_t *result)
 {
-    if (!result)
-    {
+    if (!result) {
         return 0;
     }
-    if (!read || !write || !read(0x53bb10, 4, &eax, context) ||
-        !write(0x53baf4u + eax * 4u, 4, 1, context))
-    {
+    if (!read || !write || !read(0x53bb10, 4, &eax, context) || !write(0x53baf4u + eax * 4u, 4, 1, context)) {
         return 0;
     }
     *result = eax;
     return 1;
 }
 
-int vertrix_global_read_current_cell_full(uint32_t eax, VertrixMemoryRead read,
-                                          VertrixMemoryWrite write, void *context, uint32_t *result)
+int vertrix_global_read_current_cell_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                          uint32_t *result)
 {
     (void)write;
-    if (!result)
-    {
+    if (!result) {
         return 0;
     }
-    if (!read || !read(0x53bb10, 4, &eax, context) || !read(0x53bad8u + eax * 4u, 4, &eax, context))
-    {
+    if (!read || !read(0x53bb10, 4, &eax, context) || !read(0x53bad8u + eax * 4u, 4, &eax, context)) {
         return 0;
     }
     *result = eax;
     return 1;
 }
 
-int vertrix_global_clear_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write,
-                              void *context, uint32_t *result)
+int vertrix_global_clear_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                              uint32_t *result)
 {
     (void)read;
-    if (!result)
-    {
+    if (!result) {
         return 0;
     }
-    if (!write || !write(0x54004c, 4, 0, context))
-    {
+    if (!write || !write(0x54004c, 4, 0, context)) {
         return 0;
     }
     *result = eax;
     return 1;
 }
 
-int vertrix_global_increment_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write,
-                                  void *context, uint32_t *result)
+int vertrix_global_increment_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                  uint32_t *result)
 {
-    if (!result)
-    {
+    if (!result) {
         return 0;
     }
     uint32_t value;
-    if (!read || !write || !read(0x5329f8, 4, &value, context) ||
-        !write(0x5329f8, 4, value + 1u, context))
-    {
+    if (!read || !write || !read(0x5329f8, 4, &value, context) || !write(0x5329f8, 4, value + 1u, context)) {
         return 0;
     }
     *result = eax;
     return 1;
 }
 
-int vertrix_global_clear_tables_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write,
-                                     void *context, uint32_t *result)
+int vertrix_global_clear_tables_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                     uint32_t *result)
 {
     (void)read;
-    if (!result)
-    {
+    if (!result) {
         return 0;
     }
-    if (!write)
-    {
+    if (!write) {
         return 0;
     }
-    for (uint32_t offset = 0; offset < 76; offset += 4)
-    {
-        if (!write(0x5344a4 + offset, 4, 0, context) || !write(0x5344f0 + offset, 4, 0, context))
-        {
+    for (uint32_t offset = 0; offset < 76; offset += 4) {
+        if (!write(0x5344a4 + offset, 4, 0, context) || !write(0x5344f0 + offset, 4, 0, context)) {
             return 0;
         }
     }
@@ -351,17 +319,14 @@ int vertrix_global_clear_tables_full(uint32_t eax, VertrixMemoryRead read, Vertr
     return 1;
 }
 
-int vertrix_global_next_index_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write,
-                                   void *context, uint32_t *result)
+int vertrix_global_next_index_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                   uint32_t *result)
 {
-    if (!result)
-    {
+    if (!result) {
         return 0;
     }
     uint32_t value;
-    if (!read || !write || !read(0x53bb10, 4, &value, context) ||
-        !write(0x53bb10, 4, value + 1u, context))
-    {
+    if (!read || !write || !read(0x53bb10, 4, &value, context) || !write(0x53bb10, 4, value + 1u, context)) {
         return 0;
     }
     eax = value + 1u != 7;
@@ -369,22 +334,18 @@ int vertrix_global_next_index_full(uint32_t eax, VertrixMemoryRead read, Vertrix
     return 1;
 }
 
-int vertrix_global_reset_pair_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write,
-                                   void *context, uint32_t *result)
+int vertrix_global_reset_pair_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                   uint32_t *result)
 {
-    if (!result)
-    {
+    if (!result) {
         return 0;
     }
     uint32_t value;
-    if (!read || !read(0x532b40, 4, &value, context))
-    {
+    if (!read || !read(0x532b40, 4, &value, context)) {
         return 0;
     }
-    if (value == 1)
-    {
-        if (!write || !write(0x532b48, 4, 0, context) || !write(0x532b44, 4, 0, context))
-        {
+    if (value == 1) {
+        if (!write || !write(0x532b48, 4, 0, context) || !write(0x532b44, 4, 0, context)) {
             return 0;
         }
     }
@@ -397,8 +358,7 @@ uint32_t vertrix_object_set_period_full(void *storage, size_t size, uint32_t obj
     return vertrix_object_set_period(storage, size, value) ? object : 0;
 }
 
-uint32_t vertrix_object_set_counter_full(void *storage, size_t size, uint32_t object,
-                                         uint32_t value)
+uint32_t vertrix_object_set_counter_full(void *storage, size_t size, uint32_t object, uint32_t value)
 {
     return vertrix_object_set_counter(storage, size, value) ? object : 0;
 }
@@ -450,38 +410,33 @@ uint32_t vertrix_player_enter_state_full(void *storage, size_t size, uint32_t ob
     return vertrix_player_enter_state(storage, size) ? object : 0;
 }
 
-int vertrix_object_toggle_flag_full(uint32_t object, uint32_t index, VertrixMemoryRead read,
-                                    VertrixMemoryWrite write, void *context, uint32_t *result)
+int vertrix_object_toggle_flag_full(uint32_t object, uint32_t index, VertrixMemoryRead read, VertrixMemoryWrite write,
+                                    void *context, uint32_t *result)
 {
     uint32_t value, indexed = object + index * 4u;
     if (!read || !write || !result || !read(indexed + FLAG_TABLE, 4, &value, context) ||
-        !write(indexed + FLAG_TABLE, 4, value != 1, context))
-    {
+        !write(indexed + FLAG_TABLE, 4, value != 1, context)) {
         return 0;
     }
     *result = indexed;
     return 1;
 }
 
-int vertrix_object_flag_full(uint32_t object, uint32_t index, VertrixMemoryRead read, void *context,
-                             uint32_t *result)
+int vertrix_object_flag_full(uint32_t object, uint32_t index, VertrixMemoryRead read, void *context, uint32_t *result)
 {
     uint32_t value;
-    if (!read || !result || !read(object + index * 4u + FLAG_TABLE, 4, &value, context))
-    {
+    if (!read || !result || !read(object + index * 4u + FLAG_TABLE, 4, &value, context)) {
         return 0;
     }
     *result = value;
     return 1;
 }
 
-static int partner_flag_full(uint32_t object, VertrixMemoryRead read, void *context,
-                             uint32_t *result, int free)
+static int partner_flag_full(uint32_t object, VertrixMemoryRead read, void *context, uint32_t *result, int free)
 {
     uint32_t partner, value;
     if (!read || !result || !read(object + PLAYER_PARTNER, 4, &partner, context) ||
-        !read(partner + PLAYER_CC, 1, &value, context))
-    {
+        !read(partner + PLAYER_CC, 1, &value, context)) {
         return 0;
     }
     value = (uint8_t)value;
@@ -489,14 +444,12 @@ static int partner_flag_full(uint32_t object, VertrixMemoryRead read, void *cont
     return 1;
 }
 
-int vertrix_player_partner_not_cc_one_full(uint32_t object, VertrixMemoryRead read, void *context,
-                                           uint32_t *result)
+int vertrix_player_partner_not_cc_one_full(uint32_t object, VertrixMemoryRead read, void *context, uint32_t *result)
 {
     return partner_flag_full(object, read, context, result, 0);
 }
 
-int vertrix_player_partner_free_full(uint32_t object, VertrixMemoryRead read, void *context,
-                                     uint32_t *result)
+int vertrix_player_partner_free_full(uint32_t object, VertrixMemoryRead read, void *context, uint32_t *result)
 {
     return partner_flag_full(object, read, context, result, 1);
 }

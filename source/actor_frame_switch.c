@@ -1,8 +1,7 @@
 #include "actor_frame_switch.h"
 #include "word_transition.h"
 
-enum
-{
+enum {
     FIELD_CURRENT = 0x48,
     FIELD_TARGET = 0x4a,
     FIELD_STEP = 0x4c,
@@ -15,17 +14,14 @@ int vertrix_actor_frame_decay(VertrixActorRefresh *state, void *actor, size_t si
 {
     uint32_t word;
     int16_t current;
-    if (!vertrix_actor_storage_read(actor, size, FIELD_CURRENT, 2, &word))
-    {
+    if (!vertrix_actor_storage_read(actor, size, FIELD_CURRENT, 2, &word)) {
         return 0;
     }
-    if (word == 0)
-    {
+    if (word == 0) {
         return 1;
     }
     if (!vertrix_actor_storage_write(actor, size, FIELD_TARGET, 2, 0) ||
-        !vertrix_actor_storage_write(actor, size, FIELD_STEP, 2, DECAY_STEP))
-    {
+        !vertrix_actor_storage_write(actor, size, FIELD_STEP, 2, DECAY_STEP)) {
         return 0;
     }
     current = (int16_t)word;
@@ -34,17 +30,14 @@ int vertrix_actor_frame_decay(VertrixActorRefresh *state, void *actor, size_t si
            vertrix_actor_refresh_arm(state, actor, size);
 }
 
-int vertrix_actor_frame_switch(VertrixActorRefresh *state, void *actor, size_t size,
-                               uint32_t handle, uint32_t frame, const VertrixActorFrameOps *ops,
-                               void *context)
+int vertrix_actor_frame_switch(VertrixActorRefresh *state, void *actor, size_t size, uint32_t handle, uint32_t frame,
+                               const VertrixActorFrameOps *ops, void *context)
 {
     uint32_t current;
-    if (!vertrix_actor_storage_read(actor, size, FIELD_FRAME, 4, &current))
-    {
+    if (!vertrix_actor_storage_read(actor, size, FIELD_FRAME, 4, &current)) {
         return 0;
     }
-    if (current == frame)
-    {
+    if (current == frame) {
         return 1;
     }
     ops->attach(handle, SWITCH_RESOURCE, context);
@@ -57,17 +50,14 @@ uint32_t vertrix_actor_frame_decay_full(void *actor, size_t size, uint32_t handl
                                         VertrixMemoryWrite write, void *context)
 {
     uint32_t word;
-    if (!vertrix_actor_storage_read(actor, size, FIELD_CURRENT, 2, &word))
-    {
+    if (!vertrix_actor_storage_read(actor, size, FIELD_CURRENT, 2, &word)) {
         return 0;
     }
-    if (!word)
-    {
+    if (!word) {
         return handle;
     }
     if (!vertrix_actor_storage_write(actor, size, FIELD_TARGET, 2, 0) ||
-        !vertrix_actor_storage_write(actor, size, FIELD_STEP, 2, DECAY_STEP))
-    {
+        !vertrix_actor_storage_write(actor, size, FIELD_STEP, 2, DECAY_STEP)) {
         return 0;
     }
     int16_t current = (int16_t)(uint16_t)word;
@@ -77,16 +67,13 @@ uint32_t vertrix_actor_frame_decay_full(void *actor, size_t size, uint32_t handl
 }
 
 uint32_t vertrix_actor_frame_switch_full(void *actor, size_t size, uint32_t handle, uint32_t frame,
-                                         const VertrixCalls *runtime, VertrixMemoryWrite write,
-                                         void *context)
+                                         const VertrixCalls *runtime, VertrixMemoryWrite write, void *context)
 {
     uint32_t current;
-    if (!vertrix_actor_storage_read(actor, size, FIELD_FRAME, 4, &current))
-    {
+    if (!vertrix_actor_storage_read(actor, size, FIELD_FRAME, 4, &current)) {
         return 0;
     }
-    if (current == frame)
-    {
+    if (current == frame) {
         return current;
     }
     vertrix_call(runtime, 0x4ac8d0, handle, SWITCH_RESOURCE, frame, handle, 0);

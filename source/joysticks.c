@@ -2,9 +2,8 @@
 
 /* The joystick device's setup. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -20,10 +19,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * bytes), giving 1; any failure gives 0 (+4 0 after a failed acquire). */
 uint32_t vertrix_port_joystick_setup_476aa0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x7c
-    };
+    enum { BELOW = 0x7c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -49,9 +45,7 @@ uint32_t vertrix_port_joystick_setup_476aa0(PORT_SIGNATURE)
     args[3] = input + 0xc;
     args[4] = 0;
     port_set32(&port, input, 4, 0);
-    if ((int32_t)call_frame(&port, 0x4f080c, input + 0xc, args[0], input, entry->ecx, esi, edi, ebp,
-                            args, 5) < 0)
-    {
+    if ((int32_t)call_frame(&port, 0x4f080c, input + 0xc, args[0], input, entry->ecx, esi, edi, ebp, args, 5) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     port_set32(&port, 0, 0x55386c, port_u32(&port, input, 0xb4));
@@ -63,9 +57,8 @@ uint32_t vertrix_port_joystick_setup_476aa0(PORT_SIGNATURE)
     args[2] = 0x477190;
     args[3] = ebp - 0x20;
     args[4] = 1;
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x10), object, methods, input,
-                            ebp - 0x20, esi, edi, ebp, args, 5) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x10), object, methods, input, ebp - 0x20, esi, edi, ebp,
+                            args, 5) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     object = port_u32(&port, input, 0xc);
@@ -74,44 +67,37 @@ uint32_t vertrix_port_joystick_setup_476aa0(PORT_SIGNATURE)
     args[1] = ebp - 0x20;
     args[2] = input + 0x10;
     args[3] = 0;
-    if ((int32_t)call_frame(&port, port_u32(&port, ecx, 0xc), object, ebp - 0x20, input, ecx, esi,
-                            edi, ebp, args, 4) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, ecx, 0xc), object, ebp - 0x20, input, ecx, esi, edi, ebp, args, 4) <
+        0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     device = port_u32(&port, input, 0x10);
     methods = port_u32(&port, device, 0);
     args[0] = device;
     args[1] = 0x51e7dc;
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x2c), device, methods, input, ecx, esi,
-                            edi, ebp, args, 2) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x2c), device, methods, input, ecx, esi, edi, ebp, args,
+                            2) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     device = port_u32(&port, input, 0x10);
     methods = port_u32(&port, device, 0);
-    if (esi != 0)
-    {
+    if (esi != 0) {
         esi = port_u32(&port, esi, 0x1c);
     }
     args[0] = device;
     args[1] = esi;
     args[2] = 5;
-    object = call_frame(&port, port_u32(&port, methods, 0x34), device, methods, input, ecx, esi,
-                        edi, ebp, args, 3);
-    if ((int32_t)object < 0)
-    {
+    object = call_frame(&port, port_u32(&port, methods, 0x34), device, methods, input, ecx, esi, edi, ebp, args, 3);
+    if ((int32_t)object < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     device = port_u32(&port, input, 0x10);
-    if (device == 0)
-    {
+    if (device == 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     methods = port_u32(&port, device, 0);
     args[0] = device;
-    call_frame(&port, port_u32(&port, methods, 0x20), object, methods, input, device, 0x18, 0x10,
-               ebp, args, 1);
+    call_frame(&port, port_u32(&port, methods, 0x20), object, methods, input, device, 0x18, 0x10, ebp, args, 1);
     port_set32(&port, ebp, -0x4cu, 0x18);
     port_set32(&port, ebp, -0x48u, 0x10);
     port_set32(&port, ebp, -0x40u, 1);
@@ -123,9 +109,8 @@ uint32_t vertrix_port_joystick_setup_476aa0(PORT_SIGNATURE)
     args[0] = device;
     args[1] = 4;
     args[2] = ebp - 0x4c;
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x18), device, methods, input,
-                            ebp - 0x4c, 0, 0x10, ebp, args, 3) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x18), device, methods, input, ebp - 0x4c, 0, 0x10, ebp,
+                            args, 3) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     port_set32(&port, ebp, -0x44u, 4);
@@ -134,9 +119,8 @@ uint32_t vertrix_port_joystick_setup_476aa0(PORT_SIGNATURE)
     args[0] = device;
     args[1] = 4;
     args[2] = ebp - 0x4c;
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x18), device, ebp - 0x4c, input,
-                            ebp - 0x4c, methods, 4, ebp, args, 3) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x18), device, ebp - 0x4c, input, ebp - 0x4c, methods, 4,
+                            ebp, args, 3) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     port_set32(&port, ebp, -0x34u, 0x14);
@@ -149,26 +133,22 @@ uint32_t vertrix_port_joystick_setup_476aa0(PORT_SIGNATURE)
     args[0] = device;
     args[1] = 5;
     args[2] = ebp - 0x34;
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x18), device, ebp - 0x34, input,
-                            methods, 0x1388, 0, ebp, args, 3) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x18), device, ebp - 0x34, input, methods, 0x1388, 0, ebp,
+                            args, 3) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     port_set32(&port, ebp, -0x2cu, 4);
     device = port_u32(&port, input, 0x10);
     methods = port_u32(&port, device, 0);
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x18), device, ebp - 0x34, input,
-                            methods, 0x1388, 0, ebp, args, 3) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x18), device, ebp - 0x34, input, methods, 0x1388, 0, ebp,
+                            args, 3) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     device = port_u32(&port, input, 0x10);
     ecx = methods;
     methods = port_u32(&port, device, 0);
     args[0] = device;
-    if (call_frame(&port, port_u32(&port, methods, 0x1c), device, methods, input, ecx, 0x1388, 0,
-                   ebp, args, 1) != 0)
-    {
+    if (call_frame(&port, port_u32(&port, methods, 0x1c), device, methods, input, ecx, 0x1388, 0, ebp, args, 1) != 0) {
         port_set32(&port, input, 4, 0);
         return port_return(&port, 0, vertrix_lift_edx);
     }
@@ -178,9 +158,8 @@ uint32_t vertrix_port_joystick_setup_476aa0(PORT_SIGNATURE)
     methods = port_u32(&port, device, 0);
     args[0] = device;
     args[1] = ebp - 0x78;
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0xc), device, methods, ebp - 0x78, ecx,
-                            0x1388, 0, ebp, args, 2) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0xc), device, methods, ebp - 0x78, ecx, 0x1388, 0, ebp,
+                            args, 2) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     return port_return(&port, 1, vertrix_lift_edx);

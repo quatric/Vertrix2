@@ -2,8 +2,7 @@
 
 #include "actor_storage.h"
 
-enum
-{
+enum {
     DWORD_WIDTH = 4,
     WORD_WIDTH = 2,
     BYTE_WIDTH = 1,
@@ -39,8 +38,7 @@ enum
     GLYPH_GLOBAL = 0x4f9c02
 };
 
-typedef struct Title
-{
+typedef struct Title {
     const VertrixFactoryServices *services;
     int ok;
 } Title;
@@ -50,8 +48,7 @@ static void put(Title *t, uint32_t object, size_t offset, unsigned width, uint32
     void *storage;
     size_t size;
     if (!t->services->resolve(object, &storage, &size, t->services->context) ||
-        !vertrix_actor_storage_write(storage, size, offset, width, value))
-    {
+        !vertrix_actor_storage_write(storage, size, offset, width, value)) {
         t->ok = 0;
     }
 }
@@ -62,22 +59,20 @@ static uint32_t get(Title *t, uint32_t handle, size_t offset, unsigned width)
     size_t size;
     uint32_t value = 0;
     if (!t->services->resolve(handle, &storage, &size, t->services->context) ||
-        !vertrix_actor_storage_read(storage, size, offset, width, &value))
-    {
+        !vertrix_actor_storage_read(storage, size, offset, width, &value)) {
         t->ok = 0;
     }
     return value;
 }
 
-typedef struct TitleSpec
-{
+typedef struct TitleSpec {
     uint32_t init_ebx;
     uint32_t text;
     int priority;
 } TitleSpec;
 
-static int build_title(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                       uint32_t frame, uint32_t mode, const TitleSpec *spec)
+static int build_title(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame, uint32_t mode,
+                       const TitleSpec *spec)
 {
     Title title = {services, 1};
     Title *t = &title;
@@ -86,8 +81,7 @@ static int build_title(const VertrixCalls *calls, const VertrixFactoryServices *
     uint32_t base = mode == MODE_FIRST ? VERTRIX_TITLE_FIRST_GLOBALS : VERTRIX_TITLE_SECOND_GLOBALS;
     vertrix_call(calls, INIT, local, INIT_EDX, spec->init_ebx, mode, 0);
     object = vertrix_call(calls, ALLOCATE, ACTOR_SIZE, INIT_EDX, spec->init_ebx, mode, 0);
-    if (object != 0)
-    {
+    if (object != 0) {
         object = vertrix_call(calls, CONSTRUCT, object, CONSTRUCT_MODE, spec->init_ebx, mode, 0);
     }
     copy[0] = local;
@@ -99,14 +93,12 @@ static int build_title(const VertrixCalls *calls, const VertrixFactoryServices *
     y = get(t, base + DWORD_WIDTH, 0, DWORD_WIDTH) + Y_OFFSET;
     vertrix_calln(calls, INITIALISE, object, 0, 0, 0, stack, 5, NULL);
     letter = get(t, text - HEADER_SIZE, HEADER_SIZE, BYTE_WIDTH);
-    mapped = vertrix_call(calls, MAP,
-                          (uint32_t)((int32_t)get(t, GLYPH_GLOBAL, 0, DWORD_WIDTH) >> SIGN_SHIFT),
-                          letter, 0, 0, 0);
+    mapped = vertrix_call(calls, MAP, (uint32_t)((int32_t)get(t, GLYPH_GLOBAL, 0, DWORD_WIDTH) >> SIGN_SHIFT), letter,
+                          0, 0, 0);
     vertrix_call(calls, SET_GLYPH, object, mapped, 0, 0, 0);
     vertrix_call(calls, BIND, object, mapped, 0, 0, 0);
     put(t, object, 0xc, WORD_WIDTH, 0);
-    if (spec->priority != 0)
-    {
+    if (spec->priority != 0) {
         put(t, object, 0x52, BYTE_WIDTH, (uint32_t)spec->priority);
     }
     put(t, object, 0x94, BYTE_WIDTH, 1);
@@ -136,22 +128,22 @@ static int build_title(const VertrixCalls *calls, const VertrixFactoryServices *
     return t->ok;
 }
 
-int vertrix_title_letter_first(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                               uint32_t frame, uint32_t mode)
+int vertrix_title_letter_first(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                               uint32_t mode)
 {
     static const TitleSpec spec = {0x516264, 0x50e62c, 0};
     return build_title(calls, services, frame, mode, &spec);
 }
 
-int vertrix_title_letter_second(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                                uint32_t frame, uint32_t mode)
+int vertrix_title_letter_second(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                                uint32_t mode)
 {
     static const TitleSpec spec = {0x516278, 0x50e630, 3};
     return build_title(calls, services, frame, mode, &spec);
 }
 
-static int build_title_full(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                            uint32_t frame, uint32_t mode, const TitleSpec *spec)
+static int build_title_full(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                            uint32_t mode, const TitleSpec *spec)
 {
     Title title = {services, 1};
     Title *t = &title;
@@ -160,8 +152,7 @@ static int build_title_full(const VertrixCalls *calls, const VertrixFactoryServi
     uint32_t base = mode == MODE_FIRST ? VERTRIX_TITLE_FIRST_GLOBALS : VERTRIX_TITLE_SECOND_GLOBALS;
     vertrix_call(calls, INIT, local, INIT_EDX, spec->init_ebx, mode, 0);
     object = vertrix_call(calls, ALLOCATE, ACTOR_SIZE, INIT_EDX, spec->init_ebx, mode, 0);
-    if (object != 0)
-    {
+    if (object != 0) {
         object = vertrix_call(calls, CONSTRUCT, object, CONSTRUCT_MODE, spec->init_ebx, mode, 0);
     }
     copy[0] = local;
@@ -175,14 +166,12 @@ static int build_title_full(const VertrixCalls *calls, const VertrixFactoryServi
     vertrix_calln(calls, INITIALISE, object, 0, 0, 0, stack, 5, NULL);
     text = get(t, local, 0, DWORD_WIDTH);
     letter = get(t, text - HEADER_SIZE, HEADER_SIZE, BYTE_WIDTH);
-    mapped = vertrix_call(calls, MAP,
-                          (uint32_t)((int32_t)get(t, GLYPH_GLOBAL, 0, DWORD_WIDTH) >> SIGN_SHIFT),
-                          letter, 0, 0, 0);
+    mapped = vertrix_call(calls, MAP, (uint32_t)((int32_t)get(t, GLYPH_GLOBAL, 0, DWORD_WIDTH) >> SIGN_SHIFT), letter,
+                          0, 0, 0);
     vertrix_call(calls, SET_GLYPH, object, mapped, 0, 0, 0);
     vertrix_call(calls, BIND, object, mapped, 0, 0, 0);
     put(t, object, 0xc, WORD_WIDTH, 0);
-    if (spec->priority != 0)
-    {
+    if (spec->priority != 0) {
         put(t, object, 0x52, BYTE_WIDTH, (uint32_t)spec->priority);
     }
     put(t, object, 0x94, BYTE_WIDTH, 1);
@@ -212,24 +201,20 @@ static int build_title_full(const VertrixCalls *calls, const VertrixFactoryServi
     return t->ok;
 }
 
-uint32_t vertrix_title_letter_first_call(const VertrixCalls *calls,
-                                         const VertrixFactoryServices *services, uint32_t frame,
-                                         uint32_t mode, uint32_t previous_exception)
+uint32_t vertrix_title_letter_first_call(const VertrixCalls *calls, const VertrixFactoryServices *services,
+                                         uint32_t frame, uint32_t mode, uint32_t previous_exception)
 {
-    if (!calls || !calls->call || !services || !services->resolve)
-    {
+    if (!calls || !calls->call || !services || !services->resolve) {
         return 0;
     }
     static const TitleSpec spec = {0x516264, 0x50e62c, 0};
     return build_title_full(calls, services, frame, mode, &spec) ? previous_exception : 0;
 }
 
-uint32_t vertrix_title_letter_second_call(const VertrixCalls *calls,
-                                          const VertrixFactoryServices *services, uint32_t frame,
-                                          uint32_t mode, uint32_t previous_exception)
+uint32_t vertrix_title_letter_second_call(const VertrixCalls *calls, const VertrixFactoryServices *services,
+                                          uint32_t frame, uint32_t mode, uint32_t previous_exception)
 {
-    if (!calls || !calls->call || !services || !services->resolve)
-    {
+    if (!calls || !calls->call || !services || !services->resolve) {
         return 0;
     }
     static const TitleSpec spec = {0x516278, 0x50e630, 3};

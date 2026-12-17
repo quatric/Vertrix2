@@ -2,8 +2,7 @@
 
 /* The stage picker screen. */
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t eax;
     uint32_t edx;
@@ -17,8 +16,7 @@ typedef struct
 /* A call (with count stack arguments, nearest first) of the tracked registers. */
 static void picker_call(Picker *p, uint32_t target, const uint32_t *stack, unsigned count)
 {
-    p->eax = port_call_registers(p->port, target, p->eax, p->edx, p->ebx, p->ecx, p->esi, p->edi,
-                                 p->ebp, stack, count);
+    p->eax = port_call_registers(p->port, target, p->eax, p->edx, p->ebx, p->ecx, p->esi, p->edi, p->ebp, stack, count);
     p->edx = vertrix_lift_edx;
 }
 
@@ -56,20 +54,17 @@ static void copy_line(Picker *p)
     uint32_t edi = 0x5404b0;
     uint8_t value;
     p->edi = edi;
-    for (;;)
-    {
+    for (;;) {
         value = port_u8(p->port, p->esi, 0);
         port_set8(p->port, edi, 0, value);
-        if (value == 0 || p->port->env.failed)
-        {
+        if (value == 0 || p->port->env.failed) {
             break;
         }
         value = port_u8(p->port, p->esi, 1);
         p->esi += 2;
         port_set8(p->port, edi, 1, value);
         edi += 2;
-        if (value == 0)
-        {
+        if (value == 0) {
             break;
         }
     }
@@ -95,8 +90,7 @@ static void strip(Picker *p, uint32_t column, uint32_t width)
 static void level_down(Picker *p)
 {
     p->ebx = port_u32(p->port, 0, 0x5405a0);
-    if (p->ebx != 0)
-    {
+    if (p->ebx != 0) {
         p->esi = p->ebx - 1;
         port_set32(p->port, 0, 0x5405a0, p->esi);
     }
@@ -108,8 +102,7 @@ static void level_up(Picker *p, uint32_t *level, uint32_t *result)
 {
     p->eax = port_u32(p->port, port_u32(p->port, 0, 0x532928), 0x5bc) - 1;
     *level = port_u32(p->port, 0, 0x5405a0);
-    if (p->eax > *level)
-    {
+    if (p->eax > *level) {
         *result = *level + 1;
         port_set32(p->port, 0, 0x5405a0, *result);
     }
@@ -128,32 +121,25 @@ static void change(Picker *p, uint32_t target)
  * ctrl (0x1d) or 0x57 moving the level instead (down for 0x5f, up for 0x60). */
 static void change_keys(Picker *p, uint32_t key, uint32_t target, int up)
 {
-    if (key_down(p, key) == 0)
-    {
+    if (key_down(p, key) == 0) {
         return;
     }
-    if (key_down(p, 0x2a) != 0 || key_down(p, 0x36) != 0)
-    {
+    if (key_down(p, 0x2a) != 0 || key_down(p, 0x36) != 0) {
         p->ecx = 0;
-        do
-        {
+        do {
             p->ecx++;
             change(p, target);
         } while (p->ecx < 2 && !p->port->env.failed);
         return;
     }
-    if (key_down(p, 0x1d) == 0 && key_down(p, 0x57) == 0)
-    {
+    if (key_down(p, 0x1d) == 0 && key_down(p, 0x57) == 0) {
         change(p, target);
         key_release(p, key);
         return;
     }
-    if (up)
-    {
+    if (up) {
         level_up(p, &p->edi, &p->eax);
-    }
-    else
-    {
+    } else {
         level_down(p);
     }
     key_release(p, key);
@@ -172,10 +158,7 @@ static void change_keys(Picker *p, uint32_t key, uint32_t target, int up)
  * restored chain, edx kept. */
 uint32_t vertrix_port_stage_picker_4212a0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x40
-    };
+    enum { BELOW = 0x40 };
     Port port;
     Picker p;
     uint32_t record;
@@ -206,8 +189,7 @@ uint32_t vertrix_port_stage_picker_4212a0(PORT_SIGNATURE)
     p.edx = p.edi;
     port_set32(&port, p.ebp, -0x30u, p.edi);
     call_with(&p, 0x4d66cd, 0x5405a8);
-    if (p.eax == 0)
-    {
+    if (p.eax == 0) {
         p.edx = 0x50ddae;
         p.ecx = 2;
         p.esi = 4;
@@ -239,8 +221,7 @@ uint32_t vertrix_port_stage_picker_4212a0(PORT_SIGNATURE)
         port_set32(&port, p.ebp, -0x20u, p.ecx);
         call_with(&p, 0x4ec1f7, 0x4f9d80);
     }
-    if (port_u8(&port, 0, 0x540598) == 0)
-    {
+    if (port_u8(&port, 0, 0x540598) == 0) {
         p.ebx = 0;
         p.edx = (p.edx & 0xffffff00u) | 1;
         port_set32(&port, 0, 0x5405a4, 0);
@@ -259,8 +240,7 @@ uint32_t vertrix_port_stage_picker_4212a0(PORT_SIGNATURE)
     call_with(&p, 0x4719f0, port_u32(&port, 0, 0x558c7c));
     port_set32(&port, 0, 0x54059c, p.edi);
     port_set32(&port, 0, 0x5404a4, p.edi);
-    do
-    {
+    do {
         uint32_t row[1];
         strip(&p, 0, 0x46);
         p.esi = port_u32(&port, 0, 0x540578 + port_u32(&port, 0, 0x5404a4) * 4);
@@ -309,37 +289,27 @@ uint32_t vertrix_port_stage_picker_4212a0(PORT_SIGNATURE)
     p.edx = 0x5d;
     call_with(&p, 0x487020, 0x5b9c50);
     call_with(&p, 0x476480, 0x54d640);
-    if (p.eax != 0)
-    {
-        if (key_down(&p, 0x1d) != 0 || key_down(&p, 0x57) != 0)
-        {
+    if (p.eax != 0) {
+        if (key_down(&p, 0x1d) != 0 || key_down(&p, 0x57) != 0) {
             level_down(&p);
             key_release(&p, 0x5d);
-        }
-        else
-        {
+        } else {
             key_release(&p, 0x5d);
             p.edx = port_u32(&port, 0, 0x5405a4);
-            if (p.edx != 0)
-            {
+            if (p.edx != 0) {
                 p.ecx = p.edx - 1;
                 port_set32(&port, 0, 0x5405a4, p.ecx);
             }
         }
     }
-    if (key_down(&p, 0x62) != 0)
-    {
-        if (key_down(&p, 0x1d) != 0 || key_down(&p, 0x57) != 0)
-        {
+    if (key_down(&p, 0x62) != 0) {
+        if (key_down(&p, 0x1d) != 0 || key_down(&p, 0x57) != 0) {
             level_up(&p, &p.edx, &p.ecx);
             key_release(&p, 0x62);
-        }
-        else
-        {
+        } else {
             key_release(&p, 0x62);
             p.edi = port_u32(&port, 0, 0x5405a4);
-            if (p.edi < 7)
-            {
+            if (p.edi < 7) {
                 p.eax = p.edi + 1;
                 port_set32(&port, 0, 0x5405a4, p.eax);
             }
@@ -347,59 +317,49 @@ uint32_t vertrix_port_stage_picker_4212a0(PORT_SIGNATURE)
     }
     change_keys(&p, 0x5f, 0x412510, 0);
     change_keys(&p, 0x60, 0x412430, 1);
-    if (key_down(&p, 2) != 0)
-    {
+    if (key_down(&p, 2) != 0) {
         key_clear(&p, 2);
         p.edx = 0;
         port_set32(&port, 0, 0x5405a4, p.edx);
     }
-    if (key_down(&p, 3) != 0)
-    {
+    if (key_down(&p, 3) != 0) {
         p.ecx = 1;
         key_clear(&p, 3);
         port_set32(&port, 0, 0x5405a4, p.ecx);
     }
-    if (key_down(&p, 4) != 0)
-    {
+    if (key_down(&p, 4) != 0) {
         p.ebx = 2;
         key_clear(&p, 4);
         port_set32(&port, 0, 0x5405a4, p.ebx);
     }
-    if (key_down(&p, 5) != 0)
-    {
+    if (key_down(&p, 5) != 0) {
         p.esi = 3;
         key_clear(&p, 5);
         port_set32(&port, 0, 0x5405a4, p.esi);
     }
-    if (key_down(&p, 6) != 0)
-    {
+    if (key_down(&p, 6) != 0) {
         p.edi = 4;
         key_clear(&p, 6);
         port_set32(&port, 0, 0x5405a4, p.edi);
     }
-    if (key_down(&p, 7) != 0)
-    {
+    if (key_down(&p, 7) != 0) {
         key_clear(&p, 7);
         port_set32(&port, 0, 0x5405a4, 5);
     }
-    if (key_down(&p, 8) != 0)
-    {
+    if (key_down(&p, 8) != 0) {
         key_clear(&p, 8);
         port_set32(&port, 0, 0x5405a4, 6);
     }
-    if (key_down(&p, 9) != 0)
-    {
+    if (key_down(&p, 9) != 0) {
         p.ecx = 7;
         key_clear(&p, 9);
         port_set32(&port, 0, 0x5405a4, p.ecx);
     }
-    if (key_down(&p, 0x3d) != 0)
-    {
+    if (key_down(&p, 0x3d) != 0) {
         key_clear(&p, 0x3d);
         call_with(&p, 0x4192a0, screen);
     }
-    if (key_down(&p, 1) != 0)
-    {
+    if (key_down(&p, 1) != 0) {
         key_clear(&p, 1);
         p.edx &= 0xffff00ffu;
         port_set8(&port, 0, 0x540598, p.edx >> 8);

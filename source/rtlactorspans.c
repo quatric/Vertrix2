@@ -4,8 +4,7 @@
  * actor's rectangle, scaled and offset, clipped to the surface (or the actor's own box), and the
  * address of its first pixel. */
 
-enum
-{
+enum {
     /* The actor's fields. */
     ACTOR_X = 0xe,
     ACTOR_Y = 0x16,
@@ -147,8 +146,7 @@ static void set32(Port *port, uint32_t address, uint32_t value)
 }
 
 /* 0x4ae110 with the actor's box: x, y, width in registers, height on the stack. */
-static void set_box(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint32_t width,
-                    uint32_t height)
+static void set_box(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 {
     const uint32_t stack[1] = {height};
     port_call_stack(port, SET_BOX, actor, x, y, width, stack, 1);
@@ -175,20 +173,14 @@ static void place_in_view(Port *port)
  * size its size less 1 (a map of size 0 or less keeps the 0). */
 static void clamp_map(Port *port)
 {
-    if (s16(port, MAP_X) < 0)
-    {
+    if (s16(port, MAP_X) < 0) {
         set16(port, MAP_X, 0);
-    }
-    else if (s16(port, MAP_X) >= s16(port, MAP_WIDTH))
-    {
+    } else if (s16(port, MAP_X) >= s16(port, MAP_WIDTH)) {
         set16(port, MAP_X, g16(port, MAP_WIDTH) - 1);
     }
-    if (s16(port, MAP_Y) < 0)
-    {
+    if (s16(port, MAP_Y) < 0) {
         set16(port, MAP_Y, 0);
-    }
-    else if (s16(port, MAP_Y) >= s16(port, MAP_HEIGHT))
-    {
+    } else if (s16(port, MAP_Y) >= s16(port, MAP_HEIGHT)) {
         set16(port, MAP_Y, g16(port, MAP_HEIGHT) - 1);
     }
     set32(port, MAP_CELL, (uint32_t)(s16(port, MAP_WIDTH) * s16(port, MAP_Y) + s16(port, MAP_X)));
@@ -198,13 +190,11 @@ static void clamp_map(Port *port)
  * cell + 1. */
 static uint32_t shade_of(Port *port, uint32_t actor, uint32_t mode)
 {
-    if (mode == 1 || port_u8(port, actor, ACTOR_SHADE_MAP) == 0)
-    {
+    if (mode == 1 || port_u8(port, actor, ACTOR_SHADE_MAP) == 0) {
         return port_u8(port, actor, ACTOR_SHADE);
     }
     const uint32_t view = g32(port, VIEW);
-    if (port_u8(port, view, VIEW_SHADE_OFF) == 0)
-    {
+    if (port_u8(port, view, VIEW_SHADE_OFF) == 0) {
         return port_u8(port, view, VIEW_SHADE);
     }
     return (map_cell(port, view, VIEW_SHADE_MAP) + 1) & 0xff;
@@ -214,15 +204,13 @@ static uint32_t shade_of(Port *port, uint32_t actor, uint32_t mode)
  * cell (tint the cell's top five bits, size its low three less 5, times 0x28 or, below 0, 0x14). */
 static void tint(Port *port, uint32_t actor, uint32_t mode)
 {
-    if (mode == 1 || port_u8(port, actor, ACTOR_TINT_MAP) == 0)
-    {
+    if (mode == 1 || port_u8(port, actor, ACTOR_TINT_MAP) == 0) {
         set8(port, TINT, port_u8(port, actor, ACTOR_TINT));
         set16(port, TINT_SIZE, port_u16(port, actor, ACTOR_TINT_SIZE));
         return;
     }
     const uint32_t view = g32(port, VIEW);
-    if (port_u8(port, view, VIEW_TINT_OFF) == 0)
-    {
+    if (port_u8(port, view, VIEW_TINT_OFF) == 0) {
         set16(port, TINT_SIZE, (uint32_t)(int8_t)port_u8(port, view, VIEW_TINT_SIZE));
         set8(port, TINT, port_u8(port, view, VIEW_TINT));
         return;
@@ -244,16 +232,13 @@ static uint32_t scaled(Port *port, uint32_t size, uint32_t shade)
 /* The clip box: the target surface's or (clip mode 3) the actor's; other modes keep it. */
 static void clip_box(Port *port, uint32_t actor, uint32_t clip)
 {
-    if (clip == 0 || clip == 1)
-    {
+    if (clip == 0 || clip == 1) {
         const uint32_t surface = g32(port, TARGET);
         set16(port, BOX_LEFT, 0);
         set16(port, BOX_TOP, 0);
         set16(port, BOX_RIGHT, port_u16(port, surface, SURFACE_WIDTH) - 1);
         set16(port, BOX_BOTTOM, port_u16(port, surface, SURFACE_HEIGHT) - 1);
-    }
-    else if (clip == 3)
-    {
+    } else if (clip == 3) {
         set16(port, BOX_LEFT, port_u16(port, actor, ACTOR_BOX));
         set16(port, BOX_RIGHT, port_u16(port, actor, ACTOR_BOX + 2));
         set16(port, BOX_TOP, port_u16(port, actor, ACTOR_BOX + 4));
@@ -266,33 +251,26 @@ static void clip_box(Port *port, uint32_t actor, uint32_t clip)
 static void clip_rectangle(Port *port)
 {
     const int unscaled = g32(port, SCALED) == 0;
-    if (s16(port, TOP) < s16(port, BOX_TOP))
-    {
-        if (unscaled)
-        {
+    if (s16(port, TOP) < s16(port, BOX_TOP)) {
+        if (unscaled) {
             set32(port, SKIP,
-                  g32(port, SKIP) +
-                      (uint32_t)(s16(port, BOX_TOP) - s16(port, TOP)) * s16(port, SPAN_WIDTH));
+                  g32(port, SKIP) + (uint32_t)(s16(port, BOX_TOP) - s16(port, TOP)) * s16(port, SPAN_WIDTH));
         }
         set16(port, TOP, g16(port, BOX_TOP));
         set8(port, CLIPPED, 1);
     }
-    if (s16(port, LEFT) < s16(port, BOX_LEFT))
-    {
-        if (unscaled)
-        {
+    if (s16(port, LEFT) < s16(port, BOX_LEFT)) {
+        if (unscaled) {
             set32(port, SKIP, g32(port, SKIP) + (uint32_t)(s16(port, BOX_LEFT) - s16(port, LEFT)));
         }
         set16(port, LEFT, g16(port, BOX_LEFT));
         set8(port, CLIPPED, 1);
     }
-    if (s16(port, BOTTOM) > s16(port, BOX_BOTTOM))
-    {
+    if (s16(port, BOTTOM) > s16(port, BOX_BOTTOM)) {
         set16(port, BOTTOM, g16(port, BOX_BOTTOM));
         set8(port, CLIPPED, 1);
     }
-    if (s16(port, RIGHT) > s16(port, BOX_RIGHT))
-    {
+    if (s16(port, RIGHT) > s16(port, BOX_RIGHT)) {
         set16(port, RIGHT, g16(port, BOX_RIGHT));
         set8(port, CLIPPED, 1);
     }
@@ -303,27 +281,20 @@ static void first_pixel(Port *port, uint32_t surface)
 {
     const uint32_t bytes = g8(port, BYTES);
     uint32_t slot, copy;
-    if (bytes == 4)
-    {
+    if (bytes == 4) {
         slot = PIXEL_32;
         copy = PIXEL_32_COPY;
-    }
-    else if (bytes == 2)
-    {
+    } else if (bytes == 2) {
         slot = PIXEL_16;
         copy = PIXEL_16_COPY;
-    }
-    else if (bytes == 1)
-    {
+    } else if (bytes == 1) {
         slot = PIXEL_8;
         copy = PIXEL_8_COPY;
-    }
-    else
-    {
+    } else {
         return;
     }
-    const uint32_t pixel = port_call(port, PIXEL_ADDRESS, surface, (uint32_t)s16(port, LEFT),
-                                     (uint32_t)s16(port, TOP), 0);
+    const uint32_t pixel =
+        port_call(port, PIXEL_ADDRESS, surface, (uint32_t)s16(port, LEFT), (uint32_t)s16(port, TOP), 0);
     set32(port, slot, pixel);
     set32(port, copy, pixel);
 }
@@ -335,25 +306,21 @@ static void first_pixel(Port *port, uint32_t surface)
  * clipped rectangle at the end. */
 static uint32_t paint(Port *port, uint32_t actor, uint32_t mode)
 {
-    if (port_u32(port, actor, ACTOR_IMAGE) == 0)
-    {
+    if (port_u32(port, actor, ACTOR_IMAGE) == 0) {
         set_box(port, actor, 0, 0, 0, 0);
     }
     const uint32_t hidden = port_u32(port, actor, ACTOR_HIDDEN);
     set32(port, HIDDEN, hidden);
-    if (hidden != 0)
-    {
+    if (hidden != 0) {
         return 0;
     }
     const uint32_t target = g32(port, TARGET);
-    if (target == 0)
-    {
+    if (target == 0) {
         return 0;
     }
     set8(port, BYTES, port_u8(port, target, SURFACE_BYTES));
     set8(port, KIND, port_u8(port, target, SURFACE_KIND));
-    if (port_u8(port, target, SURFACE_KIND) == 3)
-    {
+    if (port_u8(port, target, SURFACE_KIND) == 3) {
         return 0;
     }
 
@@ -374,13 +341,11 @@ static uint32_t paint(Port *port, uint32_t actor, uint32_t mode)
     set8(port, ALPHA, port_u8(port, actor, ACTOR_ALPHA));
     set8(port, HUNDRED, 0x64);
     set8(port, FLAGS, port_u8(port, actor, ACTOR_FLAGS));
-    if (mode == 0)
-    {
+    if (mode == 0) {
         place_in_view(port);
     }
     set8(port, THIRTEEN, 0xd);
-    if (mode == 0)
-    {
+    if (mode == 0) {
         clamp_map(port);
     }
 
@@ -388,21 +353,17 @@ static uint32_t paint(Port *port, uint32_t actor, uint32_t mode)
     set32(port, SCALED, g8(port, SHADE) != 0x10);
     tint(port, actor, mode);
 
-    if (g32(port, SCALED) != 0)
-    {
+    if (g32(port, SCALED) != 0) {
         const uint32_t shade = g8(port, SHADE);
         set16(port, SPAN_WIDTH, scaled(port, g16(port, WIDTH), shade));
         set16(port, SPAN_HEIGHT, scaled(port, g16(port, HEIGHT), shade));
-    }
-    else
-    {
+    } else {
         set16(port, SPAN_WIDTH, g16(port, WIDTH));
         set16(port, SPAN_HEIGHT, g16(port, HEIGHT));
     }
     const uint32_t width = g16(port, SPAN_WIDTH);
     const uint32_t height = g16(port, SPAN_HEIGHT);
-    if (width == 0 || height == 0)
-    {
+    if (width == 0 || height == 0) {
         return 0;
     }
 
@@ -416,26 +377,21 @@ static uint32_t paint(Port *port, uint32_t actor, uint32_t mode)
     set16(port, FIRST_LEFT, g16(port, LEFT));
 
     const uint32_t clip = g8(port, CLIP);
-    if (clip != 2)
-    {
+    if (clip != 2) {
         clip_box(port, actor, clip);
         if (s16(port, LEFT) > s16(port, BOX_RIGHT) || s16(port, RIGHT) < s16(port, BOX_LEFT) ||
-            s16(port, TOP) > s16(port, BOX_BOTTOM) || s16(port, BOTTOM) < s16(port, BOX_TOP))
-        {
+            s16(port, TOP) > s16(port, BOX_BOTTOM) || s16(port, BOTTOM) < s16(port, BOX_TOP)) {
             return 0;
         }
     }
     set8(port, CLIPPED, 0);
-    if (g8(port, CLIP) != 2)
-    {
+    if (g8(port, CLIP) != 2) {
         clip_rectangle(port);
     }
-    if (g8(port, CLIPPED) != 0)
-    {
+    if (g8(port, CLIPPED) != 0) {
         set16(port, CLIP_WIDTH, g16(port, RIGHT) - g16(port, LEFT) + 1);
         set16(port, CLIP_HEIGHT, g16(port, BOTTOM) - g16(port, TOP) + 1);
-        if (g16(port, CLIP_WIDTH) == 0 || g16(port, CLIP_HEIGHT) == 0)
-        {
+        if (g16(port, CLIP_WIDTH) == 0 || g16(port, CLIP_HEIGHT) == 0) {
             return 0;
         }
     }
@@ -449,10 +405,9 @@ static uint32_t paint(Port *port, uint32_t actor, uint32_t mode)
     set32(port, ROW_GAP_BYTES, g8(port, BYTES) * gap + port_u32(port, surface, SURFACE_PIXELS));
     first_pixel(port, surface);
 
-    if (port_u32(port, actor, ACTOR_IMAGE) == 0)
-    {
-        set_box(port, actor, (uint32_t)s16(port, LEFT), (uint32_t)s16(port, TOP),
-                (uint32_t)s16(port, CLIP_WIDTH), (uint32_t)s16(port, CLIP_HEIGHT));
+    if (port_u32(port, actor, ACTOR_IMAGE) == 0) {
+        set_box(port, actor, (uint32_t)s16(port, LEFT), (uint32_t)s16(port, TOP), (uint32_t)s16(port, CLIP_WIDTH),
+                (uint32_t)s16(port, CLIP_HEIGHT));
     }
     return 1;
 }
