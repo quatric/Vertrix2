@@ -4,8 +4,7 @@
  * background and bomb images (.\IMAGE\BACKGROUND\, .\IMAGE\BOMBES\), starts the music, resets the
  * keys and timers, fades in and builds the play screen actors. */
 
-enum
-{
+enum {
     /* The frame below the return slot (PORT_FRAMES), and its locals the callees reach by address
      * (offsets from the original's ebp, entry->esp - 4): a name string and the path buffer. */
     BELOW = 0x134,
@@ -138,8 +137,8 @@ static void panel(Port *port, uint32_t at)
 {
     const uint32_t stack[2] = {port_u32(port, at, 0xc), PANEL_DEPTH};
     const uint32_t layer = port_u32(port, port_u32(port, SCREEN, 0), SCREEN_LAYER);
-    port_call_stack(port, PANEL_ADD, layer, port_u32(port, at, 0), port_u32(port, at, 4),
-                    port_u32(port, at, 8), stack, 2);
+    port_call_stack(port, PANEL_ADD, layer, port_u32(port, at, 0), port_u32(port, at, 4), port_u32(port, at, 8), stack,
+                    2);
 }
 
 /* '.\FOLDER\' + name into the path buffer. */
@@ -157,40 +156,33 @@ static void path_join(Port *port, uint32_t path, uint32_t folder, uint32_t name)
  * receiver): returns 0 then, else 1. */
 static int network_start(Port *port, uint32_t self)
 {
-    if (port_u32(port, PLAYER_ONE_HUMAN, 0) == 1)
-    {
+    if (port_u32(port, PLAYER_ONE_HUMAN, 0) == 1) {
         port_call(port, RANDOM_SEED_TIME, RANDOM, 1, 0, 0);
         /* The original compares the result with the 1 it left in edx. */
-        if (port_call(port, SESSION_SEND_SEED, SESSION, 1, 0, 0) != 1)
-        {
+        if (port_call(port, SESSION_SEND_SEED, SESSION, 1, 0, 0) != 1) {
             return 1;
         }
         const uint32_t event = wait_for_events(port, SENDER_EVENTS);
-        if (event == EVENT_GO)
-        {
+        if (event == EVENT_GO) {
             reset_event(port, GO_HANDLE);
             return 1;
         }
-        if (event != EVENT_QUIT && event != EVENT_LOST)
-        {
+        if (event != EVENT_QUIT && event != EVENT_LOST) {
             return 1;
         }
         reset_event(port, event == EVENT_QUIT ? QUIT_HANDLE : LOST_HANDLE);
         port_call(port, STATE_SET_FRAME, self, STATE_TITLE, 0, 0);
         return 0;
     }
-    if (port_u32(port, NETWORK_SIDE, 0) == 1)
-    {
+    if (port_u32(port, NETWORK_SIDE, 0) == 1) {
         port_call(port, RANDOM_RESTART, RANDOM, 0, 0, 0);
         const uint32_t event = wait_for_events(port, RECEIVER_EVENTS);
-        if (event == EVENT_QUIT || event == EVENT_LOST)
-        {
+        if (event == EVENT_QUIT || event == EVENT_LOST) {
             reset_event(port, event == EVENT_QUIT ? QUIT_HANDLE : LOST_HANDLE);
             port_call(port, STATE_SET_KEYS, self, STATE_MENU, 0, 0);
             return 0;
         }
-        if (event == EVENT_GO)
-        {
+        if (event == EVENT_GO) {
             reset_event(port, RECEIVER_GO_HANDLE);
         }
         port_call(port, SESSION_SEND_READY, SESSION, 0, 0, 0);
@@ -217,10 +209,7 @@ static int network_start(Port *port, uint32_t self)
  * frame at fs:[0] is left out (docs/NATIVE-PORTS.md). */
 uint32_t vertrix_port_play_screen_setup_with_heads_41cc30(PORT_SIGNATURE)
 {
-    enum
-    {
-        SCOPE_TABLE = 0x514058
-    };
+    enum { SCOPE_TABLE = 0x514058 };
     Port port;
     uint8_t stack[BELOW + 8];
     port_open_stack(&port, stack, calls, services, globals, entry, BELOW);
@@ -230,44 +219,35 @@ uint32_t vertrix_port_play_screen_setup_with_heads_41cc30(PORT_SIGNATURE)
     const uint32_t name = frame - NAME;
     const uint32_t path = frame - PATH;
 
-    if (port_u32(&port, NETWORK_MODE, 0) == 1)
-    {
+    if (port_u32(&port, NETWORK_MODE, 0) == 1) {
         reset_event(&port, START_HANDLE);
-        for (uint32_t queue = 0; queue < QUEUE_COUNT && !port.env.failed; queue++)
-        {
+        for (uint32_t queue = 0; queue < QUEUE_COUNT && !port.env.failed; queue++) {
             port_call(&port, QUEUE_CLEAR, QUEUES + queue * QUEUE_BYTES, 0, 0, 0);
         }
     }
-    if (!network_start(&port, self))
-    {
+    if (!network_start(&port, self)) {
         return port_return(&port, chain, entry->edx);
     }
 
     port_call(&port, HEADS_ANIMS_LOAD, port_u32(&port, FIRST_SET, 0), 0, 0, 0);
-    if (port_u32(&port, FIRST_SET, 0) != port_u32(&port, SECOND_SET, 0))
-    {
+    if (port_u32(&port, FIRST_SET, 0) != port_u32(&port, SECOND_SET, 0)) {
         port_call(&port, HEADS_ANIMS_LOAD, port_u32(&port, SECOND_SET, 0), 0, 0, 0);
     }
 
-    port_call(&port, STRING_FROM_SHORT, name, BACKGROUND_NAMES + port_u32(&port, LEVEL, 0) * 4, 0,
-              0);
+    port_call(&port, STRING_FROM_SHORT, name, BACKGROUND_NAMES + port_u32(&port, LEVEL, 0) * 4, 0, 0);
     path_join(&port, path, BACKGROUND_FOLDER, port_u32(&port, name, 0));
-    if (port_call(&port, FILE_EXISTS, path, 0, 0, 0) == 0)
-    {
+    if (port_call(&port, FILE_EXISTS, path, 0, 0, 0) == 0) {
         const uint32_t character = port_u8(&port, CHARACTER, 0);
-        path_join(&port, path, CHARACTER_FOLDER,
-                  port_u32(&port, CHARACTER_BACKGROUNDS + character * 4, 0));
+        path_join(&port, path, CHARACTER_FOLDER, port_u32(&port, CHARACTER_BACKGROUNDS + character * 4, 0));
     }
     port_call(&port, BACKGROUND_LOAD, self, path, 0, 0);
     port_call(&port, BLOCK_IMAGES_LOAD, port_u32(&port, LEVEL, 0), path, 0, SCOPE_TABLE);
 
     port_call(&port, STRING_ASSIGN, name, BOMB_NAMES + port_u32(&port, LEVEL, 0) * 4, 0, 0);
     path_join(&port, path, BOMB_FOLDER, port_u32(&port, name, 0));
-    if (port_call(&port, FILE_EXISTS, path, 0, 0, 0) == 1)
-    {
+    if (port_call(&port, FILE_EXISTS, path, 0, 0, 0) == 1) {
         const uint32_t image = port_call(&port, IMAGE_OPEN, path, 0, 0, 0);
-        if (image != 0)
-        {
+        if (image != 0) {
             port_call(&port, BOMB_IMAGE_STORE, image, 0, 0, 0);
             port_call(&port, IMAGE_FREE, image, 0, 0, 0);
         }
@@ -275,8 +255,7 @@ uint32_t vertrix_port_play_screen_setup_with_heads_41cc30(PORT_SIGNATURE)
 
     port_call(&port, BOARD_SPEED, self, port_u32(&port, SPEED, 0), 1, 0);
     port_call(&port, SPRITES_MAKE, 0, 0, 0, 0);
-    if (port_u32(&port, MUSIC_ON, 0) == 1)
-    {
+    if (port_u32(&port, MUSIC_ON, 0) == 1) {
         port_call(&port, MUSIC_START, 1, 0, 1, 0);
     }
 
@@ -307,17 +286,12 @@ uint32_t vertrix_port_play_screen_setup_with_heads_41cc30(PORT_SIGNATURE)
 
     /* Only the low 16 bits of the pick count; a pick past the three installs no transition. */
     const uint32_t pick = port_call(&port, RANDOM_BELOW, RANDOM, TRANSITIONS, 0, 0) & 0xffff;
-    if (pick == 0)
-    {
+    if (pick == 0) {
         port_set8(&port, self, SELF_MODE, IRIS_MODE);
         port_call(&port, STATE_SET_FRAME, self, IRIS, 0, 0);
-    }
-    else if (pick == 1)
-    {
+    } else if (pick == 1) {
         port_call(&port, STATE_SET_FRAME, self, ROOM_REFRESH, 0, 0);
-    }
-    else if (pick == 2)
-    {
+    } else if (pick == 2) {
         port_set8(&port, self, SELF_MODE, CURTAIN_MODE);
         port_call(&port, STATE_SET_FRAME, self, CURTAIN, 0, 0);
     }

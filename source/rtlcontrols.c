@@ -2,9 +2,8 @@
 
 /* Control message forwarding and form visibility. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -16,10 +15,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * +0x1c) or one 0x4d1e80 handles gives 1; otherwise the command is sent plain. */
 uint32_t vertrix_port_control_command_4d1710(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x3c
-    };
+    enum { BELOW = 0x3c };
     Port port;
     uint32_t esp = entry->esp - BELOW;
     uint32_t control = entry->eax;
@@ -35,48 +31,36 @@ uint32_t vertrix_port_control_command_4d1710(PORT_SIGNATURE)
     port_set32(&port, entry->esp, -8u, entry->esi);
     port_set32(&port, entry->esp, -0xcu, entry->edi);
     port_set32(&port, entry->esp, -0x10u, entry->ebp);
-    if (window == 0)
-    {
-        if (command == 0)
-        {
+    if (window == 0) {
+        if (command == 0) {
             return port_return(&port, 0, entry->edx);
         }
-        call_frame(&port, 0x4d16b0, esp, entry->edx, 0xffffffffu, esp, control, command, 0, NULL,
-                   0);
+        call_frame(&port, 0x4d16b0, esp, entry->edx, 0xffffffffu, esp, control, command, 0, NULL, 0);
         port_set32(&port, esp, 0, command);
         vtable = port_u32(&port, control, 0);
-        eax = call_frame(&port, port_u32(&port, vtable, 0x14), control, command, 0xffffffffu, esp,
-                         control, command, vtable, zero, 1);
-        if (port_u32(&port, esp, 0x28) == 0)
-        {
+        eax = call_frame(&port, port_u32(&port, vtable, 0x14), control, command, 0xffffffffu, esp, control, command,
+                         vtable, zero, 1);
+        if (port_u32(&port, esp, 0x28) == 0) {
             return port_return(&port, 1, vertrix_lift_edx);
         }
         ebx = 0;
-    }
-    else
-    {
+    } else {
         uint32_t args[2] = {window, 0};
-        eax = call_frame(&port, 0x4ce220, high, entry->edx, high, entry->ecx, control, command,
-                         window, NULL, 0);
+        eax = call_frame(&port, 0x4ce220, high, entry->edx, high, entry->ecx, control, command, window, NULL, 0);
         eax = port_u32(&port, eax, 0xbc);
-        if (eax == port_u32(&port, control, 0x1c))
-        {
+        if (eax == port_u32(&port, control, 0x1c)) {
             return port_return(&port, 1, vertrix_lift_edx);
         }
-        eax = call_frame(&port, 0x4d1e80, eax, vertrix_lift_edx, high, entry->ecx, control, command,
-                         window, args, 2);
-        if (eax != 0)
-        {
+        eax = call_frame(&port, 0x4d1e80, eax, vertrix_lift_edx, high, entry->ecx, control, command, window, args, 2);
+        if (eax != 0) {
             return port_return(&port, 1, vertrix_lift_edx);
         }
-        if (command == 0)
-        {
+        if (command == 0) {
             return port_return(&port, eax, vertrix_lift_edx);
         }
     }
     vtable = port_u32(&port, control, 0);
-    eax = call_frame(&port, port_u32(&port, vtable, 0x14), control, command, ebx, 0, control,
-                     command, vtable, zero, 1);
+    eax = call_frame(&port, port_u32(&port, vtable, 0x14), control, command, ebx, 0, control, command, vtable, zero, 1);
     return port_return(&port, eax, vertrix_lift_edx);
 }
 
@@ -88,10 +72,7 @@ uint32_t vertrix_port_control_command_4d1710(PORT_SIGNATURE)
  * shown) decides between 8 or 0 by the form's +0xcc or 0x4ccdd0. */
 uint32_t vertrix_port_form_control_show_4d5390(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x10
-    };
+    enum { BELOW = 0x10 };
     Port port;
     uint32_t esp = entry->esp - BELOW;
     uint32_t control = entry->edx;
@@ -106,85 +87,65 @@ uint32_t vertrix_port_form_control_show_4d5390(PORT_SIGNATURE)
     port_set32(&port, entry->esp, -8u, entry->edi);
     port_set32(&port, entry->esp, -0xcu, entry->ebp);
     port_set32(&port, esp, 0, entry->ecx);
-    form = call_frame(&port, 0x4d63b0, control, entry->edx, entry->ebx, entry->ecx, entry->esi,
-                      control, shown, NULL, 0);
+    form =
+        call_frame(&port, 0x4d63b0, control, entry->edx, entry->ebx, entry->ecx, entry->esi, control, shown, NULL, 0);
     ebx = 0;
-    if (port_u32(&port, esp, 0) != 0)
-    {
+    if (port_u32(&port, esp, 0) != 0) {
         ebx = port_u32(&port, vertrix_lift_edx, 0);
-        call_frame(&port, port_u32(&port, ebx, 0xc8), control, shown, ebx, form, form, control,
-                   shown, NULL, 0);
+        call_frame(&port, port_u32(&port, ebx, 0xc8), control, shown, ebx, form, form, control, shown, NULL, 0);
         port_set8(&port, form, 0xb8, port_u8(&port, form, 0xb8) | 0xc);
-    }
-    else
-    {
+    } else {
         uint32_t args[3] = {0, 0, (entry->ebx != 0 ? 0x40 : 0x80) | 0x17};
         int skip;
         call_frame(&port, 0x4ccd80, control, 0, 0, 0, form, control, shown, args, 3);
         vtable = port_u32(&port, control, 0);
-        call_frame(&port, port_u32(&port, vtable, 0xc8), control, shown, 0, vtable, form, control,
-                   shown, NULL, 0);
+        call_frame(&port, port_u32(&port, vtable, 0xc8), control, shown, 0, vtable, form, control, shown, NULL, 0);
         skip = 0;
-        if (shown == 0)
-        {
-            skip = call_frame(&port, 0x4d63d0, control, vertrix_lift_edx, 0, vtable, form, control,
-                              shown, NULL, 0) != 0;
+        if (shown == 0) {
+            skip =
+                call_frame(&port, 0x4d63d0, control, vertrix_lift_edx, 0, vtable, form, control, shown, NULL, 0) != 0;
         }
-        if (!skip)
-        {
+        if (!skip) {
             vtable = port_u32(&port, form, 0);
-            call_frame(&port, port_u32(&port, vtable, 0xcc), form, 0, 0, vtable, form, control,
-                       shown, NULL, 0);
+            call_frame(&port, port_u32(&port, vtable, 0xcc), form, 0, 0, vtable, form, control, shown, NULL, 0);
         }
     }
-    eax = call_frame(&port, 0x4d63d0, control, vertrix_lift_edx, ebx, form, form, control, shown,
-                     NULL, 0);
-    if (eax == 0)
-    {
+    eax = call_frame(&port, 0x4d63d0, control, vertrix_lift_edx, ebx, form, form, control, shown, NULL, 0);
+    if (eax == 0) {
         return port_return(&port, eax, vertrix_lift_edx);
     }
-    if (port_u32(&port, control, 0x70) != 0)
-    {
+    if (port_u32(&port, control, 0x70) != 0) {
         uint32_t window = port_u32(&port, control, 0x70);
         vtable = port_u32(&port, window, 0);
-        eax = call_frame(&port, port_u32(&port, vtable, 0xe4), window, vertrix_lift_edx, ebx,
-                         vtable, form, control, shown, NULL, 0);
-    }
-    else
-    {
+        eax = call_frame(&port, port_u32(&port, vtable, 0xe4), window, vertrix_lift_edx, ebx, vtable, form, control,
+                         shown, NULL, 0);
+    } else {
         eax = shown != 0 ? 1 : 0;
     }
     ecx = eax;
-    if (eax == 1 && shown != 0)
-    {
+    if (eax == 1 && shown != 0) {
         port_set32(&port, form, 0x88, 0xffffffffu);
-        if (port_u32(&port, esp, 0) != 0)
-        {
+        if (port_u32(&port, esp, 0) != 0) {
             port_set32(&port, form, 0x88, 8);
             vtable = port_u32(&port, form, 0);
-            eax = call_frame(&port, port_u32(&port, vtable, 0xcc), form, 0, ebx, vtable, form,
-                             control, shown, NULL, 0);
+            eax = call_frame(&port, port_u32(&port, vtable, 0xcc), form, 0, ebx, vtable, form, control, shown, NULL, 0);
             return port_return(&port, eax, vertrix_lift_edx);
         }
         eax = call_frame(&port, 0x4ccdd0, form, 8, ebx, ecx, form, control, shown, NULL, 0);
         return port_return(&port, eax, vertrix_lift_edx);
     }
-    if (ecx == 0)
-    {
+    if (ecx == 0) {
         port_set32(&port, form, 0x88, 0xffffffffu);
-        if (port_u32(&port, esp, 0) != 0)
-        {
+        if (port_u32(&port, esp, 0) != 0) {
             port_set32(&port, form, 0x88, 0);
             return port_return(&port, 0, vertrix_lift_edx);
         }
         eax = call_frame(&port, 0x4ccdd0, form, 0, ebx, 0, form, control, shown, NULL, 0);
         return port_return(&port, eax, vertrix_lift_edx);
     }
-    if (port_u32(&port, esp, 0) == 0)
-    {
+    if (port_u32(&port, esp, 0) == 0) {
         vtable = port_u32(&port, form, 0);
-        eax = call_frame(&port, port_u32(&port, vtable, 0xcc), form, 0, ebx, vtable, form, control,
-                         shown, NULL, 0);
+        eax = call_frame(&port, port_u32(&port, vtable, 0xcc), form, 0, ebx, vtable, form, control, shown, NULL, 0);
     }
     return port_return(&port, eax, vertrix_lift_edx);
 }
@@ -197,10 +158,7 @@ uint32_t vertrix_port_form_control_show_4d5390(PORT_SIGNATURE)
  * eax the slot. edx kept. */
 uint32_t vertrix_port_handle_table_take_4dbb30(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint32_t esp = entry->esp - BELOW;
     uint32_t table = entry->eax;
@@ -226,68 +184,49 @@ uint32_t vertrix_port_handle_table_take_4dbb30(PORT_SIGNATURE)
     capacity = port_u32(&port, table, 8);
     edx = capacity;
     slot = port_u32(&port, table, 0xc);
-    if (!((int32_t)slot < (int32_t)capacity &&
-          (port_u8(&port, port_u32(&port, table, 0x14) + slot * 8, 0) & 1) == 0))
-    {
+    if (!((int32_t)slot < (int32_t)capacity && (port_u8(&port, port_u32(&port, table, 0x14) + slot * 8, 0) & 1) == 0)) {
         slot = 1;
-        if ((int32_t)capacity > 1)
-        {
+        if ((int32_t)capacity > 1) {
             eax = port_u32(&port, table, 0x14) + 8;
-            while ((port_u8(&port, eax, 0) & 1) != 0 && !port.env.failed)
-            {
+            while ((port_u8(&port, eax, 0) & 1) != 0 && !port.env.failed) {
                 slot++;
                 eax += 8;
-                if ((int32_t)slot >= (int32_t)capacity)
-                {
+                if ((int32_t)slot >= (int32_t)capacity) {
                     break;
                 }
             }
         }
-        if ((int32_t)slot >= (int32_t)capacity)
-        {
+        if ((int32_t)slot >= (int32_t)capacity) {
             uint32_t memory;
             ebp = port_u32(&port, table, 8) + 0x20;
             port_set32(&port, esp, 0, ebp * 8);
             eax = ebp * 8;
-            if (port_u32(&port, table, 0x14) == 0)
-            {
+            if (port_u32(&port, table, 0x14) == 0) {
                 uint32_t args[2] = {0x2002, ebp * 8};
-                eax = call_frame(&port, 0x4f1c0c, ebp * 8, capacity, ebx, ecx, slot, table, ebp,
-                                 args, 2);
-            }
-            else
-            {
+                eax = call_frame(&port, 0x4f1c0c, ebp * 8, capacity, ebx, ecx, slot, table, ebp, args, 2);
+            } else {
                 uint32_t args[3] = {port_u32(&port, table, 0x14), 0, 0};
-                ebx =
-                    call_frame(&port, 0x4f1c20, eax, capacity, ebx, ecx, slot, table, ebp, args, 1);
+                ebx = call_frame(&port, 0x4f1c20, eax, capacity, ebx, ecx, slot, table, ebp, args, 1);
                 args[0] = ebx;
-                eax = call_frame(&port, 0x4f1c2c, ebx, vertrix_lift_edx, ebx, ecx, slot, table, ebp,
-                                 args, 1);
+                eax = call_frame(&port, 0x4f1c2c, ebx, vertrix_lift_edx, ebx, ecx, slot, table, ebp, args, 1);
                 args[0] = ebx;
                 args[1] = port_u32(&port, esp, 0);
                 args[2] = 0x2002;
-                eax = call_frame(&port, 0x4f1c28, eax, vertrix_lift_edx, ebx, ecx, slot, table, ebp,
-                                 args, 3);
+                eax = call_frame(&port, 0x4f1c28, eax, vertrix_lift_edx, ebx, ecx, slot, table, ebp, args, 3);
             }
             ebx = eax;
-            if (ebx == 0)
-            {
+            if (ebx == 0) {
                 uint32_t args[1] = {port_u32(&port, table, 0x14)};
-                eax = call_frame(&port, 0x4f1c20, eax, vertrix_lift_edx, ebx, ecx, slot, table, ebp,
-                                 args, 1);
+                eax = call_frame(&port, 0x4f1c20, eax, vertrix_lift_edx, ebx, ecx, slot, table, ebp, args, 1);
                 args[0] = eax;
-                call_frame(&port, 0x4f1c24, eax, vertrix_lift_edx, ebx, ecx, slot, table, ebp, args,
-                           1);
+                call_frame(&port, 0x4f1c24, eax, vertrix_lift_edx, ebx, ecx, slot, table, ebp, args, 1);
                 args[0] = lock;
-                eax = call_frame(&port, 0x4f1c40, lock, vertrix_lift_edx, ebx, ecx, slot, table,
-                                 ebp, args, 1);
-                eax = call_frame(&port, 0x4d9510, eax, vertrix_lift_edx, ebx, ecx, slot, table, ebp,
-                                 NULL, 0);
+                eax = call_frame(&port, 0x4f1c40, lock, vertrix_lift_edx, ebx, ecx, slot, table, ebp, args, 1);
+                eax = call_frame(&port, 0x4d9510, eax, vertrix_lift_edx, ebx, ecx, slot, table, ebp, NULL, 0);
             }
             {
                 uint32_t args[1] = {ebx};
-                memory = call_frame(&port, 0x4f1c24, eax, vertrix_lift_edx, ebx, ecx, slot, table,
-                                    ebp, args, 1);
+                memory = call_frame(&port, 0x4f1c24, eax, vertrix_lift_edx, ebx, ecx, slot, table, ebp, args, 1);
             }
             ecx = memory;
             call_frame(&port, 0x4eb5c0, port_u32(&port, table, 8) * 8 + memory, 0,
@@ -298,8 +237,7 @@ uint32_t vertrix_port_handle_table_take_4dbb30(PORT_SIGNATURE)
             port_set32(&port, table, 0x14, memory);
         }
     }
-    if ((int32_t)slot >= (int32_t)port_u32(&port, table, 0x10))
-    {
+    if ((int32_t)slot >= (int32_t)port_u32(&port, table, 0x10)) {
         port_set32(&port, table, 0x10, slot + 1);
     }
     eax = port_u32(&port, table, 0x14);

@@ -34,14 +34,12 @@ uint64_t shell_microseconds(void)
 static int has_file(const char *directory, const char *name)
 {
     DIR *dir = opendir(directory);
-    if (!dir)
-    {
+    if (!dir) {
         return 0;
     }
     int found = 0;
     struct dirent *entry;
-    while (!found && (entry = readdir(dir)) != NULL)
-    {
+    while (!found && (entry = readdir(dir)) != NULL) {
         found = strcasecmp(entry->d_name, name) == 0;
     }
     closedir(dir);
@@ -65,37 +63,29 @@ const char *common_start(int argc, char **argv, const ShellOptions *options)
     common_options = *options;
     const char *app = console_app_folder();
     mkdir(app, 0777);
-    if (!options->game)
-    {
+    if (!options->game) {
         snprintf(folder, sizeof folder, "%s", app);
         char music[300];
         snprintf(music, sizeof music, "%s/music", app);
         struct stat info;
-        if (stat(music, &info) != 0)
-        {
+        if (stat(music, &info) != 0) {
             console_import_bundled(app);
         }
         return folder;
     }
     /* The launcher passes the folder; started alone, the game uses its own in the app's. */
-    if (argc >= 2 && argv[1] && strchr(argv[1], '/'))
-    {
+    if (argc >= 2 && argv[1] && strchr(argv[1], '/')) {
         snprintf(folder, sizeof folder, "%s", argv[1]);
-    }
-    else
-    {
+    } else {
         snprintf(folder, sizeof folder, "%s/%s", app, options->game->folder);
     }
     mkdir(folder, 0777);
-    if (!has_file(folder, options->game->needs))
-    {
+    if (!has_file(folder, options->game->needs)) {
         console_import_bundled(folder);
     }
-    if (!has_file(folder, options->game->needs))
-    {
+    if (!has_file(folder, options->game->needs)) {
         char text[512];
-        snprintf(text, sizeof text,
-                 "%s needs the original game's files. Copy %s into %s/ on the SD card.",
+        snprintf(text, sizeof text, "%s needs the original game's files. Copy %s into %s/ on the SD card.",
                  options->game->title, options->game->needs_text, folder);
         shell_fatal(text);
     }
@@ -126,23 +116,18 @@ uint8_t *shell_resource(const char *name, size_t *size)
 {
     const uint8_t *data = NULL;
     uint32_t length = 0;
-    if (strcmp(name, "v3_image.bin") == 0 && IMAGE_PRESENT(v3_image_bin))
-    {
+    if (strcmp(name, "v3_image.bin") == 0 && IMAGE_PRESENT(v3_image_bin)) {
         data = v3_image_bin;
         length = v3_image_bin_size;
-    }
-    else if (strcmp(name, "v1_image.bin") == 0 && IMAGE_PRESENT(v1_image_bin))
-    {
+    } else if (strcmp(name, "v1_image.bin") == 0 && IMAGE_PRESENT(v1_image_bin)) {
         data = v1_image_bin;
         length = v1_image_bin_size;
     }
-    if (!data)
-    {
+    if (!data) {
         return NULL;
     }
     uint8_t *copy = malloc(length);
-    if (copy)
-    {
+    if (copy) {
         memcpy(copy, data, length);
         *size = length;
     }
@@ -165,8 +150,7 @@ void shell_log(const char *line)
 {
     pthread_mutex_lock(&log_lock);
     printf("%s\n", line);
-    if (log_file)
-    {
+    if (log_file) {
         fprintf(log_file, "%s\n", line);
         fflush(log_file);
     }
@@ -195,20 +179,16 @@ const uint32_t *common_error_canvas(void)
     gfx_gradient(0, 0, GFX_WIDTH, GFX_HEIGHT, 0xff0b1830u, 0xff1c1030u);
     const int x = 40, w = GFX_WIDTH - 80;
     char title[96];
-    snprintf(title, sizeof title, "%s stopped",
-             common_options.game ? common_options.game->title : "Vertrix");
+    snprintf(title, sizeof title, "%s stopped", common_options.game ? common_options.game->title : "Vertrix");
     gfx_text_shadow(x, 60, title, 2, 0xffff6fb5u);
     const char *text = error;
     const int columns = w / 8;
     int y = 120;
-    while (*text && y < GFX_HEIGHT - 80)
-    {
+    while (*text && y < GFX_HEIGHT - 80) {
         int n = (int)strlen(text);
-        if (n > columns)
-        {
+        if (n > columns) {
             n = columns;
-            while (n > 0 && text[n] != ' ')
-            {
+            while (n > 0 && text[n] != ' ') {
                 --n;
             }
             n = n > 0 ? n : columns;
@@ -232,12 +212,10 @@ _Noreturn void shell_fatal(const char *message)
     snprintf(error, sizeof error, "%s", message);
     has_error = 1;
     finished = 1;
-    if (!game_running)
-    {
+    if (!game_running) {
         shell_run(NULL); /* on the main thread, before the game: show it here */
     }
-    for (;;)
-    {
+    for (;;) {
         sleep(1); /* the main thread shows the error and ends the app */
     }
 }
@@ -248,8 +226,7 @@ _Noreturn void shell_exit(int code)
     snprintf(line, sizeof line, "exit %d", code);
     shell_log(line);
     finished = 1;
-    for (;;)
-    {
+    for (;;) {
         sleep(1);
     }
 }
@@ -264,13 +241,11 @@ static int chained;
 
 void common_finish(void)
 {
-    if (log_file)
-    {
+    if (log_file) {
         fclose(log_file);
         log_file = NULL;
     }
-    if (common_options.game && !system_quit && !chained)
-    {
+    if (common_options.game && !system_quit && !chained) {
         console_chain(console_launcher_path(), "back");
     }
     console_finish(system_quit);
@@ -303,8 +278,7 @@ void common_start_game(void (*game)(void))
     pthread_attr_setstacksize(&attr, 4u << 20);
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
     pthread_t thread;
-    if (pthread_create(&thread, &attr, game_thread, NULL) != 0)
-    {
+    if (pthread_create(&thread, &attr, game_thread, NULL) != 0) {
         snprintf(error, sizeof error, "The game's thread could not start.");
         has_error = 1;
         finished = 1;
@@ -323,15 +297,13 @@ static void (*refresh_hook)(void);
 void shell_present(const uint32_t *pixels, unsigned width, unsigned height)
 {
     pthread_mutex_lock(&frame_lock);
-    if (width != frame_width || height != frame_height || !frame_pixels)
-    {
+    if (width != frame_width || height != frame_height || !frame_pixels) {
         free(frame_pixels);
         frame_pixels = malloc((size_t)width * height * 4u);
         frame_width = frame_pixels ? width : 0;
         frame_height = frame_pixels ? height : 0;
     }
-    if (frame_pixels)
-    {
+    if (frame_pixels) {
         memcpy(frame_pixels, pixels, (size_t)width * height * 4u);
         frame_new = 1;
     }
@@ -345,13 +317,11 @@ void shell_set_refresh(void (*refresh)(void))
 
 void common_show(void (*show)(const uint32_t *pixels, unsigned width, unsigned height, int fresh))
 {
-    if (refresh_hook && !finished)
-    {
+    if (refresh_hook && !finished) {
         refresh_hook();
     }
     pthread_mutex_lock(&frame_lock);
-    if (frame_pixels)
-    {
+    if (frame_pixels) {
         show(frame_pixels, frame_width, frame_height, frame_new);
         frame_new = 0;
     }
@@ -363,23 +333,18 @@ void shell_wait_frame(void)
     static uint64_t next;
     const uint64_t period = 1000000u / 60u;
     const uint64_t now = console_microseconds();
-    if (next == 0 || now > next + 4 * period)
-    {
+    if (next == 0 || now > next + 4 * period) {
         next = now; /* late by frames (a pause, a slow load): start again from now */
     }
     next += period;
-    if (next > now)
-    {
+    if (next > now) {
         usleep((useconds_t)(next - now));
     }
 }
 
 /* --- input --------------------------------------------------------------------------------- */
 
-enum
-{
-    QUEUE = 256
-};
+enum { QUEUE = 256 };
 static ShellInput queue[QUEUE];
 static unsigned queue_head, queue_tail;
 static pthread_mutex_t input_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -389,8 +354,7 @@ static volatile int pointer_x, pointer_y, pointer_inside, quit_asked;
 static void push_input(int kind, unsigned code, int down)
 {
     pthread_mutex_lock(&input_lock);
-    if (queue_tail - queue_head < QUEUE)
-    {
+    if (queue_tail - queue_head < QUEUE) {
         queue[queue_tail++ % QUEUE] = (ShellInput){kind, code, down, 0};
     }
     pthread_mutex_unlock(&input_lock);
@@ -405,8 +369,7 @@ int shell_input(ShellInput *input)
 {
     pthread_mutex_lock(&input_lock);
     const int got = queue_head != queue_tail;
-    if (got)
-    {
+    if (got) {
         *input = queue[queue_head++ % QUEUE];
     }
     pthread_mutex_unlock(&input_lock);
@@ -419,8 +382,7 @@ int shell_input(ShellInput *input)
  * or quit; each is held for a fifth of a second, from SECONDS after the start. */
 static uint32_t scripted(void)
 {
-    static const struct
-    {
+    static const struct {
         const char *name;
         uint32_t button;
     } names[] = {{"up", SHELL_PAD_UP},
@@ -441,20 +403,17 @@ static uint32_t scripted(void)
     static uint32_t held;
     const uint64_t now = console_microseconds();
     start = start ? start : now;
-    if (held && now >= until)
-    {
+    if (held && now >= until) {
         held = 0;
     }
     double at;
     char word[16];
     int used;
     while (!held && next && sscanf(next, " %lf %15[^; ] %n", &at, word, &used) == 2 &&
-           now - start >= (uint64_t)(at * 1e6))
-    {
+           now - start >= (uint64_t)(at * 1e6)) {
         next += used;
         next += *next == ';';
-        for (unsigned i = 0; i < sizeof names / sizeof names[0]; ++i)
-        {
+        for (unsigned i = 0; i < sizeof names / sizeof names[0]; ++i) {
             held |= strcmp(word, names[i].name) == 0 ? names[i].button : 0;
         }
         until = now + 200000u;
@@ -476,29 +435,23 @@ void common_input(const uint32_t pads_in[2], int touched, int inside, int x, int
     pad_state[0] = pads[0];
     pad_state[1] = pads[1];
     const uint32_t both = SHELL_PAD_MENU | SHELL_PAD_OPTIONS;
-    if ((pads[0] & both) == both)
-    {
+    if ((pads[0] & both) == both) {
         quit_asked = 1;
     }
     /* The touch screen is the mouse: where it is touched, and its left button while touched. */
-    if (touched && inside)
-    {
+    if (touched && inside) {
         pointer_x = x;
         pointer_y = y;
         pointer_inside = 1;
     }
-    if (touched && inside && !touching)
-    {
+    if (touched && inside && !touching) {
         touching = 1;
         push_input(SHELL_BUTTON, 0, 1);
-    }
-    else if (!touched && touching)
-    {
+    } else if (!touched && touching) {
         touching = 0;
         push_input(SHELL_BUTTON, 0, 0);
     }
-    if (!touched)
-    {
+    if (!touched) {
         pointer_inside = 0;
     }
 }
@@ -506,21 +459,17 @@ void common_input(const uint32_t pads_in[2], int touched, int inside, int x, int
 void common_mouse(int inside, int x, int y, unsigned buttons)
 {
     static unsigned before;
-    if (inside)
-    {
+    if (inside) {
         pointer_x = x;
         pointer_y = y;
     }
     pointer_inside = inside;
-    if (!inside)
-    {
+    if (!inside) {
         buttons &= before; /* a press outside the picture is not the game's */
     }
-    for (unsigned b = 0; b < 3; ++b)
-    {
+    for (unsigned b = 0; b < 3; ++b) {
         const unsigned now = (buttons >> b) & 1u, was = (before >> b) & 1u;
-        if (now != was)
-        {
+        if (now != was) {
             push_input(SHELL_BUTTON, b, (int)now);
         }
     }
@@ -546,8 +495,7 @@ int shell_quit_requested(void)
 
 /* --- sound --------------------------------------------------------------------------------- */
 
-enum
-{
+enum {
     RING = 1u << 17 /* samples: about 1.4 s of 48 kHz stereo */
 };
 static int16_t ring[RING];
@@ -570,20 +518,17 @@ void shell_audio_open(uint32_t rate, uint32_t channels, uint32_t bits)
 
 void shell_audio_write(const uint8_t *samples, uint32_t bytes)
 {
-    if (!audio_bits)
-    {
+    if (!audio_bits) {
         return;
     }
     const uint32_t size = audio_bits == 8 ? 1u : 2u;
     uint32_t count = bytes / size;
     /* Wait for room (the game queues only a few buffers ahead); after a second, drop. */
-    for (int tries = 0; tries < 500; ++tries)
-    {
+    for (int tries = 0; tries < 500; ++tries) {
         pthread_mutex_lock(&audio_lock);
         const uint64_t room = RING - (ring_written - ring_read);
         pthread_mutex_unlock(&audio_lock);
-        if (room >= count)
-        {
+        if (room >= count) {
             break;
         }
         usleep(2000);
@@ -592,10 +537,9 @@ void shell_audio_write(const uint8_t *samples, uint32_t bytes)
     const uint64_t room = RING - (ring_written - ring_read);
     count = count > room ? (uint32_t)room : count;
     const uint64_t at = ring_written;
-    for (uint32_t i = 0; i < count; ++i)
-    {
-        ring[(at + i) % RING] = size == 1 ? (int16_t)((samples[i] - 128) << 8)
-                                          : (int16_t)(samples[2 * i] | samples[2 * i + 1] << 8);
+    for (uint32_t i = 0; i < count; ++i) {
+        ring[(at + i) % RING] =
+            size == 1 ? (int16_t)((samples[i] - 128) << 8) : (int16_t)(samples[2 * i] | samples[2 * i + 1] << 8);
     }
     ring_written = at + count;
     pthread_mutex_unlock(&audio_lock);
@@ -628,10 +572,8 @@ void common_audio_mix(int16_t *out, unsigned frames, unsigned rate)
     pthread_mutex_lock(&audio_lock);
     const uint32_t channels = audio_channels ? audio_channels : 1;
     const uint32_t step = audio_rate && rate ? (uint32_t)(((uint64_t)audio_rate << 16) / rate) : 0;
-    for (unsigned i = 0; i < frames; ++i)
-    {
-        if (audio_paused || !step || ring_written - ring_read < channels)
-        {
+    for (unsigned i = 0; i < frames; ++i) {
+        if (audio_paused || !step || ring_written - ring_read < channels) {
             out[2 * i] = out[2 * i + 1] = 0;
             continue;
         }

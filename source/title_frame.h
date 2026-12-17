@@ -14,7 +14,6 @@
  * The static flags it tests are read through `globals` and it stores the bytes and dwords it
  * changes through the boundary store. It returns zero (the original leaves the previous
  * exception-chain pointer in EAX, which nothing reads). */
-uint32_t vertrix_title_frame(const VertrixCalls *calls, const VertrixGlobals *globals,
-                             uint32_t form);
+uint32_t vertrix_title_frame(const VertrixCalls *calls, const VertrixGlobals *globals, uint32_t form);
 
 #endif

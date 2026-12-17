@@ -1,7 +1,6 @@
 #include "actor_storage.h"
 
-typedef struct
-{
+typedef struct {
     uint16_t offset;
     uint8_t width;
     uint32_t value;
@@ -54,37 +53,30 @@ static const ActorDefault defaults[] = {
 
 static int field_valid(const void *storage, size_t size, size_t offset, unsigned width)
 {
-    return storage && (width == 1 || width == 2 || width == 4) && offset <= size &&
-           width <= size - offset;
+    return storage && (width == 1 || width == 2 || width == 4) && offset <= size && width <= size - offset;
 }
 
-int vertrix_actor_storage_read(const void *storage, size_t size, size_t offset, unsigned width,
-                               uint32_t *value)
+int vertrix_actor_storage_read(const void *storage, size_t size, size_t offset, unsigned width, uint32_t *value)
 {
-    if (!value || !field_valid(storage, size, offset, width))
-    {
+    if (!value || !field_valid(storage, size, offset, width)) {
         return 0;
     }
     const uint8_t *bytes = storage;
     uint32_t result = 0;
-    for (unsigned i = 0; i < width; i++)
-    {
+    for (unsigned i = 0; i < width; i++) {
         result |= (uint32_t)bytes[offset + i] << (8 * i);
     }
     *value = result;
     return 1;
 }
 
-int vertrix_actor_storage_write(void *storage, size_t size, size_t offset, unsigned width,
-                                uint32_t value)
+int vertrix_actor_storage_write(void *storage, size_t size, size_t offset, unsigned width, uint32_t value)
 {
-    if (!field_valid(storage, size, offset, width))
-    {
+    if (!field_valid(storage, size, offset, width)) {
         return 0;
     }
     uint8_t *bytes = storage;
-    for (unsigned i = 0; i < width; i++)
-    {
+    for (unsigned i = 0; i < width; i++) {
         bytes[offset + i] = (uint8_t)(value >> (8 * i));
     }
     return 1;
@@ -92,14 +84,11 @@ int vertrix_actor_storage_write(void *storage, size_t size, size_t offset, unsig
 
 int vertrix_actor_storage_construct(void *storage, size_t size)
 {
-    if (!storage || size < VERTRIX_ACTOR_BASE_SIZE)
-    {
+    if (!storage || size < VERTRIX_ACTOR_BASE_SIZE) {
         return 0;
     }
-    for (size_t i = 0; i < sizeof(defaults) / sizeof(defaults[0]); i++)
-    {
-        vertrix_actor_storage_write(storage, size, defaults[i].offset, defaults[i].width,
-                                    defaults[i].value);
+    for (size_t i = 0; i < sizeof(defaults) / sizeof(defaults[0]); i++) {
+        vertrix_actor_storage_write(storage, size, defaults[i].offset, defaults[i].width, defaults[i].value);
     }
     return 1;
 }

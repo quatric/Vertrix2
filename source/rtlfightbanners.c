@@ -1,7 +1,6 @@
 #include "rtlfightbanners.h"
 
-enum
-{
+enum {
     /* The frame below the return slot (PORT_FRAMES), and its locals the callees reach by address
      * (offsets from the original's ebp, entry->esp - 4): the 48 line strings, the line being laid
      * out, and its measured width and height. */
@@ -94,12 +93,11 @@ static uint32_t font(Port *port)
 /* One letter actor of a line at x, y: placed with the paint routine, given the letter's glyph,
  * and (for the three final lines, `drop` their index among them) dropped in from above to a row
  * worked out from the text height, then linked and appended to the object list. */
-static void spawn_letter(Port *port, uint32_t letter, uint32_t index, uint32_t count, uint32_t x,
-                         uint32_t y, int final_line, uint32_t drop, uint32_t height)
+static void spawn_letter(Port *port, uint32_t letter, uint32_t index, uint32_t count, uint32_t x, uint32_t y,
+                         int final_line, uint32_t drop, uint32_t height)
 {
     uint32_t actor = port_call(port, GET_MEM, ACTOR_BYTES, 0, 0, 0);
-    if (actor != 0)
-    {
+    if (actor != 0) {
         actor = port_call(port, ACTOR_RESET, actor, 0, 0, 0);
     }
     const uint32_t place[5] = {0, 0, 0, PAINT, 0};
@@ -114,8 +112,7 @@ static void spawn_letter(Port *port, uint32_t letter, uint32_t index, uint32_t c
     port_set16(port, actor, ACTOR_Y1, y);
     port_set16(port, actor, ACTOR_X2, x);
     port_set16(port, actor, ACTOR_TARGET_Y, START_Y);
-    if (final_line)
-    {
+    if (final_line) {
         port_call(port, ACTOR_SET_UPDATE, actor, DROP_UPDATE, 0, 0);
         const uint32_t top = (DROP_TOP - (height * 3 + DROP_MARGIN)) >> 1;
         const uint32_t target = top + (height + DROP_GAP) * drop + (height >> 1);
@@ -157,17 +154,14 @@ uint32_t vertrix_port_spawn_prepare_fight_letters_46ea30(PORT_SIGNATURE)
     port_call(&port, STRING_INIT, line, 0, 0, 0);
     port_call(&port, ARRAY_INIT, lines, LINE_SLOTS, STRING_TYPE, STRING_TYPE_KIND);
     const uint32_t variant = port_call(&port, RANDOM_BELOW, RANDOM, VARIANTS, 0, 0) & 0xffff;
-    const uint32_t count =
-        port_u32(&port, LINE_COUNTS + character * 12 + variant * 4, 0) + EXTRA_LINES;
-    for (uint32_t slot = lines; slot != lines + LINE_SLOTS * 4 && !port.env.failed; slot += 4)
-    {
+    const uint32_t count = port_u32(&port, LINE_COUNTS + character * 12 + variant * 4, 0) + EXTRA_LINES;
+    for (uint32_t slot = lines; slot != lines + LINE_SLOTS * 4 && !port.env.failed; slot += 4) {
         port_call(&port, STRING_SET_TEXT, slot, EMPTY_TEXT, 0, 0);
     }
 
     uint32_t text = LINE_TEXTS + character * 4 + variant * 0x4c;
     const uint32_t texts_end = lines + (count - EXTRA_LINES) * 4;
-    for (uint32_t slot = lines; slot < texts_end && !port.env.failed; slot += 4)
-    {
+    for (uint32_t slot = lines; slot < texts_end && !port.env.failed; slot += 4) {
         port_call(&port, STRING_ASSIGN, slot, text, 0, 0);
         port_call(&port, STRING_UPPER, slot, 0, 0, 0);
         text += LINE_TEXT_STRIDE;
@@ -178,24 +172,19 @@ uint32_t vertrix_port_spawn_prepare_fight_letters_46ea30(PORT_SIGNATURE)
     uint32_t finalize_edx = vertrix_lift_edx;
     uint32_t finalize_ecx = count * 4 - 4;
 
-    if (count != 0)
-    {
+    if (count != 0) {
         const uint32_t first_final = count - FINAL_LINES;
         uint32_t y = FIRST_Y;
-        for (uint32_t index = 0; index < count && !port.env.failed; index++)
-        {
+        for (uint32_t index = 0; index < count && !port.env.failed; index++) {
             port_call(&port, STRING_ASSIGN, line, lines + index * 4, 0, 0);
             const uint32_t string = port_u32(&port, line, 0);
             const uint32_t length = port_u32(&port, string - STRING_LENGTH, 0);
             const uint32_t height_at = frame - HEIGHT;
-            port_call_stack(&port, TEXT_MEASURE, font(&port), string, MEASURE_HEIGHT, frame - WIDTH,
-                            &height_at, 1);
+            port_call_stack(&port, TEXT_MEASURE, font(&port), string, MEASURE_HEIGHT, frame - WIDTH, &height_at, 1);
             uint32_t x = ((SCREEN_WIDTH - port_u32(&port, frame - WIDTH, 0) + 1) >> 1) + LEFT;
-            for (uint32_t letter = 0; letter < length && !port.env.failed; letter++)
-            {
-                spawn_letter(&port, port_u8(&port, string + letter, 0), letter, length, x, y,
-                             index >= first_final, index - first_final,
-                             port_u32(&port, frame - HEIGHT, 0));
+            for (uint32_t letter = 0; letter < length && !port.env.failed; letter++) {
+                spawn_letter(&port, port_u8(&port, string + letter, 0), letter, length, x, y, index >= first_final,
+                             index - first_final, port_u32(&port, frame - HEIGHT, 0));
                 x += LETTER_STEP;
             }
             y += LINE_STEP;

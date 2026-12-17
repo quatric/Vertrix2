@@ -1,7 +1,6 @@
 #include "rtlscenecountersteps.h"
 
-enum
-{
+enum {
     PLAYER_OPPONENT = 0x3b0,
     PLAYER_TARGET = 0x3b4,
     PLAYER_SCENE = 0x15c,
@@ -94,41 +93,32 @@ uint32_t vertrix_port_scene_counter_step_452520(PORT_SIGNATURE)
     const uint32_t other = port_u32(&port, first_opponent, PLAYER_SCENE);
     port_call(&port, SCENE_BEGIN, scene, first_opponent, 0, 0);
     const uint32_t opponent = vertrix_lift_edx;
-    if (port_call(&port, SCENE_STATE, scene, opponent, 0, 0) == PLAYING)
-    {
+    if (port_call(&port, SCENE_STATE, scene, opponent, 0, 0) == PLAYING) {
         const uint32_t rate = call1(&port, SCENE_RATE, scene);
         port_call(&port, SCENE_SCALE, scene, rate, 0, 0);
         const uint32_t scale = vertrix_lift_edx;
         const int32_t speed = (int32_t)port_u32(&port, scene, SCENE_SPEED) >> 16;
-        port_set32(&port, scene, SCENE_COUNTER,
-                   port_u32(&port, scene, SCENE_COUNTER) + scale * (uint32_t)speed);
+        port_set32(&port, scene, SCENE_COUNTER, port_u32(&port, scene, SCENE_COUNTER) + scale * (uint32_t)speed);
     }
     const int32_t counter = counter_of(&port, scene);
     uint32_t ebx = (uint32_t)counter;
     uint32_t ecx = entry->ecx;
-    if (counter < STEP)
-    {
+    if (counter < STEP) {
         port_set32(&port, other, SCENE_COUNTER, (uint32_t)counter);
         call1(&port, OTHER_COPY_A, other);
         call1(&port, OTHER_COPY_B, other);
         call1(&port, SCENE_COPY, scene);
-    }
-    else
-    {
+    } else {
         call1(&port, SCENE_FINISH, scene);
         port_set32(&port, player, PLAYER_STEPS, port_u32(&port, player, PLAYER_STEPS) + 1);
         call1(&port, OTHER_ADVANCE, other);
         call1(&port, OTHER_SETTLE, other);
         port_set32(&port, opponent, PLAYER_ROUNDS, port_u32(&port, opponent, PLAYER_ROUNDS) + 1);
-        if (call1(&port, OTHER_STATE, other) == PLAYING)
-        {
-            if (port_u32(&port, opponent, PLAYER_PENDING) == 1 &&
-                call1(&port, OTHER_BUSY, other) == 0)
-            {
+        if (call1(&port, OTHER_STATE, other) == PLAYING) {
+            if (port_u32(&port, opponent, PLAYER_PENDING) == 1 && call1(&port, OTHER_BUSY, other) == 0) {
                 const uint32_t linked = port_u32(&port, other, SCENE_LINKED);
                 uint32_t values[3];
-                for (unsigned i = 0; i < 3; i++)
-                {
+                for (unsigned i = 0; i < 3; i++) {
                     const uint32_t actor = port_u32(&port, linked, LINKED_ACTORS + i * 4);
                     values[i] = (uint32_t)(int32_t)(int8_t)port_u8(&port, actor, ACTOR_VALUE);
                 }
@@ -136,25 +126,19 @@ uint32_t vertrix_port_scene_counter_step_452520(PORT_SIGNATURE)
                 ecx = values[2];
                 port_set32(&port, opponent, PLAYER_PENDING, 0);
             }
-            if (call1(&port, OTHER_HELD, other) == 0)
-            {
+            if (call1(&port, OTHER_HELD, other) == 0) {
                 const uint32_t picked = call1(&port, OTHER_PICK, other);
                 port_call(&port, OTHER_APPLY, other, picked, 0, 0);
                 call1(&port, OTHER_LEAVE, other);
             }
         }
-        while (counter_of(&port, scene) >= STEP && !port.env.failed)
-        {
+        while (counter_of(&port, scene) >= STEP && !port.env.failed) {
             port_set32(&port, scene, SCENE_COUNTER, port_u32(&port, scene, SCENE_COUNTER) - STEP);
         }
         ebx = port_u32(&port, player, PLAYER_LEVEL);
-        if (port_call(&port, OTHER_DONE, other, port_u32(&port, opponent, PLAYER_ROUNDS), ebx,
-                      ecx) != 0)
-        {
+        if (port_call(&port, OTHER_DONE, other, port_u32(&port, opponent, PLAYER_ROUNDS), ebx, ecx) != 0) {
             port_call(&port, ROUND_START, opponent, port_u32(&port, ROUND_TIME, 0), 0, 0);
-        }
-        else
-        {
+        } else {
             port_call(&port, ACTOR_ANIMATE, player, NEXT_UPDATE, 0, 0);
         }
     }

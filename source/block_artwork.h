@@ -3,8 +3,7 @@
 #include "assets.h"
 #include "frame_resource.h"
 
-typedef struct
-{
+typedef struct {
     VertrixBlockSet set;
     uint32_t descriptors[7][8];
     VertrixFrameResource resources[7];
@@ -17,7 +16,6 @@ typedef struct
  * local to this artwork set, numbered 1..56; zero is invalid. */
 int vertrix_block_artwork_load(VertrixVf *archive, uint32_t character, const uint32_t masks[3],
                                VertrixBlockArtwork *output);
-const VertrixImage *vertrix_block_artwork_image(const VertrixBlockArtwork *artwork,
-                                                uint32_t descriptor);
+const VertrixImage *vertrix_block_artwork_image(const VertrixBlockArtwork *artwork, uint32_t descriptor);
 void vertrix_block_artwork_free(VertrixBlockArtwork *artwork);
 #endif

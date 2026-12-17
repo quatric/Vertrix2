@@ -41,16 +41,14 @@ uint64_t console_microseconds(void)
     return (uint64_t)OSTicksToMicroseconds(OSGetSystemTime());
 }
 
-typedef struct
-{
+typedef struct {
     uint32_t button, shell;
 } Map;
 
 static uint32_t mapped(uint32_t held, const Map *map, unsigned count)
 {
     uint32_t out = 0;
-    for (unsigned i = 0; i < count; ++i)
-    {
+    for (unsigned i = 0; i < count; ++i) {
         out |= held & map[i].button ? map[i].shell : 0;
     }
     return out;
@@ -71,19 +69,18 @@ static const Map gamepad[] = {{VPAD_BUTTON_UP | VPAD_STICK_L_EMULATION_UP, SHELL
                               {VPAD_BUTTON_R | VPAD_BUTTON_ZR, SHELL_PAD_SHOULDER_R}};
 
 /* The Pro Controller's buttons are the Classic Controller's. */
-static const Map classic[] = {
-    {WPAD_CLASSIC_BUTTON_UP, SHELL_PAD_UP},
-    {WPAD_CLASSIC_BUTTON_DOWN, SHELL_PAD_DOWN},
-    {WPAD_CLASSIC_BUTTON_LEFT, SHELL_PAD_LEFT},
-    {WPAD_CLASSIC_BUTTON_RIGHT, SHELL_PAD_RIGHT},
-    {WPAD_CLASSIC_BUTTON_A, SHELL_PAD_B},
-    {WPAD_CLASSIC_BUTTON_B, SHELL_PAD_A},
-    {WPAD_CLASSIC_BUTTON_X, SHELL_PAD_Y},
-    {WPAD_CLASSIC_BUTTON_Y, SHELL_PAD_X},
-    {WPAD_CLASSIC_BUTTON_PLUS, SHELL_PAD_MENU},
-    {WPAD_CLASSIC_BUTTON_MINUS, SHELL_PAD_OPTIONS},
-    {WPAD_CLASSIC_BUTTON_L | WPAD_CLASSIC_BUTTON_ZL, SHELL_PAD_SHOULDER_L},
-    {WPAD_CLASSIC_BUTTON_R | WPAD_CLASSIC_BUTTON_ZR, SHELL_PAD_SHOULDER_R}};
+static const Map classic[] = {{WPAD_CLASSIC_BUTTON_UP, SHELL_PAD_UP},
+                              {WPAD_CLASSIC_BUTTON_DOWN, SHELL_PAD_DOWN},
+                              {WPAD_CLASSIC_BUTTON_LEFT, SHELL_PAD_LEFT},
+                              {WPAD_CLASSIC_BUTTON_RIGHT, SHELL_PAD_RIGHT},
+                              {WPAD_CLASSIC_BUTTON_A, SHELL_PAD_B},
+                              {WPAD_CLASSIC_BUTTON_B, SHELL_PAD_A},
+                              {WPAD_CLASSIC_BUTTON_X, SHELL_PAD_Y},
+                              {WPAD_CLASSIC_BUTTON_Y, SHELL_PAD_X},
+                              {WPAD_CLASSIC_BUTTON_PLUS, SHELL_PAD_MENU},
+                              {WPAD_CLASSIC_BUTTON_MINUS, SHELL_PAD_OPTIONS},
+                              {WPAD_CLASSIC_BUTTON_L | WPAD_CLASSIC_BUTTON_ZL, SHELL_PAD_SHOULDER_L},
+                              {WPAD_CLASSIC_BUTTON_R | WPAD_CLASSIC_BUTTON_ZR, SHELL_PAD_SHOULDER_R}};
 
 /* A controller on a Wii Remote channel, its stick as the D-pad. */
 static uint32_t remote(KPADChan channel)
@@ -91,25 +88,18 @@ static uint32_t remote(KPADChan channel)
     KPADStatus status;
     KPADError error;
     memset(&status, 0, sizeof status);
-    if (KPADReadEx(channel, &status, 1, &error) < 1 || error != KPAD_ERROR_OK)
-    {
+    if (KPADReadEx(channel, &status, 1, &error) < 1 || error != KPAD_ERROR_OK) {
         return 0;
     }
     uint32_t held;
     KPADVec2D stick;
-    if (status.extensionType == WPAD_EXT_PRO_CONTROLLER)
-    {
+    if (status.extensionType == WPAD_EXT_PRO_CONTROLLER) {
         held = status.pro.hold;
         stick = status.pro.leftStick;
-    }
-    else if (status.extensionType == WPAD_EXT_CLASSIC ||
-             status.extensionType == WPAD_EXT_MPLUS_CLASSIC)
-    {
+    } else if (status.extensionType == WPAD_EXT_CLASSIC || status.extensionType == WPAD_EXT_MPLUS_CLASSIC) {
         held = status.classic.hold;
         stick = status.classic.leftStick;
-    }
-    else
-    {
+    } else {
         return 0;
     }
     uint32_t out = mapped(held, classic, sizeof classic / sizeof classic[0]);
@@ -124,8 +114,7 @@ void console_read_input(uint32_t pads[2], int *touched, int *touch_x, int *touch
     static VPADTouchData touch;
     VPADStatus status;
     VPADReadError error;
-    if (VPADRead(VPAD_CHAN_0, &status, 1, &error) > 0 && error == VPAD_READ_SUCCESS)
-    {
+    if (VPADRead(VPAD_CHAN_0, &status, 1, &error) > 0 && error == VPAD_READ_SUCCESS) {
         gamepad_held = mapped(status.hold, gamepad, sizeof gamepad / sizeof gamepad[0]);
         VPADGetTPCalibratedPoint(VPAD_CHAN_0, &touch, &status.tpNormal);
     }
@@ -142,8 +131,7 @@ static char next_program[256];
 int console_chain(const char *path, const char *argument)
 {
     (void)argument; /* RPXLoader passes no arguments: each game uses its folder in the app's */
-    if (strncmp(path, SD_ROOT, strlen(SD_ROOT)) != 0)
-    {
+    if (strncmp(path, SD_ROOT, strlen(SD_ROOT)) != 0) {
         return 0;
     }
     snprintf(next_program, sizeof next_program, "%s", path + strlen(SD_ROOT));
@@ -155,14 +143,11 @@ static int launch_homebrew(const char *path)
 {
     OSDynLoad_Module module;
     int (*launch)(const char *) = NULL;
-    if (OSDynLoad_Acquire("homebrew_rpx_loader", &module) != OS_DYNLOAD_OK)
-    {
+    if (OSDynLoad_Acquire("homebrew_rpx_loader", &module) != OS_DYNLOAD_OK) {
         return 0;
     }
-    if (OSDynLoad_FindExport(module, OS_DYNLOAD_EXPORT_FUNC, "RL_LaunchHomebrew",
-                             (void **)&launch) != OS_DYNLOAD_OK ||
-        !launch)
-    {
+    if (OSDynLoad_FindExport(module, OS_DYNLOAD_EXPORT_FUNC, "RL_LaunchHomebrew", (void **)&launch) != OS_DYNLOAD_OK ||
+        !launch) {
         return 0;
     }
     return launch(path) == 0;
@@ -170,22 +155,17 @@ static int launch_homebrew(const char *path)
 
 void console_finish(int closing)
 {
-    if (closing)
-    {
+    if (closing) {
         return;
     }
-    if (!next_program[0] || !launch_homebrew(next_program))
-    {
+    if (!next_program[0] || !launch_homebrew(next_program)) {
         SYSLaunchMenu();
     }
     /* The system now closes the app: run its loop (SDL's) until it says so. */
-    for (;;)
-    {
+    for (;;) {
         SDL_Event event;
-        while (SDL_PollEvent(&event))
-        {
-            if (event.type == SDL_QUIT)
-            {
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_QUIT) {
                 return;
             }
         }

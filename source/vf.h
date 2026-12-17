@@ -16,7 +16,6 @@ const char *vertrix_vf_name(const VertrixVf *archive, uint32_t index);
 int vertrix_vf_find(const VertrixVf *archive, const char *name, uint32_t *index);
 int vertrix_vf_size(const VertrixVf *archive, uint32_t index, uint32_t *size);
 /* Returns 1 only when the entire requested range was read, otherwise 0. */
-int vertrix_vf_read(VertrixVf *archive, uint32_t index, uint32_t offset, void *buffer,
-                    size_t length);
+int vertrix_vf_read(VertrixVf *archive, uint32_t index, uint32_t offset, void *buffer, size_t length);
 
 #endif

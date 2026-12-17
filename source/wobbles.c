@@ -12,10 +12,7 @@
  * registers but eax kept. */
 static uint32_t wobble_step(PORT_SIGNATURE, uint32_t state, int dark)
 {
-    enum
-    {
-        BELOW = 0x2c
-    };
+    enum { BELOW = 0x2c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t piece = entry->eax;
@@ -39,8 +36,7 @@ static uint32_t wobble_step(PORT_SIGNATURE, uint32_t state, int dark)
     port_set8(&port, piece, 0x95, 1);
     port_call_with(&port, 0x4ac1f0, piece, entry->edx, ebx, piece, esi, edi, ebp);
     port_call_with(&port, 0x4ac500, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
-    if (port_call_with(&port, 0x4ac520, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp) != 1)
-    {
+    if (port_call_with(&port, 0x4ac520, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp) != 1) {
         eax = port_call_with(&port, 0x4ac8a0, piece, vertrix_lift_edx, ebx, piece, esi, edi, ebp);
         return port_return(&port, eax, entry->edx);
     }
@@ -57,48 +53,32 @@ static uint32_t wobble_step(PORT_SIGNATURE, uint32_t state, int dark)
     down = 0x18 - ebx;
     across = 0x18 - port_u32(&port, ebp, -0x28u);
     phase = port_u16(&port, piece, 0x24);
-    if (phase == 0)
-    {
+    if (phase == 0) {
         esi = across;
         edi = down;
-    }
-    else
-    {
+    } else {
         half = down >> 1;
         port_set32(&port, ebp, -0x24u, half);
         ebx = (half & 0xffff0000u) | phase;
-        if (phase == 1)
-        {
+        if (phase == 1) {
             edi = half;
             esi = across;
-        }
-        else if (phase == 2)
-        {
+        } else if (phase == 2) {
             esi = across;
             edi = 0;
-        }
-        else if (phase == 3)
-        {
+        } else if (phase == 3) {
             esi = across >> 1;
             edi = 0;
-        }
-        else if (phase == 4)
-        {
+        } else if (phase == 4) {
             esi = 0;
             edi = 0;
-        }
-        else if (phase == 5)
-        {
+        } else if (phase == 5) {
             edi = half;
             esi = 0;
-        }
-        else if (phase == 6)
-        {
+        } else if (phase == 6) {
             edi = down;
             esi = 0;
-        }
-        else if (phase == 7)
-        {
+        } else if (phase == 7) {
             esi = across >> 1;
             edi = down;
         }
@@ -106,21 +86,16 @@ static uint32_t wobble_step(PORT_SIGNATURE, uint32_t state, int dark)
     port_set16(&port, piece, 0xe, port_u16(&port, piece, 8) + esi);
     port_set16(&port, piece, 0x16, port_u16(&port, piece, 0xa) + edi);
     port_set8(&port, piece, 0x4e, ((port_u8(&port, piece, 0x44) * 50) >> 4) + 0x32);
-    if (port_call_with(&port, 0x4ad750, piece, stride, ebx, piece, esi, edi, ebp) == 0)
-    {
+    if (port_call_with(&port, 0x4ad750, piece, stride, ebx, piece, esi, edi, ebp) == 0) {
         port_set16(&port, piece, 0x24, port_u16(&port, piece, 0x24) + port_u32(&port, ebp, -0x18u));
         edx = (uint32_t)((int32_t)(int16_t)port_u16(&port, piece, 0x24) % 8);
         port_set16(&port, piece, 0x24, edx);
         ebx = 8;
-    }
-    else
-    {
+    } else {
         edx = vertrix_lift_edx;
     }
-    if (port_u32(&port, ebp, -0x1cu) == 0)
-    {
-        if (dark)
-        {
+    if (port_u32(&port, ebp, -0x1cu) == 0) {
+        if (dark) {
             port_set8(&port, piece, 0x4e, 0);
         }
         port_call_with(&port, 0x4ac8f0, piece, state, ebx, piece, esi, edi, ebp);

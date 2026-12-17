@@ -1,7 +1,6 @@
 #include "rtlrangefinds.h"
 
-enum
-{
+enum {
     ARGUMENT_TABLE = 4,
     ARGUMENT_FIRST = 8,
     ARGUMENT_SECOND = 0xc,
@@ -30,12 +29,9 @@ uint32_t vertrix_port_rtl_range_table_find_4d0b30(PORT_SIGNATURE)
     const uint32_t second = port_u32(&port, entry->esp, ARGUMENT_SECOND);
     const uint32_t value = port_u32(&port, entry->esp, ARGUMENT_VALUE);
     for (uint32_t item = port_u32(&port, entry->esp, ARGUMENT_TABLE);
-         port_u32(&port, item, ENTRY_TAG) != 0 && !port.env.failed; item += ENTRY_SIZE)
-    {
-        if (first == port_u32(&port, item, ENTRY_FIRST) &&
-            second == port_u32(&port, item, ENTRY_SECOND) &&
-            value >= port_u32(&port, item, ENTRY_LOW) && value <= port_u32(&port, item, ENTRY_HIGH))
-        {
+         port_u32(&port, item, ENTRY_TAG) != 0 && !port.env.failed; item += ENTRY_SIZE) {
+        if (first == port_u32(&port, item, ENTRY_FIRST) && second == port_u32(&port, item, ENTRY_SECOND) &&
+            value >= port_u32(&port, item, ENTRY_LOW) && value <= port_u32(&port, item, ENTRY_HIGH)) {
             return port_return(&port, item, 0);
         }
     }

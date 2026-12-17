@@ -3,21 +3,15 @@
 #include <stdint.h>
 /* Reset routines over the session registers at 0x532a68..0x532ab0 and the latch at 0x532b40. */
 
-enum
-{
-    VERTRIX_LATCH_ARMED = 1,
-    VERTRIX_CLEARED_REGISTERS = 4
-};
+enum { VERTRIX_LATCH_ARMED = 1, VERTRIX_CLEARED_REGISTERS = 4 };
 
-typedef struct
-{
+typedef struct {
     uint32_t state;  /* 0x532b40 */
     uint32_t first;  /* 0x532b44 */
     uint32_t second; /* 0x532b48 */
 } VertrixSessionLatch;
 
-typedef struct
-{
+typedef struct {
     uint32_t primary;                            /* 0x532a68 */
     uint32_t secondary;                          /* 0x532a6c */
     uint32_t tertiary;                           /* 0x532a70 */
@@ -35,6 +29,5 @@ uint32_t vertrix_session_registers_reset(VertrixSessionRegisters *registers, uin
 uint32_t vertrix_session_registers_reset_open(VertrixSessionRegisters *registers, uint32_t source);
 
 /* Original0x415bd0: only the secondary register takes the source; the cleared group is zeroed. */
-uint32_t vertrix_session_registers_reset_secondary(VertrixSessionRegisters *registers,
-                                                   uint32_t source);
+uint32_t vertrix_session_registers_reset_secondary(VertrixSessionRegisters *registers, uint32_t source);
 #endif

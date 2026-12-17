@@ -12,16 +12,13 @@
  * resolver, the allocator and the call boundary the lifted code needs. Byte order independent
  * (the image is little endian, the host need not be). */
 
-enum
-{
+enum {
     LIFT_HOST_IMAGE_BASE = 0x400000,
     LIFT_HOST_IMAGE_SIZE = 0x200000,
     LIFT_HOST_HEAP_BASE = 0x1000000,
-    LIFT_HOST_HEAP2_BASE =
-        0x20000000, /* a second block of memory (the Wii's MEM1) for the large buffers */
+    LIFT_HOST_HEAP2_BASE = 0x20000000, /* a second block of memory (the Wii's MEM1) for the large buffers */
     LIFT_HOST_ALLOCATOR = 0x4ca000,
-    LIFT_HOST_FREEMEM =
-        0x4ca050, /* FreeMem (0x4ca040 jumps to it); the lifted RTL one only knows its own arenas */
+    LIFT_HOST_FREEMEM = 0x4ca050, /* FreeMem (0x4ca040 jumps to it); the lifted RTL one only knows its own arenas */
     LIFT_HOST_FREEMEM_ALIAS = 0x4ca040, /* the RTL free: eax = the block */
     LIFT_HOST_FREE = 0x4ea190,          /* the heap free 0x4ca050 jumps to; called directly too */
     LIFT_HOST_FPU_DETECT = 0x4e536c,    /* the x87 detection (initializer): no coprocessor here */
@@ -29,13 +26,9 @@ enum
     LIFT_HOST_TARGETS = 64
 };
 
-enum
-{
-    LIFT_HOST_EXTENTS = 256
-};
+enum { LIFT_HOST_EXTENTS = 256 };
 
-typedef struct LiftHost
-{
+typedef struct LiftHost {
     uint8_t *image; /* LIFT_HOST_IMAGE_SIZE bytes, writable copy of the mapped image */
     uint8_t *heap;
     uint32_t heap_size;
@@ -72,13 +65,11 @@ typedef struct LiftHost
      * library. Once the size is known, `target` returns where the rows go (`*pitch` bytes apart,
      * 4 bytes per pixel: blue, green, red, 0), or NULL to give up. Returns 0 on failure. */
     int (*decode_jpeg)(VertrixVf *archive, const char *name,
-                       uint8_t *(*target)(void *context, uint32_t width, uint32_t height,
-                                          uint32_t *pitch),
+                       uint8_t *(*target)(void *context, uint32_t width, uint32_t height, uint32_t *pitch),
                        void *context);
     uint32_t key_queue[64][2]; /* pending keyboard events: DIK scan code, 0x80 down / 0 up */
     unsigned key_head, key_tail;
-    uint32_t
-        mouse_queue[64][2]; /* pending mouse events: DIMOFS offset (0 x, 4 y, 12.. buttons), data */
+    uint32_t mouse_queue[64][2]; /* pending mouse events: DIMOFS offset (0 x, 4 y, 12.. buttons), data */
     unsigned mouse_head, mouse_tail;
     uint32_t clock_ms; /* what timeGetTime and GetTickCount return; the driver advances it */
     uint32_t timer_proc, timer_user, timer_period;
@@ -101,14 +92,13 @@ typedef struct LiftHost
     uint64_t wave_end_us; /* when the last queued header finishes playing */
     uint64_t wave_head_end_us;
     /* Receives each written buffer's samples as the device starts playing them. */
-    void (*wave_output)(void *context, const uint8_t *samples, uint32_t bytes, uint32_t rate,
-                        uint32_t channels, uint32_t bits);
+    void (*wave_output)(void *context, const uint8_t *samples, uint32_t bytes, uint32_t rate, uint32_t channels,
+                        uint32_t bits);
     void *wave_context;
     /* The files the original opens are entries of this archive (names like .\\SPRITE\\x.spr). */
     uint32_t tls[64], tls_count;
     VertrixVf *archive;
-    struct
-    {
+    struct {
         uint32_t index, position, size;
         int open;
     } files[16];
@@ -132,8 +122,8 @@ void lift_host_startup(LiftHost *host, int *lifted);
 /* The work of the original's timer thread (0x40aed0, created by 0x40af30) up to the host clock. */
 void lift_host_thread_step(LiftHost *host, int *lifted);
 
-uint32_t lift_host_surface(const LiftHost *host, uint32_t surface, uint32_t *width,
-                           uint32_t *height, uint32_t *pitch, uint32_t *bytes_per_pixel);
+uint32_t lift_host_surface(const LiftHost *host, uint32_t surface, uint32_t *width, uint32_t *height, uint32_t *pitch,
+                           uint32_t *bytes_per_pixel);
 /* The host memory behind `size` bytes at `address`, or NULL when they do not lie in one block. */
 const uint8_t *lift_host_bytes(const LiftHost *host, uint32_t address, uint32_t size);
 
@@ -141,13 +131,12 @@ const uint8_t *lift_host_bytes(const LiftHost *host, uint32_t address, uint32_t 
 /* Gives the large buffers a second block of memory at LIFT_HOST_HEAP2_BASE. */
 void lift_host_set_heap2(LiftHost *host, uint8_t *memory, uint32_t size);
 void lift_host_write32(LiftHost *host, uint32_t address, uint32_t value);
-void lift_host_init(LiftHost *host, uint8_t *image, const uint8_t *original, uint8_t *heap,
-                    uint32_t heap_size);
+void lift_host_init(LiftHost *host, uint8_t *image, const uint8_t *original, uint8_t *heap, uint32_t heap_size);
 
 /* Run the lifted routine at an original address with the given registers; returns its eax and
  * stores 1 in *lifted when there is a lifted routine for the address. */
-uint32_t lift_host_run(LiftHost *host, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                       uint32_t ecx, int *lifted);
+uint32_t lift_host_run(LiftHost *host, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                       int *lifted);
 
 /* Allocate zeroed heap memory; returns its address in the original's address space (0 when full).
  */

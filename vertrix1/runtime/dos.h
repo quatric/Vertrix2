@@ -16,15 +16,13 @@
 
 #include "runtime.h"
 
-typedef struct
-{
+typedef struct {
     uint32_t address;
     const char *name;
 } V1Symbol;
 
 /* The recompiled image: its link address range, entry point and initial stack. */
-typedef struct
-{
+typedef struct {
     uint32_t base, size, entry, stack_top;
 } V1Image;
 
@@ -37,8 +35,7 @@ const char *v1_symbol_name(uint32_t address, uint32_t *offset);
 
 /* --- the driver -------------------------------------------------------------------------- */
 
-typedef struct
-{
+typedef struct {
     /* The host folder that is the game's directory, C:\VERTRIX. */
     const char *directory;
     /* The command tail ("-auto"), or NULL. */
@@ -66,8 +63,7 @@ void v1_key(unsigned scan_code, int down);
 /* The picture the VGA shows, as 0xAARRGGBB; returns 0 in a text mode. `pixels` holds 640x480. */
 int v1_vga_render(uint32_t *pixels, uint32_t *width, uint32_t *height);
 /* The same as colour indices and the DAC's 256 colours (8 bits a component). */
-int v1_vga_render_indexed(uint8_t *indices, uint8_t palette[256][3], uint32_t *width,
-                          uint32_t *height);
+int v1_vga_render_indexed(uint8_t *indices, uint8_t palette[256][3], uint32_t *width, uint32_t *height);
 
 /* Guest time in microseconds since the start. */
 uint64_t v1_clock(void);
@@ -79,8 +75,7 @@ uint64_t v1_clock(void);
 #define V1_HEAP_SIZE 0x01000000u
 #endif
 
-enum
-{
+enum {
     V1_SEL_CODE = 0x08,
     V1_SEL_DATA = 0x10,
     V1_SEL_PSP = 0x18,

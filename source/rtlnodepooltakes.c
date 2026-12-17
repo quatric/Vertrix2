@@ -1,7 +1,6 @@
 #include "rtlnodepooltakes.h"
 
-enum
-{
+enum {
     /* The pool: the count of nodes taken, the free list, the block chain and the nodes a block
      * holds. A node is 0xc bytes: the next free node (then the key), the value and a string. */
     POOL_TAKEN = 0xc,
@@ -30,16 +29,13 @@ uint32_t vertrix_port_node_pool_take_initialised_4d8c20(PORT_SIGNATURE)
     Port port;
     port_open(&port, calls, services, globals, entry);
     const uint32_t pool = entry->eax;
-    if (port_u32(&port, pool, POOL_FREE) == 0)
-    {
-        const uint32_t pushed[3] = {pool + POOL_BLOCKS, port_u32(&port, pool, POOL_BLOCK_NODES),
-                                    NODE_SIZE};
-        const uint32_t block = port_call_stack(&port, BLOCK_CHAIN_NEW, pool + POOL_BLOCKS,
-                                               entry->edx, entry->ebx, entry->ecx, pushed, 3);
+    if (port_u32(&port, pool, POOL_FREE) == 0) {
+        const uint32_t pushed[3] = {pool + POOL_BLOCKS, port_u32(&port, pool, POOL_BLOCK_NODES), NODE_SIZE};
+        const uint32_t block =
+            port_call_stack(&port, BLOCK_CHAIN_NEW, pool + POOL_BLOCKS, entry->edx, entry->ebx, entry->ecx, pushed, 3);
         int32_t index = (int32_t)port_u32(&port, pool, POOL_BLOCK_NODES) - 1;
-        for (uint32_t node = block + BLOCK_HEADER + (uint32_t)index * NODE_SIZE;
-             index >= 0 && !port.env.failed; index--, node -= NODE_SIZE)
-        {
+        for (uint32_t node = block + BLOCK_HEADER + (uint32_t)index * NODE_SIZE; index >= 0 && !port.env.failed;
+             index--, node -= NODE_SIZE) {
             port_set32(&port, node, 0, port_u32(&port, pool, POOL_FREE));
             port_set32(&port, pool, POOL_FREE, node);
         }

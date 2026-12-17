@@ -24,8 +24,7 @@ int vertrix_board_replace_marked_scaled(void *board, size_t board_size, int32_t 
 /* Original0x437350: for every marked cell, in row order and without changing the markers: give
  * the block its handler 0x44d8b0 and put a block of the same kind in the companion cell
  * (handler 0x44da70, +0xd0 = 12). */
-int vertrix_board_mirror_marked(void *board, size_t board_size,
-                                const VertrixFactoryServices *services);
+int vertrix_board_mirror_marked(void *board, size_t board_size, const VertrixFactoryServices *services);
 
 /* Original0x437be0: for every marked cell, in marker order: move its block to the companion grid
  * and make it fly from the board origin offset by (0x3c, 0x9c): the block stores the distance to
@@ -34,15 +33,13 @@ int vertrix_board_mirror_marked(void *board, size_t board_size,
  * = 1, dwords +0x58..+0x6c = 0, 300, 1, 0, 1, 1, a period of 2 steps and cleared timers. The angle
  * table is that of fixed_point.h. Returns 1 on success, and 0 without markers or on failure
  * (including the faults the original has for coincident points). */
-int vertrix_board_scatter_marked(void *board, size_t board_size,
-                                 const uint16_t angle_table[VERTRIX_RATIO_TABLE_SIZE],
+int vertrix_board_scatter_marked(void *board, size_t board_size, const uint16_t angle_table[VERTRIX_RATIO_TABLE_SIZE],
                                  const VertrixFactoryServices *services);
 
 /* Original0x437b70: for each of the 13 rows draw once below 48 (the value is not used, but the
  * draw advances the generator), then give the block of every occupied companion cell of the row
  * the dword +0x68 = 0x30. Returns 1 on success and 0 when an object cannot be resolved. */
-int vertrix_board_prime_companions(void *board, size_t board_size,
-                                   const VertrixFactoryServices *services);
+int vertrix_board_prime_companions(void *board, size_t board_size, const VertrixFactoryServices *services);
 
 /* Original0x437d70: for every marked cell, in row order, move its block to the companion grid and
  * split it in two halves that fly apart. The old block takes the handler 0x44e250, power 0x64,
@@ -52,8 +49,7 @@ int vertrix_board_prime_companions(void *board, size_t board_size,
  * period of two steps, +0x93 = 1, cleared timers, word +0x4c = 10 and in word +0x4a the distance
  * of their words +0x10 and x times 100, divided by 60. Returns 1 on success, and 0 without markers
  * or on failure. */
-int vertrix_board_split_marked(void *board, size_t board_size,
-                               const VertrixFactoryServices *services);
+int vertrix_board_split_marked(void *board, size_t board_size, const VertrixFactoryServices *services);
 
 /* Original0x4368e0: replace the three child blocks of the active piece (handle at board +0xa60,
  * children at +0x15c, +0x160 and +0x164 of the piece) by new blocks of the given kinds, spawned as
@@ -69,16 +65,13 @@ int vertrix_piece_replace_children(void *board, size_t board_size, const uint32_
  * a drawn kind (below 5) in its place with the old +0xd0 and frame and handler 0x44e4a0. Returns 1
  * on success, and 0 when fewer markers than requested exist or on failure. */
 int vertrix_boards_convert_counts(void *first, size_t first_size, void *second, size_t second_size,
-                                  uint32_t count_first, uint32_t count_second,
-                                  const VertrixFactoryServices *services);
+                                  uint32_t count_first, uint32_t count_second, const VertrixFactoryServices *services);
 
 /* 0x436b40 as above, additionally reporting through last_second_old (when not NULL) the old block
  * of the last conversion on the second board, which the original leaves in ebx. */
-int vertrix_boards_convert_counts_traced(void *first, size_t first_size, void *second,
-                                         size_t second_size, uint32_t count_first,
-                                         uint32_t count_second,
-                                         const VertrixFactoryServices *services,
-                                         uint32_t *last_second_old);
+int vertrix_boards_convert_counts_traced(void *first, size_t first_size, void *second, size_t second_size,
+                                         uint32_t count_first, uint32_t count_second,
+                                         const VertrixFactoryServices *services, uint32_t *last_second_old);
 
 /* Original0x436d80: count_first times on the first board and then count_second times on the
  * second, when a pending marker exists: draw one of the pending markers (a draw below their count),
@@ -86,9 +79,8 @@ int vertrix_boards_convert_counts_traced(void *first, size_t first_size, void *s
  * 5 steps, and put a new block of the given kind in its place with the old +0xd0 and frame, handler
  * 0x44e590 and +0x44 = 0. Rounds without pending markers do nothing. Returns 1 on success and 0 on
  * failure. */
-int vertrix_boards_convert_random(void *first, size_t first_size, void *second, size_t second_size,
-                                  uint32_t kind, uint32_t count_first, uint32_t count_second,
-                                  const VertrixFactoryServices *services);
+int vertrix_boards_convert_random(void *first, size_t first_size, void *second, size_t second_size, uint32_t kind,
+                                  uint32_t count_first, uint32_t count_second, const VertrixFactoryServices *services);
 
 /* Original0x438540: with markers 1 and 2 both present, move every block of the board to the
  * companion grid, then for each column bring the blocks of the markers 2 and then 1 (bottom first)
@@ -97,8 +89,8 @@ int vertrix_boards_convert_random(void *first, size_t first_size, void *second, 
  * +0x18) every block gets +0x93 = 0, +0x95 = 1 and +0x4e = 0x32. *moving receives the original
  * result: 1 when some block is sliding and 0 otherwise (also without both markers). Returns 1 on
  * success and 0 on failure. */
-int vertrix_board_collapse_marked(void *board, size_t board_size,
-                                  const VertrixFactoryServices *services, uint32_t *moving);
+int vertrix_board_collapse_marked(void *board, size_t board_size, const VertrixFactoryServices *services,
+                                  uint32_t *moving);
 
 /* Original0x439260: snapshot the kinds of the 65 slots into the board (as 0x4327e0 does, at
  * +0x1de), count the cells of kinds 0..4 (empty cells, stones and bombs are ignored), list the
@@ -107,8 +99,8 @@ int vertrix_board_collapse_marked(void *board, size_t board_size,
  * length and 3 in *count with the list's first five entries in out (entries past the list length
  * are stale stack words in the original and are zero here). Returns 1 on success and 0 on
  * failure. */
-int vertrix_board_pick_kinds(void *board, size_t board_size, const VertrixFactoryServices *services,
-                             uint32_t out[5], uint32_t *count);
+int vertrix_board_pick_kinds(void *board, size_t board_size, const VertrixFactoryServices *services, uint32_t out[5],
+                             uint32_t *count);
 
 /* Original0x437fe0: for every marker 1 and then for every marker 2, in row order and without
  * changing the markers: draw a spin below 8 (its value plus 4, less 7 when above 7, goes to the old
@@ -119,8 +111,7 @@ int vertrix_board_pick_kinds(void *board, size_t board_size, const VertrixFactor
  * position with the old +0xd0, period and frame, handler 0x44ccd0, power 0x32, +0x45 = 0x10 and the
  * same dwords. *result receives the original result: 1 when any marker existed and 0
  * otherwise. Returns 1 on success and 0 on failure. */
-int vertrix_board_spin_marked(void *board, size_t board_size,
-                              const VertrixFactoryServices *services, uint32_t *result);
+int vertrix_board_spin_marked(void *board, size_t board_size, const VertrixFactoryServices *services, uint32_t *result);
 
 /* Original0x4378c0: with at least one marker 1, move every such block, in row order, to the
  * companion grid with handler 0x44de20, power 0x64, a period of 2 steps, +0x93 = 1, the angle word
@@ -131,8 +122,7 @@ int vertrix_board_spin_marked(void *board, size_t board_size,
  * offset below 360 and add it to the angle word of every companion block of the row (the sum is
  * cut to 16 bits, then taken modulo 360). Returns 1 when the markers existed and 0 otherwise or on
  * failure. */
-int vertrix_board_swirl_marked(void *board, size_t board_size,
-                               const VertrixFactoryServices *services);
+int vertrix_board_swirl_marked(void *board, size_t board_size, const VertrixFactoryServices *services);
 
 /* Original0x438960: give every block of the block grid, in row order (parity alternating over all
  * 65 cells, empty ones included, starting even), the motion of a mode: period 4 steps and cleared
@@ -144,8 +134,7 @@ int vertrix_board_swirl_marked(void *board, size_t board_size,
  * +0x4c = 10, +0x48 = 0, +0x4a = 100 (even) or -100 (odd), handler 0x44f4a0 / 0x44f500 (mode 3) or
  * 0x44f5d0 / 0x44f630 (mode 4). Other modes change nothing. Returns 1 on success and 0 on failure.
  */
-int vertrix_board_set_motion(void *board, size_t board_size, uint8_t mode,
-                             const VertrixFactoryServices *services);
+int vertrix_board_set_motion(void *board, size_t board_size, uint8_t mode, const VertrixFactoryServices *services);
 
 /* Original0x4316c0: release the five objects of the collection at board +0x988 (destroy with flag
  * 2 in order, slots cleared; 0x42ec00), then, only when low < high (signed), snapshot the slot
@@ -160,8 +149,7 @@ int vertrix_board_place_stones(void *board, size_t board_size, int32_t low, int3
 /* The board data of the row dealing routines 0x431780 and 0x431930: the 13 byte rows of the table
  * at 0x4f9ad8 (row 13 * (a + b) .. + 12 is read, so pattern_rows must hold 13 * (a + b + 1) bytes)
  * and the period steps (the byte at 0x4f9ad0). */
-typedef struct
-{
+typedef struct {
     const uint8_t *pattern;
     size_t pattern_size;
     uint8_t period_steps;
@@ -177,17 +165,13 @@ typedef struct
  * stores 0xff. Nothing counted (no 1 or 2) returns 0; otherwise every position that is not 0xff
  * gets a block of that kind (spawned as 0x430800 does) with handler 0x44f700 and the period steps
  * of the table. *dealt is 1 when a row was dealt. Returns 0 on failure. */
-int vertrix_board_deal_first_row(void *board, size_t board_size, int32_t a, int32_t b,
-                                 const VertrixDealTable *table,
-                                 const VertrixFactoryServices *services,
-                                 VertrixBoardDestroy destroy, void *destroy_context,
-                                 uint32_t *dealt);
+int vertrix_board_deal_first_row(void *board, size_t board_size, int32_t a, int32_t b, const VertrixDealTable *table,
+                                 const VertrixFactoryServices *services, VertrixBoardDestroy destroy,
+                                 void *destroy_context, uint32_t *dealt);
 /* Original 0x431930: the second-row dealing routine described above. */
-int vertrix_board_deal_second_row(void *board, size_t board_size, int32_t a, int32_t b,
-                                  const VertrixDealTable *table,
-                                  const VertrixFactoryServices *services,
-                                  VertrixBoardDestroy destroy, void *destroy_context,
-                                  uint32_t *dealt);
+int vertrix_board_deal_second_row(void *board, size_t board_size, int32_t a, int32_t b, const VertrixDealTable *table,
+                                  const VertrixFactoryServices *services, VertrixBoardDestroy destroy,
+                                  void *destroy_context, uint32_t *dealt);
 
 /* Original0x433550: snapshot the slot kinds into +0x1de (as 0x4327e0) and find the smallest
  * distance k >= 1 at which no cell of kind 6 has a cell on the board at distance k in the
@@ -195,8 +179,7 @@ int vertrix_board_deal_second_row(void *board, size_t board_size, int32_t a, int
  * and 4 look up and down (rows 0..12) and 4 also looks up and down from every column that has a
  * neighbouring column (column > 0 and column < 4 each add the vertical check). *reach is k, the
  * original's result. Returns zero for an unresolvable object or short storage. */
-int vertrix_board_marker_reach(void *board, size_t board_size,
-                               const VertrixFactoryServices *services, uint32_t *reach);
+int vertrix_board_marker_reach(void *board, size_t board_size, const VertrixFactoryServices *services, uint32_t *reach);
 
 /* Original0x436150: with at least two markers equal to 1, draw two of them (the first draw below
  * the count over the markers in row order, the second below the count minus one over those left
@@ -206,7 +189,6 @@ int vertrix_board_marker_reach(void *board, size_t board_size,
  * period 5 and cleared counters; its handler is 0x44c860 when kind_class[old kind] equals
  * kind_class[new kind] (the table at 0x53bcc8) and 0x44d330 otherwise. *swapped is 1 when done.
  * Returns zero on failure. */
-int vertrix_board_swap_marked(void *board, size_t board_size, const uint8_t *kind_class,
-                              size_t kind_class_size, const VertrixFactoryServices *services,
-                              uint32_t *swapped);
+int vertrix_board_swap_marked(void *board, size_t board_size, const uint8_t *kind_class, size_t kind_class_size,
+                              const VertrixFactoryServices *services, uint32_t *swapped);
 #endif

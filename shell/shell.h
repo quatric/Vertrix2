@@ -13,8 +13,7 @@
 
 #include "vertrix_games.h"
 
-typedef struct
-{
+typedef struct {
     const VertrixGame *game;
     /* The picture's size before the first frame, and the shape it is shown at (0: the frame's
      * own; Vertrix's VGA modes fill a 4:3 screen). */
@@ -65,14 +64,12 @@ void shell_wait_frame(void);
 
 /* --- input --------------------------------------------------------------------------------- */
 
-enum
-{
+enum {
     SHELL_KEY,   /* code: a set 1 scan code, 0x100 for the E0 prefix */
     SHELL_BUTTON /* code: 0 left, 1 right, 2 middle */
 };
 
-typedef struct
-{
+typedef struct {
     int kind;
     unsigned code;
     int down;
@@ -86,8 +83,7 @@ int shell_input(ShellInput *input);
 int shell_pointer(int *x, int *y);
 
 /* Game controllers, the first two connected. */
-enum
-{
+enum {
     SHELL_PAD_UP = 1u << 0,
     SHELL_PAD_DOWN = 1u << 1,
     SHELL_PAD_LEFT = 1u << 2,

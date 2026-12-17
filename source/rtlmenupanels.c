@@ -2,9 +2,8 @@
 
 /* Menu panels with their entries. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -20,10 +19,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * given 0x4719a0 and added to 0x546730. eax the restored chain, edx kept. */
 uint32_t vertrix_port_menu_panel_make_4657f0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x38
-    };
+    enum { BELOW = 0x38 };
     static const uint32_t texts[5] = {0x50e4bb, 0x50e4ca, 0x50e4d9, 0x50e4e8, 0x50e4f7};
     static const uint32_t steps[5] = {0x4560c0, 0x4564e0, 0x4566d0, 0x456300, 0x4560c0};
     Port port;
@@ -54,8 +50,7 @@ uint32_t vertrix_port_menu_panel_make_4657f0(PORT_SIGNATURE)
     port_set16(&port, ebp, -0x20u, port_u16(&port, 0, 0x4f88ac) + 1);
     port_set32(&port, ebp, -0x18u, 0x6e);
     eax = CALL(0x4ca000, 0x160, 0xdc);
-    if (eax != 0)
-    {
+    if (eax != 0) {
         eax = CALL(0x4b5400, eax, vertrix_lift_edx);
     }
     panel = eax;
@@ -65,8 +60,7 @@ uint32_t vertrix_port_menu_panel_make_4657f0(PORT_SIGNATURE)
     ecx = port_u16(&port, ebp, -0x1cu);
     {
         uint32_t args[1] = {port_u16(&port, ebp, -0x18u)};
-        call_frame(&port, 0x4b54d0, panel, (uint32_t)(int32_t)(int16_t)edi, ebx, ecx, esi, edi, ebp,
-                   args, 1);
+        call_frame(&port, 0x4b54d0, panel, (uint32_t)(int32_t)(int16_t)edi, ebx, ecx, esi, edi, ebp, args, 1);
     }
     port_set16(&port, panel, 0x48, 0);
     CALL(0x4ac7b0, panel, 2);
@@ -83,28 +77,21 @@ uint32_t vertrix_port_menu_panel_make_4657f0(PORT_SIGNATURE)
     CALL(0x4ac910, panel, 0x4568c0);
     CALL(0x4719a0, panel, vertrix_lift_edx);
     CALL(0x4b5e70, 0x546730, panel);
-    for (index = 0; index < 5 && !port.env.failed; index++)
-    {
+    for (index = 0; index < 5 && !port.env.failed; index++) {
         uint32_t item = CALL(0x470b20, index, texts[index]);
         esi = item;
         CALL(0x4ac8f0, item, steps[index]);
         CALL(0x4ac910, item, 0x4568c0);
-        if (index == 0)
-        {
+        if (index == 0) {
             port_set16(&port, item, 0x15c, 1);
             port_set32(&port, item, 0x14c, port_u32(&port, 0, 0x4f7bc0));
-        }
-        else if (index == 4)
-        {
+        } else if (index == 4) {
             port_set32(&port, item, 0x14c, port_u32(&port, 0, 0x4f7bc4));
         }
-        if (index == 4)
-        {
+        if (index == 4) {
             CALL(0x4719a0, item, item);
             CALL(0x4b5e70, 0x546730, vertrix_lift_edx);
-        }
-        else
-        {
+        } else {
             CALL(0x4719a0, item, vertrix_lift_edx);
             CALL(0x4b5e70, 0x546730, item);
         }

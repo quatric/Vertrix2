@@ -6,8 +6,7 @@
 #include "piece.h"
 #include "timing.h"
 
-typedef struct
-{
+typedef struct {
     VertrixFallingPiece *piece;
     VertrixMotion *motion;
     VertrixRandom *random;

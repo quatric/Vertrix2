@@ -18,49 +18,41 @@ uint32_t vertrix_port_mixer_vibrato_40d090(PORT_SIGNATURE)
     uint32_t period;
     int32_t moved;
     port_open(&port, calls, services, globals, entry);
-    if (port_u32(&port, 0, 0x531b4c) == 0)
-    {
-        if ((port_u8(&port, channel, 4) & 0xf) != 0)
-        {
+    if (port_u32(&port, 0, 0x531b4c) == 0) {
+        if ((port_u8(&port, channel, 4) & 0xf) != 0) {
             port_set32(&port, channel, 0x44, port_u8(&port, channel, 4) & 0xf);
         }
         wave = port_u8(&port, channel, 4) >> 4;
-        if (wave == 0)
-        {
+        if (wave == 0) {
             return port_return(&port, 0, entry->edx);
         }
         port_set32(&port, channel, 0x48, wave << 2);
         return port_return(&port, wave << 2, entry->edx);
     }
     step = ((uint32_t)((int32_t)port_u32(&port, channel, 0x40) >> 2)) & 0x1f;
-    switch (port_u8(&port, channel, 0x3c) & 3)
-    {
-        case 0:
-            wave = port_u8(&port, 0, 0x4f7304 + step);
-            break;
-        case 1:
-            wave = step * 8;
-            if ((port_u8(&port, channel, 0x40) & 0x80) != 0)
-            {
-                wave ^= 0xff;
-            }
-            break;
-        case 2:
-            wave = 0xff;
-            break;
-        default:
-            wave = 0;
-            break;
+    switch (port_u8(&port, channel, 0x3c) & 3) {
+    case 0:
+        wave = port_u8(&port, 0, 0x4f7304 + step);
+        break;
+    case 1:
+        wave = step * 8;
+        if ((port_u8(&port, channel, 0x40) & 0x80) != 0) {
+            wave ^= 0xff;
+        }
+        break;
+    case 2:
+        wave = 0xff;
+        break;
+    default:
+        wave = 0;
+        break;
     }
     wave = (uint32_t)((int32_t)(wave * port_u32(&port, channel, 0x44)) >> 5);
     period = port_u32(&port, channel, 0x24);
-    if ((port_u8(&port, channel, 0x40) & 0x80) != 0)
-    {
+    if ((port_u8(&port, channel, 0x40) & 0x80) != 0) {
         moved = (int32_t)(period - wave);
         port_set32(&port, channel, 0x28, (uint32_t)(moved < 1 ? 1 : moved));
-    }
-    else
-    {
+    } else {
         moved = (int32_t)(period + wave);
         port_set32(&port, channel, 0x28, (uint32_t)(moved > 0x7cff ? 0x7cff : moved));
     }
@@ -81,22 +73,17 @@ uint32_t vertrix_port_mixer_volume_slide_40d250(PORT_SIGNATURE)
     uint32_t slide;
     int32_t volume;
     port_open(&port, calls, services, globals, entry);
-    if (port_u32(&port, 0, 0x531b4c) == 0)
-    {
-        if (port_u8(&port, channel, 4) != 0)
-        {
+    if (port_u32(&port, 0, 0x531b4c) == 0) {
+        if (port_u8(&port, channel, 4) != 0) {
             port_set8(&port, channel, 0x68, port_u8(&port, channel, 4));
         }
         return port_return(&port, channel, entry->edx);
     }
     slide = port_u8(&port, channel, 0x68);
-    if ((slide >> 4) != 0)
-    {
+    if ((slide >> 4) != 0) {
         volume = (int32_t)(port_u32(&port, channel, 0x10) + (slide >> 4));
         port_set32(&port, channel, 0x10, (uint32_t)(volume > 0x40 ? 0x40 : volume));
-    }
-    else
-    {
+    } else {
         volume = (int32_t)(port_u32(&port, channel, 0x10) - (slide & 0xf));
         port_set32(&port, channel, 0x10, (uint32_t)(volume < 0 ? 0 : volume));
     }

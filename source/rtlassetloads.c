@@ -4,9 +4,9 @@
 
 /* A call (with count stack arguments, nearest first) that leaves its eax and edx in *eax and
  * *edx; the eax. */
-static uint32_t load_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                          uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                          uint32_t ebp, const uint32_t *stack, unsigned count)
+static uint32_t load_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                          uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack,
+                          unsigned count)
 {
     *eax = port_call_registers(port, target, a, d, ebx, ecx, esi, edi, ebp, stack, count);
     *edx = vertrix_lift_edx;
@@ -26,22 +26,20 @@ static uint32_t extend16(uint32_t value)
 /* The parts of the object's width +0x208 and height +0x20c past the screen 0x5b9c8e/0x5b9c90
  * (none when not past) into +0x210 and +0x212, the scroll +0x214/+0x216 cleared; the first and
  * second registers take the screen words. */
-static uint32_t object_overhang(Port *port, uint32_t object, uint32_t eax, uint32_t *first,
-                                uint32_t *second, uint32_t *edx)
+static uint32_t object_overhang(Port *port, uint32_t object, uint32_t eax, uint32_t *first, uint32_t *second,
+                                uint32_t *edx)
 {
     *first = low16(*first, port_u16(port, 0, 0x5b9c8e));
     eax = low16(eax, port_u16(port, object, 0x208)) - *first;
     *edx = extend16(eax);
-    if ((int32_t)*edx <= 0)
-    {
+    if ((int32_t)*edx <= 0) {
         eax = 0;
     }
     port_set16(port, object, 0x210, eax);
     *second = low16(*second, port_u16(port, 0, 0x5b9c90));
     eax = low16(eax, port_u16(port, object, 0x20c)) - *second;
     *edx = extend16(eax);
-    if ((int32_t)*edx <= 0)
-    {
+    if ((int32_t)*edx <= 0) {
         eax = 0;
     }
     port_set16(port, object, 0x214, 0);
@@ -52,22 +50,19 @@ static uint32_t object_overhang(Port *port, uint32_t object, uint32_t eax, uint3
 
 /* The object's shown width +0x218 and height (returned, for +0x21a): its size, at most the
  * screen's; the steps +0x21c/+0x21e 1 and +0x226 0. */
-static uint32_t object_shown(Port *port, uint32_t object, uint32_t eax, uint32_t *ebx,
-                             uint32_t *edx)
+static uint32_t object_shown(Port *port, uint32_t object, uint32_t eax, uint32_t *ebx, uint32_t *edx)
 {
     *ebx = port_u16(port, 0, 0x5b9c8e);
     eax = low16(eax, port_u16(port, object, 0x208));
     *edx = extend16(eax);
-    if (!((int32_t)*edx < (int32_t)*ebx))
-    {
+    if (!((int32_t)*edx < (int32_t)*ebx)) {
         eax = *ebx;
     }
     port_set16(port, object, 0x218, eax);
     *edx = port_u16(port, 0, 0x5b9c90);
     eax = low16(eax, port_u16(port, object, 0x20c));
     *ebx = extend16(eax);
-    if (!((int32_t)*ebx < (int32_t)*edx))
-    {
+    if (!((int32_t)*ebx < (int32_t)*edx)) {
         eax = *edx;
     }
     port_set16(port, object, 0x21c, 1);
@@ -90,10 +85,7 @@ static uint32_t object_shown(Port *port, uint32_t object, uint32_t eax, uint32_t
  * kept. */
 uint32_t vertrix_port_object_picture_load_441600(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x144
-    };
+    enum { BELOW = 0x144 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -107,8 +99,7 @@ uint32_t vertrix_port_object_picture_load_441600(PORT_SIGNATURE)
     uint32_t edi = 1;
     uint32_t first;
     uint32_t header;
-#define CALL(target, a, d)                                                                         \
-    load_call(&port, &eax, &edx, target, a, d, ebx, ecx, object, edi, ebp, NULL, 0)
+#define CALL(target, a, d) load_call(&port, &eax, &edx, target, a, d, ebx, ecx, object, edi, ebp, NULL, 0)
     port_open_stack(&port, stack, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, 0, entry->ebp);
     port_set32(&port, ebp, -4u, entry->ebx);
@@ -139,27 +130,21 @@ uint32_t vertrix_port_object_picture_load_441600(PORT_SIGNATURE)
     edi = first;
     ebx = first;
     CALL(0x489d00, port_u32(&port, ebp, -0x18u), 0x50e132);
-    if (first == 1 || eax == 1)
-    {
-        if (first == 1)
-        {
+    if (first == 1 || eax == 1) {
+        if (first == 1) {
             CALL(0x474490, object, 0x5b9c60);
-        }
-        else
-        {
+        } else {
             CALL(0x48ad00, object, 0x5b9c60);
         }
         port_set32(&port, object, 0x268, eax);
         edx = port_u32(&port, object, 0x268);
-        if (edx == 0)
-        {
+        if (edx == 0) {
             CALL(0x4ca210, ebp - 0x18, 0);
             CALL(0x48a670, stream, 0);
             goto done;
         }
         edi = object + 0x104;
-        if (CALL(0x489d00, edi, 0x50e137) == 0)
-        {
+        if (CALL(0x489d00, edi, 0x50e137) == 0) {
             port_set32(&port, object, 0x274, CALL(0x4816f0, edi, 0));
             port_set32(&port, object, 0x278, CALL(0x4816f0, edi, 0));
         }
@@ -176,14 +161,12 @@ uint32_t vertrix_port_object_picture_load_441600(PORT_SIGNATURE)
         CALL(0x4cda10, eax, edx);
         goto done;
     }
-    if (CALL(0x489d00, port_u32(&port, ebp, -0x18u), 0x50e138) != 1)
-    {
+    if (CALL(0x489d00, port_u32(&port, ebp, -0x18u), 0x50e138) != 1) {
         CALL(0x4cda10, eax, edx);
         goto done;
     }
     ebx = port_u32(&port, 0, 0x5466c8);
-    if (CALL(0x48a710, stream, object) == 0)
-    {
+    if (CALL(0x48a710, stream, object) == 0) {
         CALL(0x4ca210, ebp - 0x18, 0);
         CALL(0x48a670, stream, 0);
         goto done;
@@ -202,8 +185,7 @@ uint32_t vertrix_port_object_picture_load_441600(PORT_SIGNATURE)
     port_set8(&port, object, 0x224, port_u8(&port, header, 0xc));
     port_set8(&port, object, 0x228, port_u8(&port, header, 0xd));
     CALL(0x441120, header, (edx & ~0xffu) | port_u8(&port, header, 0x1c));
-    if ((edx & 0xff) != 4)
-    {
+    if ((edx & 0xff) != 4) {
         CALL(0x4ca210, ebp - 0x18, 0);
         CALL(0x48a670, stream, 0);
         goto done;
@@ -213,13 +195,11 @@ uint32_t vertrix_port_object_picture_load_441600(PORT_SIGNATURE)
     edx = port_u32(&port, object, 0x208);
     port_set32(&port, object, 0x268, eax);
     port_set32(&port, object, 0x274, CALL(0x481580, stream, edx));
-    if (port_u8(&port, object, 0x220) == 1)
-    {
+    if (port_u8(&port, object, 0x220) == 1) {
         ebx = port_u32(&port, object, 0x20c);
         port_set32(&port, object, 0x270, CALL(0x481580, stream, port_u32(&port, object, 0x208)));
     }
-    if (port_u8(&port, object, 0x222) == 1)
-    {
+    if (port_u8(&port, object, 0x222) == 1) {
         ebx = port_u32(&port, object, 0x20c);
         port_set32(&port, object, 0x26c, CALL(0x481580, stream, port_u32(&port, object, 0x208)));
     }

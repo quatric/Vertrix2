@@ -37,16 +37,13 @@ static void GetFileTitleA(Cpu *c)
     char path[260];
     v3_read_string(ARG(0), path, sizeof path);
     const char *title = path;
-    for (const char *p = path; *p; ++p)
-    {
-        if (*p == '\\' || *p == '/' || *p == ':')
-        {
+    for (const char *p = path; *p; ++p) {
+        if (*p == '\\' || *p == '/' || *p == ':') {
             title = p + 1;
         }
     }
     uint32_t needed = (uint32_t)strlen(title) + 1u;
-    if (!ARG(1) || ARG(2) < needed)
-    {
+    if (!ARG(1) || ARG(2) < needed) {
         STDCALL_RETURN(3, needed);
     }
     v3_write_string(ARG(1), title, ARG(2));
@@ -75,8 +72,7 @@ const V3Export v3_shell32[] = {{"DragAcceptFiles", DragAcceptFiles},
                                {NULL, NULL}};
 
 /* COMCTL32 is imported by ordinal: 17 is InitCommonControls. */
-const V3Export v3_comctl32[] = {
-    {"#17", InitCommonControls}, {"InitCommonControls", InitCommonControls}, {NULL, NULL}};
+const V3Export v3_comctl32[] = {{"#17", InitCommonControls}, {"InitCommonControls", InitCommonControls}, {NULL, NULL}};
 
 const V3Export v3_comdlg32[] = {{"GetFileTitleA", GetFileTitleA}, {NULL, NULL}};
 

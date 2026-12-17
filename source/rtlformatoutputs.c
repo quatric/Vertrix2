@@ -1,7 +1,6 @@
 #include "rtlformatoutputs.h"
 
-enum
-{
+enum {
     /* The stream: its extension, its flags (dword, the error bits 0x30 in the low byte and the
      * unbuffered bit 4 of the second byte), and its lock handle. */
     STREAM_EXTENSION = 8,
@@ -43,17 +42,15 @@ uint32_t vertrix_port_rtl_format_output_4e2434(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t stream = entry->eax;
 
-    port_call(&port, port_u32(&port, LOCK, 0), port_u32(&port, stream, STREAM_LOCK), entry->edx,
-              entry->ebx, entry->ecx);
+    port_call(&port, port_u32(&port, LOCK, 0), port_u32(&port, stream, STREAM_LOCK), entry->edx, entry->ebx,
+              entry->ecx);
     const uint32_t format = vertrix_lift_edx;
     uint32_t extension = port_u32(&port, stream, STREAM_EXTENSION);
     const uint32_t orientation = port_u32(&port, extension, EXTENSION_ORIENTATION);
-    if (orientation != BYTE_ORIENTED)
-    {
-        if (orientation != 0)
-        {
-            port_call(&port, port_u32(&port, UNLOCK, 0), port_u32(&port, stream, STREAM_LOCK),
-                      format, entry->ebx, orientation);
+    if (orientation != BYTE_ORIENTED) {
+        if (orientation != 0) {
+            port_call(&port, port_u32(&port, UNLOCK, 0), port_u32(&port, stream, STREAM_LOCK), format, entry->ebx,
+                      orientation);
             return port_return(&port, 0, 0);
         }
         port_set32(&port, extension, EXTENSION_ORIENTATION, BYTE_ORIENTED);
@@ -63,29 +60,24 @@ uint32_t vertrix_port_rtl_format_output_4e2434(PORT_SIGNATURE)
     port_set8(&port, stream, STREAM_FLAGS, flags & ~ERROR_BITS);
     const uint32_t errors = flags & ERROR_BITS;
     extension = port_u32(&port, stream, STREAM_EXTENSION);
-    if (port_u32(&port, extension, EXTENSION_BUFFER) == 0)
-    {
+    if (port_u32(&port, extension, EXTENSION_BUFFER) == 0) {
         port_call(&port, ALLOCATE_BUFFER, stream, 0, 0, 0);
     }
 
     const int unbuffered = (port_u8(&port, stream, STREAM_MODE) & UNBUFFERED) != 0;
-    if (unbuffered)
-    {
-        port_set8(&port, stream, STREAM_MODE,
-                  (port_u8(&port, stream, STREAM_MODE) & ~BUFFER_BITS) | BUFFERED);
+    if (unbuffered) {
+        port_set8(&port, stream, STREAM_MODE, (port_u8(&port, stream, STREAM_MODE) & ~BUFFER_BITS) | BUFFERED);
     }
     uint32_t count = port_call(&port, PRINT, stream, format, entry->ebx, STREAM_WRITE);
     uint32_t unlock_ebx = entry->ebx;
-    if (unbuffered)
-    {
+    if (unbuffered) {
         /* bl carries the mode byte the original builds in it. */
         const uint32_t mode = (port_u8(&port, stream, STREAM_MODE) & ~BUFFER_BITS) | UNBUFFERED;
         port_set8(&port, stream, STREAM_MODE, mode);
         unlock_ebx = (unlock_ebx & 0xffffff00u) | mode;
         port_call(&port, FLUSH, stream, 0, 0, 0);
     }
-    if (port_u8(&port, stream, STREAM_FLAGS) & STREAM_ERROR)
-    {
+    if (port_u8(&port, stream, STREAM_FLAGS) & STREAM_ERROR) {
         count = 0xffffffffu;
     }
     const uint32_t lock = port_u32(&port, stream, STREAM_LOCK);

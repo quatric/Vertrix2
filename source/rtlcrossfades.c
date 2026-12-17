@@ -2,8 +2,7 @@
 
 /* Two surfaces crossfaded into a third. */
 
-enum
-{
+enum {
     DEPTH = 0x558ac4,
     FORMAT = 0x558ac5,
     FIRST = 0x55f1f0,
@@ -42,8 +41,7 @@ static uint32_t blend(Port *port, uint32_t first, uint32_t second)
     uint32_t a = g32(port, FIRST);
     uint32_t b = g32(port, SECOND);
     uint32_t red = port_u8(port, a, (first >> 16) & 0xff) + port_u8(port, b, (second >> 16) & 0xff);
-    uint32_t green =
-        port_u8(port, a, (first & 0xffff) >> 8) + port_u8(port, b, (second & 0xffff) >> 8);
+    uint32_t green = port_u8(port, a, (first & 0xffff) >> 8) + port_u8(port, b, (second & 0xffff) >> 8);
     uint32_t blue = port_u8(port, a, first & 0xff) + port_u8(port, b, second & 0xff);
     return (red << 16) | (green << 8) | blue;
 }
@@ -143,10 +141,7 @@ static void set_tables(Port *port, uint32_t level)
  * at 0x558aa0, 0x558ab4 and 0x558a98. eax and edx as the original leaves them. */
 uint32_t vertrix_port_surface_crossfade_47ab70(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x24
-    };
+    enum { BELOW = 0x24 };
     Port port;
     uint32_t target = entry->eax;
     uint32_t first = entry->edx;
@@ -167,58 +162,45 @@ uint32_t vertrix_port_surface_crossfade_47ab70(PORT_SIGNATURE)
     ebp = g32(&port, 0x558a98);
     port_set8(&port, 0, DEPTH, port_u8(&port, target, 0xc));
     port_set8(&port, 0, FORMAT, port_u8(&port, target, 0xd));
-    if (port_u32(&port, target, 0x10) == 0 && port_u32(&port, first, 0x10) == 0 &&
-        port_u32(&port, second, 0x10) == 0)
-    {
+    if (port_u32(&port, target, 0x10) == 0 && port_u32(&port, first, 0x10) == 0 && port_u32(&port, second, 0x10) == 0) {
         esi = port_u32(&port, target, 4) * port_u32(&port, target, 8);
         set_tables(&port, entry->ecx);
         depth = port_u8(&port, 0, DEPTH);
-        if (depth == 4)
-        {
+        if (depth == 4) {
             s32(&port, TARGET32, port_u32(&port, target, 0));
             s32(&port, FIRST32, port_u32(&port, first, 0));
             eax = port_u32(&port, second, 0);
             s32(&port, SECOND32, eax);
-            for (; esi != 0 && !port.env.failed; esi--)
-            {
+            for (; esi != 0 && !port.env.failed; esi--) {
                 pixel32(&port);
                 eax = g32(&port, SECOND32);
                 edx = g32(&port, FIRST32);
             }
-        }
-        else if (depth == 2)
-        {
+        } else if (depth == 2) {
             s32(&port, TARGET16, port_u32(&port, target, 0));
             format = port_u8(&port, 0, FORMAT);
             eax = port_u32(&port, second, 0);
             ebp = port_u32(&port, first, 0);
             s32(&port, SECOND16, eax);
-            if (format == 2 || format == 1)
-            {
-                for (; esi != 0 && !port.env.failed; esi--)
-                {
+            if (format == 2 || format == 1) {
+                for (; esi != 0 && !port.env.failed; esi--) {
                     pixel16(&port, &ebp, format == 2, &edi);
                     eax = g32(&port, SECOND16);
                     edx = g32(&port, TARGET16);
                 }
             }
-        }
-        else if (depth == 1)
-        {
+        } else if (depth == 1) {
             s32(&port, TARGET8, port_u32(&port, target, 0));
             s32(&port, FIRST8, port_u32(&port, first, 0));
             eax = port_u32(&port, second, 0);
             s32(&port, SECOND8, eax);
-            for (; esi != 0 && !port.env.failed; esi--)
-            {
+            for (; esi != 0 && !port.env.failed; esi--) {
                 pixel8(&port, &edi);
                 eax = g32(&port, FIRST8);
                 edx = g32(&port, SECOND8);
             }
         }
-    }
-    else
-    {
+    } else {
         s32(&port, COLUMNS, port_u32(&port, target, 4));
         s32(&port, TARGET_SKIP, port_u32(&port, target, 0x18));
         s32(&port, FIRST_SKIP, port_u32(&port, first, 0x18));
@@ -226,16 +208,13 @@ uint32_t vertrix_port_surface_crossfade_47ab70(PORT_SIGNATURE)
         s32(&port, ROWS, port_u32(&port, target, 8));
         set_tables(&port, entry->ecx);
         depth = port_u8(&port, 0, DEPTH);
-        if (depth == 4)
-        {
+        if (depth == 4) {
             s32(&port, TARGET32, port_u32(&port, target, 0));
             s32(&port, FIRST32, port_u32(&port, first, 0));
             eax = port_u32(&port, second, 0);
             s32(&port, SECOND32, eax);
-            while (g32(&port, ROWS) != 0 && !port.env.failed)
-            {
-                for (esi = g32(&port, COLUMNS); esi != 0 && !port.env.failed; esi--)
-                {
+            while (g32(&port, ROWS) != 0 && !port.env.failed) {
+                for (esi = g32(&port, COLUMNS); esi != 0 && !port.env.failed; esi--) {
                     pixel32(&port);
                 }
                 s32(&port, TARGET32, g32(&port, TARGET32) + g32(&port, TARGET_SKIP));
@@ -245,20 +224,15 @@ uint32_t vertrix_port_surface_crossfade_47ab70(PORT_SIGNATURE)
                 edx = g32(&port, ROWS) - 1;
                 s32(&port, ROWS, edx);
             }
-        }
-        else if (depth == 2)
-        {
+        } else if (depth == 2) {
             s32(&port, TARGET16, port_u32(&port, target, 0));
             format = port_u8(&port, 0, FORMAT);
             eax = port_u32(&port, second, 0);
             ebp = port_u32(&port, first, 0);
             s32(&port, SECOND16, eax);
-            if (format == 2 || format == 1)
-            {
-                while (g32(&port, ROWS) != 0 && !port.env.failed)
-                {
-                    for (esi = g32(&port, COLUMNS); esi != 0 && !port.env.failed; esi--)
-                    {
+            if (format == 2 || format == 1) {
+                while (g32(&port, ROWS) != 0 && !port.env.failed) {
+                    for (esi = g32(&port, COLUMNS); esi != 0 && !port.env.failed; esi--) {
                         pixel16(&port, &ebp, format == 2, &edi);
                     }
                     s32(&port, TARGET16, g32(&port, TARGET16) + g32(&port, TARGET_SKIP));
@@ -269,17 +243,13 @@ uint32_t vertrix_port_surface_crossfade_47ab70(PORT_SIGNATURE)
                     s32(&port, ROWS, eax);
                 }
             }
-        }
-        else if (depth == 1)
-        {
+        } else if (depth == 1) {
             s32(&port, TARGET8, port_u32(&port, target, 0));
             s32(&port, FIRST8, port_u32(&port, first, 0));
             eax = port_u32(&port, second, 0);
             s32(&port, SECOND8, eax);
-            while (g32(&port, ROWS) != 0 && !port.env.failed)
-            {
-                for (esi = g32(&port, COLUMNS); esi != 0 && !port.env.failed; esi--)
-                {
+            while (g32(&port, ROWS) != 0 && !port.env.failed) {
+                for (esi = g32(&port, COLUMNS); esi != 0 && !port.env.failed; esi--) {
                     pixel8(&port, &edi);
                 }
                 eax = g32(&port, TARGET_SKIP);

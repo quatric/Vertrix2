@@ -1,7 +1,6 @@
 #include "rtlunwindstates.h"
 
-enum
-{
+enum {
     /* The walker: its context (+0: the frame record +4 and the state table +8), the current state,
      * the target state and flags (+0xc, +0xd bit 0: run the cleanups). */
     WALKER_CONTEXT = 0,
@@ -37,60 +36,48 @@ static uint32_t walk(Port *port, uint32_t walker, uint32_t state, uint32_t ecx)
 {
     uint32_t entry_address;
     uint32_t edx;
-    for (;;)
-    {
+    for (;;) {
         const uint32_t context = port_u32(port, walker, WALKER_CONTEXT);
         uint32_t objects = port_u32(port, context, CONTEXT_FRAME);
-        entry_address =
-            port_call(port, STATE_ENTRY, port_u32(port, context, CONTEXT_TABLE), state, state, ecx);
+        entry_address = port_call(port, STATE_ENTRY, port_u32(port, context, CONTEXT_TABLE), state, state, ecx);
         edx = vertrix_lift_edx;
-        if (state == port_u32(port, walker, WALKER_TARGET) ||
-            port_u32(port, entry_address, 0) != 0 || port->env.failed)
-        {
+        if (state == port_u32(port, walker, WALKER_TARGET) || port_u32(port, entry_address, 0) != 0 ||
+            port->env.failed) {
             break;
         }
         ecx = port_u32(port, entry_address, ACTION_ARGUMENT);
         const uint32_t kind = (port_u8(port, ecx, 0) - 1) & 0xff;
-        if (kind >= KINDS)
-        {
+        if (kind >= KINDS) {
             port_call(port, BAD_KIND, (entry_address & 0xffffff00u) | kind, edx, state, ecx);
             edx = vertrix_lift_edx;
             break;
         }
-        if (kind == KIND_JUMP - 1)
-        {
+        if (kind == KIND_JUMP - 1) {
             state = port_u32(port, ecx, ACTION_ARGUMENT);
             continue;
         }
-        if (kind == KIND_TEST - 1)
-        {
-            const uint32_t live = port_call(port, OBJECT_LIVE, objects + FRAME_OBJECTS,
-                                            port_u32(port, ecx, ACTION_ARGUMENT), state, ecx);
+        if (kind == KIND_TEST - 1) {
+            const uint32_t live =
+                port_call(port, OBJECT_LIVE, objects + FRAME_OBJECTS, port_u32(port, ecx, ACTION_ARGUMENT), state, ecx);
             state = port_u32(port, ecx, (live & 0xff) != 0 ? ACTION_TRUE : ACTION_FALSE);
             continue;
         }
-        if (kind != KIND_OBJECT - 1)
-        {
+        if (kind != KIND_OBJECT - 1) {
             break;
         }
         objects += FRAME_OBJECTS;
-        const uint32_t live =
-            port_call(port, OBJECT_LIVE, objects, port_u32(port, ecx, ACTION_ARGUMENT), state, ecx);
+        const uint32_t live = port_call(port, OBJECT_LIVE, objects, port_u32(port, ecx, ACTION_ARGUMENT), state, ecx);
         edx = vertrix_lift_edx;
-        if ((live & 0xff) == 0)
-        {
+        if ((live & 0xff) == 0) {
             state--;
-            if (state == port_u32(port, walker, WALKER_TARGET))
-            {
+            if (state == port_u32(port, walker, WALKER_TARGET)) {
                 break;
             }
             state--;
             continue;
         }
-        if ((port_u8(port, walker, WALKER_FLAGS) & FLAG_CLEANUP) != 0)
-        {
-            port_call(port, OBJECT_CLEANUP, objects, port_u32(port, ecx, ACTION_ARGUMENT), state,
-                      ecx);
+        if ((port_u8(port, walker, WALKER_FLAGS) & FLAG_CLEANUP) != 0) {
+            port_call(port, OBJECT_CLEANUP, objects, port_u32(port, ecx, ACTION_ARGUMENT), state, ecx);
             edx = vertrix_lift_edx;
         }
         state--;
@@ -123,8 +110,7 @@ uint32_t vertrix_port_rtl_unwind_begin_4e0b7c(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t walker = entry->eax;
     port_set32(&port, walker, WALKER_CONTEXT, entry->edx);
-    const uint32_t first =
-        port_u32(&port, port_u32(&port, entry->edx, CONTEXT_FRAME), CONTEXT_FIRST);
+    const uint32_t first = port_u32(&port, port_u32(&port, entry->edx, CONTEXT_FRAME), CONTEXT_FIRST);
     port_set32(&port, walker, WALKER_TARGET, 0);
     port_set8(&port, walker, WALKER_KIND, 0);
     port_set32(&port, walker, WALKER_STATE, first);

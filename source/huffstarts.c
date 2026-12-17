@@ -27,28 +27,23 @@ uint32_t vertrix_port_huffman_start_pass_4bba40(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     entropy = port_u32(&port, cinfo, 0x1bc);
     if (port_u32(&port, cinfo, 0x190) != 0 || port_u32(&port, cinfo, 0x194) != 0x3f ||
-        port_u32(&port, cinfo, 0x198) != 0 || port_u32(&port, cinfo, 0x19c) != 0)
-    {
+        port_u32(&port, cinfo, 0x198) != 0 || port_u32(&port, cinfo, 0x19c) != 0) {
         port_set32(&port, port_u32(&port, cinfo, 0), 0x14, 0x7a);
         error = port_u32(&port, cinfo, 0);
-        port_call_with(&port, port_u32(&port, error, 4), cinfo, 0xffffffffu, entry->ebx, error,
-                       cinfo, edi, entry->esp - 4);
+        port_call_with(&port, port_u32(&port, error, 4), cinfo, 0xffffffffu, entry->ebx, error, cinfo, edi,
+                       entry->esp - 4);
     }
     ci = 0;
-    if ((int32_t)port_u32(&port, cinfo, 0x148) > 0)
-    {
+    if ((int32_t)port_u32(&port, cinfo, 0x148) > 0) {
         place = cinfo;
         dc = entropy;
-        do
-        {
+        do {
             component = port_u32(&port, place, 0x14c);
             value = port_u32(&port, component, 0x14);
             edi = port_u32(&port, component, 0x18);
-            port_call_with(&port, 0x4bbc00, cinfo, 1, value, entropy + 0x28 + value * 4, cinfo, edi,
-                           entry->esp - 4);
+            port_call_with(&port, 0x4bbc00, cinfo, 1, value, entropy + 0x28 + value * 4, cinfo, edi, entry->esp - 4);
             ac = edi;
-            port_call_with(&port, 0x4bbc00, cinfo, 0, ac, entropy + 0x38 + ac * 4, cinfo, ci,
-                           entry->esp - 4);
+            port_call_with(&port, 0x4bbc00, cinfo, 0, ac, entropy + 0x38 + ac * 4, cinfo, ci, entry->esp - 4);
             ci++;
             edi = ci;
             port_set32(&port, dc, 0x14, 0);
@@ -56,25 +51,17 @@ uint32_t vertrix_port_huffman_start_pass_4bba40(PORT_SIGNATURE)
             place += 4;
         } while ((int32_t)ci < (int32_t)port_u32(&port, cinfo, 0x148) && !port.env.failed);
     }
-    if ((int32_t)port_u32(&port, cinfo, 0x164) > 0)
-    {
+    if ((int32_t)port_u32(&port, cinfo, 0x164) > 0) {
         place = entropy;
         block = 0;
-        do
-        {
-            component =
-                port_u32(&port, cinfo, port_u32(&port, cinfo + block * 4, 0x168) * 4 + 0x14c);
-            port_set32(&port, place, 0x48,
-                       port_u32(&port, port_u32(&port, component, 0x14) * 4 + entropy, 0x28));
-            port_set32(&port, place, 0x70,
-                       port_u32(&port, port_u32(&port, component, 0x18) * 4 + entropy, 0x38));
-            if (port_u32(&port, component, 0x30) != 0)
-            {
+        do {
+            component = port_u32(&port, cinfo, port_u32(&port, cinfo + block * 4, 0x168) * 4 + 0x14c);
+            port_set32(&port, place, 0x48, port_u32(&port, port_u32(&port, component, 0x14) * 4 + entropy, 0x28));
+            port_set32(&port, place, 0x70, port_u32(&port, port_u32(&port, component, 0x18) * 4 + entropy, 0x38));
+            if (port_u32(&port, component, 0x30) != 0) {
                 port_set32(&port, place, 0x98, 1);
                 port_set32(&port, place, 0xc0, (int32_t)port_u32(&port, component, 0x24) > 1);
-            }
-            else
-            {
+            } else {
                 port_set32(&port, place, 0xc0, 0);
                 port_set32(&port, place, 0x98, 0);
             }

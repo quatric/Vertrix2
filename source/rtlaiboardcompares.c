@@ -2,8 +2,7 @@
 
 /* The computer player's look at both boards before it picks a move. */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot: its callees fill and read these locals by
      * address. */
     BELOW = 0x14c,
@@ -78,14 +77,12 @@ uint32_t vertrix_port_ai_compare_player_boards_427850(PORT_SIGNATURE)
         mode,
     };
     port_call_stack(&port, MOTION_SET, ai, port_u32(&port, player, PLAYER_SPEED_Y),
-                    port_u32(&port, opponent, PLAYER_SPEED_Y),
-                    port_u32(&port, player, PLAYER_SPEED_X), motion, 5);
+                    port_u32(&port, opponent, PLAYER_SPEED_Y), port_u32(&port, player, PLAYER_SPEED_X), motion, 5);
 
     const uint32_t search_arguments[2] = {frame - RESULT, port_u32(&port, ai, AI_DEPTH)};
     port_call_stack(&port, SEARCH, ai, player, search, mode, search_arguments, 2);
 
     const uint32_t depth = port_u32(&port, ai, AI_DEPTH);
-    const uint32_t result =
-        port_call_stack(&port, CHOOSE, ai, search, ai + AI_BEST, choices, &depth, 1);
+    const uint32_t result = port_call_stack(&port, CHOOSE, ai, search, ai + AI_BEST, choices, &depth, 1);
     return port_return(&port, result, 0);
 }

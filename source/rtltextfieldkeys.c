@@ -5,8 +5,7 @@
  * character is inserted when the field takes it. Rejecting a character throws (0x4cda10), which the
  * loop's own try block catches; the lifted runtime returns from the throw, and the loop goes on. */
 
-enum
-{
+enum {
     BELOW = 0x3c, /* the locals, down to the exception record at ebp - 0x38 */
 
     KEYS = 0x54d640,
@@ -63,13 +62,11 @@ enum
 
 /* The locals each loop keeps at its own offsets below ebp: the character read, the field's text
  * copied for a key, the text copied for a character and the character as a string. */
-typedef struct
-{
+typedef struct {
     uint32_t event, text, char_text, char_string;
 } Locals;
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t field;
     uint32_t frame;
@@ -117,8 +114,7 @@ static uint32_t event(Field *f)
 static void on_change(Field *f, uint32_t ebx)
 {
     const uint32_t handler = port_u32(f->port, f->field, FIELD_ON_CHANGE);
-    if (handler != 0)
-    {
+    if (handler != 0) {
         call(f, handler, text(f), f->field, ebx);
     }
 }
@@ -141,8 +137,7 @@ static int character_allowed(Field *f)
     call(f, STRING_ASSIGN, local(f, f->at.char_text), text(f), 0);
     call(f, STRING_OF_CHAR, local(f, f->at.char_string), event(f) & 0xff, 1);
     const uint32_t c = event(f);
-    if (port_u32(f->port, NO_AT_SIGN, 0) == 0 && c == '@')
-    {
+    if (port_u32(f->port, NO_AT_SIGN, 0) == 0 && c == '@') {
         return 0;
     }
     return c == ' ' || call(f, FIELD_TAKES, f->field, c & 0xff, 1) != 0;
@@ -151,8 +146,7 @@ static int character_allowed(Field *f)
 /* Inserts the character: the cursor moves right when it went in. */
 static void insert(Field *f)
 {
-    if (call(f, FIELD_INSERT, f->field, port_u32(f->port, local(f, f->at.char_string), 0), 1) == 1)
-    {
+    if (call(f, FIELD_INSERT, f->field, port_u32(f->port, local(f, f->at.char_string), 0), 1) == 1) {
         on_field(f, FIELD_RIGHT);
     }
 }
@@ -160,31 +154,29 @@ static void insert(Field *f)
 /* The editing keys; anything else is ignored. */
 static void edit_key(Field *f, uint32_t key)
 {
-    switch (key)
-    {
-        case KEY_LEFT:
+    switch (key) {
+    case KEY_LEFT:
+        on_field(f, FIELD_LEFT);
+        break;
+    case KEY_RIGHT:
+        on_field(f, FIELD_RIGHT);
+        break;
+    case KEY_HOME:
+        on_field(f, FIELD_HOME);
+        break;
+    case KEY_END:
+        on_field(f, FIELD_END);
+        break;
+    case KEY_DELETE:
+        on_field(f, FIELD_DELETE);
+        break;
+    case KEY_BACKSPACE:
+        if (on_field(f, FIELD_BACKSPACE) == 1) {
             on_field(f, FIELD_LEFT);
-            break;
-        case KEY_RIGHT:
-            on_field(f, FIELD_RIGHT);
-            break;
-        case KEY_HOME:
-            on_field(f, FIELD_HOME);
-            break;
-        case KEY_END:
-            on_field(f, FIELD_END);
-            break;
-        case KEY_DELETE:
-            on_field(f, FIELD_DELETE);
-            break;
-        case KEY_BACKSPACE:
-            if (on_field(f, FIELD_BACKSPACE) == 1)
-            {
-                on_field(f, FIELD_LEFT);
-            }
-            break;
-        default:
-            break;
+        }
+        break;
+    default:
+        break;
     }
     call(f, STRING_RELEASE, local(f, f->at.text), 0, 0);
 }
@@ -223,36 +215,29 @@ uint32_t vertrix_port_text_field_key_handler_444e00(PORT_SIGNATURE)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     Field f;
     open_field(&f, &port, entry, (Locals){0x1c, 0x24, 0x18, 0x20});
-    for (;;)
-    {
+    for (;;) {
         const uint32_t key = read_key(&f);
-        if (key == 0)
-        {
-            if (event(&f) == 0 || port.env.failed)
-            {
+        if (key == 0) {
+            if (event(&f) == 0 || port.env.failed) {
                 return port_return(&port, port.env.chain, entry->edx);
             }
-            if (character_allowed(&f) && !(port_u32(&port, f.field, FIELD_KIND) == NUMBER_FIELD &&
-                                           (event(&f) < '0' || event(&f) > '9')))
-            {
+            if (character_allowed(&f) &&
+                !(port_u32(&port, f.field, FIELD_KIND) == NUMBER_FIELD && (event(&f) < '0' || event(&f) > '9'))) {
                 insert(&f);
             }
             throw_reject(&f);
             continue;
         }
         call(&f, STRING_ASSIGN, local(&f, f.at.text), text(&f), key);
-        if (key == KEY_ESCAPE)
-        {
+        if (key == KEY_ESCAPE) {
             close_field(&f, 0x444c80);
             on_field(&f, FIELD_CLOSE);
             finish(&f);
             return port_return(&port, port.env.chain, entry->edx);
         }
-        if (key == KEY_ENTER || key == KEY_PAD_ENTER)
-        {
+        if (key == KEY_ENTER || key == KEY_PAD_ENTER) {
             close_field(&f, 0x444c80);
-            if (call(&f, STRING_EQUAL, port_u32(&port, local(&f, f.at.text), 0), 0x50e16a, 0) == 0)
-            {
+            if (call(&f, STRING_EQUAL, port_u32(&port, local(&f, f.at.text), 0), 0x50e16a, 0) == 0) {
                 on_field(&f, FIELD_COMMIT);
             }
             on_change(&f, port_u32(&port, f.field, FIELD_ON_CHANGE));
@@ -272,24 +257,17 @@ uint32_t vertrix_port_text_field_key_handler_445350(PORT_SIGNATURE)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     Field f;
     open_field(&f, &port, entry, (Locals){0x20, 0x1c, 0x18, 0x24});
-    for (;;)
-    {
+    for (;;) {
         const uint32_t key = read_key(&f);
-        if (key == 0)
-        {
-            if (event(&f) == 0 || port.env.failed)
-            {
+        if (key == 0) {
+            if (event(&f) == 0 || port.env.failed) {
                 return port_return(&port, port.env.chain, entry->edx);
             }
-            if (character_allowed(&f))
-            {
+            if (character_allowed(&f)) {
                 const uint32_t string = port_u32(&port, local(&f, f.at.char_string), 0);
-                if (call(&f, FIELD_INSERT, f.field, string, 1) == 1)
-                {
+                if (call(&f, FIELD_INSERT, f.field, string, 1) == 1) {
                     on_field(&f, FIELD_RIGHT);
-                }
-                else if (on_field(&f, FIELD_FULL) == 1)
-                {
+                } else if (on_field(&f, FIELD_FULL) == 1) {
                     on_change(&f, port_u32(&port, f.field, FIELD_ON_CHANGE));
                     call(&f, STRING_SET, text_slot(&f), 0x50e16c, 1);
                     on_field(&f, FIELD_HOME);
@@ -300,15 +278,13 @@ uint32_t vertrix_port_text_field_key_handler_445350(PORT_SIGNATURE)
             continue;
         }
         call(&f, STRING_ASSIGN, local(&f, f.at.text), text(&f), key);
-        if (key == KEY_ESCAPE)
-        {
+        if (key == KEY_ESCAPE) {
             close_field(&f, 0x4451d0);
             on_field(&f, FIELD_CLOSE);
             finish(&f);
             return port_return(&port, port.env.chain, entry->edx);
         }
-        if (key == KEY_ENTER || key == KEY_PAD_ENTER)
-        {
+        if (key == KEY_ENTER || key == KEY_PAD_ENTER) {
             close_field(&f, 0x4451d0);
             on_change(&f, key);
             call(&f, STRING_SET, text_slot(&f), 0x50e16b, key);
@@ -338,35 +314,27 @@ uint32_t vertrix_port_text_field_key_input_45c9a0(PORT_SIGNATURE)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     Field f;
     open_field(&f, &port, entry, (Locals){0x24, 0x20, 0x1c, 0x18});
-    for (;;)
-    {
+    for (;;) {
         const uint32_t key = read_key(&f);
-        if (key == 0)
-        {
-            if (event(&f) == 0 || port.env.failed)
-            {
+        if (key == 0) {
+            if (event(&f) == 0 || port.env.failed) {
                 return port_return(&port, port.env.chain, entry->edx);
             }
-            if (character_allowed(&f))
-            {
+            if (character_allowed(&f)) {
                 insert(&f);
             }
             throw_reject(&f);
             continue;
         }
         call(&f, STRING_ASSIGN, local(&f, f.at.text), text(&f), key);
-        if (key == KEY_ESCAPE)
-        {
+        if (key == KEY_ESCAPE) {
             on_field(&f, FIELD_COMMIT);
             on_change(&f, key);
             close_menu_field(&f);
             return port_return(&port, port.env.chain, entry->edx);
         }
-        if (key == KEY_ENTER || key == KEY_PAD_ENTER)
-        {
-            if (call(&f, STRING_EQUAL, port_u32(&port, local(&f, f.at.text), 0), 0x50e22e, key) ==
-                0)
-            {
+        if (key == KEY_ENTER || key == KEY_PAD_ENTER) {
+            if (call(&f, STRING_EQUAL, port_u32(&port, local(&f, f.at.text), 0), 0x50e22e, key) == 0) {
                 on_field(&f, FIELD_COMMIT);
             }
             call(&f, STRING_SET, text_slot(&f), port_u32(&port, local(&f, f.at.text), 0), key);

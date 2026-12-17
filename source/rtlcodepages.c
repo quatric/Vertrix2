@@ -2,8 +2,7 @@
 
 /* The runtime's _setmbcp: picks the multibyte code page and marks its lead bytes. */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot: the CPINFO GetCPInfo fills. */
     BELOW = 0x28,
     CPINFO = 0x24,
@@ -35,8 +34,7 @@ static void clear_lead_bytes(Port *port)
 /* Marks the lead bytes from + 1 to to + 1 (the table is indexed by byte + 1). */
 static void mark_lead_bytes(Port *port, int32_t from, int32_t to)
 {
-    for (int32_t byte = from; byte <= to && !port->env.failed; byte++)
-    {
+    for (int32_t byte = from; byte <= to && !port->env.failed; byte++) {
         port_set8(port, LEAD_BYTES, byte + 1, 1);
     }
 }
@@ -51,55 +49,46 @@ uint32_t vertrix_port_rtl_set_code_page_4e6f60(PORT_SIGNATURE)
     const uint32_t info = entry->esp - 4 - CPINFO;
     uint32_t code_page = entry->eax;
 
-    switch (code_page)
-    {
-        case CP_ANSI:
-            code_page = port_call(&port, GET_ACP, 0, 0, 0, 0);
-            break;
-        case CP_OEM:
-            code_page = port_call(&port, GET_OEMCP, 0, 0, 0, 0);
-            break;
-        case CP_SBCS:
-            clear_lead_bytes(&port);
-            port_set32(&port, MULTIBYTE, 0, 0);
-            port_set32(&port, CODE_PAGE, 0, 0);
-            return port_return(&port, 0, entry->edx);
-        case CP_SHIFT_JIS:
-            clear_lead_bytes(&port);
-            mark_lead_bytes(&port, 0x81, 0x9f);
-            mark_lead_bytes(&port, 0xe0, 0xfc);
-            port_set32(&port, MULTIBYTE, 0, 1);
-            port_set32(&port, CODE_PAGE, 0, SHIFT_JIS);
-            return port_return(&port, 0, entry->edx);
-        default:
-            break;
+    switch (code_page) {
+    case CP_ANSI:
+        code_page = port_call(&port, GET_ACP, 0, 0, 0, 0);
+        break;
+    case CP_OEM:
+        code_page = port_call(&port, GET_OEMCP, 0, 0, 0, 0);
+        break;
+    case CP_SBCS:
+        clear_lead_bytes(&port);
+        port_set32(&port, MULTIBYTE, 0, 0);
+        port_set32(&port, CODE_PAGE, 0, 0);
+        return port_return(&port, 0, entry->edx);
+    case CP_SHIFT_JIS:
+        clear_lead_bytes(&port);
+        mark_lead_bytes(&port, 0x81, 0x9f);
+        mark_lead_bytes(&port, 0xe0, 0xfc);
+        port_set32(&port, MULTIBYTE, 0, 1);
+        port_set32(&port, CODE_PAGE, 0, SHIFT_JIS);
+        return port_return(&port, 0, entry->edx);
+    default:
+        break;
     }
-    if (code_page == 0)
-    {
+    if (code_page == 0) {
         code_page = 1;
     }
     const uint32_t arguments[2] = {code_page, info};
-    if (port_call_stack(&port, GET_CPINFO, 0, 0, 0, 0, arguments, 2) == 0)
-    {
+    if (port_call_stack(&port, GET_CPINFO, 0, 0, 0, 0, arguments, 2) == 0) {
         return port_return(&port, 1, entry->edx);
     }
     clear_lead_bytes(&port);
     port_set32(&port, MULTIBYTE, 0, 0);
     const uint32_t lead = info + CPINFO_LEAD_BYTES;
-    if (port_u8(&port, lead, 0) != 0)
-    {
+    if (port_u8(&port, lead, 0) != 0) {
         port_set32(&port, MULTIBYTE, 0, 1);
     }
     /* The lead byte ranges, pairs ending with two zeros. */
     for (uint32_t pair = 0;
-         (port_u8(&port, lead, pair) != 0 || port_u8(&port, lead, pair + 1) != 0) &&
-         !port.env.failed;
-         pair += 2)
-    {
-        mark_lead_bytes(&port, (int32_t)port_u8(&port, lead, pair),
-                        (int32_t)port_u8(&port, lead, pair + 1));
+         (port_u8(&port, lead, pair) != 0 || port_u8(&port, lead, pair + 1) != 0) && !port.env.failed; pair += 2) {
+        mark_lead_bytes(&port, (int32_t)port_u8(&port, lead, pair), (int32_t)port_u8(&port, lead, pair + 1));
     }
-    port_set32(&port, CODE_PAGE, 0,
-               code_page == 1 ? port_call(&port, GET_OEMCP, 0, 0, 0, 0) : code_page);
+    port_set32(&port, CODE_PAGE, 0, code_page == 1 ? port_call(&port, GET_OEMCP, 0, 0, 0, 0) : code_page);
     return port_return(&port, 0, entry->edx);
 }

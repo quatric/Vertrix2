@@ -2,8 +2,7 @@
 
 /* The results screen's texts and actors. */
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t eax;
     uint32_t edx;
@@ -17,8 +16,7 @@ typedef struct
 /* A call (with count stack arguments, nearest first) of the tracked registers. */
 static void screen_call(Screen *s, uint32_t target, const uint32_t *stack, unsigned count)
 {
-    s->eax = port_call_registers(s->port, target, s->eax, s->edx, s->ebx, s->ecx, s->esi, s->edi,
-                                 s->ebp, stack, count);
+    s->eax = port_call_registers(s->port, target, s->eax, s->edx, s->ebx, s->ecx, s->esi, s->edi, s->ebp, stack, count);
     s->edx = vertrix_lift_edx;
 }
 
@@ -61,22 +59,19 @@ static uint32_t low_word(uint32_t reg, uint32_t value)
 
 /* An actor of size made (0x4ca000) and, when there is one, built by maker; with a state register
  * pair (before, after) those are set first and the state at ebp - 0x6c set around the call. */
-static void make(Screen *s, uint32_t size, uint32_t maker, uint32_t *before_reg, uint32_t before,
-                 uint32_t *after_reg, uint32_t after)
+static void make(Screen *s, uint32_t size, uint32_t maker, uint32_t *before_reg, uint32_t before, uint32_t *after_reg,
+                 uint32_t after)
 {
     call_with(s, 0x4ca000, size);
-    if (s->eax != 0)
-    {
-        if (before_reg != NULL)
-        {
+    if (s->eax != 0) {
+        if (before_reg != NULL) {
             *before_reg = before;
             *after_reg = after;
             set_local(s, -0x40u, s->eax);
             set_local(s, -0x6cu, before);
         }
         screen_call(s, maker, NULL, 0);
-        if (before_reg != NULL)
-        {
+        if (before_reg != NULL) {
             set_local(s, -0x6cu, after);
         }
     }
@@ -128,8 +123,8 @@ static void flags(Screen *s, uint32_t actor, uint32_t first, uint32_t last)
 /* A header picture actor (0x4b5400 with the states) at the rectangle from the table at table,
  * raised 24 in the one-player game (0x532a84 1, read into the register test), shown, flagged and
  * keyed (0x4ac4e0 0xffffff) and added. */
-static void header(Screen *s, uint32_t *before_reg, uint32_t before, uint32_t *after_reg,
-                   uint32_t table, int test_in_eax)
+static void header(Screen *s, uint32_t *before_reg, uint32_t before, uint32_t *after_reg, uint32_t table,
+                   int test_in_eax)
 {
     uint32_t actor;
     uint32_t mode;
@@ -138,24 +133,18 @@ static void header(Screen *s, uint32_t *before_reg, uint32_t before, uint32_t *a
     s->edi = actor;
     reset(s, actor);
     mode = port_u32(s->port, 0, 0x532a84);
-    if (test_in_eax)
-    {
+    if (test_in_eax) {
         s->eax = mode;
-    }
-    else
-    {
+    } else {
         s->ebx = mode;
     }
     s->esi = actor;
     s->ebx = high(s, table + 4);
     s->edx = high(s, table);
     s->ecx = word(s, table + 0xa);
-    if (mode == 1)
-    {
+    if (mode == 1) {
         s->eax = (low_word(s->eax, word(s, table + 0xe)) - 0x18) & 0xffff;
-    }
-    else
-    {
+    } else {
         s->eax = word(s, table + 0xe);
     }
     place(s, actor, s->eax);
@@ -289,10 +278,7 @@ static void text(Screen *s, uint32_t table, uint32_t text_edx, uint32_t *width_r
  * prompt 0x50e603; the frame ended (0x4cda10). eax the restored chain, edx 0x4cda10's. */
 uint32_t vertrix_port_results_screen_46a9c0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x7c
-    };
+    enum { BELOW = 0x7c };
     Port port;
     uint8_t stack[BELOW + 8];
     Screen s;
@@ -373,12 +359,10 @@ uint32_t vertrix_port_results_screen_46a9c0(PORT_SIGNATURE)
     set_local(&s, -0x6cu, 7);
     call_with(&s, 0x4ca210, s.ebp - 0x44);
     set_local(&s, -0x6cu, 7);
-    if (s.ebx == 1)
-    {
+    if (s.ebx == 1) {
         s.edx = 0x50e5bd;
         call_with(&s, 0x4ca370, s.ebp - 0x60);
-        if (s.ecx == s.ebx || s.ecx == 2 || s.ecx == 0)
-        {
+        if (s.ecx == s.ebx || s.ecx == 2 || s.ecx == 0) {
             uint32_t first = s.ecx == 1 ? 0x417d10 : s.ecx == 2 ? 0x417d40 : 0x417d70;
             uint32_t second = s.ecx == 1 ? 0x417d40 : s.ecx == 2 ? 0x417d10 : 0x417d70;
             uint32_t label = s.ecx == 1 ? 0x50e5bf : s.ecx == 2 ? 0x50e5cc : 0x50e5d9;
@@ -392,15 +376,12 @@ uint32_t vertrix_port_results_screen_46a9c0(PORT_SIGNATURE)
             s.edx = last;
             call_with(&s, 0x4ca370, s.ebp - 0x5c);
         }
-        if (port_u32(&port, 0, 0x532a84) == 1)
-        {
+        if (port_u32(&port, 0, 0x532a84) == 1) {
             s.eax = 0;
             set_local(&s, -0x2cu, 0);
             set_local(&s, -0x24u, 0);
         }
-    }
-    else if (port_u32(&port, 0, 0x532a84) != 1)
-    {
+    } else if (port_u32(&port, 0, 0x532a84) != 1) {
         s.edx = port_u32(&port, 0, 0x532a6c);
         call_with(&s, 0x417cf0, port_u32(&port, 0, 0x532a68));
         s.edx = port_u32(&port, 0, 0x532a68);
@@ -413,9 +394,7 @@ uint32_t vertrix_port_results_screen_46a9c0(PORT_SIGNATURE)
         call_with(&s, 0x4ca370, s.ebp - 0x60);
         s.edx = 0x50e5fc;
         call_with(&s, 0x4ca370, s.ebp - 0x5c);
-    }
-    else
-    {
+    } else {
         s.edx = 0x50e5e5;
         call_with(&s, 0x4ca370, s.ebp - 0x64);
         s.ebx = 0;
@@ -429,22 +408,17 @@ uint32_t vertrix_port_results_screen_46a9c0(PORT_SIGNATURE)
     header(&s, &s.ecx, 0xc, &s.ebx, 0x4f8772, 1);
     header(&s, &s.edx, 0xe, &s.ecx, 0x4f8782, 0);
     s.esi = port_u32(&port, 0, 0x532a84);
-    if (s.esi == 1)
-    {
-        s.edi = port_u32(&port, 0, 0x4f8810) + port_u32(&port, 0, 0x4f8818) - 1 -
-                port_u32(&port, 0, 0x4f8800);
+    if (s.esi == 1) {
+        s.edi = port_u32(&port, 0, 0x4f8810) + port_u32(&port, 0, 0x4f8818) - 1 - port_u32(&port, 0, 0x4f8800);
         call_with(&s, 0x4ca000, 0x160);
         s.edi += s.esi;
-        if (s.eax != 0)
-        {
+        if (s.eax != 0) {
             screen_call(&s, 0x4b5400, NULL, 0);
         }
         actor = s.eax;
         name(&s, actor, 0x4f87fe, s.edi & 0xffff);
         add(&s, actor);
-    }
-    else
-    {
+    } else {
         make(&s, 0x160, 0x4b5400, &s.edi, 0x10, &s.edx, 7);
         actor = s.eax;
         name(&s, actor, 0x4f87fe, word(&s, 0x4f8808));
@@ -468,10 +442,8 @@ uint32_t vertrix_port_results_screen_46a9c0(PORT_SIGNATURE)
     s.edi = 0xffffffe2u;
     s.esi = 0;
     set_local(&s, -0x14u, s.eax);
-    if (s.edx != 0)
-    {
-        do
-        {
+    if (s.edx != 0) {
+        do {
             bar(&s, -0x34u, s.esi);
             actor = local(&s, -0x34u);
             s.eax = actor;
@@ -488,10 +460,8 @@ uint32_t vertrix_port_results_screen_46a9c0(PORT_SIGNATURE)
     }
     s.eax = local(&s, -0x14u);
     s.esi = 0;
-    if (s.eax != 0)
-    {
-        do
-        {
+    if (s.eax != 0) {
+        do {
             bar(&s, -0x18u, local(&s, -0x20u) + s.esi);
             actor = local(&s, -0x18u);
             s.eax = actor;
@@ -513,21 +483,16 @@ uint32_t vertrix_port_results_screen_46a9c0(PORT_SIGNATURE)
     set_local(&s, -0x38u, s.ebx);
     set_local(&s, -0x28u, s.esi);
     set_local(&s, -0x14u, s.eax);
-    do
-    {
+    do {
         ramp(&s, -0x30u, s.esi);
         s.edi += local(&s, -0x38u);
-        if ((int32_t)s.edi > 0x50)
-        {
+        if ((int32_t)s.edi > 0x50) {
             s.edi = 0x50;
         }
         s.edx = local(&s, -0x38u);
-        if (s.edx <= 5)
-        {
+        if (s.edx <= 5) {
             set_local(&s, -0x28u, local(&s, -0x28u) + 1);
-        }
-        else
-        {
+        } else {
             s.ebx = s.edx - 1;
             set_local(&s, -0x38u, s.ebx);
         }
@@ -559,27 +524,20 @@ uint32_t vertrix_port_results_screen_46a9c0(PORT_SIGNATURE)
     add(&s, actor);
     set_local(&s, -0x3cu, s.ecx);
     s.esi = 0;
-    if (s.ebx != 0)
-    {
-        do
-        {
+    if (s.ebx != 0) {
+        do {
             ramp(&s, -0x1cu, s.esi + local(&s, -0x20u) + local(&s, -0x14u));
             s.edi -= local(&s, -0x3cu);
-            if ((int32_t)s.edi < -0x5a)
-            {
+            if ((int32_t)s.edi < -0x5a) {
                 s.edi = 0xffffffa6u;
             }
             s.edx = local(&s, -0x28u);
-            if (s.edx != 0)
-            {
+            if (s.edx != 0) {
                 s.ecx = s.edx - 1;
                 set_local(&s, -0x28u, s.ecx);
-            }
-            else
-            {
+            } else {
                 s.ebx = local(&s, -0x3cu);
-                if (s.ebx < 0x14)
-                {
+                if (s.ebx < 0x14) {
                     s.eax = s.ebx + 1;
                     set_local(&s, -0x3cu, s.eax);
                 }

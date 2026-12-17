@@ -14,6 +14,6 @@ void vertrix_release_table_a(const uint32_t entries[VERTRIX_RELEASE_TABLE_A_COUN
                              VertrixRelease release, void *context);
 
 /* Original0x442110: release every entry (zero included) of the 115-entry table at 0x54414c. */
-void vertrix_release_table_b(const uint32_t entries[VERTRIX_RELEASE_TABLE_B_COUNT],
-                             VertrixRelease release, void *context);
+void vertrix_release_table_b(const uint32_t entries[VERTRIX_RELEASE_TABLE_B_COUNT], VertrixRelease release,
+                             void *context);
 #endif

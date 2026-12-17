@@ -9,8 +9,7 @@
  * storage of the pointer and integer tables (0x4f5f90 up to 0x4f63b0), VERTRIX_WINDOW_TARGET to
  * that of the table it fills (0x52e784, 0x900 bytes) and each pointer of the first table to the
  * array it designates. */
-enum
-{
+enum {
     VERTRIX_WINDOW_SOURCE = 0x4f5f90,
     VERTRIX_WINDOW_SOURCE_SIZE = 0x420,
     VERTRIX_WINDOW_TARGET = 0x52e784,
@@ -25,7 +24,7 @@ enum
  * stored twice, 0x40 bytes apart). The arithmetic is done by the runtime helpers 0x4d6768,
  * 0x4db507, 0x4db350, 0x4eb652, 0x4c9dd6 and 0x4eb606, which return their double in eax:edx (edx in
  * the call's out_value). Returns zero when a table or array cannot be accessed. */
-int vertrix_window_tables(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                          uint32_t sign, uint32_t ebx, uint32_t ecx);
+int vertrix_window_tables(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t sign,
+                          uint32_t ebx, uint32_t ecx);
 
 #endif

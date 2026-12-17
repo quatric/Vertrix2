@@ -2,8 +2,7 @@
 
 #include "actor_storage.h"
 
-enum
-{
+enum {
     ACTOR_CLOCK = 0xbc,
     ACTOR_PERIOD = 0xc0,
     ACTOR_SELECTED = 0x154,
@@ -38,8 +37,7 @@ int vertrix_actor_clock_reached(const void *actor, size_t size, uint32_t *reache
     uint32_t clock;
     uint32_t period;
     if (!reached || !vertrix_actor_storage_read(actor, size, ACTOR_CLOCK, 4, &clock) ||
-        !vertrix_actor_storage_read(actor, size, ACTOR_PERIOD, 4, &period))
-    {
+        !vertrix_actor_storage_read(actor, size, ACTOR_PERIOD, 4, &period)) {
         return 0;
     }
     *reached = clock >= period;
@@ -61,12 +59,10 @@ int vertrix_actor_select_f0(void *actor, size_t size)
     return copy_dword(actor, size, ACTOR_CHOICE_F0, ACTOR_SELECTED);
 }
 
-int vertrix_player_set_bytes_168(void *player, size_t size, uint32_t first, uint32_t second,
-                                 uint32_t third)
+int vertrix_player_set_bytes_168(void *player, size_t size, uint32_t first, uint32_t second, uint32_t third)
 {
     uint32_t probe;
-    if (!vertrix_actor_storage_read(player, size, PLAYER_BYTES + 2, 1, &probe))
-    {
+    if (!vertrix_actor_storage_read(player, size, PLAYER_BYTES + 2, 1, &probe)) {
         return 0;
     }
     return vertrix_actor_storage_write(player, size, PLAYER_BYTES, 1, first) &&
@@ -74,12 +70,11 @@ int vertrix_player_set_bytes_168(void *player, size_t size, uint32_t first, uint
            vertrix_actor_storage_write(player, size, PLAYER_BYTES + 2, 1, third);
 }
 
-static int read_flag(const void *storage, size_t size, size_t offset, unsigned width,
-                     uint32_t expected, int equal, uint32_t *out)
+static int read_flag(const void *storage, size_t size, size_t offset, unsigned width, uint32_t expected, int equal,
+                     uint32_t *out)
 {
     uint32_t value;
-    if (!out || !vertrix_actor_storage_read(storage, size, offset, width, &value))
-    {
+    if (!out || !vertrix_actor_storage_read(storage, size, offset, width, &value)) {
         return 0;
     }
     *out = (value == expected) == equal;
@@ -111,14 +106,13 @@ int vertrix_object_set_18(void *object, size_t size, uint32_t value)
     return vertrix_actor_storage_write(object, size, OBJECT_FIELD_18, 4, value);
 }
 
-int vertrix_actor_counter_pair_reached(const void *actor, size_t size, uint32_t counter_offset,
-                                       uint32_t limit_offset, uint32_t *reached)
+int vertrix_actor_counter_pair_reached(const void *actor, size_t size, uint32_t counter_offset, uint32_t limit_offset,
+                                       uint32_t *reached)
 {
     uint32_t counter;
     uint32_t limit;
     if (!reached || !vertrix_actor_storage_read(actor, size, counter_offset, 4, &counter) ||
-        !vertrix_actor_storage_read(actor, size, limit_offset, 4, &limit))
-    {
+        !vertrix_actor_storage_read(actor, size, limit_offset, 4, &limit)) {
         return 0;
     }
     *reached = counter >= limit;
@@ -130,17 +124,14 @@ int vertrix_actor_set_times_twelve(void *actor, size_t size, uint32_t offset, ui
     return vertrix_actor_storage_write(actor, size, offset, 4, value * 12u);
 }
 
-int vertrix_player_fill_bytes(void *player, size_t size, uint32_t start, uint32_t count,
-                              uint32_t value)
+int vertrix_player_fill_bytes(void *player, size_t size, uint32_t start, uint32_t count, uint32_t value)
 {
     uint32_t probe;
     uint32_t i;
-    if (count == 0 || !vertrix_actor_storage_read(player, size, start + count - 1, 1, &probe))
-    {
+    if (count == 0 || !vertrix_actor_storage_read(player, size, start + count - 1, 1, &probe)) {
         return 0;
     }
-    for (i = 0; i < count; i++)
-    {
+    for (i = 0; i < count; i++) {
         vertrix_actor_storage_write(player, size, start + i, 1, value);
     }
     return 1;
@@ -150,12 +141,10 @@ int vertrix_object_clear_slots(void *object, size_t size)
 {
     uint32_t probe;
     unsigned i;
-    if (!vertrix_actor_storage_read(object, size, OBJECT_SLOTS_END - 4, 4, &probe))
-    {
+    if (!vertrix_actor_storage_read(object, size, OBJECT_SLOTS_END - 4, 4, &probe)) {
         return 0;
     }
-    for (i = 0; i < OBJECT_SLOTS_END; i += 4)
-    {
+    for (i = 0; i < OBJECT_SLOTS_END; i += 4) {
         vertrix_actor_storage_write(object, size, i, 4, 0xffffffffu);
     }
     return 1;
@@ -166,8 +155,7 @@ int32_t vertrix_compare_u32(uint32_t first, uint32_t second)
     return first < second ? -1 : first > second;
 }
 
-uint32_t vertrix_actor_advance_elapsed(void *actor, size_t size, uint32_t object, uint32_t offset,
-                                       uint32_t elapsed)
+uint32_t vertrix_actor_advance_elapsed(void *actor, size_t size, uint32_t object, uint32_t offset, uint32_t elapsed)
 {
     return vertrix_actor_add_elapsed(actor, size, offset, elapsed) ? object : 0;
 }
@@ -177,14 +165,13 @@ uint32_t vertrix_actor_sync_clock_period(void *actor, size_t size, uint32_t obje
     return vertrix_actor_clock_to_period(actor, size) ? object : 0;
 }
 
-uint32_t vertrix_actor_choose_handler(void *actor, size_t size, uint32_t object,
-                                      uint32_t source_offset)
+uint32_t vertrix_actor_choose_handler(void *actor, size_t size, uint32_t object, uint32_t source_offset)
 {
     return copy_dword(actor, size, source_offset, ACTOR_SELECTED) ? object : 0;
 }
 
-uint32_t vertrix_player_write_bytes_168(void *player, size_t size, uint32_t object, uint32_t first,
-                                        uint32_t second, uint32_t third)
+uint32_t vertrix_player_write_bytes_168(void *player, size_t size, uint32_t object, uint32_t first, uint32_t second,
+                                        uint32_t third)
 {
     return vertrix_player_set_bytes_168(player, size, first, second, third) ? object : 0;
 }
@@ -215,8 +202,7 @@ uint32_t vertrix_object_write_18(void *storage, size_t size, uint32_t object, ui
     return vertrix_object_set_18(storage, size, value) ? object : 0;
 }
 
-uint32_t vertrix_actor_test_counter_pair(const void *actor, size_t size, uint32_t counter_offset,
-                                         uint32_t limit_offset)
+uint32_t vertrix_actor_test_counter_pair(const void *actor, size_t size, uint32_t counter_offset, uint32_t limit_offset)
 {
     uint32_t result = 0;
     vertrix_actor_counter_pair_reached(actor, size, counter_offset, limit_offset, &result);
@@ -228,11 +214,10 @@ uint32_t vertrix_actor_store_times_twelve(void *actor, size_t size, uint32_t off
     return vertrix_actor_set_times_twelve(actor, size, offset, value) ? value * 12u : 0;
 }
 
-uint32_t vertrix_player_fill_byte_range(void *player, size_t size, uint32_t object, uint32_t start,
-                                        uint32_t count, uint32_t value)
+uint32_t vertrix_player_fill_byte_range(void *player, size_t size, uint32_t object, uint32_t start, uint32_t count,
+                                        uint32_t value)
 {
-    if (start > size || count > size - start)
-    {
+    if (start > size || count > size - start) {
         return 0;
     }
     return vertrix_player_fill_bytes(player, size, start, count, value) ? object + count : 0;

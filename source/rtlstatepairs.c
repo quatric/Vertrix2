@@ -1,7 +1,6 @@
 #include "rtlstatepairs.h"
 
-enum
-{
+enum {
     PLAYER_OPPONENT = 0x3b0,
     PLAYER_SCENE = 0x15c,
     SCENE_METHODS = 0x158,
@@ -41,15 +40,10 @@ uint32_t vertrix_port_state_pair_453050(PORT_SIGNATURE)
     const uint32_t scene = port_u32(&port, player, PLAYER_SCENE);
     const uint32_t other = port_u32(&port, opponent, PLAYER_SCENE);
     int cleared = 0;
-    if (test(&port, STATE_ACTIVE, scene, STATE_FIRST) != 0 &&
-        test(&port, STATE_READY, scene, STATE_FIRST) != 0 &&
-        test(&port, STATE_ACTIVE, other, STATE_FIRST) != 0 &&
-        test(&port, STATE_READY, other, STATE_FIRST) != 0 &&
-        (test(&port, STATE_CURRENT, other, STATE_FIRST) != 0 ||
-         test(&port, STATE_CURRENT, other, STATE_SECOND) != 0))
-    {
-        if (test(&port, STATE_CURRENT, other, STATE_SECOND) != 0)
-        {
+    if (test(&port, STATE_ACTIVE, scene, STATE_FIRST) != 0 && test(&port, STATE_READY, scene, STATE_FIRST) != 0 &&
+        test(&port, STATE_ACTIVE, other, STATE_FIRST) != 0 && test(&port, STATE_READY, other, STATE_FIRST) != 0 &&
+        (test(&port, STATE_CURRENT, other, STATE_FIRST) != 0 || test(&port, STATE_CURRENT, other, STATE_SECOND) != 0)) {
+        if (test(&port, STATE_CURRENT, other, STATE_SECOND) != 0) {
             port_call(&port, STATE_LEAVE, other, 0, 0, 0);
         }
         port_call(&port, STATE_CLEAR, scene, 0, 0, 0);
@@ -57,10 +51,8 @@ uint32_t vertrix_port_state_pair_453050(PORT_SIGNATURE)
         cleared = 1;
     }
     const uint32_t methods = port_u32(&port, scene, SCENE_METHODS);
-    uint32_t result =
-        port_call(&port, port_u32(&port, methods, METHOD_REFRESH), scene, methods, scene, other);
-    if (cleared)
-    {
+    uint32_t result = port_call(&port, port_u32(&port, methods, METHOD_REFRESH), scene, methods, scene, other);
+    if (cleared) {
         port_call(&port, EFFECT_FINISH, player, 0, 0, 0);
         result = port_call(&port, EFFECT_FINISH, opponent, 0, 0, 0);
         port_set32(&port, scene, SCENE_PENDING, 0);

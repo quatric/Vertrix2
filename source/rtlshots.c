@@ -2,9 +2,8 @@
 
 /* Screenshots. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -16,10 +15,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * and the temporary released (0x4ca210). eax the restored chain, edx kept. */
 uint32_t vertrix_port_screen_shot_save_4192a0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x30
-    };
+    enum { BELOW = 0x30 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t record = ebp - 0x2c;
@@ -43,8 +39,7 @@ uint32_t vertrix_port_screen_shot_save_4192a0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x24u, 0x513f94);
     port_set32(&port, ebp, -0x20u, 0);
     edx = (0x4ec1ecu & 0xffff0000u) | port_u16(&port, 0, 0x5b9ca6);
-    if (port_u16(&port, 0, 0x5b9ca6) != 4)
-    {
+    if (port_u16(&port, 0, 0x5b9ca6) != 4) {
         port.env.chain = port_u32(&port, record, 0);
         return port_return(&port, port_u32(&port, record, 0), entry->edx);
     }
@@ -55,8 +50,7 @@ uint32_t vertrix_port_screen_shot_save_4192a0(PORT_SIGNATURE)
         uint32_t args[3] = {text, 0x50d7d4, 0};
         call_frame(&port, 0x4cdfb0, text, 0, ebx, ecx, esi, edi, ebp, args, 3);
     }
-    while (CALL(0x4895e0, port_u32(&port, text, 0), vertrix_lift_edx) == 1 && !port.env.failed)
-    {
+    while (CALL(0x4895e0, port_u32(&port, text, 0), vertrix_lift_edx) == 1 && !port.env.failed) {
         uint32_t args[3] = {text, 0x50d7e0, vertrix_lift_edx + 1};
         call_frame(&port, 0x4cdfb0, text, args[2], ebx, ecx, esi, edi, ebp, args, 3);
     }

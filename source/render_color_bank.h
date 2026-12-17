@@ -2,8 +2,7 @@
 #define VERTRIX_RENDER_COLOR_BANK_H
 #include <stddef.h>
 #include <stdint.h>
-typedef struct
-{
+typedef struct {
     uint32_t lookup[13];
     uint32_t colors[13];
     uint32_t format_colors[12];

@@ -3,8 +3,7 @@
 /* libjpeg's use_merged_upsample (jdmaster.c): whether upsampling and colour conversion can be
  * merged (jdmerge.c). */
 
-enum
-{
+enum {
     CINFO_NUM_COMPONENTS = 0x24,
     CINFO_JPEG_COLOR_SPACE = 0x28,
     CINFO_OUT_COLOR_SPACE = 0x2c,
@@ -32,17 +31,13 @@ static uint32_t component(Port *port, uint32_t comp_info, uint32_t index, uint32
 static int merged(Port *port, uint32_t cinfo)
 {
     /* Merging is the equivalent of plain box-filter upsampling. */
-    if (port_u32(port, cinfo, CINFO_DO_FANCY_UPSAMPLING) != 0 ||
-        port_u32(port, cinfo, CINFO_CCIR601_SAMPLING) != 0)
-    {
+    if (port_u32(port, cinfo, CINFO_DO_FANCY_UPSAMPLING) != 0 || port_u32(port, cinfo, CINFO_CCIR601_SAMPLING) != 0) {
         return 0;
     }
     /* jdmerge.c only supports YCC to RGB colour conversion. */
     if (port_u32(port, cinfo, CINFO_JPEG_COLOR_SPACE) != JCS_YCbCr ||
-        port_u32(port, cinfo, CINFO_NUM_COMPONENTS) != 3 ||
-        port_u32(port, cinfo, CINFO_OUT_COLOR_SPACE) != JCS_RGB ||
-        port_u32(port, cinfo, CINFO_OUT_COLOR_COMPONENTS) != RGB_PIXELSIZE)
-    {
+        port_u32(port, cinfo, CINFO_NUM_COMPONENTS) != 3 || port_u32(port, cinfo, CINFO_OUT_COLOR_SPACE) != JCS_RGB ||
+        port_u32(port, cinfo, CINFO_OUT_COLOR_COMPONENTS) != RGB_PIXELSIZE) {
         return 0;
     }
     /* And it only handles 2h1v or 2h2v sampling ratios. */
@@ -52,16 +47,13 @@ static int merged(Port *port, uint32_t cinfo)
         component(port, comp, 2, COMPONENT_H_SAMP_FACTOR) != 1 ||
         (int32_t)component(port, comp, 0, COMPONENT_V_SAMP_FACTOR) > 2 ||
         component(port, comp, 1, COMPONENT_V_SAMP_FACTOR) != 1 ||
-        component(port, comp, 2, COMPONENT_V_SAMP_FACTOR) != 1)
-    {
+        component(port, comp, 2, COMPONENT_V_SAMP_FACTOR) != 1) {
         return 0;
     }
     /* Furthermore, it doesn't work if the IDCTs are scaled differently. */
     const uint32_t size = port_u32(port, cinfo, CINFO_MIN_DCT_SCALED_SIZE);
-    for (uint32_t index = 0; index < 3; index++)
-    {
-        if (component(port, comp, index, COMPONENT_DCT_SCALED_SIZE) != size)
-        {
+    for (uint32_t index = 0; index < 3; index++) {
+        if (component(port, comp, index, COMPONENT_DCT_SCALED_SIZE) != size) {
             return 0;
         }
     }

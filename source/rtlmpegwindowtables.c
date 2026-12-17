@@ -2,8 +2,7 @@
 
 /* Builds the MP3 IMDCT window tables from sines when the reader is reset. */
 
-enum
-{
+enum {
     /* Five cosine tables of 16, 8, 4, 2 and 1 entries, each for a length of 64 >> n, written
      * through the table pointers at 0x4f5f90. */
     COSINE_TABLES = 0x4f5f90,
@@ -40,8 +39,7 @@ enum
 
 /* The registers the software doubles go through (eax:edx and ebx:ecx), and the ones the helpers
  * also read: each helper gets what the original leaves in them (docs/NATIVE-PORTS.md). */
-typedef struct
-{
+typedef struct {
     uint32_t eax;
     uint32_t edx;
     uint32_t ebx;
@@ -60,8 +58,7 @@ static void helper(Port *port, uint32_t target, Doubles *d)
 /* One window coefficient: the integer at `source` times 2^-16 times the sign, as a single. The
  * original keeps the scaled value in two different register pairs in its two halves
  * (`second_half`), which changes what the helpers see in ebx and ecx. */
-static uint32_t window_value(Port *port, Doubles *d, uint32_t source, uint32_t sign,
-                             int second_half)
+static uint32_t window_value(Port *port, Doubles *d, uint32_t source, uint32_t sign, int second_half)
 {
     d->eax = port_u32(port, source, 0);
     helper(port, FROM_INTEGER, d);
@@ -70,13 +67,10 @@ static uint32_t window_value(Port *port, Doubles *d, uint32_t source, uint32_t s
     helper(port, MULTIPLY, d);
     const uint32_t scaled_low = d->eax;
     const uint32_t scaled_high = d->edx;
-    if (second_half)
-    {
+    if (second_half) {
         d->ecx = scaled_low;
         d->ebx = scaled_high;
-    }
-    else
-    {
+    } else {
         d->ecx = scaled_high;
     }
     d->eax = sign;
@@ -97,15 +91,13 @@ static void window_step(Doubles *d, uint32_t index, uint32_t *row, uint32_t *sig
     d->ecx = 0x20;
     d->eax = index / 0x20;
     d->edx = index % 0x20;
-    if (d->edx == 0x1f)
-    {
+    if (d->edx == 0x1f) {
         *row -= WRAP;
     }
     d->ecx = 0x40;
     d->eax = index / 0x40;
     d->edx = index % 0x40;
-    if (d->edx == 0x3f)
-    {
+    if (d->edx == 0x3f) {
         *sign = 0u - *sign;
     }
 }
@@ -121,15 +113,13 @@ uint32_t vertrix_port_window_tables_40a590(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     Doubles d = {entry->eax, 0, entry->ebx, entry->ecx, entry->esi, entry->edi, entry->ebp};
 
-    for (uint32_t n = 0; n < COSINE_SIZES && !port.env.failed; n++)
-    {
+    for (uint32_t n = 0; n < COSINE_SIZES && !port.env.failed; n++) {
         d.ecx = (d.ecx & 0xffffff00u) | n;
         const uint32_t count = COSINE_COUNT >> n;
         const uint32_t length = COSINE_LENGTH >> n;
         uint32_t out = port_u32(&port, COSINE_TABLES + n * 4, 0);
         d.eax = out;
-        for (d.esi = 0; d.esi < count && !port.env.failed; d.esi++)
-        {
+        for (d.esi = 0; d.esi < count && !port.env.failed; d.esi++) {
             d.eax = d.esi;
             helper(&port, FROM_INTEGER, &d);
             d.ebx = 0;
@@ -177,10 +167,8 @@ uint32_t vertrix_port_window_tables_40a590(PORT_SIGNATURE)
     d.edi = row;
     d.esi = 0;
     d.ebp = 0;
-    for (; d.esi < WINDOW_HALF && !port.env.failed; d.esi++)
-    {
-        if (row < WINDOW_END)
-        {
+    for (; d.esi < WINDOW_HALF && !port.env.failed; d.esi++) {
+        if (row < WINDOW_END) {
             const uint32_t value = window_value(&port, &d, WINDOW_SOURCE + d.esi * 4, sign, 0);
             port_set32(&port, row, 0, value);
             port_set32(&port, row, COPY, value);
@@ -191,10 +179,8 @@ uint32_t vertrix_port_window_tables_40a590(PORT_SIGNATURE)
         d.edi = row;
     }
     uint32_t source = d.ebp * 4;
-    for (; d.esi < WINDOW_COUNT && !port.env.failed; d.esi++)
-    {
-        if (row < WINDOW_END)
-        {
+    for (; d.esi < WINDOW_COUNT && !port.env.failed; d.esi++) {
+        if (row < WINDOW_END) {
             const uint32_t value = window_value(&port, &d, WINDOW_SOURCE + source, sign, 1);
             port_set32(&port, row, 0, value);
             port_set32(&port, row, COPY, value);

@@ -2,8 +2,7 @@
 
 /* The game settings dialog. */
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t eax;
     uint32_t edx;
@@ -17,8 +16,7 @@ typedef struct
 /* A call (with count stack arguments, nearest first) of the tracked registers. */
 static void dialog_call(Dialog *d, uint32_t target, const uint32_t *stack, unsigned count)
 {
-    d->eax = port_call_registers(d->port, target, d->eax, d->edx, d->ebx, d->ecx, d->esi, d->edi,
-                                 d->ebp, stack, count);
+    d->eax = port_call_registers(d->port, target, d->eax, d->edx, d->ebx, d->ecx, d->esi, d->edi, d->ebp, stack, count);
     d->edx = vertrix_lift_edx;
 }
 
@@ -64,9 +62,8 @@ static void label(Dialog *d, uint32_t text, uint32_t row)
 
 /* A value chooser (0x460fa0) at eax, edx: its text slot, its value, the step, the lowest and
  * highest, the formatter, its two handlers. */
-static void chooser(Dialog *d, uint32_t eax, uint32_t edx, uint32_t text, uint32_t value,
-                    uint32_t step, uint32_t low, uint32_t high, uint32_t format, uint32_t changed,
-                    uint32_t shown)
+static void chooser(Dialog *d, uint32_t eax, uint32_t edx, uint32_t text, uint32_t value, uint32_t step, uint32_t low,
+                    uint32_t high, uint32_t format, uint32_t changed, uint32_t shown)
 {
     uint32_t args[17];
     args[0] = text;
@@ -122,10 +119,7 @@ static void next_row(Dialog *d)
  * (0x4cda10). eax the restored chain, edx kept. */
 uint32_t vertrix_port_game_dialog_461930(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x84
-    };
+    enum { BELOW = 0x84 };
     Port port;
     uint8_t stack[BELOW + 8];
     Dialog d;
@@ -234,8 +228,7 @@ uint32_t vertrix_port_game_dialog_461930(PORT_SIGNATURE)
         dialog_call(&d, 0x460a40, box, 5);
     }
     {
-        uint32_t title[11] = {d.edi, 0x18a, 0xb4, d.esi, d.edi, 0, 1, 1, colour(&d, 0x4f9bf8),
-                              0x10,  1};
+        uint32_t title[11] = {d.edi, 0x18a, 0xb4, d.esi, d.edi, 0, 1, 1, colour(&d, 0x4f9bf8), 0x10, 1};
         d.ebx = 0x1a;
         d.edx = 0x18a;
         d.ecx = d.esi;
@@ -253,27 +246,23 @@ uint32_t vertrix_port_game_dialog_461930(PORT_SIGNATURE)
     }
     label(&d, local(&d, -0x58u), local(&d, -0x38u));
     port_set32(&port, d.ebp, -0x34u, word(&d, -0x30u));
-    chooser(&d, local(&d, -0x34u), local(&d, -0x38u), local(&d, -0x6cu), 0x532ab8, 3, 0, 2,
-            0x416b30, 0, 0x447f40);
+    chooser(&d, local(&d, -0x34u), local(&d, -0x38u), local(&d, -0x6cu), 0x532ab8, 3, 0, 2, 0x416b30, 0, 0x447f40);
     port_set16(&port, d.ebp, -0x24u, local(&d, -0x18u) + 0x19);
     port_set16(&port, d.ebp, -0x28u, local(&d, -0x18u) + 0x19);
     port_set32(&port, d.ebp, -0x3cu, word(&d, -0x24u));
     label(&d, local(&d, -0x54u), local(&d, -0x3cu));
-    chooser(&d, local(&d, -0x34u), local(&d, -0x3cu), local(&d, -0x68u), 0x532ac4, 0xa, 0, 2,
-            0x416b50, 0, 0x447f40);
+    chooser(&d, local(&d, -0x34u), local(&d, -0x3cu), local(&d, -0x68u), 0x532ac4, 0xa, 0, 2, 0x416b50, 0, 0x447f40);
     next_row(&d);
     label(&d, local(&d, -0x50u), word(&d, -0x24u));
-    chooser(&d, local(&d, -0x34u), word(&d, -0x28u), local(&d, -0x64u), 0x532aec, 2, 1, 3, 0x416b70,
-            0, 0x447f40);
+    chooser(&d, local(&d, -0x34u), word(&d, -0x28u), local(&d, -0x64u), 0x532aec, 2, 1, 3, 0x416b70, 0, 0x447f40);
     port_set16(&port, d.ebp, -0x28u, local(&d, -0x28u) + 0x19);
     port_set16(&port, d.ebp, -0x24u, local(&d, -0x24u) + 0x19);
     label(&d, local(&d, -0x4cu), word(&d, -0x24u));
-    chooser(&d, local(&d, -0x34u), word(&d, -0x28u), local(&d, -0x60u), 0x532af4, 2, 1, 3, 0x416b90,
-            0, 0x447f40);
+    chooser(&d, local(&d, -0x34u), word(&d, -0x28u), local(&d, -0x60u), 0x532af4, 2, 1, 3, 0x416b90, 0, 0x447f40);
     next_row(&d);
     label(&d, local(&d, -0x48u), word(&d, -0x24u));
-    chooser(&d, local(&d, -0x34u), word(&d, -0x28u), local(&d, -0x5cu), 0x532afc, 3, 0, 2, 0x415ef0,
-            0x448670, 0x448260);
+    chooser(&d, local(&d, -0x34u), word(&d, -0x28u), local(&d, -0x5cu), 0x532afc, 3, 0, 2, 0x415ef0, 0x448670,
+            0x448260);
     {
         uint32_t rule[5] = {0x18a, 0xb4, d.esi, d.edi, 0};
         port_set32(&port, d.ebp, -0x44u, word(&d, -0x20u));
@@ -284,18 +273,8 @@ uint32_t vertrix_port_game_dialog_461930(PORT_SIGNATURE)
         dialog_call(&d, 0x460a40, rule, 5);
     }
     {
-        uint32_t button[12] = {0x1a,
-                               word(&d, -0x2cu),
-                               local(&d, -0x44u),
-                               0x18a,
-                               0xb4,
-                               d.esi,
-                               d.edi,
-                               0,
-                               colour(&d, 0x4f9bfc),
-                               0x10,
-                               0,
-                               1};
+        uint32_t button[12] = {
+            0x1a, word(&d, -0x2cu), local(&d, -0x44u), 0x18a, 0xb4, d.esi, d.edi, 0, colour(&d, 0x4f9bfc), 0x10, 0, 1};
         d.ecx = 0x7f;
         d.ebx = 1;
         d.edx = (uint32_t)(int32_t)(int16_t)port_u16(&port, 0, 0x4f7b8c);
@@ -312,8 +291,7 @@ uint32_t vertrix_port_game_dialog_461930(PORT_SIGNATURE)
     }
     d.eax = 0x15c;
     dialog_call(&d, 0x4ca000, NULL, 0);
-    if (d.eax != 0)
-    {
+    if (d.eax != 0) {
         d.ecx = 0xb;
         d.ebx = 0xa;
         port_set32(&port, d.ebp, -0x40u, d.eax);

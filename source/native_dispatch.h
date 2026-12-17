@@ -8,24 +8,20 @@
  * tools/dispatch_boundaries.py). */
 
 /* Original 0x41c7b0, see title_frame.h. */
-uint32_t vertrix_native_title_frame(const VertrixCalls *calls,
-                                    const VertrixFactoryServices *services,
+uint32_t vertrix_native_title_frame(const VertrixCalls *calls, const VertrixFactoryServices *services,
                                     const VertrixGlobals *globals, const LiftEntry *entry);
 
 /* Original 0x41b820, see game_frame.h. */
-uint32_t vertrix_native_game_frame(const VertrixCalls *calls,
-                                   const VertrixFactoryServices *services,
+uint32_t vertrix_native_game_frame(const VertrixCalls *calls, const VertrixFactoryServices *services,
                                    const VertrixGlobals *globals, const LiftEntry *entry);
 
 /* Original 0x410270, see s3m_pattern.h (eax channels, edx data, ebx length, ecx map, one stack
  * argument: the pattern record). */
-uint32_t vertrix_native_s3m_pattern(const VertrixCalls *calls,
-                                    const VertrixFactoryServices *services,
+uint32_t vertrix_native_s3m_pattern(const VertrixCalls *calls, const VertrixFactoryServices *services,
                                     const VertrixGlobals *globals, const LiftEntry *entry);
 
 /* Original 0x4327e0, see native_ports.h (eax slots, edx kinds, ebx count). */
-uint32_t vertrix_native_kind_snapshot(const VertrixCalls *calls,
-                                      const VertrixFactoryServices *services,
+uint32_t vertrix_native_kind_snapshot(const VertrixCalls *calls, const VertrixFactoryServices *services,
                                       const VertrixGlobals *globals, const LiftEntry *entry);
 
 /* Original 0x4046e0, see native_ports.h (no register arguments). */

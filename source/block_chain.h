@@ -8,7 +8,6 @@
  * Handler 0x44dc80 returns the signed effect to zero with step twenty.
  * Uses the shared combined state without changing field 0x95.
  * Invalid input preserves outputs. Descriptors must already be resolved. */
-int vertrix_block_chain_update(VertrixAnimation *animation, const uint32_t *frames,
-                               size_t frame_storage, uint32_t elapsed, uint32_t *descriptor,
-                               VertrixBlockCombined *chain);
+int vertrix_block_chain_update(VertrixAnimation *animation, const uint32_t *frames, size_t frame_storage,
+                               uint32_t elapsed, uint32_t *descriptor, VertrixBlockCombined *chain);
 #endif

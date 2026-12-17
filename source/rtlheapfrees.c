@@ -3,8 +3,7 @@
 /* The runtime heap's free: marks a block free, merges it with free neighbours and links it into
  * the address-ordered free list. */
 
-enum
-{
+enum {
     /* A block: its size with bit 0 set while in use; a free block links to its neighbours in the
      * free list. The heap ends with a block of size -1. */
     BLOCK_SIZE = 0,
@@ -36,27 +35,20 @@ static uint32_t size_of(uint32_t header)
 static uint32_t find_next_free(Port *port, uint32_t heap, uint32_t block)
 {
     const uint32_t rover = port_u32(port, heap, HEAP_ROVER);
-    if (block < rover)
-    {
-        if (block > port_u32(port, rover, BLOCK_PREVIOUS))
-        {
+    if (block < rover) {
+        if (block > port_u32(port, rover, BLOCK_PREVIOUS)) {
             return rover;
         }
         const uint32_t first = port_u32(port, heap, HEAP_FIRST);
-        if (block < first)
-        {
+        if (block < first) {
             return first;
         }
-    }
-    else
-    {
+    } else {
         const uint32_t after = port_u32(port, rover, BLOCK_NEXT);
-        if (block < after)
-        {
+        if (block < after) {
             return after;
         }
-        if (block > port_u32(port, heap, HEAP_LAST))
-        {
+        if (block > port_u32(port, heap, HEAP_LAST)) {
             return heap + HEAP_SENTINEL;
         }
     }
@@ -66,36 +58,29 @@ static uint32_t find_next_free(Port *port, uint32_t heap, uint32_t block)
     const uint32_t free_blocks = port_u32(port, heap, HEAP_FREE_BLOCKS);
     const uint32_t blocks = port_u32(port, heap, HEAP_BLOCKS);
     const uint32_t run = blocks / (free_blocks + 1);
-    if (run < free_blocks)
-    {
+    if (run < free_blocks) {
         uint32_t limit = blocks - free_blocks > free_blocks ? run * 2 : 0xffffffffu;
         uint32_t at = block + port_u32(port, block, BLOCK_SIZE);
-        while (!port->env.failed)
-        {
+        while (!port->env.failed) {
             const uint32_t header = port_u32(port, at, BLOCK_SIZE);
-            if ((header & BLOCK_IN_USE) == 0)
-            {
+            if ((header & BLOCK_IN_USE) == 0) {
                 return at;
             }
-            if (header == BLOCK_END)
-            {
+            if (header == BLOCK_END) {
                 break;
             }
             at += size_of(header);
-            if (--limit == 0)
-            {
+            if (--limit == 0) {
                 break;
             }
         }
     }
 
     uint32_t next = port_u32(port, heap, HEAP_ROVER);
-    if (block < next)
-    {
+    if (block < next) {
         next = port_u32(port, heap, HEAP_FIRST);
     }
-    while (block >= next && !port->env.failed)
-    {
+    while (block >= next && !port->env.failed) {
         next = port_u32(port, next, BLOCK_NEXT);
     }
     return next;
@@ -108,24 +93,20 @@ uint32_t vertrix_port_rtl_heap_free_block_4e9a30(PORT_SIGNATURE)
     Port port;
     port_open(&port, calls, services, globals, entry);
     const uint32_t heap = entry->ebx;
-    if (entry->eax == 0)
-    {
+    if (entry->eax == 0) {
         return port_return(&port, 0, 0);
     }
     uint32_t block = entry->eax - HEADER;
-    if ((port_u8(&port, block, BLOCK_SIZE) & BLOCK_IN_USE) == 0)
-    {
+    if ((port_u8(&port, block, BLOCK_SIZE) & BLOCK_IN_USE) == 0) {
         return port_return(&port, 0, 0);
     }
     const uint32_t size = size_of(port_u32(&port, block, BLOCK_SIZE));
     const uint32_t following = block + size;
     uint32_t next;
-    if ((port_u8(&port, following, BLOCK_SIZE) & BLOCK_IN_USE) == 0)
-    {
+    if ((port_u8(&port, following, BLOCK_SIZE) & BLOCK_IN_USE) == 0) {
         /* Merge with the free block after it, taking its place in the list. */
         port_set32(&port, block, BLOCK_SIZE, size + port_u32(&port, following, BLOCK_SIZE));
-        if (following == port_u32(&port, heap, HEAP_ROVER))
-        {
+        if (following == port_u32(&port, heap, HEAP_ROVER)) {
             port_set32(&port, heap, HEAP_ROVER, block);
         }
         const uint32_t previous = port_u32(&port, following, BLOCK_PREVIOUS);
@@ -133,28 +114,22 @@ uint32_t vertrix_port_rtl_heap_free_block_4e9a30(PORT_SIGNATURE)
         port_set32(&port, previous, BLOCK_NEXT, next);
         port_set32(&port, next, BLOCK_PREVIOUS, previous);
         port_set32(&port, heap, HEAP_FREE_BLOCKS, port_u32(&port, heap, HEAP_FREE_BLOCKS) - 1);
-    }
-    else
-    {
+    } else {
         port_set32(&port, block, BLOCK_SIZE, size);
         next = find_next_free(&port, heap, block);
     }
 
     const uint32_t previous = port_u32(&port, next, BLOCK_PREVIOUS);
     uint32_t free_size = port_u32(&port, block, BLOCK_SIZE);
-    if (previous + port_u32(&port, previous, BLOCK_SIZE) == block)
-    {
+    if (previous + port_u32(&port, previous, BLOCK_SIZE) == block) {
         /* Merge into the free block before it. */
         free_size += port_u32(&port, previous, BLOCK_SIZE);
         port_set32(&port, previous, BLOCK_SIZE, free_size);
-        if (block == port_u32(&port, heap, HEAP_ROVER))
-        {
+        if (block == port_u32(&port, heap, HEAP_ROVER)) {
             port_set32(&port, heap, HEAP_ROVER, previous);
         }
         block = previous;
-    }
-    else
-    {
+    } else {
         port_set32(&port, heap, HEAP_FREE_BLOCKS, port_u32(&port, heap, HEAP_FREE_BLOCKS) + 1);
         port_set32(&port, block, BLOCK_NEXT, next);
         port_set32(&port, block, BLOCK_PREVIOUS, previous);
@@ -164,12 +139,10 @@ uint32_t vertrix_port_rtl_heap_free_block_4e9a30(PORT_SIGNATURE)
     const uint32_t blocks = port_u32(&port, heap, HEAP_BLOCKS) - 1;
     const uint32_t rover = port_u32(&port, heap, HEAP_ROVER);
     port_set32(&port, heap, HEAP_BLOCKS, blocks);
-    if (block < rover && free_size > port_u32(&port, heap, HEAP_LARGEST_BEFORE))
-    {
+    if (block < rover && free_size > port_u32(&port, heap, HEAP_LARGEST_BEFORE)) {
         port_set32(&port, heap, HEAP_LARGEST_BEFORE, free_size);
     }
-    if (free_size > port_u32(&port, heap, HEAP_LARGEST))
-    {
+    if (free_size > port_u32(&port, heap, HEAP_LARGEST)) {
         port_set32(&port, heap, HEAP_LARGEST, free_size);
     }
     return port_return(&port, 0, 0);

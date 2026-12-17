@@ -41,57 +41,47 @@ uint32_t vertrix_port_main_start_pass_4bd750(PORT_SIGNATURE)
     uint32_t i;
     port_open(&port, calls, services, globals, entry);
     main = port_u32(&port, cinfo, 0x1a8);
-    if (mode != 0)
-    {
-        if (mode == 2)
-        {
+    if (mode != 0) {
+        if (mode == 2) {
             port_set32(&port, main, 4, 0x4bddc0);
             return port_return(&port, cinfo, mode);
         }
         port_set32(&port, port_u32(&port, cinfo, 0), 0x14, 4);
         error = port_u32(&port, cinfo, 0);
-        eax = port_call_with(&port, port_u32(&port, error, 0), cinfo, error, entry->ebx, main,
-                             entry->esi, entry->edi, entry->esp - 4);
+        eax = port_call_with(&port, port_u32(&port, error, 0), cinfo, error, entry->ebx, main, entry->esi, entry->edi,
+                             entry->esp - 4);
         return port_return(&port, eax, vertrix_lift_edx);
     }
     edx = port_u32(&port, cinfo, 0x1c4);
-    if (port_u32(&port, edx, 8) == 0)
-    {
+    if (port_u32(&port, edx, 8) == 0) {
         port_set32(&port, main, 4, 0x4bd950);
-    }
-    else
-    {
+    } else {
         port_set32(&port, main, 4, 0x4bd9e0);
         controller = port_u32(&port, cinfo, 0x1a8);
         groups = port_u32(&port, cinfo, 0x13c);
         component = port_u32(&port, cinfo, 0xd8);
         edx = component;
         ci = 0;
-        if ((int32_t)port_u32(&port, cinfo, 0x24) > 0)
-        {
+        if ((int32_t)port_u32(&port, cinfo, 0x24) > 0) {
             place = controller;
-            do
-            {
+            do {
                 group = divide(port_u32(&port, component, 0xc) * port_u32(&port, component, 0x24),
                                port_u32(&port, cinfo, 0x13c));
                 first = port_u32(&port, port_u32(&port, controller, 0x38) + ci * 4, 0);
                 second = port_u32(&port, port_u32(&port, controller, 0x3c) + ci * 4, 0);
                 buffer = port_u32(&port, place, 8);
-                for (i = 0; (int32_t)i < (int32_t)(group * (groups + 2)) && !port.env.failed; i++)
-                {
+                for (i = 0; (int32_t)i < (int32_t)(group * (groups + 2)) && !port.env.failed; i++) {
                     uint32_t row = port_u32(&port, buffer + i * 4, 0);
                     port_set32(&port, second + i * 4, 0, row);
                     port_set32(&port, first + i * 4, 0, row);
                 }
-                for (i = 0; (int32_t)i < (int32_t)(group * 2) && !port.env.failed; i++)
-                {
+                for (i = 0; (int32_t)i < (int32_t)(group * 2) && !port.env.failed; i++) {
                     port_set32(&port, second + (group * (groups - 2) + i) * 4, 0,
                                port_u32(&port, buffer + (group * groups + i) * 4, 0));
                     port_set32(&port, second + (group * groups + i) * 4, 0,
                                port_u32(&port, buffer + (group * (groups - 2) + i) * 4, 0));
                 }
-                for (i = 0; (int32_t)i < (int32_t)group && !port.env.failed; i++)
-                {
+                for (i = 0; (int32_t)i < (int32_t)group && !port.env.failed; i++) {
                     port_set32(&port, first - group * 4 + i * 4, 0, port_u32(&port, first, 0));
                 }
                 place += 4;

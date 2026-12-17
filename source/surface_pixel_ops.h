@@ -12,15 +12,14 @@
 /* Original 0x479450: OR value into a width x rows rectangle of one-byte pixels whose rows are
  * surface width (+4) bytes apart, starting at (x, y). Only the low byte of every row start is
  * relevant, so x and y wrap like 32-bit values. */
-int vertrix_surface_or_rectangle(VertrixSurface *surface, uint32_t x, uint32_t y, uint32_t width,
-                                 uint32_t rows, uint8_t value);
+int vertrix_surface_or_rectangle(VertrixSurface *surface, uint32_t x, uint32_t y, uint32_t width, uint32_t rows,
+                                 uint8_t value);
 
 /* Original 0x479d70: copy one pixel at (x, y) from source to target. Negative or out-of-range
  * coordinates against the target dimensions do nothing (and succeed). The pixel size is the
  * target's (1, 2 or 4 bytes, otherwise nothing is copied); each surface locates its own pixel with
  * its own stride and pixel size. */
-int vertrix_surface_copy_pixel(const VertrixSurface *source, VertrixSurface *target, int32_t x,
-                               int32_t y);
+int vertrix_surface_copy_pixel(const VertrixSurface *source, VertrixSurface *target, int32_t x, int32_t y);
 
 /* Original 0x479b50: mirror the image top to bottom in place, row by row from the outside in. The
  * row length is the low signed word of the width (times 3, truncated to a signed word, for three
@@ -34,15 +33,13 @@ int vertrix_surface_flip_vertical(VertrixSurface *surface);
  * pixels and a zero dword at +0x10 (flag); otherwise nothing happens. Row pitches are the
  * surface widths (+4) in pixels. */
 int vertrix_surface_blit_keyed(VertrixSurface *target, uint32_t target_x, uint32_t target_y,
-                               const VertrixSurface *source, uint32_t source_x, uint32_t source_y,
-                               uint32_t width, uint32_t rows, uint32_t target_flag,
-                               uint32_t source_flag);
+                               const VertrixSurface *source, uint32_t source_x, uint32_t source_y, uint32_t width,
+                               uint32_t rows, uint32_t target_flag, uint32_t source_flag);
 
 /* Original 0x47cd60: shrink a 4-byte-pixel surface by taking every divisor-th pixel of every
  * divisor-th row (width / divisor columns and height / divisor rows) into a packed output of
  * output_count dwords. The next source row starts (divisor - 1) widths after the end of the
  * columns read, exactly as the original advances. divisor must be nonzero. Other pixel sizes do
  * nothing. */
-int vertrix_surface_decimate(const VertrixSurface *source, uint32_t divisor, uint32_t *output,
-                             size_t output_count);
+int vertrix_surface_decimate(const VertrixSurface *source, uint32_t divisor, uint32_t *output, size_t output_count);
 #endif

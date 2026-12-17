@@ -2,9 +2,8 @@
 
 /* The board's marked cell replacements, scatter and flying copies. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -29,10 +28,7 @@ static uint32_t sign16(uint32_t value)
  * cell. */
 static uint32_t replace_cell(PORT_SIGNATURE, int random)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t board = entry->eax;
@@ -48,19 +44,13 @@ static uint32_t replace_cell(PORT_SIGNATURE, int random)
     uint32_t eax;
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     count = port_call_with(&port, 0x436030, board, kind, entry->ebx, entry->ecx, board, kind, ebp);
-    if (count == 0)
-    {
+    if (count == 0) {
         return port_return(&port, 0, random ? count : vertrix_lift_edx);
     }
-    if (random)
-    {
-        eax = port_call_with(&port, 0x4826c0, 0x598d30, count & 0xffff, entry->ebx, ebp - 0x14,
-                             board, kind, ebp);
-        port_call_with(&port, 0x4360b0, board, eax & 0xffff, ebp - 0x18, ebp - 0x14, board, kind,
-                       ebp);
-    }
-    else
-    {
+    if (random) {
+        eax = port_call_with(&port, 0x4826c0, 0x598d30, count & 0xffff, entry->ebx, ebp - 0x14, board, kind, ebp);
+        port_call_with(&port, 0x4360b0, board, eax & 0xffff, ebp - 0x18, ebp - 0x14, board, kind, ebp);
+    } else {
         port_call_with(&port, 0x435fe0, board, 0, ebp - 0x18, ebp - 0x14, board, kind, ebp);
     }
     row = port_u32(&port, ebp, -0x18u);
@@ -70,13 +60,10 @@ static uint32_t replace_cell(PORT_SIGNATURE, int random)
     old = port_u32(&port, cell, 0x220);
     port_set32(&port, cell, 0x87c, old);
     port_set32(&port, cell, 0x220, 0);
-    if (random)
-    {
+    if (random) {
         ebx = row * 52;
         ecx = old;
-    }
-    else
-    {
+    } else {
         ebx = old;
         ecx = board + row * 52;
     }
@@ -86,12 +73,9 @@ static uint32_t replace_cell(PORT_SIGNATURE, int random)
     port_set8(&port, old, 0x44, 0x10);
     fresh = port_call_with(&port, 0x430800, board, kind, ebx, ecx, board, kind, ebp);
     port_set32(&port, board + row * 52 + column * 4, 0x220, fresh);
-    if (random)
-    {
+    if (random) {
         ebx = fresh;
-    }
-    else
-    {
+    } else {
         ecx = fresh;
     }
     port_call_with(&port, 0x4ac490, fresh, port_u32(&port, old, 0xd0), ebx, ecx, board, kind, ebp);
@@ -103,8 +87,8 @@ static uint32_t replace_cell(PORT_SIGNATURE, int random)
     port_call_with(&port, 0x4ac380, old, 0x44d5f0, ebx, ecx, board, kind, ebp);
     port_call_with(&port, 0x4ac8f0, fresh, vertrix_lift_edx, ebx, ecx, board, kind, ebp);
     port_set8(&port, fresh, 0x44, 0);
-    port_call_with(&port, 0x430440, board, sign16(port_u16(&port, ebp, -0x18u)),
-                   sign16(port_u16(&port, ebp, -0x14u)), ecx, board, kind, ebp);
+    port_call_with(&port, 0x430440, board, sign16(port_u16(&port, ebp, -0x18u)), sign16(port_u16(&port, ebp, -0x14u)),
+                   ecx, board, kind, ebp);
     return port_return(&port, 1, vertrix_lift_edx);
 }
 
@@ -129,10 +113,7 @@ uint32_t vertrix_port_board_replace_random_cell_436440(PORT_SIGNATURE)
  * new one takes the old one's state (0x4ac8f0). 1, or 0 with no marked cell. */
 uint32_t vertrix_port_board_replace_marked_scaled_437060(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x2c
-    };
+    enum { BELOW = 0x2c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t board = entry->eax;
@@ -145,16 +126,13 @@ uint32_t vertrix_port_board_replace_marked_scaled_437060(PORT_SIGNATURE)
     uint32_t ecx;
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, -0x18u, entry->edx);
-    count = port_call_with(&port, 0x436030, board, entry->edx, entry->ebx, entry->ecx, board,
-                           entry->edi, ebp);
+    count = port_call_with(&port, 0x436030, board, entry->edx, entry->ebx, entry->ecx, board, entry->edi, ebp);
     port_set32(&port, ebp, -0x28u, count);
-    if (count == 0)
-    {
+    if (count == 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     ecx = ebp - 0x20;
-    for (index = 0; index < count; ++index)
-    {
+    for (index = 0; index < count; ++index) {
         port_call_with(&port, 0x4360b0, board, index, ebp - 0x24, ebp - 0x20, board, index, ebp);
         ecx = ebp - 0x20;
         cell = board + port_u32(&port, ebp, -0x24u) * 0x34 + port_u32(&port, ebp, -0x20u) * 4;
@@ -165,28 +143,20 @@ uint32_t vertrix_port_board_replace_marked_scaled_437060(PORT_SIGNATURE)
         port_set8(&port, old, 0x4e, 0x64);
         port_call_with(&port, 0x4ac7b0, old, 5, old, ecx, board, index, ebp);
         kind = port_u32(&port, ebp, -0x18u);
-        if (kind == 6)
-        {
+        if (kind == 6) {
             port_set32(&port, ebp, -0x14u, kind);
-        }
-        else if (kind == 0xfffffffeu)
-        {
+        } else if (kind == 0xfffffffeu) {
             port_set32(&port, ebp, -0x14u,
-                       port_call_with(&port, 0x4826c0, 0x598d30, 5, old, ecx, board, index, ebp) &
-                           0xffff);
+                       port_call_with(&port, 0x4826c0, 0x598d30, 5, old, ecx, board, index, ebp) & 0xffff);
         }
-        fresh = port_call_with(&port, 0x430800, board, port_u32(&port, ebp, -0x14u), old, ecx,
-                               board, index, ebp);
+        fresh = port_call_with(&port, 0x430800, board, port_u32(&port, ebp, -0x14u), old, ecx, board, index, ebp);
         port_set32(&port, ebp, -0x1cu, 0xc);
-        port_set32(&port,
-                   board + port_u32(&port, ebp, -0x24u) * 0x34 + port_u32(&port, ebp, -0x20u) * 4,
-                   0x220, fresh);
+        port_set32(&port, board + port_u32(&port, ebp, -0x24u) * 0x34 + port_u32(&port, ebp, -0x20u) * 4, 0x220, fresh);
         ecx = fresh;
         port_set32(&port, fresh, 0x58, port_u32(&port, old, 0xd0) / 0xc);
         port_call_with(&port, 0x4ac470, fresh, 1, old, ecx, board, index, ebp);
         port_call_with(&port, 0x4ac7b0, fresh, 5, old, ecx, board, index, ebp);
-        port_call_with(&port, 0x4ac710, fresh, port_u32(&port, old, 0xb8), old, ecx, board, index,
-                       ebp);
+        port_call_with(&port, 0x4ac710, fresh, port_u32(&port, old, 0xb8), old, ecx, board, index, ebp);
         port_set8(&port, fresh, 0x4e, 0);
         port_set8(&port, fresh, 0x93, 1);
         port_set8(&port, fresh, 0x44, 0);
@@ -208,10 +178,7 @@ uint32_t vertrix_port_board_replace_marked_scaled_437060(PORT_SIGNATURE)
  * (0x4ac510, 0x4ac380). 1, or 0 with no marked cell. */
 uint32_t vertrix_port_board_scatter_marked_437be0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x40
-    };
+    enum { BELOW = 0x40 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t board = entry->eax;
@@ -228,18 +195,15 @@ uint32_t vertrix_port_board_scatter_marked_437be0(PORT_SIGNATURE)
     uint32_t speed;
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, -0x18u, board);
-    count = port_call_with(&port, 0x436030, board, entry->edx, entry->ebx, entry->ecx, entry->esi,
-                           entry->edi, ebp);
+    count = port_call_with(&port, 0x436030, board, entry->edx, entry->ebx, entry->ecx, entry->esi, entry->edi, ebp);
     port_set32(&port, ebp, -0x20u, count);
-    if (count == 0)
-    {
+    if (count == 0) {
         return port_return(&port, 0, entry->edx);
     }
     port_set32(&port, ebp, -0x1cu, (uint32_t)((int32_t)port_u32(&port, board, 0xc) >> 16) + 0x3c);
     port_set32(&port, ebp, -0x30u, (uint32_t)((int32_t)port_u32(&port, board, 0x14) >> 16) + 0x9c);
     port_set32(&port, ebp, -0x2cu, 0);
-    for (index = 0; index < count; index = port_u32(&port, ebp, -0x2cu))
-    {
+    for (index = 0; index < count; index = port_u32(&port, ebp, -0x2cu)) {
         port_call_with(&port, 0x4360b0, board, index, ebp - 0x38, ebp - 0x34, piece, centre_y, ebp);
         cell = board + port_u32(&port, ebp, -0x38u) * 0x34 + port_u32(&port, ebp, -0x34u) * 4;
         piece = port_u32(&port, cell, 0x220);
@@ -252,12 +216,9 @@ uint32_t vertrix_port_board_scatter_marked_437be0(PORT_SIGNATURE)
         port_set32(&port, ebp, -0x28u, piece_x);
         centre_x = sign16(port_u16(&port, ebp, -0x1cu));
         port_set32(&port, ebp, -0x24u, centre_x);
-        angle = port_call_with(&port, 0x484680, centre_x, centre_y, piece_x, piece_y, piece,
-                               centre_y, ebp);
-        port_call_with(&port, 0x4ad510, piece, sign16(angle), centre_x, centre_y, piece, centre_y,
-                       ebp);
-        heading = port_call_with(&port, 0x484700, centre_x, centre_y, piece_x, piece_y, piece,
-                                 centre_y, ebp);
+        angle = port_call_with(&port, 0x484680, centre_x, centre_y, piece_x, piece_y, piece, centre_y, ebp);
+        port_call_with(&port, 0x4ad510, piece, sign16(angle), centre_x, centre_y, piece, centre_y, ebp);
+        heading = port_call_with(&port, 0x484700, centre_x, centre_y, piece_x, piece_y, piece, centre_y, ebp);
         port_set16(&port, piece, 0x24, (heading & 0xffff) % 0x168);
         speed = port_call_with(&port, 0x4826c0, 0x598d30, 8, piece_x, 0x168, piece, centre_y, ebp);
         port_set16(&port, piece, 0x28, speed + 3);
@@ -271,10 +232,8 @@ uint32_t vertrix_port_board_scatter_marked_437be0(PORT_SIGNATURE)
         port_set32(&port, piece, 0x64, 0);
         port_set32(&port, piece, 0x68, 1);
         port_set32(&port, piece, 0x6c, 1);
-        port_call_with(&port, 0x4ac510, piece, vertrix_lift_edx, piece_x, 0x168, piece, centre_y,
-                       ebp);
-        port_call_with(&port, 0x4ac380, piece, vertrix_lift_edx, piece_x, 0x168, piece, centre_y,
-                       ebp);
+        port_call_with(&port, 0x4ac510, piece, vertrix_lift_edx, piece_x, 0x168, piece, centre_y, ebp);
+        port_call_with(&port, 0x4ac380, piece, vertrix_lift_edx, piece_x, 0x168, piece, centre_y, ebp);
         port_set32(&port, ebp, -0x2cu, port_u32(&port, ebp, -0x2cu) + 1);
         count = port_u32(&port, ebp, -0x20u);
     }
@@ -292,10 +251,7 @@ uint32_t vertrix_port_board_scatter_marked_437be0(PORT_SIGNATURE)
  * cleared, else takes the state 0x45bdd0 (0x4ac510, 0x4ac8f0) and waits 5. The new actor. */
 static uint32_t flying_copy(PORT_SIGNATURE, uint32_t flight, int second)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     static const uint32_t zeros[5] = {0, 0, 0, 0, 0};
     Port port;
     uint32_t ebp = entry->esp - 4;
@@ -317,25 +273,21 @@ static uint32_t flying_copy(PORT_SIGNATURE, uint32_t flight, int second)
     port_set32(&port, ebp, -0x1cu, y);
     port_set32(&port, ebp, -0x24u, y + 0x137);
     actor = port_call_with(&port, 0x4ca000, 0x15c, column, row, piece, entry->esi, piece, ebp);
-    if (actor != 0)
-    {
-        actor = port_call_with(&port, 0x4abd70, actor, vertrix_lift_edx, row, piece, entry->esi,
-                               piece, ebp);
+    if (actor != 0) {
+        actor = port_call_with(&port, 0x4abd70, actor, vertrix_lift_edx, row, piece, entry->esi, piece, ebp);
     }
     call_frame(&port, 0x4adf20, actor, 0, 0, 0, actor, piece, ebp, zeros, 5);
     port_call_with(&port, 0x4ac490, actor, port_u32(&port, piece, 0xd0), 0, 0, actor, piece, ebp);
-    port_call_with(&port, 0x4ac7b0, actor,
-                   port_u32(&port, 0, 0x4f7d38 + port_u32(&port, 0, 0x532bbc) * 4), 0, 0, actor,
+    port_call_with(&port, 0x4ac7b0, actor, port_u32(&port, 0, 0x4f7d38 + port_u32(&port, 0, 0x532bbc) * 4), 0, 0, actor,
                    piece, ebp);
-    port_call_with(&port, 0x4ac8d0, actor, 0x546554 + sign8(port_u8(&port, piece, 0x15c)) * 28, 0,
-                   0, actor, piece, ebp);
+    port_call_with(&port, 0x4ac8d0, actor, 0x546554 + sign8(port_u8(&port, piece, 0x15c)) * 28, 0, 0, actor, piece,
+                   ebp);
     port_set8(&port, actor, 0x8e, 3);
     port_set16(&port, actor, 0xa8, x);
     port_set16(&port, actor, 0xaa, x + 0x77);
     port_set16(&port, actor, 0xac, y);
     port_set16(&port, actor, 0xae, y + 0x137);
-    port_call_with(&port, 0x4ac710, actor, port_u32(&port, piece, 0xb8), column, 0, actor, piece,
-                   ebp);
+    port_call_with(&port, 0x4ac710, actor, port_u32(&port, piece, 0xb8), column, 0, actor, piece, ebp);
     port_set16(&port, actor, 0x48, 0xffb0);
     port_set8(&port, actor, 0x95, 4);
     port_set8(&port, actor, 0x93, 1);
@@ -346,17 +298,13 @@ static uint32_t flying_copy(PORT_SIGNATURE, uint32_t flight, int second)
     port_call_with(&port, 0x4ac380, actor, flight, column, row, actor, piece, ebp);
     port_call_with(&port, 0x4ac8f0, actor, vertrix_lift_edx, column, row, actor, piece, ebp);
     port_call_with(&port, 0x4ac380, piece, vertrix_lift_edx, column, row, actor, piece, ebp);
-    if (second)
-    {
+    if (second) {
         port_call_with(&port, 0x4ac510, piece, vertrix_lift_edx, column, row, actor, piece, ebp);
-        port_call_with(&port, 0x4ac7b0, piece,
-                       port_u32(&port, 0, 0x4f7d38 + port_u32(&port, 0, 0x532bbc) * 4), column, row,
-                       actor, piece, ebp);
+        port_call_with(&port, 0x4ac7b0, piece, port_u32(&port, 0, 0x4f7d38 + port_u32(&port, 0, 0x532bbc) * 4), column,
+                       row, actor, piece, ebp);
         port_call_with(&port, 0x4ac8f0, piece, 0x45b860, column, row, actor, piece, ebp);
         port_set32(&port, piece, 0x58, 0);
-    }
-    else
-    {
+    } else {
         port_call_with(&port, 0x4ac510, piece, 0x45bdd0, column, row, actor, piece, ebp);
         port_call_with(&port, 0x4ac8f0, piece, vertrix_lift_edx, column, row, actor, piece, ebp);
         port_call_with(&port, 0x4ac7b0, piece, 5, column, row, actor, piece, ebp);

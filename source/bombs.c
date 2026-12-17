@@ -2,9 +2,8 @@
 
 /* The board's turn of a piece into a bomb. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -20,10 +19,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * (0x4ac510, 0x4ac380, the piece's state 0x44d5f0) and the bomb's +0x44 cleared. The glow. */
 uint32_t vertrix_port_board_cell_bomb_439690(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x2c
-    };
+    enum { BELOW = 0x2c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t board = entry->eax;
@@ -57,18 +53,14 @@ uint32_t vertrix_port_board_cell_bomb_439690(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x28u, left + 0x77);
     port_set32(&port, ebp, -0x20u, top);
     port_set32(&port, ebp, -0x24u, top + 0x137);
-    glow = port_call_with(&port, 0x4ca000, 0x15c, entry->edx, entry->ebx, place, entry->esi, board,
-                          ebp);
-    if (glow != 0)
-    {
-        glow = port_call_with(&port, 0x4abd70, glow, vertrix_lift_edx, entry->ebx, place,
-                              entry->esi, board, ebp);
+    glow = port_call_with(&port, 0x4ca000, 0x15c, entry->edx, entry->ebx, place, entry->esi, board, ebp);
+    if (glow != 0) {
+        glow = port_call_with(&port, 0x4abd70, glow, vertrix_lift_edx, entry->ebx, place, entry->esi, board, ebp);
     }
     call_frame(&port, 0x4adf20, glow, 0, 0, 0, glow, board, ebp, zeros, 5);
     port_call_with(&port, 0x4ac490, glow, port_u32(&port, piece, 0xd0), 0, 0, glow, board, ebp);
     level = port_u32(&port, 0, 0x532bbc);
-    port_call_with(&port, 0x4ac7b0, glow, port_u32(&port, 0, level * 4 + 0x4f7d38), 0, 0, glow,
-                   board, ebp);
+    port_call_with(&port, 0x4ac7b0, glow, port_u32(&port, 0, level * 4 + 0x4f7d38), 0, 0, glow, board, ebp);
     port_call_with(&port, 0x4ac8d0, glow, 0x5465e0, 0, 0, glow, board, ebp);
     port_set8(&port, glow, 0x8e, 3);
     port_set16(&port, glow, 0xa8, left);
@@ -76,8 +68,7 @@ uint32_t vertrix_port_board_cell_bomb_439690(PORT_SIGNATURE)
     port_set16(&port, glow, 0xac, top);
     port_set16(&port, glow, 0xae, top + 0x137);
     across = port_u32(&port, ebp, -0x14u);
-    port_call_with(&port, 0x4ac710, glow, port_u32(&port, piece, 0xb8), across, 0, glow, board,
-                   ebp);
+    port_call_with(&port, 0x4ac710, glow, port_u32(&port, piece, 0xb8), across, 0, glow, board, ebp);
     port_set16(&port, glow, 0x48, 0xffb0);
     port_set8(&port, glow, 0x95, 4);
     port_set8(&port, glow, 0x93, 1);
@@ -100,11 +91,9 @@ uint32_t vertrix_port_board_cell_bomb_439690(PORT_SIGNATURE)
     port_set8(&port, piece, 0x44, 0x10);
     bomb = port_call_with(&port, 0x430800, board, 5, piece, slot, glow, board, ebp);
     port_set32(&port, slot, 0x220, bomb);
-    port_call_with(&port, 0x4ac490, bomb, port_u32(&port, piece, 0xd0), piece, bomb, glow, board,
-                   ebp);
+    port_call_with(&port, 0x4ac490, bomb, port_u32(&port, piece, 0xd0), piece, bomb, glow, board, ebp);
     port_call_with(&port, 0x4ac7b0, bomb, 5, piece, bomb, glow, board, ebp);
-    port_call_with(&port, 0x4ac710, bomb, port_u32(&port, piece, 0xb8), piece, bomb, glow, board,
-                   ebp);
+    port_call_with(&port, 0x4ac710, bomb, port_u32(&port, piece, 0xb8), piece, bomb, glow, board, ebp);
     port_call_with(&port, 0x4ac510, bomb, vertrix_lift_edx, piece, bomb, glow, board, ebp);
     port_call_with(&port, 0x4ac380, bomb, vertrix_lift_edx, piece, bomb, glow, board, ebp);
     port_call_with(&port, 0x4ac510, piece, vertrix_lift_edx, piece, bomb, glow, board, ebp);

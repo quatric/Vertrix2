@@ -1,7 +1,6 @@
 #include "rtlruntimeobjectdestroys.h"
 
-enum
-{
+enum {
     /* The object made with the table 0x518a94 (0x4cbf10 is its base): its owned objects (+0x78,
      * +0xa4: method +4 destroys; +0xa0: its second table +0x1c, method +0x14 destroys), its two
      * modules (+0x8c, +0x90) and its two atoms (+0xa8, +0xaa). */
@@ -60,8 +59,7 @@ uint32_t vertrix_port_rtl_runtime_object_destroy_4cae30(PORT_SIGNATURE)
     const uint32_t object = entry->eax;
     const uint32_t flags = entry->edx;
     uint32_t eax;
-    if ((flags & FLAG_ARRAY) != 0)
-    {
+    if ((flags & FLAG_ARRAY) != 0) {
         eax = port_call(&port, ARRAY_DELETE, object, ARRAY_DESTRUCTOR, object, entry->ecx);
         port_call(&port, ARRAY_FREE, eax, vertrix_lift_edx, object, entry->ecx);
         return port_return(&port, object, vertrix_lift_edx);
@@ -69,59 +67,46 @@ uint32_t vertrix_port_rtl_runtime_object_destroy_4cae30(PORT_SIGNATURE)
     port_set32(&port, object, OBJECT_TABLE, TABLE_VALUE);
     eax = object;
     uint32_t owned = port_u32(&port, object, OBJECT_FIRST);
-    if (owned != 0)
-    {
+    if (owned != 0) {
         eax = destroy(&port, owned, port_u32(&port, owned, 0), METHOD_DESTROY, object);
     }
     owned = port_u32(&port, object, OBJECT_SECOND);
-    if (owned != 0)
-    {
+    if (owned != 0) {
         eax = destroy(&port, owned, port_u32(&port, owned, SECOND_TABLE), SECOND_DESTROY, object);
     }
     eax = port_call(&port, THREAD_DATA, eax, vertrix_lift_edx, object, entry->ecx);
-    if (port_u8(&port, eax, DATA_KEEP) == 0)
-    {
+    if (port_u8(&port, eax, DATA_KEEP) == 0) {
         static const uint32_t shared[2] = {SHARED_ONE, SHARED_TWO};
-        for (unsigned index = 0; index < 2; index++)
-        {
+        for (unsigned index = 0; index < 2; index++) {
             owned = port_u32(&port, shared[index], 0);
-            if (owned != 0)
-            {
+            if (owned != 0) {
                 eax = destroy(&port, owned, port_u32(&port, owned, 0), METHOD_DESTROY, object);
                 port_set32(&port, shared[index], 0, 0);
             }
         }
     }
     static const uint32_t modules[2] = {OBJECT_MODULE_ONE, OBJECT_MODULE_TWO};
-    for (unsigned index = 0; index < 2; index++)
-    {
+    for (unsigned index = 0; index < 2; index++) {
         const uint32_t module = port_u32(&port, object, modules[index]);
-        if (module != 0)
-        {
+        if (module != 0) {
             const uint32_t args[1] = {module};
-            eax = port_call_stack(&port, MODULE_RELEASE, eax, vertrix_lift_edx, object, entry->ecx,
-                                  args, 1);
+            eax = port_call_stack(&port, MODULE_RELEASE, eax, vertrix_lift_edx, object, entry->ecx, args, 1);
         }
     }
     static const uint32_t atoms[2] = {OBJECT_ATOM_ONE, OBJECT_ATOM_TWO};
-    for (unsigned index = 0; index < 2; index++)
-    {
+    for (unsigned index = 0; index < 2; index++) {
         const uint32_t atom = port_u16(&port, object, atoms[index]);
-        if (atom != 0)
-        {
+        if (atom != 0) {
             const uint32_t args[1] = {atom};
-            port_call_stack(&port, GLOBAL_DELETE_ATOM, atom, vertrix_lift_edx, object, entry->ecx,
-                            args, 1);
+            port_call_stack(&port, GLOBAL_DELETE_ATOM, atom, vertrix_lift_edx, object, entry->ecx, args, 1);
         }
     }
     owned = port_u32(&port, object, OBJECT_THIRD);
-    if (owned != 0)
-    {
+    if (owned != 0) {
         destroy(&port, owned, port_u32(&port, owned, 0), METHOD_DESTROY, object);
     }
     const uint32_t result = port_call(&port, BASE_DESTROY, object, 1, object, entry->ecx);
-    if ((flags & FLAG_FREE) != 0)
-    {
+    if ((flags & FLAG_FREE) != 0) {
         port_call(&port, FREE, result, vertrix_lift_edx, result, entry->ecx);
     }
     return port_return(&port, result, vertrix_lift_edx);

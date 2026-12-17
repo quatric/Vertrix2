@@ -3,8 +3,7 @@
 #include "sprite_files.h"
 
 #define VERTRIX_SPRITE_LOAD_COUNT 20
-typedef struct
-{
+typedef struct {
     uint8_t settings[19];
     uint8_t interface_slot;
     uint32_t first_source;
@@ -15,14 +14,12 @@ typedef struct
  * uninitialized53bd09/5466c4. Later runtime settings changes are separate. */
 int vertrix_sprite_selection_init(VertrixSpriteSelection *output);
 
-typedef struct
-{
+typedef struct {
     uint32_t resource_token;
     uint8_t slot;
     char filename[256];
 } VertrixSpriteLoadEntry;
-typedef struct
-{
+typedef struct {
     VertrixSpriteLoadEntry entries[VERTRIX_SPRITE_LOAD_COUNT];
 } VertrixSpriteLoadPlan;
 

@@ -4,8 +4,7 @@
  * at ebp - 0x188 (0x45f540), counted (0x48a050) and its entries read (0x48a4a0, 0x48a560), the
  * sections opened by 0x48a2d0. */
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t eax;
     uint32_t edx;
@@ -19,8 +18,7 @@ typedef struct
 /* A call (with count stack arguments, nearest first) of the tracked registers. */
 static void call(Texts *r, uint32_t target, const uint32_t *stack, unsigned count)
 {
-    r->eax = port_call_registers(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi,
-                                 r->ebp, stack, count);
+    r->eax = port_call_registers(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp, stack, count);
     r->edx = vertrix_lift_edx;
 }
 
@@ -674,8 +672,8 @@ static void read_s12(Texts *r)
  * exists (0x45f540, 0x45f590): its count read (0x48a050 with ebx count and ecx first), parts 0 and
  * 1 (0x48a4a0 with second) and 2 and 3 (0x48a560) into the four destinations, its number (0x48a2e0
  * of the slot) stored at table + slot and the section closed (0x48a2d0). */
-static void read_entry(Texts *r, uint32_t count, uint32_t first, uint32_t second,
-                       const uint32_t *destinations, uint32_t slot, uint32_t table)
+static void read_entry(Texts *r, uint32_t count, uint32_t first, uint32_t second, const uint32_t *destinations,
+                       uint32_t slot, uint32_t table)
 {
     uint32_t args[1];
     r->edx = 0x4fcde8;
@@ -684,8 +682,7 @@ static void read_entry(Texts *r, uint32_t count, uint32_t first, uint32_t second
     call(r, 0x45f540, NULL, 0);
     r->eax = r->ebp - 0x188;
     call(r, 0x45f590, NULL, 0);
-    if (r->eax != 1)
-    {
+    if (r->eax != 1) {
         return;
     }
     r->edx = r->ebp - 0x188;
@@ -725,11 +722,10 @@ static void read_entry(Texts *r, uint32_t count, uint32_t first, uint32_t second
 
 /* A list of entries (0x48a4a0, ecx mark, ebx size) read count times into destination on, step
  * apart, its index (esi or edi as kept) pushed. */
-static void read_list(Texts *r, uint32_t *index, uint32_t *destination, uint32_t count,
-                      uint32_t mark, uint32_t size, uint32_t step)
+static void read_list(Texts *r, uint32_t *index, uint32_t *destination, uint32_t count, uint32_t mark, uint32_t size,
+                      uint32_t step)
 {
-    do
-    {
+    do {
         uint32_t args[1];
         r->ecx = mark;
         r->ebx = size;
@@ -749,13 +745,11 @@ static uint32_t last_named(Texts *r, uint32_t start, uint32_t mark, uint32_t ste
     r->esi = 0x28;
     r->ebx = start;
     r->ecx = 0x27;
-    do
-    {
+    do {
         r->edx = mark;
         r->eax = port_u32(r->port, r->ebx, 0);
         call(r, 0x4ccfe0, NULL, 0);
-        if (r->eax != 0)
-        {
+        if (r->eax != 0) {
             break;
         }
         r->ebx -= step;
@@ -773,10 +767,7 @@ static uint32_t last_named(Texts *r, uint32_t start, uint32_t mark, uint32_t ste
  * counts of their named lines (0x53fd38, 0x540000). eax the restored chain, edx kept. */
 uint32_t vertrix_port_texts_load_413bd0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18c
-    };
+    enum { BELOW = 0x18c };
     Port port;
     uint8_t stack[BELOW + 8];
     Texts r;
@@ -805,15 +796,13 @@ uint32_t vertrix_port_texts_load_413bd0(PORT_SIGNATURE)
     call(&r, 0x489f90, NULL, 0);
     read_s1a(&r);
     r.edx = r.ecx + 0x688;
-    do
-    {
+    do {
         r.eax = r.ecx;
         r.ecx += 4;
         call(&r, 0x4ca710, NULL, 0);
     } while (r.ecx != r.edx && !port.env.failed);
     read_s1b(&r);
-    do
-    {
+    do {
         uint32_t args[1];
         r.ecx = 0x32;
         r.ebx = 0x14;
@@ -829,8 +818,7 @@ uint32_t vertrix_port_texts_load_413bd0(PORT_SIGNATURE)
     set_local(&r, -0x44u, r.edx);
     set_local(&r, -0x40u, r.ecx);
     set_local(&r, -0x48u, r.eax);
-    do
-    {
+    do {
         r.eax = local(&r, -0x58u) << 2;
         r.ebx = 0;
         r.edx = 0x50cd7f;
@@ -838,10 +826,8 @@ uint32_t vertrix_port_texts_load_413bd0(PORT_SIGNATURE)
         set_local(&r, -0x54u, r.eax);
         r.eax = port_u32(&port, r.esi, 0);
         call(&r, 0x4ccfe0, NULL, 0);
-        if (r.eax != 0)
-        {
-            uint32_t destinations[4] = {r.edi, local(&r, -0x40u), local(&r, -0x44u),
-                                        local(&r, -0x48u)};
+        if (r.eax != 0) {
+            uint32_t destinations[4] = {r.edi, local(&r, -0x40u), local(&r, -0x44u), local(&r, -0x48u)};
             read_entry(&r, 0x3c, 0x50cd80, 0x50cd81, destinations, local(&r, -0x54u), 0x53969c);
         }
         r.eax = local(&r, -0x48u) + 0xf0;
@@ -859,8 +845,7 @@ uint32_t vertrix_port_texts_load_413bd0(PORT_SIGNATURE)
     r.edx = 0x534c18;
     set_local(&r, -0x38u, r.ecx);
     set_local(&r, -0x3cu, r.edx);
-    do
-    {
+    do {
         uint32_t args[1];
         r.ecx = 0x50cd97;
         r.ebx = 0x13;
@@ -887,19 +872,16 @@ uint32_t vertrix_port_texts_load_413bd0(PORT_SIGNATURE)
     call(&r, 0x48a2d0, NULL, 0);
     r.edi = 0;
     set_local(&r, -0x34u, r.ecx);
-    do
-    {
+    do {
         r.esi = 0x534920 + local(&r, -0x34u);
         r.ecx = r.edi + 0x534920;
         port_set32(&port, r.edi, 0x534f10, 0);
         r.ebx = r.edi;
-        do
-        {
+        do {
             r.edx = 0x50cd98;
             r.eax = port_u32(&port, r.ecx, 0);
             call(&r, 0x4ccfe0, NULL, 0);
-            if (r.eax == 0)
-            {
+            if (r.eax == 0) {
                 break;
             }
             r.edx = port_u32(&port, r.ebx, 0x534f10) + 1;
@@ -917,8 +899,7 @@ uint32_t vertrix_port_texts_load_413bd0(PORT_SIGNATURE)
     set_local(&r, -0x2cu, r.edx);
     set_local(&r, -0x28u, r.ecx);
     set_local(&r, -0x30u, r.eax);
-    do
-    {
+    do {
         r.eax = local(&r, -0x18u) << 2;
         r.ebx = 0;
         r.edx = 0x50cdac;
@@ -926,10 +907,8 @@ uint32_t vertrix_port_texts_load_413bd0(PORT_SIGNATURE)
         set_local(&r, -0x50u, r.eax);
         r.eax = port_u32(&port, r.esi, 0);
         call(&r, 0x4ccfe0, NULL, 0);
-        if (r.eax != 0)
-        {
-            uint32_t destinations[4] = {local(&r, -0x28u), local(&r, -0x2cu), local(&r, -0x30u),
-                                        r.edi};
+        if (r.eax != 0) {
+            uint32_t destinations[4] = {local(&r, -0x28u), local(&r, -0x2cu), local(&r, -0x30u), r.edi};
             read_entry(&r, 5, 0x50cdad, 0x50cdae, destinations, local(&r, -0x50u), 0x54021c);
         }
         r.eax = local(&r, -0x30u) + 0x14;
@@ -954,13 +933,11 @@ uint32_t vertrix_port_texts_load_413bd0(PORT_SIGNATURE)
     call(&r, 0x48a2d0, NULL, 0);
     set_local(&r, -0x20u, r.edx);
     set_local(&r, -0x1cu, r.edx);
-    do
-    {
+    do {
         set_local(&r, -0x4cu, local(&r, -0x20u));
         r.edi = 0;
         set_local(&r, -0x24u, local(&r, -0x1cu));
-        do
-        {
+        do {
             r.eax = local(&r, -0x24u);
             last_named(&r, r.edi + 0x22bc + local(&r, -0x4cu) + 0x53d998, 0x50cde6, 0xe4);
             r.eax = local(&r, -0x24u);
@@ -979,8 +956,7 @@ uint32_t vertrix_port_texts_load_413bd0(PORT_SIGNATURE)
     r.eax = r.ebp - 0x84;
     call(&r, 0x48a2d0, NULL, 0);
     r.edi = 0;
-    do
-    {
+    do {
         last_named(&r, r.edi + 0x1d4 + 0x53fe20, 0x50cdf4, 0xc);
         r.edi += 4;
         port_set32(&port, r.edi, 0x53fffc, r.esi);

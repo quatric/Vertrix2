@@ -34,30 +34,21 @@ static void utf8_to_latin1(char *text)
 {
     const unsigned char *in = (const unsigned char *)text;
     char *out = text;
-    while (*in)
-    {
-        if (in[0] < 0x80)
-        {
+    while (*in) {
+        if (in[0] < 0x80) {
             *out++ = (char)*in++;
-        }
-        else if ((in[0] & 0xe0) == 0xc0 && (in[1] & 0xc0) == 0x80)
-        {
+        } else if ((in[0] & 0xe0) == 0xc0 && (in[1] & 0xc0) == 0x80) {
             const unsigned c = (unsigned)(in[0] & 0x1f) << 6 | (in[1] & 0x3f);
             *out++ = c < 256 ? (char)c : '?';
             in += 2;
-        }
-        else if (in[0] >= 0xe0 && (in[1] & 0xc0) == 0x80)
-        {
+        } else if (in[0] >= 0xe0 && (in[1] & 0xc0) == 0x80) {
             /* Beyond Latin-1: one '?' for the whole sequence. */
             *out++ = '?';
             ++in;
-            while ((*in & 0xc0) == 0x80)
-            {
+            while ((*in & 0xc0) == 0x80) {
                 ++in;
             }
-        }
-        else
-        {
+        } else {
             *out++ = (char)*in++; /* not UTF-8: taken as Latin-1 already */
         }
     }
@@ -68,28 +59,22 @@ static void utf8_to_latin1(char *text)
 static void id3_text(const unsigned char *body, unsigned size, char *out, size_t room)
 {
     size_t n = 0;
-    if (size == 0 || room == 0)
-    {
+    if (size == 0 || room == 0) {
         return;
     }
     const unsigned encoding = body[0];
     const unsigned char *p = body + 1, *end = body + size;
-    if (encoding == 1 || encoding == 2)
-    {
+    if (encoding == 1 || encoding == 2) {
         int little = encoding == 1;
-        if (encoding == 1 && end - p >= 2)
-        {
+        if (encoding == 1 && end - p >= 2) {
             little = !(p[0] == 0xfe && p[1] == 0xff);
-            if ((p[0] == 0xff && p[1] == 0xfe) || (p[0] == 0xfe && p[1] == 0xff))
-            {
+            if ((p[0] == 0xff && p[1] == 0xfe) || (p[0] == 0xfe && p[1] == 0xff)) {
                 p += 2;
             }
         }
-        for (; end - p >= 2 && n + 1 < room; p += 2)
-        {
+        for (; end - p >= 2 && n + 1 < room; p += 2) {
             const unsigned c = little ? (unsigned)(p[0] | p[1] << 8) : (unsigned)(p[0] << 8 | p[1]);
-            if (c == 0)
-            {
+            if (c == 0) {
                 break;
             }
             out[n++] = c < 256 ? (char)c : '?';
@@ -97,21 +82,18 @@ static void id3_text(const unsigned char *body, unsigned size, char *out, size_t
         out[n] = 0;
         return;
     }
-    for (; p < end && *p && n + 1 < room; ++p)
-    {
+    for (; p < end && *p && n + 1 < room; ++p) {
         out[n++] = (char)*p;
     }
     out[n] = 0;
-    if (encoding == 3)
-    {
+    if (encoding == 3) {
         utf8_to_latin1(out);
     }
 }
 
 static unsigned syncsafe(const unsigned char *p)
 {
-    return (unsigned)(p[0] & 0x7f) << 21 | (unsigned)(p[1] & 0x7f) << 14 |
-           (unsigned)(p[2] & 0x7f) << 7 | (p[3] & 0x7f);
+    return (unsigned)(p[0] & 0x7f) << 21 | (unsigned)(p[1] & 0x7f) << 14 | (unsigned)(p[2] & 0x7f) << 7 | (p[3] & 0x7f);
 }
 
 /* The size of an ID3v2 tag at the start of the file (0 when none). */
@@ -119,8 +101,7 @@ static long id3_size(FILE *file)
 {
     unsigned char header[10];
     fseek(file, 0, SEEK_SET);
-    if (fread(header, 1, 10, file) != 10 || memcmp(header, "ID3", 3) != 0)
-    {
+    if (fread(header, 1, 10, file) != 10 || memcmp(header, "ID3", 3) != 0) {
         fseek(file, 0, SEEK_SET);
         return 0;
     }
@@ -130,72 +111,51 @@ static long id3_size(FILE *file)
 static void read_tags(const char *path, MusicTrack *track, char *album, size_t album_room)
 {
     FILE *file = fopen(path, "rb");
-    if (file == NULL)
-    {
+    if (file == NULL) {
         return;
     }
     unsigned char header[10];
-    if (fread(header, 1, 10, file) != 10 || memcmp(header, "ID3", 3) != 0 || header[3] < 2 ||
-        header[3] > 4)
-    {
+    if (fread(header, 1, 10, file) != 10 || memcmp(header, "ID3", 3) != 0 || header[3] < 2 || header[3] > 4) {
         fclose(file);
         return;
     }
     const unsigned version = header[3], size = syncsafe(header + 6);
     unsigned char *tag = malloc(size);
-    if (tag == NULL || fread(tag, 1, size, file) != size)
-    {
+    if (tag == NULL || fread(tag, 1, size, file) != size) {
         free(tag);
         fclose(file);
         return;
     }
     fclose(file);
     const unsigned id_size = version == 2 ? 3 : 4, header_size = version == 2 ? 6 : 10;
-    for (unsigned at = 0; at + header_size <= size;)
-    {
+    for (unsigned at = 0; at + header_size <= size;) {
         const unsigned char *frame = tag + at;
-        if (frame[0] == 0)
-        {
+        if (frame[0] == 0) {
             break;
         }
         unsigned length;
-        if (version == 2)
-        {
+        if (version == 2) {
             length = (unsigned)frame[3] << 16 | (unsigned)frame[4] << 8 | frame[5];
-        }
-        else if (version == 4)
-        {
+        } else if (version == 4) {
             length = syncsafe(frame + 4);
+        } else {
+            length = (unsigned)frame[4] << 24 | (unsigned)frame[5] << 16 | (unsigned)frame[6] << 8 | frame[7];
         }
-        else
-        {
-            length = (unsigned)frame[4] << 24 | (unsigned)frame[5] << 16 |
-                     (unsigned)frame[6] << 8 | frame[7];
-        }
-        if (length > size - at - header_size)
-        {
+        if (length > size - at - header_size) {
             break;
         }
         const unsigned char *body = frame + header_size;
         char text[96];
         text[0] = 0;
-        if (!memcmp(frame, "TIT2", id_size) || !memcmp(frame, "TT2", id_size))
-        {
+        if (!memcmp(frame, "TIT2", id_size) || !memcmp(frame, "TT2", id_size)) {
             id3_text(body, length, track->title, sizeof track->title);
-        }
-        else if (!memcmp(frame, "TPE1", id_size) || !memcmp(frame, "TP1", id_size))
-        {
+        } else if (!memcmp(frame, "TPE1", id_size) || !memcmp(frame, "TP1", id_size)) {
             id3_text(body, length, track->artist, sizeof track->artist);
-        }
-        else if (!memcmp(frame, "TALB", id_size) || !memcmp(frame, "TAL", id_size))
-        {
-            if (album[0] == 0)
-            {
+        } else if (!memcmp(frame, "TALB", id_size) || !memcmp(frame, "TAL", id_size)) {
+            if (album[0] == 0) {
                 id3_text(body, length, album, album_room);
             }
-        }
-        else if (!memcmp(frame, "TRCK", id_size) || !memcmp(frame, "TRK", id_size))
-        {
+        } else if (!memcmp(frame, "TRCK", id_size) || !memcmp(frame, "TRK", id_size)) {
             id3_text(body, length, text, sizeof text);
             track->number = atoi(text);
         }
@@ -207,8 +167,7 @@ static void read_tags(const char *path, MusicTrack *track, char *album, size_t a
 static int by_track(const void *a, const void *b)
 {
     const MusicTrack *x = a, *y = b;
-    if (x->number != y->number)
-    {
+    if (x->number != y->number) {
         return x->number == 0 ? 1 : (y->number == 0 ? -1 : x->number - y->number);
     }
     return strcasecmp(x->file, y->file);
@@ -231,60 +190,49 @@ static void scan_album(const char *directory, const char *folder)
     char path[384];
     snprintf(path, sizeof path, "%s/%s", directory, folder);
     DIR *dir = opendir(path);
-    if (dir == NULL)
-    {
+    if (dir == NULL) {
         return;
     }
     memset(album, 0, sizeof *album);
     snprintf(album->folder, sizeof album->folder, "%s", path);
     album->tracks = calloc(MUSIC_MAX_TRACKS, sizeof *album->tracks);
-    if (album->tracks == NULL)
-    {
+    if (album->tracks == NULL) {
         closedir(dir);
         return;
     }
     char tag_album[96] = "";
     struct dirent *entry;
-    while ((entry = readdir(dir)) != NULL && album->count < MUSIC_MAX_TRACKS)
-    {
-        if (!is_mp3(entry->d_name))
-        {
+    while ((entry = readdir(dir)) != NULL && album->count < MUSIC_MAX_TRACKS) {
+        if (!is_mp3(entry->d_name)) {
             continue;
         }
         MusicTrack *track = &album->tracks[album->count++];
         snprintf(track->file, sizeof track->file, "%s", entry->d_name);
         snprintf(path, sizeof path, "%s/%s", album->folder, entry->d_name);
         read_tags(path, track, tag_album, sizeof tag_album);
-        if (track->title[0] == 0)
-        {
-            snprintf(track->title, sizeof track->title, "%.*s", (int)strlen(entry->d_name) - 4,
-                     entry->d_name);
+        if (track->title[0] == 0) {
+            snprintf(track->title, sizeof track->title, "%.*s", (int)strlen(entry->d_name) - 4, entry->d_name);
             utf8_to_latin1(track->title);
         }
     }
     closedir(dir);
-    if (album->count == 0)
-    {
+    if (album->count == 0) {
         free(album->tracks);
         return;
     }
     qsort(album->tracks, (size_t)album->count, sizeof *album->tracks, by_track);
     snprintf(path, sizeof path, "%s/album.txt", album->folder);
     FILE *name = fopen(path, "rb");
-    if (name != NULL)
-    {
-        if (fgets(album->name, sizeof album->name, name) != NULL)
-        {
+    if (name != NULL) {
+        if (fgets(album->name, sizeof album->name, name) != NULL) {
             album->name[strcspn(album->name, "\r\n")] = 0;
             utf8_to_latin1(album->name);
         }
         fclose(name);
     }
-    if (album->name[0] == 0)
-    {
+    if (album->name[0] == 0) {
         snprintf(album->name, sizeof album->name, "%s", tag_album[0] ? tag_album : folder);
-        if (!tag_album[0])
-        {
+        if (!tag_album[0]) {
             utf8_to_latin1(album->name);
         }
     }
@@ -294,32 +242,27 @@ static void scan_album(const char *directory, const char *folder)
 int music_scan(const char *directory)
 {
     music_stop();
-    for (int i = 0; i < album_count; ++i)
-    {
+    for (int i = 0; i < album_count; ++i) {
         free(albums[i].tracks);
     }
     album_count = 0;
     DIR *dir = opendir(directory);
-    if (dir == NULL)
-    {
+    if (dir == NULL) {
         return 0;
     }
     char names[MUSIC_MAX_ALBUMS][128];
     int folders = 0;
     struct dirent *entry;
-    while ((entry = readdir(dir)) != NULL && folders < MUSIC_MAX_ALBUMS)
-    {
+    while ((entry = readdir(dir)) != NULL && folders < MUSIC_MAX_ALBUMS) {
         char path[384];
         struct stat info;
         snprintf(path, sizeof path, "%s/%s", directory, entry->d_name);
-        if (entry->d_name[0] != '.' && stat(path, &info) == 0 && S_ISDIR(info.st_mode))
-        {
+        if (entry->d_name[0] != '.' && stat(path, &info) == 0 && S_ISDIR(info.st_mode)) {
             snprintf(names[folders++], sizeof names[0], "%s", entry->d_name);
         }
     }
     closedir(dir);
-    for (int i = 0; i < folders; ++i)
-    {
+    for (int i = 0; i < folders; ++i) {
         scan_album(directory, names[i]);
     }
     qsort(albums, (size_t)album_count, sizeof *albums, by_folder);
@@ -351,17 +294,13 @@ static void each_frame(struct mad_stream *stream, struct mad_frame *frame)
     const unsigned slots = MAD_NSBSAMPLES(&frame->header);
     decoded_samples += 32 * slots;
     sample_rate = frame->header.samplerate;
-    if (bit_rate == 0)
-    {
+    if (bit_rate == 0) {
         bit_rate = (unsigned)frame->header.bitrate;
     }
-    for (unsigned band = 0; band < MUSIC_BANDS; ++band)
-    {
+    for (unsigned band = 0; band < MUSIC_BANDS; ++band) {
         mad_fixed_t peak = 0;
-        for (unsigned c = 0; c < channels; ++c)
-        {
-            for (unsigned s = 0; s < slots; ++s)
-            {
+        for (unsigned c = 0; c < channels; ++c) {
+            for (unsigned s = 0; s < slots; ++s) {
                 mad_fixed_t v = frame->sbsample[c][s][band];
                 v = v < 0 ? -v : v;
                 peak = v > peak ? v : peak;
@@ -379,8 +318,7 @@ static void each_frame(struct mad_stream *stream, struct mad_frame *frame)
 static void close_stream(void)
 {
     MP3Player_Stop();
-    if (stream != NULL)
-    {
+    if (stream != NULL) {
         fclose(stream);
         stream = NULL;
     }
@@ -389,8 +327,7 @@ static void close_stream(void)
 void music_stop(void)
 {
     close_stream();
-    if (paused)
-    {
+    if (paused) {
         ASND_Pause(0);
         paused = 0;
     }
@@ -402,13 +339,11 @@ void music_play(int album, int track)
 {
     const MusicAlbum *a = music_album(album);
     close_stream();
-    if (paused)
-    {
+    if (paused) {
         ASND_Pause(0);
         paused = 0;
     }
-    if (a == NULL || track < 0 || track >= a->count)
-    {
+    if (a == NULL || track < 0 || track >= a->count) {
         current_album = current_track = -1;
         return;
     }
@@ -421,8 +356,7 @@ void music_play(int album, int track)
     seen_playing = 0;
     started_at = gettime();
     stream = fopen(path, "rb");
-    if (stream == NULL)
-    {
+    if (stream == NULL) {
         return; /* music_update moves on */
     }
     fseek(stream, 0, SEEK_END);
@@ -442,19 +376,15 @@ static int random_below(int n)
 void music_play_random(void)
 {
     int total = 0;
-    for (int i = 0; i < music_album_count(); ++i)
-    {
+    for (int i = 0; i < music_album_count(); ++i) {
         total += music_album(i)->count;
     }
-    if (total == 0)
-    {
+    if (total == 0) {
         return;
     }
     int pick = random_below(total);
-    for (int i = 0; i < music_album_count(); ++i)
-    {
-        if (pick < music_album(i)->count)
-        {
+    for (int i = 0; i < music_album_count(); ++i) {
+        if (pick < music_album(i)->count) {
             music_play(i, pick);
             return;
         }
@@ -465,13 +395,11 @@ void music_play_random(void)
 void music_next(void)
 {
     const MusicAlbum *a = music_album(current_album);
-    if (a == NULL)
-    {
+    if (a == NULL) {
         return;
     }
     int next = current_track + 1;
-    if (shuffle && a->count > 1)
-    {
+    if (shuffle && a->count > 1) {
         next = random_below(a->count - 1);
         next += next >= current_track;
     }
@@ -481,12 +409,10 @@ void music_next(void)
 void music_previous(void)
 {
     const MusicAlbum *a = music_album(current_album);
-    if (a == NULL)
-    {
+    if (a == NULL) {
         return;
     }
-    if (music_elapsed() > 3)
-    {
+    if (music_elapsed() > 3) {
         music_play(current_album, current_track); /* from the start, as players do */
         return;
     }
@@ -495,8 +421,7 @@ void music_previous(void)
 
 void music_toggle_pause(void)
 {
-    if (current_track < 0)
-    {
+    if (current_track < 0) {
         return;
     }
     paused = !paused;
@@ -505,17 +430,14 @@ void music_toggle_pause(void)
 
 void music_update(void)
 {
-    if (current_track < 0 || paused)
-    {
+    if (current_track < 0 || paused) {
         return;
     }
-    if (MP3Player_IsPlaying())
-    {
+    if (MP3Player_IsPlaying()) {
         seen_playing = 1;
         return;
     }
-    if (seen_playing || ticks_to_millisecs(gettime() - started_at) > 1000)
-    {
+    if (seen_playing || ticks_to_millisecs(gettime() - started_at) > 1000) {
         music_next();
     }
 }

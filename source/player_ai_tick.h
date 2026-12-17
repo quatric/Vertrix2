@@ -5,21 +5,18 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct
-{
+typedef struct {
     /* Object resolution */
     VertrixObjectStorage resolve;
     void *resolve_context;
     /* Board comparison callback (0x427850) */
-    void (*compare_boards)(void *ai_obj, size_t ai_size, const void *player, size_t player_size,
-                           void *context);
+    void (*compare_boards)(void *ai_obj, size_t ai_size, const void *player, size_t player_size, void *context);
     void *compare_context;
     /* Piece frames callback (0x42b090) */
     int (*preview_frames)(const void *piece, size_t piece_size, uint32_t table[7], void *context);
     void *preview_context;
     /* Choose rotation callback (0x4290a0) */
-    int (*choose_rotation)(void *ai_obj, size_t ai_size, const uint32_t table[7], uint32_t *chosen,
-                           void *context);
+    int (*choose_rotation)(void *ai_obj, size_t ai_size, const uint32_t table[7], uint32_t *chosen, void *context);
     void *rotation_context;
     /* Timer callbacks (0x4ac500, 0x4ac520, 0x4ac510, 0x4ac7d0) */
     void (*timer_update)(void *ai_obj, size_t ai_size, void *context);

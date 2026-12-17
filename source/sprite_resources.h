@@ -4,8 +4,7 @@
 #include "ui_artwork_render.h"
 #include "ui_border_artwork.h"
 
-typedef struct
-{
+typedef struct {
     VertrixSpriteLoadSet sprites;
     VertrixUiArtwork artwork;
     VertrixUiArtworkRenderView view;
@@ -21,8 +20,7 @@ typedef struct
  * publish one23-bank map and the generated animation resources. Zero output,
  * preserve on failure, and keep at a stable address while borrowed. Other
  * original startup builders, actor creation and scene registration are separate. */
-int vertrix_sprite_resources_load(VertrixVf *archive, const VertrixSpriteSelection *selection,
-                                  const uint32_t masks[3], uint32_t descriptor_format,
-                                  VertrixSpriteResources *output);
+int vertrix_sprite_resources_load(VertrixVf *archive, const VertrixSpriteSelection *selection, const uint32_t masks[3],
+                                  uint32_t descriptor_format, VertrixSpriteResources *output);
 void vertrix_sprite_resources_free(VertrixSpriteResources *resources);
 #endif

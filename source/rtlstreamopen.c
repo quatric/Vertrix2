@@ -2,9 +2,8 @@
 
 /* Sound streams opened, the play screen started and the world map set up. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -17,10 +16,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * is reported (0x480080) with +0x30 1 and 0, else +0x30 0 and 1. */
 uint32_t vertrix_port_sound_stream_open_47eda0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x270
-    };
+    enum { BELOW = 0x270 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -38,8 +34,7 @@ uint32_t vertrix_port_sound_stream_open_47eda0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0xcu, entry->edx);
     port_set32(&port, ebp, -0x10u, entry->esi);
     port_set32(&port, ebp, -0x14u, entry->edi);
-    if (port_u32(&port, stream, 0) == 0)
-    {
+    if (port_u32(&port, stream, 0) == 0) {
         return port_return(&port, 0, entry->edx);
     }
     ebx = port_u32(&port, stream, 0x1c);
@@ -64,26 +59,20 @@ uint32_t vertrix_port_sound_stream_open_47eda0(PORT_SIGNATURE)
     eax = port_u32(&port, stream, 0x14);
     device = port_u32(&port, stream, 0);
     ebx = port_u32(&port, device, 0);
-    if (eax == 0)
-    {
+    if (eax == 0) {
         uint32_t args[8] = {device, ebp - 0x6c, stream + 4, 1, 0, 0, 0, 0};
-        eax = call_frame(&port, port_u32(&port, ebx, 0x24), device, ebp - 0x6c, ebx, ecx, esi,
-                         stream, ebp, args, 8);
-    }
-    else
-    {
+        eax = call_frame(&port, port_u32(&port, ebx, 0x24), device, ebp - 0x6c, ebx, ecx, esi, stream, ebp, args, 8);
+    } else {
         uint32_t given = eax;
         uint32_t args[8] = {device, ebp - 0x6c, 0, 0, 0, 0, 0, 0};
         ecx = port_u32(&port, given, 0x58);
         esi = port_u32(&port, given, 0x54);
         args[2] = esi;
         args[3] = ecx;
-        eax = call_frame(&port, port_u32(&port, ebx, 0x24), ebp - 0x6c, device, ebx, ecx, esi,
-                         stream, ebp, args, 8);
+        eax = call_frame(&port, port_u32(&port, ebx, 0x24), ebp - 0x6c, device, ebx, ecx, esi, stream, ebp, args, 8);
     }
     edx = eax;
-    if ((int32_t)edx < 0)
-    {
+    if ((int32_t)edx < 0) {
         port_call_with(&port, 0x480080, stream, edx, ebx, ecx, esi, stream, ebp);
         port_set32(&port, stream, 0x30, 1);
         return port_return(&port, 0, entry->edx);
@@ -101,10 +90,7 @@ uint32_t vertrix_port_sound_stream_open_47eda0(PORT_SIGNATURE)
  * 0x418820 and the painter 0x41a520 (0x418840). eax the last answer. */
 uint32_t vertrix_port_play_screen_start_41a540(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x21c
-    };
+    enum { BELOW = 0x21c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -169,10 +155,7 @@ uint32_t vertrix_port_play_screen_start_41a540(PORT_SIGNATURE)
 uint32_t vertrix_port_world_map_setup_420040(PORT_SIGNATURE)
 {
     static const uint32_t keys[] = {0x3d, 2, 3, 4, 5, 6, 7, 8, 9, 0x2e, 0x2f};
-    enum
-    {
-        BELOW = 0x138
-    };
+    enum { BELOW = 0x138 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -201,8 +184,7 @@ uint32_t vertrix_port_world_map_setup_420040(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x24u, 1);
     CALL(0x45f540, ebp - 0x134, 0x4fc290);
     eax = CALL(0x45f590, ebp - 0x134, vertrix_lift_edx);
-    if (eax == 0)
-    {
+    if (eax == 0) {
         ebx = port_u32(&port, port_u8(&port, 0, 0x513c1a) * 4 + 0x5334a0, 0);
         CALL(0x45f540, ebp - 0x134, 0x4fc398);
     }
@@ -211,8 +193,7 @@ uint32_t vertrix_port_world_map_setup_420040(PORT_SIGNATURE)
     ebx = port_u32(&port, ebp, -0x1cu);
     CALL(0x45f540, ebp - 0x134, 0x4fcff8);
     eax = CALL(0x4ca000, 0x7b8, vertrix_lift_edx);
-    if (eax != 0)
-    {
+    if (eax != 0) {
         ebx = 1;
         port_set32(&port, ebp, -0x24u, 2);
         port_set32(&port, ebp, -0x18u, eax);
@@ -227,8 +208,7 @@ uint32_t vertrix_port_world_map_setup_420040(PORT_SIGNATURE)
     CALL(0x476590, 0x54d640, vertrix_lift_edx);
     CALL(0x4765b0, 0x54d640, 1);
     eax = CALL(0x476140, 0x54d640, vertrix_lift_edx);
-    for (i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
-    {
+    for (i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         eax = CALL(0x476140, 0x54d640, keys[i]);
     }
     CALL(0x4b7cd0, eax, vertrix_lift_edx);

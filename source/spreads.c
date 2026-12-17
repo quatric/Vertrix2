@@ -27,25 +27,22 @@ uint32_t vertrix_port_spawn_spread_full_43dea0(PORT_SIGNATURE)
     port_set16(&port, 0, 0x540fda, height >> 1);
     port_call_with(&port, 0x4ac8d0, actor, 0x544c10, slot, actor, esi, entry->edi, entry->ebp);
     port_call_with(&port, 0x4ac710, actor, 0xf, slot, actor, esi, entry->edi, entry->ebp);
-    port_call_with(&port, 0x4ac8a0, actor, vertrix_lift_edx, slot, actor, esi, entry->edi,
+    port_call_with(&port, 0x4ac8a0, actor, vertrix_lift_edx, slot, actor, esi, entry->edi, entry->ebp);
+    port_call_with(&port, 0x4ac7d0, actor, port_u32(&port, slot, 0x94c) == 1 ? 0xc : 5, slot, actor, esi, entry->edi,
                    entry->ebp);
-    port_call_with(&port, 0x4ac7d0, actor, port_u32(&port, slot, 0x94c) == 1 ? 0xc : 5, slot, actor,
-                   esi, entry->edi, entry->ebp);
     port_set16(&port, actor, 0xe, 0);
     port_set16(&port, actor, 0x16, 0);
-    eax = port_call_with(&port, 0x4826c0, 0x598d30, port_u16(&port, 0, 0x540fd4), slot, actor, esi,
-                         entry->edi, entry->ebp);
+    eax = port_call_with(&port, 0x4826c0, 0x598d30, port_u16(&port, 0, 0x540fd4), slot, actor, esi, entry->edi,
+                         entry->ebp);
     port_set16(&port, actor, 8, (eax - port_u16(&port, 0, 0x540fd8)) * 0x96);
-    eax = port_call_with(&port, 0x4826c0, 0x598d30, port_u16(&port, 0, 0x540fd6), slot, actor, esi,
-                         entry->edi, entry->ebp);
+    eax = port_call_with(&port, 0x4826c0, 0x598d30, port_u16(&port, 0, 0x540fd6), slot, actor, esi, entry->edi,
+                         entry->ebp);
     port_set16(&port, actor, 0xa, (eax - port_u16(&port, 0, 0x540fda)) * 0x96);
     mode = port_u32(&port, slot, 0x94c);
     port_set32(&port, actor, 0x58, 0xc8);
     port_set32(&port, actor, 0x5c, 0);
-    eax = port_call_with(&port, 0x4826c0, 0x598d30, 2, slot, actor, mode, entry->edi, entry->ebp) &
-          0xffff;
-    if (mode == 1)
-    {
+    eax = port_call_with(&port, 0x4826c0, 0x598d30, 2, slot, actor, mode, entry->edi, entry->ebp) & 0xffff;
+    if (mode == 1) {
         port_set16(&port, actor, 0x28, 1);
     }
     port_set32(&port, actor, 0x60, eax + 1);

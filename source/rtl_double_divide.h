@@ -5,6 +5,5 @@
  * quotient arithmetic and masked hardware PC24/53/64 rounding. State contains original
  * EAX/EDX/EBX/ECX outputs; callback models error callees. Unmasked traps and x87 status/environment
  * are outside the boundary. Unsupported modes or missing error callback preserve state. */
-int vertrix_rtl_double_divide_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call,
-                                   void *context);
+int vertrix_rtl_double_divide_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call, void *context);
 #endif

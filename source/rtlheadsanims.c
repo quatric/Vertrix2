@@ -2,8 +2,7 @@
 
 /* Loads a set's head images and animations (the sets of 0x53969c: one per level, 19 in all). */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot: a settings list, two paths and two strings
      * that its callees fill by address. */
     BELOW = 0x27c,
@@ -59,8 +58,7 @@ static void path_join(Port *port, uint32_t to, uint32_t directory, uint32_t name
 
 /* The number in the list's line, through the string `value`. 0x48a300 and 0x4d6710 get the ecx
  * and edx the original leaves (0 or 1, and 0 or what 0x48a300 left in edx). */
-static uint32_t list_number(Port *port, uint32_t list, uint32_t value, uint32_t line, uint32_t ecx,
-                            int keep_edx)
+static uint32_t list_number(Port *port, uint32_t list, uint32_t value, uint32_t line, uint32_t ecx, int keep_edx)
 {
     const uint32_t text = port_call(port, LIST_VALUE, list, value, line, ecx);
     const uint32_t edx = keep_edx ? vertrix_lift_edx : 0;
@@ -87,31 +85,25 @@ uint32_t vertrix_port_heads_anims_load_41e310(PORT_SIGNATURE)
 
     port_call(&port, LIST_INIT, list, 0, 0, 0);
     const uint32_t count = port_u32(&port, SET_COUNTS, set * 4);
-    if (count <= 1)
-    {
+    if (count <= 1) {
         port_call(&port, LIST_DONE, list, 0, 0, 0);
         return port_return(&port, 0, entry->edx);
     }
     const uint32_t heads = count - 1;
     port_call(&port, HEADS_ALLOCATE, set, heads, 0, 0);
     const uint32_t row = set * SET_ROW_BYTES;
-    for (uint32_t head = 0; head < heads && !port.env.failed; head++)
-    {
+    for (uint32_t head = 0; head < heads && !port.env.failed; head++) {
         const uint32_t slot = row + head * 4;
-        if (port_call(&port, STRING_COMPARE, port_u32(&port, HEAD_IMAGES + 4, slot), NO_HEAD, 0,
-                      0) == 0)
-        {
+        if (port_call(&port, STRING_COMPARE, port_u32(&port, HEAD_IMAGES + 4, slot), NO_HEAD, 0, 0) == 0) {
             continue;
         }
         path_join(&port, image_path, HEADS_DIRECTORY, port_u32(&port, HEAD_IMAGES + 4, slot));
         path_join(&port, mask_path, HEADS_DIRECTORY, port_u32(&port, HEAD_MASKS + 4, slot));
-        const uint32_t image = port_call(&port, IMAGE_OPEN, image_path, mask_path,
-                                         port_u32(&port, SET_HEAD_KIND, set * 4), 0);
-        if (image != 0)
-        {
+        const uint32_t image =
+            port_call(&port, IMAGE_OPEN, image_path, mask_path, port_u32(&port, SET_HEAD_KIND, set * 4), 0);
+        if (image != 0) {
             const uint32_t second = port_u32(&port, HEAD_SECONDS, slot);
-            port_call_stack(&port, HEAD_STORE, set, head, image, port_u32(&port, HEAD_FIRSTS, slot),
-                            &second, 1);
+            port_call_stack(&port, HEAD_STORE, set, head, image, port_u32(&port, HEAD_FIRSTS, slot), &second, 1);
             port_call(&port, IMAGE_FREE, image, 0, 0, 0);
         }
     }
@@ -119,15 +111,11 @@ uint32_t vertrix_port_heads_anims_load_41e310(PORT_SIGNATURE)
     const uint32_t animations = port_u32(&port, SET_ANIMATION_COUNTS, set * 4);
     const uint32_t bank = BANKS + set * BANK_BYTES;
     uint32_t name = ANIMATION_NAMES + set * 4;
-    for (uint32_t animation = 0; animation < animations && !port.env.failed; animation++)
-    {
+    for (uint32_t animation = 0; animation < animations && !port.env.failed; animation++) {
         path_join(&port, image_path, ANIM_DIRECTORY, port_u32(&port, name, 0));
         port_call(&port, LIST_LOAD, list, image_path, 0, 0);
-        port_call(&port, BANK_ALLOCATE, set, animation, port_call(&port, LIST_COUNT, list, 0, 0, 0),
-                  0);
-        for (uint32_t line = 0;
-             line < port_call(&port, LIST_COUNT, list, 0, 0, 0) && !port.env.failed; line++)
-        {
+        port_call(&port, BANK_ALLOCATE, set, animation, port_call(&port, LIST_COUNT, list, 0, 0, 0), 0);
+        for (uint32_t line = 0; line < port_call(&port, LIST_COUNT, list, 0, 0, 0) && !port.env.failed; line++) {
             const uint32_t pair[2] = {
                 list_number(&port, list, frame - FIRST_VALUE, line, 0, 0),
                 list_number(&port, list, frame - SECOND_VALUE, line, 1, 1),

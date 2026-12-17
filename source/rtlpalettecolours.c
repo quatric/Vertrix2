@@ -1,7 +1,6 @@
 #include "rtlpalettecolours.h"
 
-enum
-{
+enum {
     /* The stdcall arguments above the return slot: where green and blue go. */
     ARGUMENTS = 2,
     ARGUMENT_GREEN = 4,
@@ -51,8 +50,7 @@ enum
 
 /* The registers as the original holds them; a call takes them all (some helpers read esi, edi
  * and ebp) and leaves its eax and edx. */
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t eax;
     uint32_t edx;
@@ -65,8 +63,7 @@ typedef struct
 
 static void call(Registers *r, uint32_t target)
 {
-    r->eax =
-        port_call_with(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp);
+    r->eax = port_call_with(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp);
     r->edx = vertrix_lift_edx;
 }
 
@@ -134,13 +131,10 @@ static void rounded(Registers *r, uint32_t component, uint32_t fraction, uint32_
     set(r, fraction, r->eax);
     call(r, SINGLE_TO_DOUBLE);
     call(r, DOUBLE_COMPARE);
-    if ((vertrix_lift_fl.sf != 0) == (vertrix_lift_fl.of != 0))
-    {
+    if ((vertrix_lift_fl.sf != 0) == (vertrix_lift_fl.of != 0)) {
         r->eax = (r->esi & COMPONENT_MASK) + 1;
         port_set16(r->port, output, 0, r->eax);
-    }
-    else
-    {
+    } else {
         r->eax = output;
         port_set16(r->port, output, 0, r->esi);
     }
@@ -158,26 +152,20 @@ uint32_t vertrix_port_rtl_palette_colour_474910(PORT_SIGNATURE)
     Port port;
     uint8_t stack[0xc + 8 + 4 * ARGUMENTS];
     port_open_arguments(&port, stack, calls, services, globals, entry, 0xc, ARGUMENTS);
-    Registers r = {&port,      entry->eax & COMPONENT_MASK,
-                   entry->edx, entry->ebx,
-                   entry->ecx, entry->ebx,
-                   entry->ecx, entry->ebp};
+    Registers r = {&port,     entry->eax & COMPONENT_MASK, entry->edx, entry->ebx, entry->ecx, entry->ebx, entry->ecx,
+                   entry->ebp};
     call(&r, UNSIGNED_TO_SINGLE);
     set(&r, HUE, r.eax);
     set(&r, SATURATION, percent(&r, r.edx));
     const uint32_t value = percent(&r, r.esi);
     r.edx = global(&r, SATURATION);
     set(&r, VALUE, value);
-    if (r.edx == 0)
-    {
+    if (r.edx == 0) {
         set(&r, BLUE, value);
         set(&r, GREEN, value);
         set(&r, RED, value);
-    }
-    else
-    {
-        if (global(&r, HUE) == SINGLE_360)
-        {
+    } else {
+        if (global(&r, HUE) == SINGLE_360) {
             r.ebx = 0;
             set(&r, HUE, 0);
         }
@@ -215,43 +203,42 @@ uint32_t vertrix_port_rtl_palette_colour_474910(PORT_SIGNATURE)
         set(&r, FALLING, falling);
         const uint32_t whole = global(&r, VALUE_COPY);
         const uint32_t floor = global(&r, FLOOR);
-        switch (sector)
-        {
-            case 0:
-                set(&r, RED, whole);
-                set(&r, GREEN, global(&r, RISING));
-                set(&r, BLUE, floor);
-                break;
-            case 1:
-                r.edx = whole;
-                set(&r, RED, falling);
-                set(&r, GREEN, whole);
-                set(&r, BLUE, floor);
-                break;
-            case 2:
-                set(&r, GREEN, whole);
-                set(&r, BLUE, global(&r, RISING));
-                set(&r, RED, floor);
-                break;
-            case 3:
-                r.edx = whole;
-                set(&r, GREEN, falling);
-                set(&r, BLUE, whole);
-                set(&r, RED, floor);
-                break;
-            case 4:
-                set(&r, BLUE, whole);
-                set(&r, RED, global(&r, RISING));
-                set(&r, GREEN, floor);
-                break;
-            case 5:
-                r.edx = whole;
-                set(&r, BLUE, falling);
-                set(&r, RED, whole);
-                set(&r, GREEN, floor);
-                break;
-            default:
-                break;
+        switch (sector) {
+        case 0:
+            set(&r, RED, whole);
+            set(&r, GREEN, global(&r, RISING));
+            set(&r, BLUE, floor);
+            break;
+        case 1:
+            r.edx = whole;
+            set(&r, RED, falling);
+            set(&r, GREEN, whole);
+            set(&r, BLUE, floor);
+            break;
+        case 2:
+            set(&r, GREEN, whole);
+            set(&r, BLUE, global(&r, RISING));
+            set(&r, RED, floor);
+            break;
+        case 3:
+            r.edx = whole;
+            set(&r, GREEN, falling);
+            set(&r, BLUE, whole);
+            set(&r, RED, floor);
+            break;
+        case 4:
+            set(&r, BLUE, whole);
+            set(&r, RED, global(&r, RISING));
+            set(&r, GREEN, floor);
+            break;
+        case 5:
+            r.edx = whole;
+            set(&r, BLUE, falling);
+            set(&r, RED, whole);
+            set(&r, GREEN, floor);
+            break;
+        default:
+            break;
         }
     }
     scale(&r, RED);

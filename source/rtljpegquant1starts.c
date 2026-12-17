@@ -4,8 +4,7 @@
  * inlined: installs the one-pass quantizer's colormap and picks its quantize routine by the dither
  * mode, building the ordered-dither tables or clearing the Floyd-Steinberg errors. */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_MEM = 4,
     CINFO_DITHER_MODE = 0x58,
@@ -71,13 +70,11 @@ static int32_t components_of(Port *port, uint32_t cinfo)
 static uint32_t make_odither_array(Port *port, uint32_t cinfo, uint32_t ncolors)
 {
     const uint32_t memory = port_u32(port, cinfo, CINFO_MEM);
-    const uint32_t odither = port_call(port, port_u32(port, memory, MEM_ALLOC_SMALL), cinfo,
-                                       JPOOL_IMAGE, ODITHER_BYTES, ncolors);
+    const uint32_t odither =
+        port_call(port, port_u32(port, memory, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE, ODITHER_BYTES, ncolors);
     const int32_t den = (int32_t)((ncolors - 1) << 9);
-    for (uint32_t cell = 0; cell < ODITHER_CELLS && !port->env.failed; cell++)
-    {
-        const int32_t num =
-            (int32_t)(ODITHER_CELLS - 1 - 2 * port_u8(port, BASE_DITHER_MATRIX, cell)) * MAXJSAMPLE;
+    for (uint32_t cell = 0; cell < ODITHER_CELLS && !port->env.failed; cell++) {
+        const int32_t num = (int32_t)(ODITHER_CELLS - 1 - 2 * port_u8(port, BASE_DITHER_MATRIX, cell)) * MAXJSAMPLE;
         const int32_t value = num < 0 ? -quotient(-num, den) : quotient(num, den);
         port_set32(port, odither, cell * 4, (uint32_t)value);
     }
@@ -102,30 +99,25 @@ uint32_t vertrix_port_jpeg_quant1_start_pass_4c6a20(PORT_SIGNATURE)
     const uint32_t quantize = port_u32(&port, cinfo, CINFO_CQUANTIZE);
 
     port_set32(&port, cinfo, CINFO_COLORMAP, port_u32(&port, quantize, QUANTIZE_SV_COLORMAP));
-    port_set32(&port, cinfo, CINFO_ACTUAL_NUMBER_OF_COLORS,
-               port_u32(&port, quantize, QUANTIZE_SV_ACTUAL));
+    port_set32(&port, cinfo, CINFO_ACTUAL_NUMBER_OF_COLORS, port_u32(&port, quantize, QUANTIZE_SV_ACTUAL));
     const uint32_t mode = port_u32(&port, cinfo, CINFO_DITHER_MODE);
 
-    if (mode == JDITHER_NONE)
-    {
+    if (mode == JDITHER_NONE) {
         port_set32(&port, quantize, QUANTIZE_COLOR_QUANTIZE,
                    components_of(&port, cinfo) == 3 ? COLOR_QUANTIZE3 : COLOR_QUANTIZE);
         return port_return(&port, mode, entry->edx);
     }
 
-    if (mode == JDITHER_ORDERED)
-    {
+    if (mode == JDITHER_ORDERED) {
         port_set32(&port, quantize, QUANTIZE_COLOR_QUANTIZE,
                    components_of(&port, cinfo) == 3 ? QUANTIZE3_ORD_DITHER : QUANTIZE_ORD_DITHER);
         port_set32(&port, quantize, QUANTIZE_ROW_INDEX, 0);
         uint32_t eax = mode;
-        if (port_u32(&port, quantize, QUANTIZE_IS_PADDED) == 0)
-        {
+        if (port_u32(&port, quantize, QUANTIZE_IS_PADDED) == 0) {
             /* The colour index was made without padding: make it again with it. */
             eax = port_call(&port, CREATE_COLORINDEX, cinfo, 0, 0, 0);
         }
-        if (port_u32(&port, quantize, QUANTIZE_ODITHER) != 0)
-        {
+        if (port_u32(&port, quantize, QUANTIZE_ODITHER) != 0) {
             return port_return(&port, eax, entry->edx);
         }
 
@@ -133,26 +125,21 @@ uint32_t vertrix_port_jpeg_quant1_start_pass_4c6a20(PORT_SIGNATURE)
          * many values. */
         const uint32_t quantizer = port_u32(&port, cinfo, CINFO_CQUANTIZE);
         const int32_t components = components_of(&port, cinfo);
-        if (components <= 0)
-        {
+        if (components <= 0) {
             return port_return(&port, quantizer, (uint32_t)components);
         }
         uint32_t slot = quantizer;
-        for (int32_t i = 0; i < components_of(&port, cinfo) && !port.env.failed; i++)
-        {
+        for (int32_t i = 0; i < components_of(&port, cinfo) && !port.env.failed; i++) {
             slot = quantizer + (uint32_t)i * 4;
             const uint32_t ncolors = port_u32(&port, slot, QUANTIZE_NCOLORS);
             uint32_t odither = 0;
-            for (int32_t j = 0; j < i && !port.env.failed; j++)
-            {
-                if (port_u32(&port, quantizer + (uint32_t)j * 4, QUANTIZE_NCOLORS) == ncolors)
-                {
+            for (int32_t j = 0; j < i && !port.env.failed; j++) {
+                if (port_u32(&port, quantizer + (uint32_t)j * 4, QUANTIZE_NCOLORS) == ncolors) {
                     odither = port_u32(&port, quantizer + (uint32_t)j * 4, QUANTIZE_ODITHER);
                     break;
                 }
             }
-            if (odither == 0)
-            {
+            if (odither == 0) {
                 odither = make_odither_array(&port, cinfo, ncolors);
             }
             port_set32(&port, slot, QUANTIZE_ODITHER, odither);
@@ -160,22 +147,18 @@ uint32_t vertrix_port_jpeg_quant1_start_pass_4c6a20(PORT_SIGNATURE)
         return port_return(&port, slot, cinfo);
     }
 
-    if (mode == JDITHER_FS)
-    {
+    if (mode == JDITHER_FS) {
         port_set32(&port, quantize, QUANTIZE_COLOR_QUANTIZE, QUANTIZE_FS_DITHER);
         const uint32_t first = port_u32(&port, quantize, QUANTIZE_FSERRORS);
         port_set32(&port, quantize, QUANTIZE_ON_ODD_ROW, 0);
-        if (first == 0)
-        {
+        if (first == 0) {
             port_call(&port, ALLOC_FS_WORKSPACE, cinfo, 0, 0, 0);
         }
         /* The errors of a row with a column on each side, cleared for every component. */
         const uint32_t bytes = (port_u32(&port, cinfo, CINFO_OUTPUT_WIDTH) + 2) * FSERROR_BYTES;
         uint32_t edx = first;
-        for (int32_t i = 0; i < components_of(&port, cinfo) && !port.env.failed; i++)
-        {
-            port_call(&port, JZERO_FAR, port_u32(&port, quantize, QUANTIZE_FSERRORS + i * 4), bytes,
-                      0, 0);
+        for (int32_t i = 0; i < components_of(&port, cinfo) && !port.env.failed; i++) {
+            port_call(&port, JZERO_FAR, port_u32(&port, quantize, QUANTIZE_FSERRORS + i * 4), bytes, 0, 0);
             edx = bytes;
         }
         return port_return(&port, (uint32_t)components_of(&port, cinfo), edx);
@@ -184,7 +167,6 @@ uint32_t vertrix_port_jpeg_quant1_start_pass_4c6a20(PORT_SIGNATURE)
     /* ERREXIT(JERR_NOT_COMPILED) through error_exit, a method. */
     port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE, JERR_NOT_COMPILED);
     const uint32_t err = port_u32(&port, cinfo, CINFO_ERR);
-    const uint32_t result =
-        port_call(&port, port_u32(&port, err, ERR_ERROR_EXIT), cinfo, err, quantize, entry->ecx);
+    const uint32_t result = port_call(&port, port_u32(&port, err, ERR_ERROR_EXIT), cinfo, err, quantize, entry->ecx);
     return port_return(&port, result, err);
 }

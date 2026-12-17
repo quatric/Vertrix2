@@ -2,8 +2,7 @@
 #define VERTRIX_WII_FRAME_PRESENT_H
 #include "wii_frame_draw.h"
 
-typedef struct
-{
+typedef struct {
     const GXRModeObj *mode;
     void *buffers[2];
     unsigned next;

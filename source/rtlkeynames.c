@@ -11,7 +11,6 @@ uint32_t vertrix_port_key_name_416c10(PORT_SIGNATURE)
     port_open_frame(&port, calls, services, globals, entry, 8);
     port_set32(&port, entry->esp, -4u, entry->ebx);
     port_set32(&port, entry->esp, -8u, entry->ecx);
-    port_call_with(&port, 0x476160, 0x54d640, text, entry->edx & 0xffff, text, entry->esi,
-                   entry->edi, entry->ebp);
+    port_call_with(&port, 0x476160, 0x54d640, text, entry->edx & 0xffff, text, entry->esi, entry->edi, entry->ebp);
     return port_return(&port, text, vertrix_lift_edx);
 }

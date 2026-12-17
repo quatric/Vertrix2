@@ -9,10 +9,7 @@
  * (red, green, blue) or four bytes, and the converter released (0x481b30). eax the new picture. */
 uint32_t vertrix_port_picture_convert_47e360(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x78
-    };
+    enum { BELOW = 0x78 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -42,11 +39,9 @@ uint32_t vertrix_port_picture_convert_47e360(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x3cu, 1);
     {
         uint32_t args[1] = {0xff000000u};
-        eax = port_call_registers(&port, 0x481bc0, converter, 0xff0000, 0xff00, 0xff, source, 1,
-                                  ebp, args, 1);
+        eax = port_call_registers(&port, 0x481bc0, converter, 0xff0000, 0xff00, 0xff, source, 1, ebp, args, 1);
     }
-    if (eax == 0)
-    {
+    if (eax == 0) {
         port_call_with(&port, 0x481b30, converter, 0, 0xff00, 0xff, source, 1, ebp);
         chain = port_u32(&port, record, 0);
         port.env.chain = chain;
@@ -56,8 +51,8 @@ uint32_t vertrix_port_picture_convert_47e360(PORT_SIGNATURE)
     port_set8(&port, ebp, -0x14u, depth);
     port_set32(&port, ebp, -0x20u, port_u32(&port, source, 4));
     port_set32(&port, ebp, -0x24u, port_u32(&port, source, 8));
-    picture = port_call_with(&port, 0x478d10, port_u32(&port, ebp, -0x20u),
-                             port_u32(&port, ebp, -0x24u), depth, 0xff, source, 1, ebp);
+    picture = port_call_with(&port, 0x478d10, port_u32(&port, ebp, -0x20u), port_u32(&port, ebp, -0x24u), depth, 0xff,
+                             source, 1, ebp);
     port_set32(&port, ebp, -0x28u, picture);
     edi = port_u32(&port, picture, 0);
     port_set8(&port, picture, 0xd, port_u8(&port, port_u32(&port, ebp, -0x2cu), 0x14));
@@ -66,40 +61,28 @@ uint32_t vertrix_port_picture_convert_47e360(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x30u, edi);
     port_set32(&port, ebp, -0x1cu, port_u32(&port, source, 0));
     port_set32(&port, ebp, -0x34u, 0);
-    if (port_u32(&port, ebp, -0x24u) != 0)
-    {
-        do
-        {
+    if (port_u32(&port, ebp, -0x24u) != 0) {
+        do {
             uint32_t column = 0;
-            if (port_u32(&port, ebp, -0x20u) != 0)
-            {
-                do
-                {
+            if (port_u32(&port, ebp, -0x20u) != 0) {
+                do {
                     uint32_t pixel = port_u32(&port, port_u32(&port, ebp, -0x1cu), 0);
-                    uint32_t value =
-                        port_call_with(&port, 0x481d90, converter, port_u32(&port, ebp, -0x2cu),
-                                       pixel, ecx, column, edi, ebp);
+                    uint32_t value = port_call_with(&port, 0x481d90, converter, port_u32(&port, ebp, -0x2cu), pixel,
+                                                    ecx, column, edi, ebp);
                     uint32_t kind = port_u8(&port, ebp, -0x14u);
-                    if (kind == 1)
-                    {
+                    if (kind == 1) {
                         edi++;
                         port_set8(&port, edi, -1u, value);
-                    }
-                    else if (kind == 2)
-                    {
+                    } else if (kind == 2) {
                         uint32_t at = port_u32(&port, ebp, -0x18u);
                         port_set16(&port, at, 0, value);
                         port_set32(&port, ebp, -0x18u, at + 2);
-                    }
-                    else if (kind == 3)
-                    {
+                    } else if (kind == 3) {
                         port_set8(&port, ecx, 0, (value & 0xff0000) >> 16);
                         port_set8(&port, ecx, 1, (value & 0xffff) >> 8);
                         port_set8(&port, ecx, 2, value);
                         ecx += 3;
-                    }
-                    else if (kind == 4)
-                    {
+                    } else if (kind == 4) {
                         uint32_t at = port_u32(&port, ebp, -0x30u);
                         port_set32(&port, at, 0, value);
                         port_set32(&port, ebp, -0x30u, at + 4);
@@ -114,8 +97,7 @@ uint32_t vertrix_port_picture_convert_47e360(PORT_SIGNATURE)
     picture = port_u32(&port, ebp, -0x28u);
     port_set32(&port, ebp, -0x3cu, 0);
     port_call_with(&port, 0x481b30, converter, 0,
-                   port_u32(&port, ebp, -0x24u) != 0 ? port_u32(&port, ebp, -0x34u) : depth, ecx,
-                   picture, 0, ebp);
+                   port_u32(&port, ebp, -0x24u) != 0 ? port_u32(&port, ebp, -0x34u) : depth, ecx, picture, 0, ebp);
     port_set32(&port, ebp, -0x3cu, 0);
     chain = port_u32(&port, record, 0);
     port.env.chain = chain;

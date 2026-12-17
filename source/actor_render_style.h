@@ -2,8 +2,7 @@
 #define VERTRIX_ACTOR_RENDER_STYLE_H
 #include "actor_storage.h"
 #include "render_dispatch.h"
-typedef struct
-{
+typedef struct {
     VertrixRenderFlagState flags;
     uint8_t clip_mode, clip_flag, cycle, scale;
 } VertrixActorRenderStyle;

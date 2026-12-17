@@ -11,10 +11,7 @@
  * change marks +1 with 2, a panning change with 4. eax the value last worked on, edx kept. */
 uint32_t vertrix_port_mixer_volume_column_40dc80(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x14
-    };
+    enum { BELOW = 0x14 };
     Port port;
     uint32_t channel = entry->eax;
     uint32_t value;
@@ -30,37 +27,27 @@ uint32_t vertrix_port_mixer_volume_column_40dc80(PORT_SIGNATURE)
     value = port_u8(&port, channel, 2);
     amount = value & 0xf;
     first = port_u32(&port, 0, 0x531b4c) == 0;
-    if (value >= 0x10 && value <= 0x50)
-    {
-        if (first)
-        {
+    if (value >= 0x10 && value <= 0x50) {
+        if (first) {
             value -= 0x10;
             port_set32(&port, channel, 0x10, value);
             port_set32(&port, channel, 0x14, value);
             port_set8(&port, channel, 1, port_u8(&port, channel, 1) | 2);
         }
-    }
-    else if (value >= 0x60 && value <= 0x9f)
-    {
+    } else if (value >= 0x60 && value <= 0x9f) {
         int fine = value >= 0x80;
-        if (first == fine)
-        {
+        if (first == fine) {
             level = (int32_t)port_u32(&port, channel, 0x10);
-            if (value < 0x70 || (value >= 0x80 && value < 0x90))
-            {
+            if (value < 0x70 || (value >= 0x80 && value < 0x90)) {
                 level -= (int32_t)amount;
                 port_set32(&port, channel, 0x10, (uint32_t)level);
-                if (level < 0)
-                {
+                if (level < 0) {
                     port_set32(&port, channel, 0x10, 0);
                 }
-            }
-            else
-            {
+            } else {
                 level += (int32_t)amount;
                 port_set32(&port, channel, 0x10, (uint32_t)level);
-                if (level > 0x40)
-                {
+                if (level > 0x40) {
                     port_set32(&port, channel, 0x10, 0x40);
                 }
             }
@@ -68,70 +55,48 @@ uint32_t vertrix_port_mixer_volume_column_40dc80(PORT_SIGNATURE)
             port_set32(&port, channel, 0x14, value);
             port_set8(&port, channel, 1, port_u8(&port, channel, 1) | 2);
         }
-    }
-    else if (value >= 0xa0 && value <= 0xaf)
-    {
-        if (first && amount != 0)
-        {
+    } else if (value >= 0xa0 && value <= 0xaf) {
+        if (first && amount != 0) {
             value = amount << 2;
             port_set32(&port, channel, 0x48, value);
         }
-    }
-    else if (value >= 0xb0 && value <= 0xbf)
-    {
-        if (!first)
-        {
-            value = port_call_with(&port, 0x40d090, channel, channel, entry->ebx, entry->ecx,
-                                   entry->esi, entry->edi, entry->ebp);
-        }
-        else if (amount != 0)
-        {
+    } else if (value >= 0xb0 && value <= 0xbf) {
+        if (!first) {
+            value = port_call_with(&port, 0x40d090, channel, channel, entry->ebx, entry->ecx, entry->esi, entry->edi,
+                                   entry->ebp);
+        } else if (amount != 0) {
             value = amount;
             port_set32(&port, channel, 0x44, value);
         }
-    }
-    else if (value >= 0xc0 && value <= 0xcf)
-    {
-        if (first)
-        {
+    } else if (value >= 0xc0 && value <= 0xcf) {
+        if (first) {
             value = amount << 4;
             port_set32(&port, channel, 0x1c, value);
             port_set8(&port, channel, 1, port_u8(&port, channel, 1) | 4);
         }
-    }
-    else if (value >= 0xd0 && value <= 0xef)
-    {
-        if (!first)
-        {
+    } else if (value >= 0xd0 && value <= 0xef) {
+        if (!first) {
             level = (int32_t)port_u32(&port, channel, 0x1c);
-            if (value < 0xe0)
-            {
+            if (value < 0xe0) {
                 level -= (int32_t)amount;
                 port_set32(&port, channel, 0x1c, (uint32_t)level);
-                if (level < 0)
-                {
+                if (level < 0) {
                     port_set32(&port, channel, 0x1c, 0);
                 }
-            }
-            else
-            {
+            } else {
                 level += (int32_t)amount;
                 port_set32(&port, channel, 0x1c, (uint32_t)level);
-                if (level > 0xff)
-                {
+                if (level > 0xff) {
                     port_set32(&port, channel, 0x1c, 0xff);
                 }
             }
             port_set8(&port, channel, 1, port_u8(&port, channel, 1) | 4);
             value = amount;
         }
-    }
-    else if (value >= 0xf0)
-    {
-        if (!first)
-        {
-            value = port_call_with(&port, 0x40cff0, channel, channel, entry->ebx, entry->ecx,
-                                   entry->esi, entry->edi, entry->ebp);
+    } else if (value >= 0xf0) {
+        if (!first) {
+            value = port_call_with(&port, 0x40cff0, channel, channel, entry->ebx, entry->ecx, entry->esi, entry->edi,
+                                   entry->ebp);
         }
     }
     return port_return(&port, value, entry->edx);

@@ -1,7 +1,6 @@
 #include "rtlfileopens.h"
 
-enum
-{
+enum {
     /* The frame under the return slot: three saved registers, then (from its low end S) the
      * security attributes (S: length, descriptor, inherit), the share mode (S+0xc), the access
      * (S+0x10), the permission mode (S+0x14), the creation retried (S+0x18) and the flags
@@ -74,8 +73,8 @@ enum
 };
 
 /* CreateFileA with the frame's access and share mode. */
-static uint32_t create_file(Port *port, uint32_t path, uint32_t frame, uint32_t attributes,
-                            uint32_t creation, uint32_t flags_and_attributes, uint32_t edx)
+static uint32_t create_file(Port *port, uint32_t path, uint32_t frame, uint32_t attributes, uint32_t creation,
+                            uint32_t flags_and_attributes, uint32_t edx)
 {
     const uint32_t access = port_u32(port, frame, ACCESS);
     const uint32_t share = port_u32(port, frame, SHARE);
@@ -103,8 +102,7 @@ uint32_t vertrix_port_rtl_open_4cd56c(PORT_SIGNATURE)
     const uint32_t path = entry->eax;
     const uint32_t frame = entry->esp - BELOW;
     port_set32(&port, frame, FLAGS, entry->edx);
-    if (port_call(&port, HANDLES_FULL, path, entry->edx, entry->ebx, entry->ecx) != 0)
-    {
+    if (port_call(&port, HANDLES_FULL, path, entry->edx, entry->ebx, entry->ecx) != 0) {
         port_call(&port, SET_ERRNO, EMFILE_CODE, vertrix_lift_edx, entry->ebx, entry->ecx);
         return port_return(&port, INVALID_HANDLE, vertrix_lift_edx);
     }
@@ -123,80 +121,60 @@ uint32_t vertrix_port_rtl_open_4cd56c(PORT_SIGNATURE)
     uint32_t edx = ATTRIBUTES_LENGTH;
     const int hooked = port_u32(&port, DEVICE_OPEN, 0) != 0;
     uint32_t compared = 1;
-    if (hooked)
-    {
+    if (hooked) {
         compared = port_call(&port, COMPARE_NOCASE, path, DEVICE_NAME, 0, entry->ecx);
         edx = vertrix_lift_edx;
     }
-    if (hooked && compared == 0)
-    {
+    if (hooked && compared == 0) {
         const uint32_t handle = port_call(&port, MAKE_HANDLE, 0, vertrix_lift_edx, 0, entry->ecx);
-        slot = port_call(&port, port_u32(&port, MAKE_HANDLE_SLOT, 0), handle, vertrix_lift_edx, 0,
-                         entry->ecx);
+        slot = port_call(&port, port_u32(&port, MAKE_HANDLE_SLOT, 0), handle, vertrix_lift_edx, 0, entry->ecx);
         const uint32_t args[3] = {0, slot, INVALID_HANDLE};
-        port_call_stack(&port, port_u32(&port, DEVICE_OPEN, 0), slot, MODE_DEVICE, 0, slot, args,
-                        3);
+        port_call_stack(&port, port_u32(&port, DEVICE_OPEN, 0), slot, MODE_DEVICE, 0, slot, args, 3);
         mode = vertrix_lift_edx;
-    }
-    else
-    {
+    } else {
         uint32_t attributes = FILE_ATTRIBUTE_NORMAL;
         uint32_t creation;
         edx = (edx & 0xffffff00u) | flags;
-        if ((flags & O_CREAT) != 0)
-        {
+        if ((flags & O_CREAT) != 0) {
             const uint32_t arguments = entry->ecx;
             const uint32_t next = port_u32(&port, arguments, 0) + 4;
             edx = next;
             port_set32(&port, arguments, 0, next);
             port_set32(&port, frame, PERMISSION, port_u32(&port, next, -4u));
             port_set32(&port, arguments, 0, 0);
-            const uint32_t permission =
-                port_u32(&port, frame, PERMISSION) & ~port_u32(&port, UMASK, 0);
+            const uint32_t permission = port_u32(&port, frame, PERMISSION) & ~port_u32(&port, UMASK, 0);
             port_set32(&port, frame, PERMISSION, permission);
-            if ((permission & S_IREAD) != 0 && (permission & S_IWRITE) == 0)
-            {
+            if ((permission & S_IREAD) != 0 && (permission & S_IWRITE) == 0) {
                 attributes = FILE_ATTRIBUTE_READONLY;
             }
             const uint32_t flags_high = port_u8(&port, frame, FLAGS + 1) << 8;
-            if ((flags_high & O_EXCL) != 0)
-            {
+            if ((flags_high & O_EXCL) != 0) {
                 port_set32(&port, frame, RETRY_CREATION, CREATE_NEW);
                 creation = CREATE_NEW;
                 edx = 1;
-            }
-            else if ((flags & O_TRUNC) != 0)
-            {
+            } else if ((flags & O_TRUNC) != 0) {
                 port_set32(&port, frame, RETRY_CREATION, CREATE_ALWAYS);
                 creation = CREATE_NEW;
-            }
-            else
-            {
+            } else {
                 port_set32(&port, frame, RETRY_CREATION, OPEN_ALWAYS);
                 creation = OPEN_EXISTING;
             }
-        }
-        else
-        {
+        } else {
             creation = (flags & O_TRUNC) != 0 ? TRUNCATE_EXISTING : OPEN_EXISTING;
         }
-        uint32_t handle =
-            create_file(&port, path, frame, frame + ATTRIBUTES, creation, attributes, edx);
-        if (handle == INVALID_HANDLE && (port_u8(&port, frame, FLAGS) & O_CREAT) != 0)
-        {
-            handle = create_file(&port, path, frame, 0, port_u32(&port, frame, RETRY_CREATION),
-                                 attributes, port_u32(&port, frame, ACCESS));
+        uint32_t handle = create_file(&port, path, frame, frame + ATTRIBUTES, creation, attributes, edx);
+        if (handle == INVALID_HANDLE && (port_u8(&port, frame, FLAGS) & O_CREAT) != 0) {
+            handle = create_file(&port, path, frame, 0, port_u32(&port, frame, RETRY_CREATION), attributes,
+                                 port_u32(&port, frame, ACCESS));
         }
-        if (handle == INVALID_HANDLE)
-        {
-            const uint32_t mapped = port_call(&port, MAP_ERROR, handle, vertrix_lift_edx, handle,
-                                              port_u32(&port, frame, ACCESS));
+        if (handle == INVALID_HANDLE) {
+            const uint32_t mapped =
+                port_call(&port, MAP_ERROR, handle, vertrix_lift_edx, handle, port_u32(&port, frame, ACCESS));
             return port_return(&port, mapped, vertrix_lift_edx);
         }
-        slot = port_call(&port, port_u32(&port, MAKE_HANDLE_SLOT, 0), handle, vertrix_lift_edx,
-                         handle, port_u32(&port, frame, ACCESS));
-        if (slot >= port_u32(&port, HANDLE_LIMIT, 0))
-        {
+        slot = port_call(&port, port_u32(&port, MAKE_HANDLE_SLOT, 0), handle, vertrix_lift_edx, handle,
+                         port_u32(&port, frame, ACCESS));
+        if (slot >= port_u32(&port, HANDLE_LIMIT, 0)) {
             const uint32_t args[1] = {handle};
             port_call_stack(&port, CLOSE_HANDLE, slot, 0, handle, slot, args, 1);
             port_call(&port, SET_ERRNO, EBADF_CODE, vertrix_lift_edx, handle, slot);
@@ -204,33 +182,23 @@ uint32_t vertrix_port_rtl_open_4cd56c(PORT_SIGNATURE)
         }
         mode = port_call(&port, IS_DEVICE, slot, 0, handle, slot) != 0 ? MODE_DEVICE : 0;
     }
-    if (access_mode == ACCESS_BOTH)
-    {
+    if (access_mode == ACCESS_BOTH) {
         mode |= MODE_BOTH;
-    }
-    else if (access_mode == ACCESS_READ)
-    {
+    } else if (access_mode == ACCESS_READ) {
         mode |= MODE_READ;
-    }
-    else if (access_mode == ACCESS_WRITE)
-    {
+    } else if (access_mode == ACCESS_WRITE) {
         mode |= MODE_WRITE;
     }
-    if ((port_u8(&port, frame, FLAGS) & O_APPEND) != 0)
-    {
+    if ((port_u8(&port, frame, FLAGS) & O_APPEND) != 0) {
         mode |= MODE_APPEND;
     }
     const uint32_t text = mode | MODE_TEXT;
     const uint32_t flags_high = port_u8(&port, frame, FLAGS + 1) << 8;
-    if ((flags_high & (O_TEXT | O_BINARY)) != 0)
-    {
-        if ((flags_high & O_TEXT) != 0)
-        {
+    if ((flags_high & (O_TEXT | O_BINARY)) != 0) {
+        if ((flags_high & O_TEXT) != 0) {
             mode = text;
         }
-    }
-    else if (port_u32(&port, DEFAULT_MODE, 0) == DEFAULT_TEXT)
-    {
+    } else if (port_u32(&port, DEFAULT_MODE, 0) == DEFAULT_TEXT) {
         mode = text;
     }
     port_call(&port, SET_HANDLE_MODE, slot, mode, flags_high >> 8, slot);

@@ -5,23 +5,16 @@
  * optional album.txt names the album (its first line), else the tracks' ID3 album tag or the
  * folder's name is used. Tracks are ordered by their ID3 track number, then by file name. */
 
-enum
-{
-    MUSIC_MAX_ALBUMS = 16,
-    MUSIC_MAX_TRACKS = 128,
-    MUSIC_BANDS = 32
-};
+enum { MUSIC_MAX_ALBUMS = 16, MUSIC_MAX_TRACKS = 128, MUSIC_BANDS = 32 };
 
-typedef struct
-{
+typedef struct {
     char file[128];
     char title[96];
     char artist[64];
     int number;
 } MusicTrack;
 
-typedef struct
-{
+typedef struct {
     char folder[128];
     char name[96];
     int count;

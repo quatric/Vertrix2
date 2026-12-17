@@ -2,8 +2,7 @@
 
 /* A ring of eight sparks around a board cell, flying out at 45 degree steps from a random angle. */
 
-enum
-{
+enum {
     SPARKS = 8,
     SPARK_BYTES = 0x15c,
     CELL_PIXELS = 0x18,
@@ -73,11 +72,9 @@ uint32_t vertrix_port_board_cell_spawn_actor_ring_42bca0(PORT_SIGNATURE)
     const uint32_t effects = board + BOARD_EFFECTS;
     uint32_t angle = random_below(&port, FULL_TURN);
     uint32_t result = 0;
-    for (int i = 0; i < SPARKS && !port.env.failed; i++)
-    {
+    for (int i = 0; i < SPARKS && !port.env.failed; i++) {
         uint32_t spark = port_call(&port, GET_MEM, SPARK_BYTES, 0, 0, 0);
-        if (spark != 0)
-        {
+        if (spark != 0) {
             spark = port_call(&port, ACTOR_RESET, spark, 0, 0, 0);
         }
         const uint32_t nothing[5] = {0};

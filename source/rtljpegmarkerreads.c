@@ -3,8 +3,7 @@
 /* libjpeg's read_markers (jdmarker.c) with first_marker, get_soi, get_sos, get_dht, get_dqt and
  * get_dri inlined: reads markers until a start of scan or the end of the image. */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot: the Huffman table it reads (bits at 0x80, values
      * at 0x180) stays there, since a bad count writes past the values into the bits. */
     BELOW = 0x184,
@@ -104,8 +103,7 @@ enum
 /* The decoder and the edx, ebx and ecx the original holds: the libjpeg callees keep every register
  * but eax, so these change only where the original sets them, and the methods it calls (the
  * source's fill, the error manager's exit and emit, the marker processors) compare all four. */
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t cinfo;
     uint32_t frame;
@@ -115,8 +113,7 @@ typedef struct
 } Reader;
 
 /* The input position a marker handler reads through: the next byte and the bytes left. */
-typedef struct
-{
+typedef struct {
     uint32_t src;
     uint32_t next;
     uint32_t left;
@@ -175,12 +172,10 @@ static void close_input(const Reader *r, const Input *in)
  * suspends. */
 static int refill(const Reader *r, Input *in, uint32_t edx, uint32_t ebx, uint32_t ecx)
 {
-    if (in->left != 0)
-    {
+    if (in->left != 0) {
         return 1;
     }
-    if (method(r, u32(r, in->src, SRC_FILL), edx, ebx, ecx) == 0)
-    {
+    if (method(r, u32(r, in->src, SRC_FILL), edx, ebx, ecx) == 0) {
         return 0;
     }
     in->next = u32(r, in->src, SRC_NEXT);
@@ -203,18 +198,15 @@ static int first_marker(Reader *r)
 {
     Input in;
     open_input(r, &in);
-    if (!refill(r, &in, r->cinfo, in.left, in.src))
-    {
+    if (!refill(r, &in, r->cinfo, in.left, in.src)) {
         return 0;
     }
     const uint32_t c = take(r, &in);
-    if (!refill(r, &in, r->cinfo, in.left, in.src))
-    {
+    if (!refill(r, &in, r->cinfo, in.left, in.src)) {
         return 0;
     }
     const uint32_t c2 = take(r, &in);
-    if (c != 0xff || c2 != 0xd8)
-    {
+    if (c != 0xff || c2 != 0xd8) {
         set_code(r, JERR_NO_SOI);
         set_parm(r, 0, c);
         set_parm(r, 1, c2);
@@ -236,13 +228,11 @@ static void get_soi(Reader *r)
     const uint32_t cinfo = r->cinfo;
     set_code(r, JTRC_SOI);
     emit(r, 1, err(r), cinfo);
-    if (u32(r, u32(r, cinfo, CINFO_MARKER), MARKER_SAW_SOI) != 0)
-    {
+    if (u32(r, u32(r, cinfo, CINFO_MARKER), MARKER_SAW_SOI) != 0) {
         set_code(r, JERR_SOI_DUPLICATE);
         error_exit(r, err(r), err(r), cinfo);
     }
-    for (uint32_t i = 0; i < 16; i++)
-    {
+    for (uint32_t i = 0; i < 16; i++) {
         port_set8(port, cinfo + i, CINFO_ARITH_DC_L, 0);
         port_set8(port, cinfo + i, CINFO_ARITH_DC_U, 1);
         port_set8(port, cinfo + i, CINFO_ARITH_AC_K, 5);
@@ -274,17 +264,14 @@ static int get_sos(Reader *r)
     const uint32_t cinfo = r->cinfo;
     Input in;
     open_input(r, &in);
-#define READ(value)                                                                                \
-    do                                                                                             \
-    {                                                                                              \
-        if (!refill(r, &in, in.src, in.next, cinfo))                                               \
-        {                                                                                          \
-            return 0;                                                                              \
-        }                                                                                          \
-        (value) = take(r, &in);                                                                    \
+#define READ(value)                                                                                                    \
+    do {                                                                                                               \
+        if (!refill(r, &in, in.src, in.next, cinfo)) {                                                                 \
+            return 0;                                                                                                  \
+        }                                                                                                              \
+        (value) = take(r, &in);                                                                                        \
     } while (0)
-    if (u32(r, u32(r, cinfo, CINFO_MARKER), MARKER_SAW_SOF) == 0)
-    {
+    if (u32(r, u32(r, cinfo, CINFO_MARKER), MARKER_SAW_SOF) == 0) {
         set_code(r, JERR_SOS_NO_SOF);
         error_exit(r, err(r), in.next, cinfo);
     }
@@ -293,8 +280,7 @@ static int get_sos(Reader *r)
     READ(high);
     READ(low);
     const uint32_t length = (high << 8) + low;
-    if (!refill(r, &in, in.src, in.next, cinfo))
-    {
+    if (!refill(r, &in, in.src, in.next, cinfo)) {
         return 0;
     }
     const uint32_t n = port_u8(port, in.next, 0);
@@ -303,28 +289,23 @@ static int get_sos(Reader *r)
     emit(r, 1, in.next, cinfo);
     in.next++;
     in.left--;
-    if (length != n * 2 + 6 || (int32_t)n < 1 || (int32_t)n > 4)
-    {
+    if (length != n * 2 + 6 || (int32_t)n < 1 || (int32_t)n > 4) {
         set_code(r, JERR_BAD_LENGTH);
         error_exit(r, err(r), in.next, cinfo);
     }
     port_set32(port, cinfo, CINFO_COMPS_IN_SCAN, n);
-    for (int32_t i = 0; i < (int32_t)n && !port->env.failed; i++)
-    {
+    for (int32_t i = 0; i < (int32_t)n && !port->env.failed; i++) {
         uint32_t cc;
         uint32_t c;
         READ(cc);
         READ(c);
         uint32_t component = u32(r, cinfo, CINFO_COMP_INFO);
         int32_t ci = 0;
-        while (ci < (int32_t)u32(r, cinfo, CINFO_COMPONENTS) && cc != u32(r, component, 0) &&
-               !port->env.failed)
-        {
+        while (ci < (int32_t)u32(r, cinfo, CINFO_COMPONENTS) && cc != u32(r, component, 0) && !port->env.failed) {
             ci++;
             component += COMPONENT_SIZE;
         }
-        if (ci >= (int32_t)u32(r, cinfo, CINFO_COMPONENTS))
-        {
+        if (ci >= (int32_t)u32(r, cinfo, CINFO_COMPONENTS)) {
             set_code(r, JERR_BAD_COMPONENT_ID);
             set_parm(r, 0, cc);
             error_exit(r, component, in.next, cinfo);
@@ -344,8 +325,7 @@ static int get_sos(Reader *r)
     READ(value);
     port_set32(port, cinfo, CINFO_SE, value);
 #undef READ
-    if (!refill(r, &in, in.src, in.next, cinfo))
-    {
+    if (!refill(r, &in, in.src, in.next, cinfo)) {
         return 0;
     }
     value = port_u8(port, in.next, 0);
@@ -379,21 +359,17 @@ static int get_dht(Reader *r)
     uint32_t ecx = r->ecx;
     Input in;
     open_input(r, &in);
-    if (!refill(r, &in, in.src, cinfo, ecx))
-    {
+    if (!refill(r, &in, in.src, cinfo, ecx)) {
         return 0;
     }
     const uint32_t high = take(r, &in);
-    if (!refill(r, &in, in.src, cinfo, ecx))
-    {
+    if (!refill(r, &in, in.src, cinfo, ecx)) {
         return 0;
     }
     int32_t length = (int32_t)((high << 8) + take(r, &in)) - 2;
     ecx = in.left;
-    while (length > 16 && !port->env.failed)
-    {
-        if (!refill(r, &in, in.src, cinfo, ecx))
-        {
+    while (length > 16 && !port->env.failed) {
+        if (!refill(r, &in, in.src, cinfo, ecx)) {
             return 0;
         }
         uint32_t index = take(r, &in);
@@ -403,66 +379,53 @@ static int get_dht(Reader *r)
         emit(r, 1, cinfo, ecx);
         port_set8(port, bits, 0, 0);
         int32_t count = 0;
-        for (uint32_t i = 1; i <= 16; i++)
-        {
-            if (!refill(r, &in, i, cinfo, ecx))
-            {
+        for (uint32_t i = 1; i <= 16; i++) {
+            if (!refill(r, &in, i, cinfo, ecx)) {
                 return 0;
             }
             port_set8(port, bits, i, take(r, &in));
             count += (int32_t)port_u8(port, bits, i);
         }
         length -= 17;
-        for (unsigned half = 0; half < 2; half++)
-        {
-            for (unsigned i = 0; i < 8; i++)
-            {
+        for (unsigned half = 0; half < 2; half++) {
+            for (unsigned i = 0; i < 8; i++) {
                 set_parm(r, i, port_u8(port, bits, 1 + half * 8 + i));
             }
             set_code(r, JTRC_HUFFBITS);
             emit(r, 2, cinfo, ecx);
         }
-        if (count > 256 || count > length)
-        {
+        if (count > 256 || count > length) {
             set_code(r, JERR_BAD_HUFF_TABLE);
             error_exit(r, err(r), cinfo, ecx);
         }
-        for (int32_t i = 0; i < count && !port->env.failed; i++)
-        {
-            if (!refill(r, &in, in.src, cinfo, ecx))
-            {
+        for (int32_t i = 0; i < count && !port->env.failed; i++) {
+            if (!refill(r, &in, in.src, cinfo, ecx)) {
                 return 0;
             }
             port_set8(port, values, (uint32_t)i, take(r, &in));
         }
         length -= count;
         uint32_t table;
-        if (index & 0x10)
-        {
+        if (index & 0x10) {
             index -= 0x10;
             table = cinfo + CINFO_AC_TABLES + index * 4;
-        }
-        else
-        {
+        } else {
             table = cinfo + CINFO_DC_TABLES + index * 4;
         }
-        if ((int32_t)index < 0 || (int32_t)index >= 4)
-        {
+        if ((int32_t)index < 0 || (int32_t)index >= 4) {
             set_code(r, JERR_DHT_INDEX);
             set_parm(r, 0, index);
             ecx = err(r);
             error_exit(r, table, cinfo, ecx);
         }
-        if (u32(r, table, 0) == 0)
-        {
+        if (u32(r, table, 0) == 0) {
             port_set32(port, table, 0, port_call(port, ALLOC_HUFF_TABLE, cinfo, 0, 0, 0));
         }
         port_copy(port, u32(r, table, 0), bits, 17);
         port_copy(port, u32(r, table, 0) + 17, values, 256);
         ecx = 0;
     }
-    if (length != 0)
-    {
+    if (length != 0) {
         set_code(r, JERR_BAD_LENGTH);
         error_exit(r, err(r), cinfo, ecx);
     }
@@ -484,20 +447,16 @@ static int get_dqt(Reader *r)
     const uint32_t cinfo = r->cinfo;
     Input in;
     open_input(r, &in);
-    if (!refill(r, &in, in.src, in.next, cinfo))
-    {
+    if (!refill(r, &in, in.src, in.next, cinfo)) {
         return 0;
     }
     const uint32_t high = take(r, &in);
-    if (!refill(r, &in, in.src, in.next, cinfo))
-    {
+    if (!refill(r, &in, in.src, in.next, cinfo)) {
         return 0;
     }
     int32_t length = (int32_t)((high << 8) + take(r, &in)) - 2;
-    while (length > 0 && !port->env.failed)
-    {
-        if (!refill(r, &in, in.src, in.next, cinfo))
-        {
+    while (length > 0 && !port->env.failed) {
+        if (!refill(r, &in, in.src, in.next, cinfo)) {
             return 0;
         }
         const uint32_t byte = port_u8(port, in.next, 0);
@@ -509,42 +468,33 @@ static int get_dqt(Reader *r)
         in.left--;
         emit(r, 1, in.next, cinfo);
         in.next++;
-        if ((int32_t)n >= 4)
-        {
+        if ((int32_t)n >= 4) {
             set_code(r, JERR_DQT_INDEX);
             set_parm(r, 0, n);
             error_exit(r, err(r), in.next, cinfo);
         }
         const uint32_t slot = cinfo + n * 4 + CINFO_QUANT_TABLES;
-        if (u32(r, slot, 0) == 0)
-        {
+        if (u32(r, slot, 0) == 0) {
             port_set32(port, slot, 0, port_call(port, ALLOC_QUANT_TABLE, cinfo, 0, 0, 0));
         }
         const uint32_t table = u32(r, cinfo + n * 4, CINFO_QUANT_TABLES);
-        for (uint32_t i = 0; i < 64 && !port->env.failed; i++)
-        {
+        for (uint32_t i = 0; i < 64 && !port->env.failed; i++) {
             uint32_t value;
-            if (!refill(r, &in, i, in.src, cinfo))
-            {
+            if (!refill(r, &in, i, in.src, cinfo)) {
                 return 0;
             }
             value = take(r, &in);
-            if (precision != 0)
-            {
-                if (!refill(r, &in, i, in.src, cinfo))
-                {
+            if (precision != 0) {
+                if (!refill(r, &in, i, in.src, cinfo)) {
                     return 0;
                 }
                 value = (value << 8) + take(r, &in);
             }
             port_set16(port, table + u32(r, NATURAL_ORDER + i * 4, 0) * 2, 0, value);
         }
-        if ((int32_t)u32(r, err(r), ERR_TRACE_LEVEL) >= 2)
-        {
-            for (uint32_t i = 0; i < 64; i += 8)
-            {
-                for (unsigned k = 0; k < 8; k++)
-                {
+        if ((int32_t)u32(r, err(r), ERR_TRACE_LEVEL) >= 2) {
+            for (uint32_t i = 0; i < 64; i += 8) {
+                for (unsigned k = 0; k < 8; k++) {
                     set_parm(r, k, port_u16(port, table + i * 2, k * 2));
                 }
                 set_code(r, JTRC_QUANTVALS);
@@ -552,14 +502,12 @@ static int get_dqt(Reader *r)
             }
         }
         length -= 65;
-        if (precision != 0)
-        {
+        if (precision != 0) {
             length -= 64;
         }
     }
     r->edx = 0;
-    if (length != 0)
-    {
+    if (length != 0) {
         set_code(r, JERR_BAD_LENGTH);
         r->edx = err(r);
         error_exit(r, r->edx, in.next, cinfo);
@@ -581,29 +529,24 @@ static int get_dri(Reader *r)
     uint32_t edx = r->edx;
     Input in;
     open_input(r, &in);
-    if (!refill(r, &in, edx, in.next, in.left))
-    {
+    if (!refill(r, &in, edx, in.next, in.left)) {
         return 0;
     }
     edx = take(r, &in) << 8;
-    if (!refill(r, &in, edx, in.next, in.left))
-    {
+    if (!refill(r, &in, edx, in.next, in.left)) {
         return 0;
     }
     edx += take(r, &in);
-    if (edx != 4)
-    {
+    if (edx != 4) {
         set_code(r, JERR_BAD_LENGTH);
         edx = err(r);
         error_exit(r, edx, in.next, in.left);
     }
-    if (!refill(r, &in, edx, in.next, in.left))
-    {
+    if (!refill(r, &in, edx, in.next, in.left)) {
         return 0;
     }
     const uint32_t high = take(r, &in);
-    if (!refill(r, &in, edx, in.next, in.left))
-    {
+    if (!refill(r, &in, edx, in.next, in.left)) {
         return 0;
     }
     const uint32_t interval = (high << 8) + port_u8(port, in.next, 0);
@@ -656,118 +599,104 @@ uint32_t vertrix_port_jpeg_read_markers_4bf940(PORT_SIGNATURE)
     const uint32_t cinfo = entry->eax;
     int unread_checked = 0;
 
-    for (;;)
-    {
-        if (port.env.failed)
-        {
+    for (;;) {
+        if (port.env.failed) {
             return port_return(&port, 0, entry->edx);
         }
-        if (unread_checked || u32(r, cinfo, CINFO_UNREAD_MARKER) == 0)
-        {
+        if (unread_checked || u32(r, cinfo, CINFO_UNREAD_MARKER) == 0) {
             int read;
-            if (u32(r, u32(r, cinfo, CINFO_MARKER), MARKER_SAW_SOI) == 0)
-            {
+            if (u32(r, u32(r, cinfo, CINFO_MARKER), MARKER_SAW_SOI) == 0) {
                 read = first_marker(r);
-            }
-            else
-            {
+            } else {
                 read = port_call(&port, NEXT_MARKER, cinfo, r->edx, 0, 0) != 0;
             }
-            if (!read)
-            {
+            if (!read) {
                 return port_return(&port, JPEG_SUSPENDED, entry->edx);
             }
         }
         unread_checked = 1;
         const uint32_t marker = u32(r, cinfo, CINFO_UNREAD_MARKER);
         int ok = 1;
-        switch (marker)
-        {
-            case 0xd8:
-                get_soi(r);
-                break;
-            case 0xc0:
-            case 0xc1:
-                ok = get_sof(r, 0, 0);
-                break;
-            case 0xc2:
-                ok = get_sof(r, 1, 0);
-                break;
-            case 0xc9:
-                ok = get_sof(r, 0, 1);
-                break;
-            case 0xca:
-                ok = get_sof(r, 1, 1);
-                break;
-            case 0xc3:
-            case 0xc5:
-            case 0xc6:
-            case 0xc7:
-            case 0xc8:
-            case 0xcb:
-            case 0xcd:
-            case 0xce:
-            case 0xcf:
-                marker_error(r, JERR_SOF_UNSUPPORTED);
-                break;
-            case 0xda:
-                if (!get_sos(r))
-                {
-                    return port_return(&port, JPEG_SUSPENDED, entry->edx);
-                }
-                return port_return(&port, JPEG_REACHED_SOS, entry->edx);
-            case 0xd9:
-                set_code(r, JTRC_EOI);
-                emit(r, 1, r->ebx, err(r));
-                port_set32(&port, cinfo, CINFO_UNREAD_MARKER, 0);
-                return port_return(&port, JPEG_REACHED_EOI, entry->edx);
-            case 0xcc:
-            case 0xdc:
-                ok = port_call(&port, SKIP_VARIABLE, cinfo, r->edx, 0, 0) != 0;
-                break;
-            case 0xc4:
-                ok = get_dht(r);
-                break;
-            case 0xdb:
-                ok = get_dqt(r);
-                break;
-            case 0xdd:
-                ok = get_dri(r);
-                break;
-            case 0xfe:
-                r->edx = u32(r, cinfo, CINFO_MARKER);
-                ok = method(r, u32(r, r->edx, MARKER_COM), r->edx, r->ebx, r->ecx) != 0;
-                break;
-            case 0x01:
-            case 0xd0:
-            case 0xd1:
-            case 0xd2:
-            case 0xd3:
-            case 0xd4:
-            case 0xd5:
-            case 0xd6:
-            case 0xd7:
-                set_code(r, JTRC_PARMLESS_MARKER);
-                set_parm(r, 0, marker);
-                r->edx = 1;
-                r->ecx = err(r);
-                emit(r, 1, r->ebx, r->ecx);
-                break;
-            default:
-                if (marker >= 0xe0 && marker <= 0xef)
-                {
-                    r->edx = u32(r, cinfo, CINFO_MARKER) + marker * 4;
-                    ok = method(r, u32(r, r->edx, (uint32_t)MARKER_APPN), r->edx, r->ebx, r->ecx) !=
-                         0;
-                }
-                else
-                {
-                    marker_error(r, JERR_UNKNOWN_MARKER);
-                }
-                break;
+        switch (marker) {
+        case 0xd8:
+            get_soi(r);
+            break;
+        case 0xc0:
+        case 0xc1:
+            ok = get_sof(r, 0, 0);
+            break;
+        case 0xc2:
+            ok = get_sof(r, 1, 0);
+            break;
+        case 0xc9:
+            ok = get_sof(r, 0, 1);
+            break;
+        case 0xca:
+            ok = get_sof(r, 1, 1);
+            break;
+        case 0xc3:
+        case 0xc5:
+        case 0xc6:
+        case 0xc7:
+        case 0xc8:
+        case 0xcb:
+        case 0xcd:
+        case 0xce:
+        case 0xcf:
+            marker_error(r, JERR_SOF_UNSUPPORTED);
+            break;
+        case 0xda:
+            if (!get_sos(r)) {
+                return port_return(&port, JPEG_SUSPENDED, entry->edx);
+            }
+            return port_return(&port, JPEG_REACHED_SOS, entry->edx);
+        case 0xd9:
+            set_code(r, JTRC_EOI);
+            emit(r, 1, r->ebx, err(r));
+            port_set32(&port, cinfo, CINFO_UNREAD_MARKER, 0);
+            return port_return(&port, JPEG_REACHED_EOI, entry->edx);
+        case 0xcc:
+        case 0xdc:
+            ok = port_call(&port, SKIP_VARIABLE, cinfo, r->edx, 0, 0) != 0;
+            break;
+        case 0xc4:
+            ok = get_dht(r);
+            break;
+        case 0xdb:
+            ok = get_dqt(r);
+            break;
+        case 0xdd:
+            ok = get_dri(r);
+            break;
+        case 0xfe:
+            r->edx = u32(r, cinfo, CINFO_MARKER);
+            ok = method(r, u32(r, r->edx, MARKER_COM), r->edx, r->ebx, r->ecx) != 0;
+            break;
+        case 0x01:
+        case 0xd0:
+        case 0xd1:
+        case 0xd2:
+        case 0xd3:
+        case 0xd4:
+        case 0xd5:
+        case 0xd6:
+        case 0xd7:
+            set_code(r, JTRC_PARMLESS_MARKER);
+            set_parm(r, 0, marker);
+            r->edx = 1;
+            r->ecx = err(r);
+            emit(r, 1, r->ebx, r->ecx);
+            break;
+        default:
+            if (marker >= 0xe0 && marker <= 0xef) {
+                r->edx = u32(r, cinfo, CINFO_MARKER) + marker * 4;
+                ok = method(r, u32(r, r->edx, (uint32_t)MARKER_APPN), r->edx, r->ebx, r->ecx) != 0;
+            } else {
+                marker_error(r, JERR_UNKNOWN_MARKER);
+            }
+            break;
         }
-        if (!ok)
-        {
+        if (!ok) {
             return port_return(&port, JPEG_SUSPENDED, entry->edx);
         }
         port_set32(&port, cinfo, CINFO_UNREAD_MARKER, 0);

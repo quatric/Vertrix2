@@ -7,18 +7,10 @@
 
 #include <stdint.h>
 
-enum
-{
-    V3_MAX_STAGES = 4,
-    V3_MAX_LIGHTS = 8,
-    V3_RENDER_STATES = 256,
-    V3_STAGE_STATES = 33,
-    V3_SAMPLER_STATES = 14
-};
+enum { V3_MAX_STAGES = 4, V3_MAX_LIGHTS = 8, V3_RENDER_STATES = 256, V3_STAGE_STATES = 33, V3_SAMPLER_STATES = 14 };
 
 /* Texture formats the device accepts (Direct3D numbering). */
-enum
-{
+enum {
     V3_FMT_A8R8G8B8 = 21,
     V3_FMT_X8R8G8B8 = 22,
     V3_FMT_R5G6B5 = 23,
@@ -30,8 +22,7 @@ enum
     V3_FMT_A8L8 = 51
 };
 
-typedef struct V3Texture
-{
+typedef struct V3Texture {
     uint32_t width, height, format;
     uint32_t pitch;      /* bytes per row of level 0 */
     uint32_t pixels;     /* guest address of level 0 */
@@ -39,8 +30,7 @@ typedef struct V3Texture
     void *backend;       /* the renderer's own data */
 } V3Texture;
 
-typedef struct
-{
+typedef struct {
     float x, y, z, w;  /* position: object space (w = 1) or, pretransformed, screen x, y, z, rhw */
     float nx, ny, nz;  /* normal, when has_normal */
     uint32_t diffuse;  /* 0xAARRGGBB */
@@ -48,14 +38,12 @@ typedef struct
     float u[2], v[2];  /* two texture coordinate sets */
 } V3Vertex;
 
-typedef struct
-{
+typedef struct {
     float diffuse[4], ambient[4], specular[4], emissive[4]; /* r, g, b, a */
     float power;
 } V3Material;
 
-typedef struct
-{
+typedef struct {
     uint32_t type; /* 1 point, 2 spot, 3 directional */
     float diffuse[4], specular[4], ambient[4];
     float position[3], direction[3];
@@ -63,29 +51,25 @@ typedef struct
     int enabled;
 } V3Light;
 
-typedef struct
-{
+typedef struct {
     uint32_t render[V3_RENDER_STATES];
     uint32_t stage[V3_MAX_STAGES][V3_STAGE_STATES];
     uint32_t sampler[V3_MAX_STAGES][V3_SAMPLER_STATES];
     V3Texture *texture[V3_MAX_STAGES];
     float world[16], view[16], projection[16]; /* row-major, Direct3D's row vectors */
     float texture_transform[V3_MAX_STAGES][16];
-    struct
-    {
+    struct {
         uint32_t x, y, width, height;
         float min_z, max_z;
     } viewport;
-    struct
-    {
+    struct {
         int32_t left, top, right, bottom;
     } scissor;
     V3Material material;
     V3Light light[V3_MAX_LIGHTS];
 } V3RenderState;
 
-typedef struct
-{
+typedef struct {
     uint32_t primitive; /* Direct3D primitive type: 1 points .. 6 triangle fan */
     const V3Vertex *vertices;
     uint32_t vertex_count;
@@ -96,11 +80,10 @@ typedef struct
     unsigned texture_sets;
 } V3Draw;
 
-typedef struct V3Renderer
-{
+typedef struct V3Renderer {
     void (*begin_frame)(struct V3Renderer *r, uint32_t width, uint32_t height);
-    void (*clear)(struct V3Renderer *r, const V3RenderState *s, uint32_t flags, uint32_t color,
-                  float z, uint32_t stencil);
+    void (*clear)(struct V3Renderer *r, const V3RenderState *s, uint32_t flags, uint32_t color, float z,
+                  uint32_t stencil);
     void (*draw)(struct V3Renderer *r, const V3RenderState *s, const V3Draw *draw);
     void (*texture_changed)(struct V3Renderer *r, V3Texture *texture);
     void (*texture_destroyed)(struct V3Renderer *r, V3Texture *texture);

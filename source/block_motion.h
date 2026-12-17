@@ -2,8 +2,7 @@
 #define VERTRIX_BLOCK_MOTION_H
 #include "block_update.h"
 
-typedef struct
-{
+typedef struct {
     VertrixTimer timer;
     int16_t y;
     int16_t target;
@@ -14,7 +13,6 @@ typedef struct
  * Animate, advance primary timer, consume due cycles, move/clamp toward target,
  * return to normal handler 0x44c860 on arrival, and bind the selected descriptor.
  * Resolved frame order is required. Invalid animation/storage preserves output. */
-int vertrix_block_motion_update(VertrixAnimation *animation, const uint32_t *frames,
-                                size_t frame_storage, uint32_t elapsed, uint32_t *descriptor,
-                                VertrixBlockMotion *motion);
+int vertrix_block_motion_update(VertrixAnimation *animation, const uint32_t *frames, size_t frame_storage,
+                                uint32_t elapsed, uint32_t *descriptor, VertrixBlockMotion *motion);
 #endif

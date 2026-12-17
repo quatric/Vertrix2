@@ -9,10 +9,8 @@
  * allocates the actor, a non-zero result going through 0x4abd70; 0x4adf20 initialises it, 0x4ac8f0
  * sets the handler 0x457770, 0x4ac7d0 the delay, the dword +0 = 0xc8 and 0x4b5e70 registers it
  * with the list 0x54671c. Returns the eax of 0x4b5e70, zero when the actor does not resolve. */
-uint32_t vertrix_delay_actor_spawn(const VertrixCalls *calls,
-                                   const VertrixFactoryServices *services,
-                                   const VertrixGlobals *globals, uint32_t edx, uint32_t ebx,
-                                   uint32_t ecx);
+uint32_t vertrix_delay_actor_spawn(const VertrixCalls *calls, const VertrixFactoryServices *services,
+                                   const VertrixGlobals *globals, uint32_t edx, uint32_t ebx, uint32_t ecx);
 
 /* Original 0x472620 (the registers as above). 0x4ca000(0x15c) allocates the actor, a non-zero
  * result going through 0x4abd70; 0x4adf20 places it at x = 0x140 and y = 0xf0, the dword +0 is
@@ -20,10 +18,8 @@ uint32_t vertrix_delay_actor_spawn(const VertrixCalls *calls,
  * 0x4ac8a0 and 0x4ac7b0 receive 0x46, the byte +0x4e is 0x64, +0x93 is 0, the dword +0x150 is 1,
  * 0x4ac8f0 sets the handler 0x45ad20 and 0x4b5e70 registers it with the list 0x54671c. Returns
  * the eax of 0x4b5e70, zero when the actor does not resolve. */
-uint32_t vertrix_banner_actor_spawn(const VertrixCalls *calls,
-                                    const VertrixFactoryServices *services,
-                                    const VertrixGlobals *globals, uint32_t edx, uint32_t ebx,
-                                    uint32_t ecx);
+uint32_t vertrix_banner_actor_spawn(const VertrixCalls *calls, const VertrixFactoryServices *services,
+                                    const VertrixGlobals *globals, uint32_t edx, uint32_t ebx, uint32_t ecx);
 
 /* Original 0x472c10 (eax = source object, edx, ebx and ecx the caller's registers). 0x4ca000(0x160)
  * allocates the actor, a non-zero result going through 0x4b5400; 0x4adf20 initialises it and
@@ -32,6 +28,6 @@ uint32_t vertrix_banner_actor_spawn(const VertrixCalls *calls,
  * through the table at +0x158: [table + 8] with edx = the source, then [table] with edx = 2.
  * Returns the eax of the second call, zero when an object does not resolve. */
 uint32_t vertrix_overlay_spawn(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                               const VertrixGlobals *globals, uint32_t source, uint32_t edx,
-                               uint32_t ebx, uint32_t ecx);
+                               const VertrixGlobals *globals, uint32_t source, uint32_t edx, uint32_t ebx,
+                               uint32_t ecx);
 #endif

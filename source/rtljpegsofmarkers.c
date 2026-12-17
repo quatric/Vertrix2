@@ -3,8 +3,7 @@
 /* libjpeg's get_sof (jdmarker.c): reads a start-of-frame marker (precision, image size, components
  * and their sampling factors and quantisation tables). */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_MEM = 4,
     CINFO_SRC = 0x18,
@@ -47,8 +46,7 @@ enum
 };
 
 /* The marker reader's copy of the source's input position (INPUT_VARS). */
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t cinfo;
     uint32_t source;
@@ -60,11 +58,9 @@ typedef struct
  * edx and the ebx the original leaves. Returns 0 when the source suspends. */
 static int input_byte(Input *in, uint32_t ebx, uint32_t *value)
 {
-    if (in->left == 0)
-    {
-        if (port_call(in->port, port_u32(in->port, in->source, SOURCE_FILL_INPUT_BUFFER), in->cinfo,
-                      in->source, ebx, in->cinfo) == 0)
-        {
+    if (in->left == 0) {
+        if (port_call(in->port, port_u32(in->port, in->source, SOURCE_FILL_INPUT_BUFFER), in->cinfo, in->source, ebx,
+                      in->cinfo) == 0) {
             return 0;
         }
         in->next = port_u32(in->port, in->source, SOURCE_NEXT_INPUT_BYTE);
@@ -80,13 +76,11 @@ static int input_byte(Input *in, uint32_t ebx, uint32_t *value)
 static int input_field(Input *in, uint32_t ebx, uint32_t offset)
 {
     uint32_t byte;
-    if (!input_byte(in, ebx, &byte))
-    {
+    if (!input_byte(in, ebx, &byte)) {
         return 0;
     }
     port_set32(in->port, in->cinfo, offset, byte << 8);
-    if (!input_byte(in, ebx, &byte))
-    {
+    if (!input_byte(in, ebx, &byte)) {
         return 0;
     }
     port_set32(in->port, in->cinfo, offset, port_u32(in->port, in->cinfo, offset) + byte);
@@ -103,12 +97,10 @@ static void error_exit(Port *port, uint32_t cinfo, uint32_t code, uint32_t ebx)
 }
 
 /* TRACEMS4 through emit_message, a method, with the ebx the original leaves. */
-static void trace4(Port *port, uint32_t cinfo, uint32_t code, const uint32_t parameters[4],
-                   uint32_t ebx)
+static void trace4(Port *port, uint32_t cinfo, uint32_t code, const uint32_t parameters[4], uint32_t ebx)
 {
     const uint32_t err = port_u32(port, cinfo, CINFO_ERR);
-    for (unsigned k = 0; k < 4; k++)
-    {
+    for (unsigned k = 0; k < 4; k++) {
         port_set32(port, err, ERR_MSG_PARM + k * 4, parameters[k]);
     }
     port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_CODE, code);
@@ -136,19 +128,16 @@ uint32_t vertrix_port_jpeg_get_sof_4be0b0(PORT_SIGNATURE)
     uint32_t high;
     uint32_t low;
     uint32_t byte;
-    if (!input_byte(&in, entry->ebx, &high) || !input_byte(&in, high << 8, &low))
-    {
+    if (!input_byte(&in, entry->ebx, &high) || !input_byte(&in, high << 8, &low)) {
         return port_return(&port, 0, in.source);
     }
     uint32_t length = high << 8 | low;
-    if (!input_byte(&in, length, &byte))
-    {
+    if (!input_byte(&in, length, &byte)) {
         return port_return(&port, 0, in.source);
     }
     port_set32(&port, cinfo, CINFO_DATA_PRECISION, byte);
-    if (!input_field(&in, length, CINFO_IMAGE_HEIGHT) ||
-        !input_field(&in, length, CINFO_IMAGE_WIDTH) || !input_byte(&in, length, &byte))
-    {
+    if (!input_field(&in, length, CINFO_IMAGE_HEIGHT) || !input_field(&in, length, CINFO_IMAGE_WIDTH) ||
+        !input_byte(&in, length, &byte)) {
         return port_return(&port, 0, in.source);
     }
     port_set32(&port, cinfo, CINFO_NUM_COMPONENTS, byte);
@@ -161,49 +150,38 @@ uint32_t vertrix_port_jpeg_get_sof_4be0b0(PORT_SIGNATURE)
     };
     trace4(&port, cinfo, JTRC_SOF, sof, length);
     length -= SOF_HEADER_BYTES;
-    if (port_u32(&port, port_u32(&port, cinfo, CINFO_MARKER), MARKER_SAW_SOF) != 0)
-    {
+    if (port_u32(&port, port_u32(&port, cinfo, CINFO_MARKER), MARKER_SAW_SOF) != 0) {
         error_exit(&port, cinfo, JERR_SOF_DUPLICATE, length);
     }
     /* The size is unsigned, the component count signed. */
-    if (port_u32(&port, cinfo, CINFO_IMAGE_HEIGHT) == 0 ||
-        port_u32(&port, cinfo, CINFO_IMAGE_WIDTH) == 0 ||
-        (int32_t)port_u32(&port, cinfo, CINFO_NUM_COMPONENTS) <= 0)
-    {
+    if (port_u32(&port, cinfo, CINFO_IMAGE_HEIGHT) == 0 || port_u32(&port, cinfo, CINFO_IMAGE_WIDTH) == 0 ||
+        (int32_t)port_u32(&port, cinfo, CINFO_NUM_COMPONENTS) <= 0) {
         error_exit(&port, cinfo, JERR_EMPTY_IMAGE, length);
     }
-    if (length != port_u32(&port, cinfo, CINFO_NUM_COMPONENTS) * 3)
-    {
+    if (length != port_u32(&port, cinfo, CINFO_NUM_COMPONENTS) * 3) {
         error_exit(&port, cinfo, JERR_BAD_LENGTH, length);
     }
-    if (port_u32(&port, cinfo, CINFO_COMP_INFO) == 0)
-    {
+    if (port_u32(&port, cinfo, CINFO_COMP_INFO) == 0) {
         /* Allocated once, even when the marker is read again after a suspension. */
         const uint32_t bytes = port_u32(&port, cinfo, CINFO_NUM_COMPONENTS) * COMPONENT_BYTES;
         const uint32_t memory = port_u32(&port, cinfo, CINFO_MEM);
         port_set32(&port, cinfo, CINFO_COMP_INFO,
-                   port_call(&port, port_u32(&port, memory, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE,
-                             bytes, cinfo));
+                   port_call(&port, port_u32(&port, memory, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE, bytes, cinfo));
     }
 
     uint32_t component = port_u32(&port, cinfo, CINFO_COMP_INFO);
-    for (int32_t ci = 0;
-         ci < (int32_t)port_u32(&port, cinfo, CINFO_NUM_COMPONENTS) && !port.env.failed; ci++)
-    {
+    for (int32_t ci = 0; ci < (int32_t)port_u32(&port, cinfo, CINFO_NUM_COMPONENTS) && !port.env.failed; ci++) {
         port_set32(&port, component, COMPONENT_INDEX, (uint32_t)ci);
-        if (!input_byte(&in, component, &byte))
-        {
+        if (!input_byte(&in, component, &byte)) {
             return port_return(&port, 0, in.source);
         }
         port_set32(&port, component, COMPONENT_ID, byte);
-        if (!input_byte(&in, component, &byte))
-        {
+        if (!input_byte(&in, component, &byte)) {
             return port_return(&port, 0, in.source);
         }
         port_set32(&port, component, COMPONENT_V_SAMP_FACTOR, byte & 0xf);
         port_set32(&port, component, COMPONENT_H_SAMP_FACTOR, byte >> 4 & 0xf);
-        if (!input_byte(&in, component, &byte))
-        {
+        if (!input_byte(&in, component, &byte)) {
             return port_return(&port, 0, in.source);
         }
         port_set32(&port, component, COMPONENT_QUANT_TBL_NO, byte);

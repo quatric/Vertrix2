@@ -9,8 +9,6 @@
  * preparation/table backing must remain independent of target pixels. */
 int vertrix_actor_render_draw32(const void *storage, size_t size, const VertrixSpriteFrame *frame,
                                 VertrixSurface *target, VertrixBoardClip cached_clip,
-                                const VertrixRenderWeights *weights,
-                                const VertrixRenderColorBank *bank,
-                                const VertrixPaletteTables *tables,
-                                VertrixRenderPreparation *prepared);
+                                const VertrixRenderWeights *weights, const VertrixRenderColorBank *bank,
+                                const VertrixPaletteTables *tables, VertrixRenderPreparation *prepared);
 #endif

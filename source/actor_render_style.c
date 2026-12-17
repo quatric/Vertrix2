@@ -2,8 +2,7 @@
 
 int vertrix_actor_render_style(const void *storage, size_t size, VertrixActorRenderStyle *output)
 {
-    if (!storage || size < VERTRIX_ACTOR_BASE_SIZE || !output)
-    {
+    if (!storage || size < VERTRIX_ACTOR_BASE_SIZE || !output) {
         return 0;
     }
     const uint8_t *actor = storage;

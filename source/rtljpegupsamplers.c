@@ -3,8 +3,7 @@
 /* libjpeg's jinit_upsampler (jdsample.c): makes the upsampler and picks each component's method by
  * how its sampling relates to the largest, with a colour buffer for those that need one. */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_MEM = 4,
     CINFO_NUM_COMPONENTS = 0x24,
@@ -83,76 +82,58 @@ uint32_t vertrix_port_jpeg_init_upsampler_4c3be0(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t cinfo = entry->eax;
     const uint32_t memory = port_u32(&port, cinfo, CINFO_MEM);
-    const uint32_t upsample = port_call(&port, port_u32(&port, memory, MEM_ALLOC_SMALL), cinfo,
-                                        JPOOL_IMAGE, UPSAMPLER_BYTES, memory);
+    const uint32_t upsample =
+        port_call(&port, port_u32(&port, memory, MEM_ALLOC_SMALL), cinfo, JPOOL_IMAGE, UPSAMPLER_BYTES, memory);
     port_set32(&port, cinfo, CINFO_UPSAMPLE, upsample);
     port_set32(&port, upsample, UPSAMPLER_START_PASS, START_PASS_UPSAMPLE);
     port_set32(&port, upsample, UPSAMPLER_UPSAMPLE, SEP_UPSAMPLE);
     port_set32(&port, upsample, UPSAMPLER_NEED_CONTEXT_ROWS, 0);
-    if (port_u32(&port, cinfo, CINFO_CCIR601_SAMPLING) != 0)
-    {
+    if (port_u32(&port, cinfo, CINFO_CCIR601_SAMPLING) != 0) {
         error_exit(&port, cinfo, JERR_CCIR601_NOTIMPL, UPSAMPLER_BYTES, memory);
     }
     const int do_fancy = port_u32(&port, cinfo, CINFO_DO_FANCY_UPSAMPLING) != 0 &&
                          (int32_t)port_u32(&port, cinfo, CINFO_MIN_DCT_SCALED_SIZE) > 1;
 
     uint32_t component = port_u32(&port, cinfo, CINFO_COMP_INFO);
-    for (uint32_t ci = 0;
-         (int32_t)ci < (int32_t)port_u32(&port, cinfo, CINFO_NUM_COMPONENTS) && !port.env.failed;
-         ci++, component += COMPONENT_BYTES)
-    {
+    for (uint32_t ci = 0; (int32_t)ci < (int32_t)port_u32(&port, cinfo, CINFO_NUM_COMPONENTS) && !port.env.failed;
+         ci++, component += COMPONENT_BYTES) {
         /* The sizes of a row group in this component and in the output. */
         const int32_t min_size = (int32_t)port_u32(&port, cinfo, CINFO_MIN_DCT_SCALED_SIZE);
-        const int32_t h_in =
-            quotient((int32_t)(port_u32(&port, component, COMPONENT_H_SAMP_FACTOR) *
-                               port_u32(&port, component, COMPONENT_DCT_SCALED_SIZE)),
-                     min_size);
-        const int32_t v_in =
-            quotient((int32_t)(port_u32(&port, component, COMPONENT_V_SAMP_FACTOR) *
-                               port_u32(&port, component, COMPONENT_DCT_SCALED_SIZE)),
-                     min_size);
+        const int32_t h_in = quotient((int32_t)(port_u32(&port, component, COMPONENT_H_SAMP_FACTOR) *
+                                                port_u32(&port, component, COMPONENT_DCT_SCALED_SIZE)),
+                                      min_size);
+        const int32_t v_in = quotient((int32_t)(port_u32(&port, component, COMPONENT_V_SAMP_FACTOR) *
+                                                port_u32(&port, component, COMPONENT_DCT_SCALED_SIZE)),
+                                      min_size);
         const int32_t h_out = (int32_t)port_u32(&port, cinfo, CINFO_MAX_H_SAMP_FACTOR);
         const int32_t v_out = (int32_t)port_u32(&port, cinfo, CINFO_MAX_V_SAMP_FACTOR);
         const uint32_t method = upsample + ci * 4 + UPSAMPLER_METHODS;
         port_set32(&port, upsample + ci * 4, UPSAMPLER_ROWGROUP_HEIGHT, (uint32_t)v_in);
 
-        if (port_u32(&port, component, COMPONENT_NEEDED) == 0)
-        {
+        if (port_u32(&port, component, COMPONENT_NEEDED) == 0) {
             port_set32(&port, method, 0, NOOP_UPSAMPLE);
             continue;
         }
-        if (h_in == h_out && v_in == v_out)
-        {
+        if (h_in == h_out && v_in == v_out) {
             port_set32(&port, method, 0, FULLSIZE_UPSAMPLE);
             continue;
         }
-        if ((uint32_t)h_in * 2 == (uint32_t)h_out && v_in == v_out)
-        {
+        if ((uint32_t)h_in * 2 == (uint32_t)h_out && v_in == v_out) {
             port_set32(&port, method, 0,
-                       do_fancy && port_u32(&port, component, COMPONENT_DOWNSAMPLED_WIDTH) > 2
-                           ? H2V1_FANCY_UPSAMPLE
-                           : H2V1_UPSAMPLE);
-        }
-        else if ((uint32_t)h_in * 2 == (uint32_t)h_out && (uint32_t)v_in * 2 == (uint32_t)v_out)
-        {
-            if (do_fancy && port_u32(&port, component, COMPONENT_DOWNSAMPLED_WIDTH) > 2)
-            {
+                       do_fancy && port_u32(&port, component, COMPONENT_DOWNSAMPLED_WIDTH) > 2 ? H2V1_FANCY_UPSAMPLE
+                                                                                               : H2V1_UPSAMPLE);
+        } else if ((uint32_t)h_in * 2 == (uint32_t)h_out && (uint32_t)v_in * 2 == (uint32_t)v_out) {
+            if (do_fancy && port_u32(&port, component, COMPONENT_DOWNSAMPLED_WIDTH) > 2) {
                 port_set32(&port, method, 0, H2V2_FANCY_UPSAMPLE);
                 port_set32(&port, upsample, UPSAMPLER_NEED_CONTEXT_ROWS, 1);
-            }
-            else
-            {
+            } else {
                 port_set32(&port, method, 0, H2V2_UPSAMPLE);
             }
-        }
-        else if (remainder_of(h_out, h_in) == 0 && remainder_of(v_out, v_in) == 0)
-        {
+        } else if (remainder_of(h_out, h_in) == 0 && remainder_of(v_out, v_in) == 0) {
             port_set32(&port, method, 0, INT_UPSAMPLE);
             port_set8(&port, upsample + ci, UPSAMPLER_H_EXPAND, (uint32_t)quotient(h_out, h_in));
             port_set8(&port, upsample + ci, UPSAMPLER_V_EXPAND, (uint32_t)quotient(v_out, v_in));
-        }
-        else
-        {
+        } else {
             error_exit(&port, cinfo, JERR_FRACT_SAMPLE_NOTIMPL, (uint32_t)v_out, (uint32_t)h_out);
         }
 
@@ -162,8 +143,7 @@ uint32_t vertrix_port_jpeg_init_upsampler_4c3be0(PORT_SIGNATURE)
         const uint32_t max_v = port_u32(&port, cinfo, CINFO_MAX_V_SAMP_FACTOR);
         const uint32_t rounded = port_call(&port, JROUND_UP, width, max_h, 0, 0);
         port_set32(&port, upsample + ci * 4, UPSAMPLER_COLOR_BUF,
-                   port_call(&port, port_u32(&port, manager, MEM_ALLOC_SARRAY), cinfo, JPOOL_IMAGE,
-                             rounded, max_v));
+                   port_call(&port, port_u32(&port, manager, MEM_ALLOC_SARRAY), cinfo, JPOOL_IMAGE, rounded, max_v));
     }
     return port_return(&port, 0, 0);
 }

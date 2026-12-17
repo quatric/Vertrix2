@@ -1,7 +1,6 @@
 #include "rtlsurfaceboundses.h"
 
-enum
-{
+enum {
     SURFACE_WIDTH = 4,
     SURFACE_HEIGHT = 8,
     ARGUMENT_HEIGHT_OUT = 4,
@@ -33,41 +32,31 @@ uint32_t vertrix_port_surface_bounds_4792d0(PORT_SIGNATURE)
     int16_t top = (int16_t)last_row;
     int16_t right = 0;
     int16_t bottom = 0;
-    for (uint16_t x = 0; (int32_t)x <= last_column && !port.env.failed; x++)
-    {
-        for (uint16_t y = 0; (int32_t)y <= last_row && !port.env.failed; y++)
-        {
-            if (port_call(&port, PIXEL_SET, surface, x, y, 0) == 0)
-            {
+    for (uint16_t x = 0; (int32_t)x <= last_column && !port.env.failed; x++) {
+        for (uint16_t y = 0; (int32_t)y <= last_row && !port.env.failed; y++) {
+            if (port_call(&port, PIXEL_SET, surface, x, y, 0) == 0) {
                 continue;
             }
-            if (x < left)
-            {
+            if (x < left) {
                 left = (int16_t)x;
             }
-            if (x > right)
-            {
+            if (x > right) {
                 right = (int16_t)x;
             }
-            if (y < top)
-            {
+            if (y < top) {
                 top = (int16_t)y;
             }
-            if (y > bottom)
-            {
+            if (y > bottom) {
                 bottom = (int16_t)y;
             }
         }
     }
-    if (left == last_column)
-    {
+    if (left == last_column) {
         port_set32(&port, left_out, 0, 0);
         port_set32(&port, top_out, 0, 0);
         port_set32(&port, width_out, 0, (uint32_t)last_column + 1);
         port_set32(&port, height_out, 0, (uint32_t)last_row + 1);
-    }
-    else
-    {
+    } else {
         port_set32(&port, left_out, 0, (uint32_t)(int32_t)left);
         port_set32(&port, top_out, 0, (uint32_t)(int32_t)top);
         port_set32(&port, width_out, 0, (uint32_t)(right - left + 1));

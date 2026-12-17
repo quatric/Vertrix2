@@ -2,8 +2,7 @@
 
 #include "actor_storage.h"
 
-enum
-{
+enum {
     DWORD_WIDTH = 4,
     WORD_WIDTH = 2,
     BYTE_WIDTH = 1,
@@ -35,9 +34,9 @@ static uint32_t sign_extend(uint32_t value)
     return (uint32_t)(int32_t)signed_word(value);
 }
 
-int vertrix_object_place_label(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                               uint32_t object, uint32_t parent, uint32_t ebx, uint32_t ecx,
-                               uint32_t flag_x_arg, uint32_t flag_y_arg, uint32_t temp)
+int vertrix_object_place_label(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t object,
+                               uint32_t parent, uint32_t ebx, uint32_t ecx, uint32_t flag_x_arg, uint32_t flag_y_arg,
+                               uint32_t temp)
 {
     void *storage;
     size_t size;
@@ -57,8 +56,7 @@ int vertrix_object_place_label(const VertrixCalls *calls, const VertrixFactorySe
     uint32_t stack[LABEL_PLACE_ARGUMENTS];
     uint32_t word;
     uint32_t word_extra;
-    if (!services->resolve(object, &storage, &size, services->context))
-    {
+    if (!services->resolve(object, &storage, &size, services->context)) {
         return 0;
     }
     vertrix_calln(calls, LABEL_INIT, temp, parent, ebx, ecx, NULL, 0, &held);
@@ -66,63 +64,47 @@ int vertrix_object_place_label(const VertrixCalls *calls, const VertrixFactorySe
         !vertrix_actor_storage_write(storage, size, LABEL_OFFSET_X, WORD_WIDTH, ebx) ||
         !vertrix_actor_storage_write(storage, size, LABEL_OFFSET_Y, WORD_WIDTH, ecx) ||
         !vertrix_actor_storage_write(storage, size, LABEL_FLAG_X, DWORD_WIDTH, flag_x_arg) ||
-        !vertrix_actor_storage_write(storage, size, LABEL_FLAG_Y, DWORD_WIDTH, flag_y_arg))
-    {
+        !vertrix_actor_storage_write(storage, size, LABEL_FLAG_Y, DWORD_WIDTH, flag_y_arg)) {
         return 0;
     }
-    if (parent == 0)
-    {
+    if (parent == 0) {
         vertrix_call(calls, LABEL_RELEASE, temp, 0, ebx, ecx, 0);
         return 1;
     }
     if (!services->resolve(parent, &parent_storage, &parent_size, services->context) ||
-        !vertrix_actor_storage_read(parent_storage, parent_size, LABEL_PARENT_TEXT, DWORD_WIDTH,
-                                    &text))
-    {
+        !vertrix_actor_storage_read(parent_storage, parent_size, LABEL_PARENT_TEXT, DWORD_WIDTH, &text)) {
         return 0;
     }
     vertrix_calln(calls, LABEL_ASSIGN, temp, text, ebx, ecx, NULL, 0, &held);
-    if (!vertrix_actor_storage_read(parent_storage, parent_size, LABEL_PARENT_GLYPH, BYTE_WIDTH,
-                                    &glyph) ||
+    if (!vertrix_actor_storage_read(parent_storage, parent_size, LABEL_PARENT_GLYPH, BYTE_WIDTH, &glyph) ||
         !vertrix_actor_storage_read(storage, size, LABEL_FLAG_X, DWORD_WIDTH, &flag_x) ||
         !vertrix_actor_storage_read(storage, size, LABEL_FLAG_Y, DWORD_WIDTH, &flag_y) ||
         !vertrix_actor_storage_read(storage, size, LABEL_LEFT, WORD_WIDTH, &left) ||
-        !vertrix_actor_storage_read(storage, size, LABEL_TOP, WORD_WIDTH, &top))
-    {
+        !vertrix_actor_storage_read(storage, size, LABEL_TOP, WORD_WIDTH, &top)) {
         return 0;
     }
     glyph = (uint32_t)(int32_t)(int8_t)glyph;
-    if (flag_x == 0)
-    {
-        if (!vertrix_actor_storage_read(storage, size, LABEL_OFFSET_X, WORD_WIDTH, &word))
-        {
+    if (flag_x == 0) {
+        if (!vertrix_actor_storage_read(storage, size, LABEL_OFFSET_X, WORD_WIDTH, &word)) {
             return 0;
         }
         x1 = left + word;
         x2 = x1;
-    }
-    else
-    {
-        if (!vertrix_actor_storage_read(storage, size, LABEL_WIDTH, WORD_WIDTH, &word))
-        {
+    } else {
+        if (!vertrix_actor_storage_read(storage, size, LABEL_WIDTH, WORD_WIDTH, &word)) {
             return 0;
         }
         x1 = left;
         x2 = left + word - 1;
     }
-    if (flag_y == 0)
-    {
-        if (!vertrix_actor_storage_read(storage, size, LABEL_OFFSET_Y, WORD_WIDTH, &word_extra))
-        {
+    if (flag_y == 0) {
+        if (!vertrix_actor_storage_read(storage, size, LABEL_OFFSET_Y, WORD_WIDTH, &word_extra)) {
             return 0;
         }
         y1 = top + word_extra;
         y2 = y1;
-    }
-    else
-    {
-        if (!vertrix_actor_storage_read(storage, size, LABEL_HEIGHT, WORD_WIDTH, &word_extra))
-        {
+    } else {
+        if (!vertrix_actor_storage_read(storage, size, LABEL_HEIGHT, WORD_WIDTH, &word_extra)) {
             return 0;
         }
         y1 = top;
@@ -137,8 +119,7 @@ int vertrix_object_place_label(const VertrixCalls *calls, const VertrixFactorySe
     return 1;
 }
 
-enum
-{
+enum {
     TEXT_SLOT = 0x15c,
     TEXT_GLYPH = 0x160,
     TEXT_X1 = 0x162,
@@ -159,9 +140,9 @@ enum
     TEXT_RESULT_HEIGHT = 0xf8
 };
 
-int vertrix_object_label_text(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                              uint32_t frame, uint32_t object, uint32_t text, uint32_t x1,
-                              uint32_t glyph, const uint32_t arguments[3], uint32_t *result)
+int vertrix_object_label_text(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                              uint32_t object, uint32_t text, uint32_t x1, uint32_t glyph, const uint32_t arguments[3],
+                              uint32_t *result)
 {
     void *storage;
     size_t size;
@@ -170,8 +151,7 @@ int vertrix_object_label_text(const VertrixCalls *calls, const VertrixFactorySer
     uint32_t stack[TEXT_MEASURE_ARGUMENTS];
     VertrixCallSite site;
     uint32_t i;
-    if (!services->resolve(object, &storage, &size, services->context))
-    {
+    if (!services->resolve(object, &storage, &size, services->context)) {
         return 0;
     }
     vertrix_call(calls, LABEL_ASSIGN, object + TEXT_SLOT, text, x1, object + TEXT_SLOT, 0);
@@ -181,8 +161,7 @@ int vertrix_object_label_text(const VertrixCalls *calls, const VertrixFactorySer
         !vertrix_actor_storage_write(storage, size, TEXT_Y2, WORD_WIDTH, arguments[2]) ||
         !vertrix_actor_storage_write(storage, size, TEXT_X1, WORD_WIDTH, x1) ||
         !vertrix_actor_storage_read(storage, size, TEXT_SLOT, DWORD_WIDTH, &slot) ||
-        !vertrix_actor_storage_read(storage, size, TEXT_STYLE, BYTE_WIDTH, &style))
-    {
+        !vertrix_actor_storage_read(storage, size, TEXT_STYLE, BYTE_WIDTH, &style)) {
         return 0;
     }
     stack[0] = sign_extend(arguments[2]);
@@ -204,15 +183,13 @@ int vertrix_object_label_text(const VertrixCalls *calls, const VertrixFactorySer
                              0,
                              {0},
                              0};
-    for (i = 3; i < TEXT_MEASURE_ARGUMENTS; ++i)
-    {
+    for (i = 3; i < TEXT_MEASURE_ARGUMENTS; ++i) {
         site.stack_rest[i - 3] = stack[i];
     }
     calls->call(&site, calls->context);
     *result = site.stack_rest[TEXT_OUT_HEIGHT];
     return vertrix_actor_storage_write(storage, size, TEXT_RESULT_X, WORD_WIDTH, site.out_ebx) &&
            vertrix_actor_storage_write(storage, size, TEXT_RESULT_Y, WORD_WIDTH, site.out_ecx) &&
-           vertrix_actor_storage_write(storage, size, TEXT_RESULT_WIDTH, DWORD_WIDTH,
-                                       site.out_value) &&
+           vertrix_actor_storage_write(storage, size, TEXT_RESULT_WIDTH, DWORD_WIDTH, site.out_value) &&
            vertrix_actor_storage_write(storage, size, TEXT_RESULT_HEIGHT, DWORD_WIDTH, *result);
 }

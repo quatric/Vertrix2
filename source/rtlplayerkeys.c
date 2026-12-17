@@ -4,9 +4,9 @@
 
 /* A call (with count stack arguments, nearest first) that leaves its eax and edx in *eax and
  * *edx; the eax. */
-static uint32_t keys_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                          uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                          uint32_t ebp, const uint32_t *stack, unsigned count)
+static uint32_t keys_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                          uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack,
+                          unsigned count)
 {
     *eax = port_call_registers(port, target, a, d, ebx, ecx, esi, edi, ebp, stack, count);
     *edx = vertrix_lift_edx;
@@ -29,10 +29,7 @@ static uint32_t keys_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t tar
  * handed 0x4513f0 in mode 0x23 else 0x451690 (0x4ac8f0), and 0x43bae0 with 1. edx kept. */
 uint32_t vertrix_port_player_keys_450ff0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x2c
-    };
+    enum { BELOW = 0x2c };
     static const uint32_t moves[2][3] = {{0x168, 0x431100, 0x160}, {0x16a, 0x431140, 0x162}};
     Port port;
     uint32_t ebp = entry->esp - 4;
@@ -45,11 +42,9 @@ uint32_t vertrix_port_player_keys_450ff0(PORT_SIGNATURE)
     uint32_t key;
     uint32_t arg;
     unsigned index;
-#define CALL(target, a, d)                                                                         \
-    keys_call(&port, &eax, &edx, target, a, d, ebx, ecx, player, board, ebp, NULL, 0)
-#define CALL1(target, a, d, value)                                                                 \
-    (arg = (value),                                                                                \
-     keys_call(&port, &eax, &edx, target, a, d, ebx, ecx, player, board, ebp, &arg, 1))
+#define CALL(target, a, d) keys_call(&port, &eax, &edx, target, a, d, ebx, ecx, player, board, ebp, NULL, 0)
+#define CALL1(target, a, d, value)                                                                                     \
+    (arg = (value), keys_call(&port, &eax, &edx, target, a, d, ebx, ecx, player, board, ebp, &arg, 1))
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, 0, entry->ebp);
     port_set32(&port, ebp, -4u, entry->ebx);
@@ -62,17 +57,14 @@ uint32_t vertrix_port_player_keys_450ff0(PORT_SIGNATURE)
     eax = port_u32(&port, player, 0x3b4);
     port_set32(&port, ebp, -0x24u, eax);
     eax = (eax & 0xffffff00u) | port_u8(&port, player, 0x4c5);
-    if ((eax & 0xff) == 0)
-    {
+    if ((eax & 0xff) == 0) {
         CALL(0x4ac8f0, player, 0x4513d0);
         return port_return(&port, eax, entry->edx);
     }
     edx = port_u32(&port, board, 0xa60);
-    if (edx == 0)
-    {
+    if (edx == 0) {
         edx = port_u16(&port, player, 0x16e);
-        if (CALL(0x476480, 0x54d640, edx) != 0)
-        {
+        if (CALL(0x476480, 0x54d640, edx) != 0) {
             CALL(0x476320, 0x54d640, port_u16(&port, player, 0x16e));
         }
         ecx = ebp - 0x1c;
@@ -80,36 +72,27 @@ uint32_t vertrix_port_player_keys_450ff0(PORT_SIGNATURE)
         CALL(0x43a5b0, port_u32(&port, ebp, -0x24u), ebp - 0x20);
         ebx = (uint32_t)(int32_t)(int8_t)port_u8(&port, ebp, -0x18u);
         ecx = (uint32_t)(int32_t)(int8_t)port_u8(&port, ebp, -0x1cu);
-        CALL1(0x431d90, board, (uint32_t)(int32_t)(int8_t)port_u8(&port, ebp, -0x20u),
-              port_u32(&port, player, 0x17c));
-        if (port_u32(&port, player, 0x4c8) == 0x31)
-        {
+        CALL1(0x431d90, board, (uint32_t)(int32_t)(int8_t)port_u8(&port, ebp, -0x20u), port_u32(&port, player, 0x17c));
+        if (port_u32(&port, player, 0x4c8) == 0x31) {
             CALL(0x43b7c0, player, edx);
         }
-        if (port_u32(&port, player, 0x4c8) == 0x2c)
-        {
+        if (port_u32(&port, player, 0x4c8) == 0x2c) {
             CALL(0x431fb0, board, edx);
         }
         port_set32(&port, player, 0x170, 0);
         CALL(0x43ad50, player, edx);
     }
     ebx = port_u32(&port, board, 0xbd8);
-    if (ebx == 0)
-    {
+    if (ebx == 0) {
         CALL(0x43ad70, player, edx);
-        for (index = 0; index < 2 && !port.env.failed; index++)
-        {
+        for (index = 0; index < 2 && !port.env.failed; index++) {
             key = moves[index][0];
-            if (CALL(0x476480, 0x54d640, port_u16(&port, player, key)) == 0)
-            {
+            if (CALL(0x476480, 0x54d640, port_u16(&port, player, key)) == 0) {
                 continue;
             }
-            if (CALL(moves[index][1], board, edx) != 1)
-            {
+            if (CALL(moves[index][1], board, edx) != 1) {
                 CALL(0x43ad50, player, edx);
-            }
-            else if (port_u32(&port, player, 0x4c8) == 0x2b)
-            {
+            } else if (port_u32(&port, player, 0x4c8) == 0x2b) {
                 uint32_t other = port_u32(&port, ebp, -0x28u);
                 ecx = 0;
                 CALL1(0x4761d0, 0x54d640, port_u16(&port, other, moves[index][2]), ebx);
@@ -118,42 +101,35 @@ uint32_t vertrix_port_player_keys_450ff0(PORT_SIGNATURE)
             }
             CALL(0x476320, 0x54d640, port_u16(&port, player, key));
         }
-        if (CALL(0x476480, 0x54d640, port_u16(&port, player, 0x16c)) != 0)
-        {
+        if (CALL(0x476480, 0x54d640, port_u16(&port, player, 0x16c)) != 0) {
             CALL(0x431180, board, edx);
-            if (CALL(0x432000, board, edx) == 1)
-            {
+            if (CALL(0x432000, board, edx) == 1) {
                 CALL(0x4311a0, board, edx);
                 CALL(0x43ad50, player, edx);
             }
             CALL(0x476320, 0x54d640, port_u16(&port, player, 0x16c));
         }
-        if (CALL(0x476480, 0x54d640, port_u16(&port, player, 0x16e)) != 0)
-        {
+        if (CALL(0x476480, 0x54d640, port_u16(&port, player, 0x16e)) != 0) {
             CALL(0x431390, board, edx);
             CALL(0x476320, 0x54d640, port_u16(&port, player, 0x16e));
         }
     }
     edx = port_u32(&port, board, 0x158);
     CALL(port_u32(&port, edx, 4), board, edx);
-    if (port_u32(&port, board, 0xa60) != 0)
-    {
-        if (port_u32(&port, player, 0x170) == 0 && CALL(0x431d60, board, edx) == 1)
-        {
+    if (port_u32(&port, board, 0xa60) != 0) {
+        if (port_u32(&port, player, 0x170) == 0 && CALL(0x431d60, board, edx) == 1) {
             CALL(0x43a520, port_u32(&port, ebp, -0x24u), edx);
             CALL(0x43d260, player, edx);
             port_set32(&port, player, 0x170, 1);
         }
         return port_return(&port, eax, entry->edx);
     }
-    if (port_u32(&port, board, 0xbd8) != 0)
-    {
+    if (port_u32(&port, board, 0xbd8) != 0) {
         CALL(0x43bb00, player, 0);
         CALL(0x4ac8f0, player, 0x4513d0);
         eax = port_u32(&port, ebp, -0x28u);
         eax = (eax & 0xffffff00u) | port_u8(&port, eax, 0x4c5);
-        if ((eax & 0xff) == 0)
-        {
+        if ((eax & 0xff) == 0) {
             port_set32(&port, 0, 0x532a3c, 1);
             return port_return(&port, eax, entry->edx);
         }
@@ -162,8 +138,7 @@ uint32_t vertrix_port_player_keys_450ff0(PORT_SIGNATURE)
         CALL(0x4713d0, port_u32(&port, player, 0), edx);
         return port_return(&port, eax, entry->edx);
     }
-    if (port_u32(&port, player, 0x170) == 0)
-    {
+    if (port_u32(&port, player, 0x170) == 0) {
         CALL(0x43a520, port_u32(&port, ebp, -0x24u), edx);
         CALL(0x43d260, player, edx);
         port_set32(&port, player, 0x170, 1);

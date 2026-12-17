@@ -18,29 +18,22 @@ uint32_t vertrix_port_pair_words_473630(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     first = port_u32(&port, 0, 0x540f8c);
     second = port_u32(&port, 0, 0x540f90);
-    if (port_u32(&port, 0, 0x532a84) == 0)
-    {
-        for (side = 0; side < 2; side++)
-        {
+    if (port_u32(&port, 0, 0x532a84) == 0) {
+        for (side = 0; side < 2; side++) {
             owner = side == 0 ? first : second;
-            for (key = 0; key < 4; key++)
-            {
-                port_forward(&port, entry, 0x476320, 0x54d640,
-                             port_u16(&port, owner, 0x160 + key * 2), second, first);
+            for (key = 0; key < 4; key++) {
+                port_forward(&port, entry, 0x476320, 0x54d640, port_u16(&port, owner, 0x160 + key * 2), second, first);
             }
         }
     }
     port_forward(&port, entry, 0x476440, 0x54d640, port_u32(&port, 0, 0x5bd834), second, first);
     eax = port_forward(&port, entry, 0x476010, 0x54d640, 0, second, first);
-    if (port_u32(&port, 0, 0x532a84) != 0)
-    {
+    if (port_u32(&port, 0, 0x532a84) != 0) {
         return port_return(&port, eax, entry->edx);
     }
-    for (side = 0; side < 2; side++)
-    {
+    for (side = 0; side < 2; side++) {
         owner = side == 0 ? first : second;
-        for (key = 0; key < 4; key++)
-        {
+        for (key = 0; key < 4; key++) {
             eax = port_forward(&port, entry, 0x4735e0, port_u16(&port, owner, 0x160 + key * 2),
                                port_u16(&port, owner, 0x168 + key * 2), second, first);
         }
@@ -55,16 +48,12 @@ static uint32_t pair_snapshot(Port *port, const LiftEntry *entry, uint32_t owner
     static const uint32_t order[4] = {0x164, 0x166, 0x160, 0x162};
     uint32_t eax = 0;
     unsigned key;
-    for (key = 0; key < 4; key++)
-    {
+    for (key = 0; key < 4; key++) {
         port_set8(port, 0, bytes + key,
-                  port_forward(port, entry, 0x476480, 0x54d640, port_u16(port, owner, order[key]),
-                               entry->ebx, owner));
+                  port_forward(port, entry, 0x476480, 0x54d640, port_u16(port, owner, order[key]), entry->ebx, owner));
     }
-    for (key = 0; key < 4; key++)
-    {
-        eax = port_forward(port, entry, 0x476320, 0x54d640, port_u16(port, owner, 0x160 + key * 2),
-                           entry->ebx, owner);
+    for (key = 0; key < 4; key++) {
+        eax = port_forward(port, entry, 0x476320, 0x54d640, port_u16(port, owner, 0x160 + key * 2), entry->ebx, owner);
     }
     return eax;
 }

@@ -3,8 +3,7 @@
 /* libjpeg's start_pass_2_quant (jquant2.c): sets up the two-pass colour quantizer for its
  * histogram pre-scan or its output pass. */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_MEM = 4,
     CINFO_DITHER_MODE = 0x58,
@@ -44,8 +43,7 @@ enum
 
 /* ERREXIT1 through the error manager's error_exit, a method: the original leaves the colour count
  * in ebx and cinfo in ecx. Returns the error manager, the edx it is handed. */
-static uint32_t error_exit(Port *port, uint32_t cinfo, uint32_t code, uint32_t parameter,
-                           uint32_t colors)
+static uint32_t error_exit(Port *port, uint32_t cinfo, uint32_t code, uint32_t parameter, uint32_t colors)
 {
     port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_CODE, code);
     port_set32(port, port_u32(port, cinfo, CINFO_ERR), ERR_MSG_PARM, parameter);
@@ -67,60 +65,45 @@ uint32_t vertrix_port_jpeg_quant2_start_pass_4c9550(PORT_SIGNATURE)
     uint32_t eax = 0;
     uint32_t edx = entry->edx;
 
-    if (port_u32(&port, cinfo, CINFO_DITHER_MODE) != 0)
-    {
+    if (port_u32(&port, cinfo, CINFO_DITHER_MODE) != 0) {
         /* Only Floyd-Steinberg dithering is supported. */
         port_set32(&port, cinfo, CINFO_DITHER_MODE, JDITHER_FS);
     }
-    if (entry->edx != 0)
-    {
+    if (entry->edx != 0) {
         port_set32(&port, quantize, QUANTIZE_COLOR_QUANTIZE, PRESCAN_QUANTIZE);
         port_set32(&port, quantize, QUANTIZE_FINISH_PASS, FINISH_PASS1);
         port_set32(&port, quantize, QUANTIZE_NEEDS_ZEROED, 1);
-    }
-    else
-    {
+    } else {
         port_set32(&port, quantize, QUANTIZE_COLOR_QUANTIZE,
-                   port_u32(&port, cinfo, CINFO_DITHER_MODE) == JDITHER_FS ? PASS2_FS_DITHER
-                                                                           : PASS2_NO_DITHER);
+                   port_u32(&port, cinfo, CINFO_DITHER_MODE) == JDITHER_FS ? PASS2_FS_DITHER : PASS2_NO_DITHER);
         port_set32(&port, quantize, QUANTIZE_FINISH_PASS, FINISH_PASS2);
         const int32_t colors = (int32_t)port_u32(&port, cinfo, CINFO_ACTUAL_NUMBER_OF_COLORS);
-        if (colors < 1)
-        {
+        if (colors < 1) {
             edx = error_exit(&port, cinfo, JERR_QUANT_FEW_COLORS, 1, (uint32_t)colors);
         }
-        if (colors > MAXNUMCOLORS)
-        {
+        if (colors > MAXNUMCOLORS) {
             edx = error_exit(&port, cinfo, JERR_QUANT_MANY_COLORS, MAXNUMCOLORS, (uint32_t)colors);
         }
         eax = port_u32(&port, cinfo, CINFO_DITHER_MODE);
-        if (eax == JDITHER_FS)
-        {
+        if (eax == JDITHER_FS) {
             const uint32_t size = (port_u32(&port, cinfo, CINFO_OUTPUT_WIDTH) + 2) * 6;
-            if (port_u32(&port, quantize, QUANTIZE_FSERRORS) == 0)
-            {
+            if (port_u32(&port, quantize, QUANTIZE_FSERRORS) == 0) {
                 /* alloc_large, a method: the original leaves cinfo in ecx. */
                 const uint32_t memory = port_u32(&port, cinfo, CINFO_MEM);
                 port_set32(&port, quantize, QUANTIZE_FSERRORS,
-                           port_call(&port, port_u32(&port, memory, MEM_ALLOC_LARGE), cinfo,
-                                     JPOOL_IMAGE, size, cinfo));
+                           port_call(&port, port_u32(&port, memory, MEM_ALLOC_LARGE), cinfo, JPOOL_IMAGE, size, cinfo));
             }
-            eax = port_call(&port, JZERO_FAR, port_u32(&port, quantize, QUANTIZE_FSERRORS), size, 0,
-                            0);
+            eax = port_call(&port, JZERO_FAR, port_u32(&port, quantize, QUANTIZE_FSERRORS), size, 0, 0);
             edx = size;
-            if (port_u32(&port, quantize, QUANTIZE_ERROR_LIMITER) == 0)
-            {
+            if (port_u32(&port, quantize, QUANTIZE_ERROR_LIMITER) == 0) {
                 eax = port_call(&port, INIT_ERROR_LIMIT, cinfo, 0, 0, 0);
             }
             port_set32(&port, quantize, QUANTIZE_ON_ODD_ROW, 0);
         }
     }
-    if (port_u32(&port, quantize, QUANTIZE_NEEDS_ZEROED) != 0)
-    {
-        for (uint32_t row = 0; row < HISTOGRAM_ROWS && !port.env.failed; row++)
-        {
-            eax = port_call(&port, JZERO_FAR, port_u32(&port, histogram, row * 4),
-                            HISTOGRAM_ROW_BYTES, 0, 0);
+    if (port_u32(&port, quantize, QUANTIZE_NEEDS_ZEROED) != 0) {
+        for (uint32_t row = 0; row < HISTOGRAM_ROWS && !port.env.failed; row++) {
+            eax = port_call(&port, JZERO_FAR, port_u32(&port, histogram, row * 4), HISTOGRAM_ROW_BYTES, 0, 0);
             edx = HISTOGRAM_ROW_BYTES;
         }
         port_set32(&port, quantize, QUANTIZE_NEEDS_ZEROED, 0);

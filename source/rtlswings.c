@@ -21,16 +21,12 @@ uint32_t vertrix_port_actor_swing_4443d0(PORT_SIGNATURE)
     port_set32(&port, 0, 0x544980, 1);
     CALL(0x4ac600, actor, 1);
     eax = CALL(0x4ac620, actor, vertrix_lift_edx);
-    if (eax == vertrix_lift_edx)
-    {
+    if (eax == vertrix_lift_edx) {
         port_set32(&port, 0, 0x544988, CALL(0x4ac640, actor, vertrix_lift_edx));
         CALL(0x4ac6b0, actor, vertrix_lift_edx);
-        if ((int32_t)port_u32(&port, actor, 0x30) >= 0)
-        {
+        if ((int32_t)port_u32(&port, actor, 0x30) >= 0) {
             port_set32(&port, 0, 0x544980, CALL(0x4ad5e0, actor, port_u32(&port, 0, 0x544988)));
-        }
-        else
-        {
+        } else {
             uint32_t speed;
             port_set16(&port, 0, 0x544984, port_u16(&port, actor, 0x30));
             speed = (vertrix_lift_edx & 0xffff0000u) | port_u16(&port, actor, 0x32);
@@ -49,23 +45,16 @@ uint32_t vertrix_port_actor_swing_4443d0(PORT_SIGNATURE)
     port_set32(&port, 0, 0x544978, (uint32_t)((int32_t)port_u32(&port, actor, 0x28) >> 16));
     port_set32(&port, 0, 0x544974, (uint32_t)((int32_t)port_u32(&port, actor, 0x2e) >> 16));
     eax = (uint32_t)((int32_t)port_u32(&port, actor, 0x30) >> 16);
-    if ((int32_t)eax > 0)
-    {
+    if ((int32_t)eax > 0) {
         travel = port_u32(&port, 0, 0x544978);
         ebx = travel;
-        if (travel <= 0x28)
-        {
+        if (travel <= 0x28) {
             port_set8(&port, actor, 0x44, 0x10);
-        }
-        else
-        {
+        } else {
             esi = port_u32(&port, 0, 0x544974);
-            if (travel > esi)
-            {
+            if (travel > esi) {
                 port_set8(&port, actor, 0x44, 0);
-            }
-            else
-            {
+            } else {
                 LiftFlags flags = {0};
                 uint32_t edx = 0;
                 eax = (travel - 0x28) << 4;
@@ -76,16 +65,14 @@ uint32_t vertrix_port_actor_swing_4443d0(PORT_SIGNATURE)
                 eax = (int32_t)edx >= 0x10 ? 0x10 : edx;
                 port_set8(&port, actor, 0x44, eax);
                 eax = port_u8(&port, actor, 0x44);
-                if ((int32_t)eax <= 0)
-                {
+                if ((int32_t)eax <= 0) {
                     eax = 0;
                 }
                 port_set8(&port, actor, 0x44, eax);
             }
         }
     }
-    if (port_u32(&port, 0, 0x544980) == 0)
-    {
+    if (port_u32(&port, 0, 0x544980) == 0) {
         eax = CALL(0x4ac8f0, actor, 0);
     }
 #undef CALL
@@ -101,10 +88,7 @@ uint32_t vertrix_port_actor_swing_4443d0(PORT_SIGNATURE)
  * follows. edx kept. */
 uint32_t vertrix_port_block_orbit_update_44de20(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x34
-    };
+    enum { BELOW = 0x34 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t actor = entry->eax;
@@ -127,8 +111,7 @@ uint32_t vertrix_port_block_orbit_update_44de20(PORT_SIGNATURE)
     CALL(0x4ac500, actor, 5);
     port_set32(&port, ebp, -0x2cu, vertrix_lift_edx);
     eax = CALL(0x4ac520, actor, vertrix_lift_edx);
-    if (eax == 1)
-    {
+    if (eax == 1) {
         uint32_t steps = CALL(0x4ac540, actor, vertrix_lift_edx);
         edi = steps;
         eax = CALL(0x4ac5b0, actor, steps);
@@ -142,8 +125,7 @@ uint32_t vertrix_port_block_orbit_update_44de20(PORT_SIGNATURE)
             port_call_registers(&port, 0x4ad1c0, actor, 0x30, ebx, ecx, actor, edi, ebp, args, 1);
         }
         fade = (0x10 - port_u8(&port, ebp, -0x2cu) + port_u8(&port, ebp, -0x28u)) & 0xff;
-        if ((int32_t)fade >= 0x10)
-        {
+        if ((int32_t)fade >= 0x10) {
             fade = 0x10;
         }
         ecx = (ecx & 0xffffff00u) | fade;
@@ -151,12 +133,10 @@ uint32_t vertrix_port_block_orbit_update_44de20(PORT_SIGNATURE)
         port_set32(&port, ebp, -0x20u, 0);
         ebx = ebp - 0x20;
         CALL(0x4b14c0, actor, ebp - 0x24);
-        edx = port_u32(&port, ebp, -0x30u) +
-              (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0x1cu) -
+        edx = port_u32(&port, ebp, -0x30u) + (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0x1cu) -
               (port_u32(&port, ebp, -0x24u) >> 1);
         port_set16(&port, ebp, -0x1cu, edx);
-        edx = (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0x18u) -
-              (port_u32(&port, ebp, -0x20u) >> 1);
+        edx = (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0x18u) - (port_u32(&port, ebp, -0x20u) >> 1);
         eax = port_u32(&port, ebp, -0x1cu);
         port_set16(&port, ebp, -0x18u, edx);
         port_set16(&port, actor, 0x18, edx);
@@ -165,8 +145,7 @@ uint32_t vertrix_port_block_orbit_update_44de20(PORT_SIGNATURE)
         ebx = CALL(0x4aca60, actor, steps);
         ecx = CALL(0x4acab0, actor, steps);
         eax = CALL(0x4acc10, actor, steps);
-        if (ebx == 0 && ecx == 0 && eax == 0)
-        {
+        if (ebx == 0 && ecx == 0 && eax == 0) {
             CALL(0x4ac8f0, actor, 0x44dfb0);
             port_set32(&port, actor, 0x64, 0x30);
             port_set32(&port, actor, 0x6c, 5);
@@ -177,8 +156,7 @@ uint32_t vertrix_port_block_orbit_update_44de20(PORT_SIGNATURE)
             port_set16(&port, actor, 0x4a, 0x64);
             port_set16(&port, actor, 0x4c, 5);
         }
-        if (CALL(0x4ad6e0, actor, steps) == 0)
-        {
+        if (CALL(0x4ad6e0, actor, steps) == 0) {
             CALL(0x4ac8f0, actor, 0x44c860);
         }
     }

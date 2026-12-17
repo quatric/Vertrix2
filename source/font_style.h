@@ -1,8 +1,7 @@
 #ifndef VERTRIX_FONT_STYLE_H
 #define VERTRIX_FONT_STYLE_H
 #include <stdint.h>
-typedef struct
-{
+typedef struct {
     uint8_t clip_mode, binary, amount;
     int16_t effect;
     uint8_t stage, flag94, flag95, flag93, mode, screen_override;

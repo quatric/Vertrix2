@@ -1,7 +1,6 @@
 #include "actor_fields.h"
 
-enum
-{
+enum {
     ACTOR_COUNTER = 0xbc,
     ACTOR_PERIOD = 0xc0,
     ACTOR_HANDLER = 0x154,
@@ -91,21 +90,18 @@ static int reached(const void *actor, size_t size, size_t left, size_t right, ui
 {
     uint32_t a, b;
     if (!vertrix_actor_storage_read(actor, size, left, 4, &a) ||
-        !vertrix_actor_storage_read(actor, size, right, 4, &b))
-    {
+        !vertrix_actor_storage_read(actor, size, right, 4, &b)) {
         return 0;
     }
     *flag = a >= b;
     return 1;
 }
 
-static int quotient(const void *actor, size_t size, size_t dividend, size_t divisor,
-                    uint32_t *result)
+static int quotient(const void *actor, size_t size, size_t dividend, size_t divisor, uint32_t *result)
 {
     uint32_t a, b;
     if (!vertrix_actor_storage_read(actor, size, dividend, 4, &a) ||
-        !vertrix_actor_storage_read(actor, size, divisor, 4, &b))
-    {
+        !vertrix_actor_storage_read(actor, size, divisor, 4, &b)) {
         return 0;
     }
     *result = a / (b ? b : 1);
@@ -119,8 +115,7 @@ static int copy_to_handler(void *actor, size_t size, size_t source)
            vertrix_actor_storage_write(actor, size, ACTOR_HANDLER, 4, value);
 }
 
-static int set_three_words(void *actor, size_t size, size_t offset, uint16_t a, uint16_t b,
-                           uint16_t c)
+static int set_three_words(void *actor, size_t size, size_t offset, uint16_t a, uint16_t b, uint16_t c)
 {
     uint32_t probe;
     return vertrix_actor_storage_read(actor, size, offset + 4, 2, &probe) &&
@@ -174,8 +169,7 @@ int vertrix_actor_previous_frame_counter(void *actor, size_t size)
 int vertrix_actor_frame_counter_is_zero(const void *actor, size_t size, uint32_t *zero)
 {
     uint32_t value;
-    if (!vertrix_actor_storage_read(actor, size, ACTOR_FRAME_INDEX, 4, &value))
-    {
+    if (!vertrix_actor_storage_read(actor, size, ACTOR_FRAME_INDEX, 4, &value)) {
         return 0;
     }
     *zero = value == 0;
@@ -245,8 +239,7 @@ int vertrix_actor_set_words_3a(void *actor, size_t size, uint16_t a, uint16_t b,
     return set_three_words(actor, size, ACTOR_WORDS_3A, a, b, c);
 }
 
-int vertrix_actor_set_box(void *actor, size_t size, uint16_t x, uint16_t y, uint16_t width,
-                          uint16_t height)
+int vertrix_actor_set_box(void *actor, size_t size, uint16_t x, uint16_t y, uint16_t width, uint16_t height)
 {
     uint32_t probe;
     return vertrix_actor_storage_read(actor, size, ACTOR_HEIGHT, 4, &probe) &&
@@ -260,18 +253,15 @@ static int wrap(void *actor, size_t size, size_t dividend, size_t divisor, uint3
 {
     uint32_t a, b, product;
     if (!vertrix_actor_storage_read(actor, size, dividend, 4, &a) ||
-        !vertrix_actor_storage_read(actor, size, divisor, 4, &b))
-    {
+        !vertrix_actor_storage_read(actor, size, divisor, 4, &b)) {
         return 0;
     }
     b = b ? b : 1;
     product = (a / b) * b;
-    if (!vertrix_actor_storage_write(actor, size, dividend, 4, product >= a ? 0 : a - product))
-    {
+    if (!vertrix_actor_storage_write(actor, size, dividend, 4, product >= a ? 0 : a - product)) {
         return 0;
     }
-    if (consumed)
-    {
+    if (consumed) {
         *consumed = product;
     }
     return 1;
@@ -306,8 +296,7 @@ uint32_t vertrix_actor_clear_field(void *actor, size_t size, uint32_t object, ui
     return vertrix_actor_storage_write(actor, size, offset, 4, 0) ? object : 0;
 }
 
-uint32_t vertrix_actor_store_field(void *actor, size_t size, uint32_t object, uint32_t offset,
-                                   uint32_t value)
+uint32_t vertrix_actor_store_field(void *actor, size_t size, uint32_t object, uint32_t offset, uint32_t value)
 {
     return vertrix_actor_storage_write(actor, size, offset, 4, value) ? object : 0;
 }
@@ -328,8 +317,7 @@ uint32_t vertrix_actor_read_field(const void *actor, size_t size, uint32_t offse
     return value;
 }
 
-uint32_t vertrix_actor_divide_counter(const void *actor, size_t size, uint32_t dividend_offset,
-                                      uint32_t divisor_offset)
+uint32_t vertrix_actor_divide_counter(const void *actor, size_t size, uint32_t dividend_offset, uint32_t divisor_offset)
 {
     uint32_t value = 0;
     quotient(actor, size, dividend_offset, divisor_offset, &value);
@@ -343,25 +331,20 @@ uint32_t vertrix_actor_test_frame_zero(const void *actor, size_t size)
     return value;
 }
 
-uint32_t vertrix_actor_store_pair_114(void *actor, size_t size, uint32_t object, uint32_t first,
-                                      uint32_t second)
+uint32_t vertrix_actor_store_pair_114(void *actor, size_t size, uint32_t object, uint32_t first, uint32_t second)
 {
     return vertrix_actor_set_114(actor, size, first, second) ? object : 0;
 }
 
-uint32_t vertrix_actor_store_word_triple(void *actor, size_t size, uint32_t object, uint32_t offset,
-                                         uint32_t first, uint32_t second, uint32_t third)
+uint32_t vertrix_actor_store_word_triple(void *actor, size_t size, uint32_t object, uint32_t offset, uint32_t first,
+                                         uint32_t second, uint32_t third)
 {
-    return set_three_words(actor, size, offset, (uint16_t)first, (uint16_t)second, (uint16_t)third)
-               ? object
-               : 0;
+    return set_three_words(actor, size, offset, (uint16_t)first, (uint16_t)second, (uint16_t)third) ? object : 0;
 }
 
-uint32_t vertrix_actor_store_box(void *actor, size_t size, uint32_t x, uint32_t y, uint32_t width,
-                                 uint32_t height)
+uint32_t vertrix_actor_store_box(void *actor, size_t size, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 {
-    return vertrix_actor_set_box(actor, size, (uint16_t)x, (uint16_t)y, (uint16_t)width,
-                                 (uint16_t)height)
+    return vertrix_actor_set_box(actor, size, (uint16_t)x, (uint16_t)y, (uint16_t)width, (uint16_t)height)
                ? (uint16_t)height
                : 0;
 }
@@ -396,8 +379,7 @@ uint32_t vertrix_actor_set_d0_full(void *actor, size_t size, uint32_t object, ui
     return vertrix_actor_store_field(actor, size, object, 0xd0, value);
 }
 
-uint32_t vertrix_actor_set_frame_index_full(void *actor, size_t size, uint32_t object,
-                                            uint32_t value)
+uint32_t vertrix_actor_set_frame_index_full(void *actor, size_t size, uint32_t object, uint32_t value)
 {
     return vertrix_actor_store_field(actor, size, object, 0xb8, value);
 }
@@ -462,26 +444,24 @@ uint32_t vertrix_actor_frame_counter_is_zero_full(const void *actor, size_t size
     return vertrix_actor_test_frame_zero(actor, size);
 }
 
-uint32_t vertrix_actor_set_114_full(void *actor, size_t size, uint32_t object, uint32_t first,
-                                    uint32_t second)
+uint32_t vertrix_actor_set_114_full(void *actor, size_t size, uint32_t object, uint32_t first, uint32_t second)
 {
     return vertrix_actor_store_pair_114(actor, size, object, first, second);
 }
 
-uint32_t vertrix_actor_set_words_2a_full(void *actor, size_t size, uint32_t object, uint32_t first,
-                                         uint32_t second, uint32_t third)
+uint32_t vertrix_actor_set_words_2a_full(void *actor, size_t size, uint32_t object, uint32_t first, uint32_t second,
+                                         uint32_t third)
 {
     return vertrix_actor_store_word_triple(actor, size, object, 0x2a, first, second, third);
 }
 
-uint32_t vertrix_actor_set_words_3a_full(void *actor, size_t size, uint32_t object, uint32_t first,
-                                         uint32_t second, uint32_t third)
+uint32_t vertrix_actor_set_words_3a_full(void *actor, size_t size, uint32_t object, uint32_t first, uint32_t second,
+                                         uint32_t third)
 {
     return vertrix_actor_store_word_triple(actor, size, object, 0x3a, first, second, third);
 }
 
-uint32_t vertrix_actor_set_box_full(void *actor, size_t size, uint32_t x, uint32_t y,
-                                    uint32_t width, uint32_t height)
+uint32_t vertrix_actor_set_box_full(void *actor, size_t size, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 {
     return vertrix_actor_store_box(actor, size, x, y, width, height);
 }

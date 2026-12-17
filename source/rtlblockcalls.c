@@ -2,8 +2,7 @@
 
 /* A runtime block call used by object construction, teardown and the global initialiser. */
 
-enum
-{
+enum {
     /* The block's header dword sits just below the address the callers hold. */
     HEADER = 4,
     BLOCK_RELEASE = 0x4cea15
@@ -19,8 +18,7 @@ uint32_t vertrix_port_rtl_block_call_4ccb9f(PORT_SIGNATURE)
     Port port;
     port_open(&port, calls, services, globals, entry);
     const uint32_t block = entry->eax;
-    if (block == 0)
-    {
+    if (block == 0) {
         return port_return(&port, 0, entry->edx);
     }
     const uint32_t header = block - HEADER;

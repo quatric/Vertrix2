@@ -10,9 +10,8 @@ static void guard_record(Port *port, uint32_t record, uint32_t guard)
     port_set32(port, record, 0xc, 0);
 }
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -21,8 +20,8 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * with 1), its kind +0 `kind`, the frame resource `frames` (0x4ac8d0), 0x4ac710 with 0, at the
  * words `at` and `at` + 4 (the latter plus 0x108), in the state 0x44c860 (0x4ac8f0) and listed
  * (0x54671c, 0x4b5e70). */
-static void slide_piece(Port *port, uint32_t piece, uint32_t owner, uint32_t kind, uint32_t frames,
-                        uint32_t at, uint32_t ebp)
+static void slide_piece(Port *port, uint32_t piece, uint32_t owner, uint32_t kind, uint32_t frames, uint32_t at,
+                        uint32_t ebp)
 {
     uint32_t zeros[5] = {0, 0, 0, 0, 0};
     uint32_t eax;
@@ -44,10 +43,7 @@ static void slide_piece(Port *port, uint32_t piece, uint32_t owner, uint32_t kin
  * 0x16 with 0x544d60 at 0x4f8a50. Returns the guard's link; the registers kept. */
 uint32_t vertrix_port_slide_pair_4711a0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x30
-    };
+    enum { BELOW = 0x30 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t owner = entry->eax;
@@ -62,18 +58,15 @@ uint32_t vertrix_port_slide_pair_4711a0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x14u, entry->edi);
     guard_record(&port, ebp - 0x2c, 0x516248);
     piece = port_call_with(&port, 0x4ca000, 0x15c, 0x4ec1ec, 0, 0x516248, entry->esi, owner, ebp);
-    if (piece != 0)
-    {
+    if (piece != 0) {
         port_set32(&port, ebp, -0x18u, piece);
         port_set32(&port, ebp, -0x20u, 1);
-        piece =
-            port_call_with(&port, 0x4abd70, piece, vertrix_lift_edx, 0, 0x516248, 1, owner, ebp);
+        piece = port_call_with(&port, 0x4abd70, piece, vertrix_lift_edx, 0, 0x516248, 1, owner, ebp);
         port_set32(&port, ebp, -0x20u, 0);
     }
     slide_piece(&port, piece, owner, 0x15, 0x544d44, 0x4f8a48, ebp);
     memory = port_call_with(&port, 0x4ca000, 0x15c, vertrix_lift_edx, 0, 0, piece, owner, ebp);
-    if (memory != 0)
-    {
+    if (memory != 0) {
         port_set32(&port, ebp, -0x18u, memory);
         port_set32(&port, ebp, -0x20u, 3);
         memory = port_call_with(&port, 0x4abd70, memory, vertrix_lift_edx, 0, 3, piece, owner, ebp);

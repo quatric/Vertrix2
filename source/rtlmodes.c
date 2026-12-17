@@ -9,10 +9,7 @@
  * edx the flags. */
 uint32_t vertrix_port_rtl_open_mode_4eb910(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     uint32_t mode = entry->eax;
     uint32_t commit = entry->edx;
@@ -29,96 +26,62 @@ uint32_t vertrix_port_rtl_open_mode_4eb910(PORT_SIGNATURE)
     port_set32(&port, entry->esp, -0x10u, entry->edi);
     port_set32(&port, entry->esp, -0x14u, entry->ebp);
     port_set32(&port, entry->esp, -0x18u, 0);
-    if (commit != 0)
-    {
+    if (commit != 0) {
         port_set32(&port, commit, 0, port_u32(&port, 0, 0x50b3b8) == 1 ? 1 : 0);
     }
     first = port_u8(&port, mode, 0);
-    if (first == 0x72)
-    {
+    if (first == 0x72) {
         flags |= 1;
-    }
-    else if (first == 0x77)
-    {
+    } else if (first == 0x77) {
         flags |= 2;
-    }
-    else if (first == 0x61)
-    {
+    } else if (first == 0x61) {
         flags |= 0x82;
-    }
-    else
-    {
+    } else {
         port_call_registers(&port, 0x4dae70, 9, 1, 0, mode, commit, 0, 0, NULL, 0);
         return port_return(&port, 0, 0);
     }
     mode++;
-    while (port_u8(&port, mode, 0) != 0 && valid != 0 && !port.env.failed)
-    {
+    while (port_u8(&port, mode, 0) != 0 && valid != 0 && !port.env.failed) {
         uint32_t letter = port_u8(&port, mode, 0);
-        if (letter == 0x2b)
-        {
-            if (plus != 0)
-            {
+        if (letter == 0x2b) {
+            if (plus != 0) {
                 valid = 0;
-            }
-            else
-            {
+            } else {
                 plus = 1;
                 port_set32(&port, entry->esp, -0x18u, 1);
                 flags |= 3;
             }
-        }
-        else if (letter == 0x62)
-        {
-            if (text_set != 0)
-            {
+        } else if (letter == 0x62) {
+            if (text_set != 0) {
                 valid = 0;
-            }
-            else
-            {
+            } else {
                 text_set = 1;
                 flags |= 0x40;
             }
-        }
-        else if (letter == 0x74)
-        {
-            if (text_set != 0)
-            {
+        } else if (letter == 0x74) {
+            if (text_set != 0) {
                 valid = 0;
-            }
-            else
-            {
+            } else {
                 text_set = 1;
             }
-        }
-        else if (letter == 0x63)
-        {
-            if (commit_set != 0)
-            {
+        } else if (letter == 0x63) {
+            if (commit_set != 0) {
                 valid = 0;
-            }
-            else
-            {
+            } else {
                 port_set8(&port, commit, 0, port_u8(&port, commit, 0) | 1);
                 commit_set = 1;
             }
-        }
-        else if (letter == 0x6e)
-        {
-            if (commit_set != 0)
-            {
+        } else if (letter == 0x6e) {
+            if (commit_set != 0) {
                 valid = 0;
-            }
-            else
-            {
+            } else {
                 port_set8(&port, commit, 0, port_u8(&port, commit, 0) & 0xfe);
                 commit_set = 1;
             }
         }
         mode++;
     }
-    if (text_set == 0 && port_u32(&port, 0, 0x505440) == 0x200)
-    {
+    if (text_set == 0 && port_u32(&port, 0, 0x505440) == 0x200) {
         flags |= 0x40;
     }
     return port_return(&port, flags, flags);
@@ -131,10 +94,7 @@ uint32_t vertrix_port_rtl_open_mode_4eb910(PORT_SIGNATURE)
  * (0x478d80). */
 uint32_t vertrix_port_picture_shade_4798b0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t picture = entry->eax;
@@ -153,8 +113,7 @@ uint32_t vertrix_port_picture_shade_4798b0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x10u, entry->ebx);
     shades = port_call_with(&port, 0x4816f0, entry->edx, 0, ebx, ecx, picture, entry->edi, ebp);
     port_set32(&port, ebp, -0x14u, shades);
-    if (shades == 0)
-    {
+    if (shades == 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     count = port_u32(&port, picture, 4) * port_u32(&port, picture, 8);
@@ -163,19 +122,16 @@ uint32_t vertrix_port_picture_shade_4798b0(PORT_SIGNATURE)
     port_set32(&port, 0, 0x558a3c, count);
     port_set32(&port, 0, 0x558a38, count);
     edx = count;
-    while (count != 0 && !port.env.failed)
-    {
+    while (count != 0 && !port.env.failed) {
         uint32_t source = port_u32(&port, 0, 0x558a30);
         uint32_t target = port_u32(&port, 0, 0x558a34);
         uint32_t shade = port_u8(&port, source, 0);
         uint32_t row;
         uint32_t pixel;
         uint32_t colour;
-        if (shade > 0)
-        {
+        if (shade > 0) {
             shade = ((ecx & 0xffff0000u) + shade + port_u32(&port, ebp, -0x10u)) & 0xffff;
-            if (shade >= 0xff)
-            {
+            if (shade >= 0xff) {
                 shade = 0xff;
             }
         }
@@ -196,7 +152,6 @@ uint32_t vertrix_port_picture_shade_4798b0(PORT_SIGNATURE)
         count = port_u32(&port, 0, 0x558a38) - 1;
         port_set32(&port, 0, 0x558a38, count);
     }
-    eax = port_call_with(&port, 0x478d80, port_u32(&port, ebp, -0x14u), edx, ebx, ecx, picture,
-                         entry->edi, ebp);
+    eax = port_call_with(&port, 0x478d80, port_u32(&port, ebp, -0x14u), edx, ebx, ecx, picture, entry->edi, ebp);
     return port_return(&port, eax, vertrix_lift_edx);
 }

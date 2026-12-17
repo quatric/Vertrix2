@@ -5,8 +5,7 @@
 
 /* Resolves every scene/list handle to live object storage. Actual virtual
  * update/destructor handlers remain caller-provided. Module owns no storage. */
-typedef struct
-{
+typedef struct {
     VertrixScene *scene;
     VertrixObjectList *list;
     VertrixSceneResolve resolve;

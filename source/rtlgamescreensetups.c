@@ -1,7 +1,6 @@
 #include "rtlgamescreensetups.h"
 
-enum
-{
+enum {
     /* The frame below the return slot (PORT_FRAMES), and its locals the callees reach by address
      * (offsets from the original's ebp, entry->esp - 4): three name strings and a path buffer. */
     BELOW = 0x140,
@@ -107,8 +106,7 @@ static void reset_event(Port *port, uint32_t slot)
 static uint32_t table_create(Port *port, uint32_t kind)
 {
     const uint32_t table = port_call(port, GET_MEM, TABLE_BYTES, 0, 0, 0);
-    if (table == 0)
-    {
+    if (table == 0) {
         return 0;
     }
     return port_call(port, TABLE_CREATE, table, kind, 0, 0);
@@ -163,34 +161,25 @@ uint32_t vertrix_port_game_screen_setup_424360(PORT_SIGNATURE)
     port_call(&port, STRING_INIT, frame - FIRST_NAME, 0, 0, 0);
     port_call(&port, STRING_INIT, frame - SECOND_NAME, 0, 0, 0);
     port_call(&port, VIEW_RECT, 0, 0, 0, 0);
-    if (port_u32(&port, NETWORK_MODE, 0) != 0)
-    {
+    if (port_u32(&port, NETWORK_MODE, 0) != 0) {
         port_call(&port, RANDOM_SEED_NETWORK, RANDOM, 0, 0, 0);
-    }
-    else
-    {
+    } else {
         port_call(&port, RANDOM_SEED, RANDOM, 0, 0, 0);
     }
 
     if (port_u32(&port, NETWORK_MODE, 0) == NETWORK_HOST &&
-        port_call(&port, SESSION_HOSTED, SESSION, 0, 0, 0) == NETWORK_HOST)
-    {
+        port_call(&port, SESSION_HOSTED, SESSION, 0, 0, 0) == NETWORK_HOST) {
         const uint32_t wait[4] = {EVENT_COUNT, EVENTS, 0, WAIT_FOREVER};
-        const uint32_t event =
-            port_call_stack(&port, WAIT_FOR_MULTIPLE_OBJECTS, 0, 0, 0, 0, wait, 4);
-        if (event == EVENT_GO)
-        {
+        const uint32_t event = port_call_stack(&port, WAIT_FOR_MULTIPLE_OBJECTS, 0, 0, 0, 0, wait, 4);
+        if (event == EVENT_GO) {
             reset_event(&port, GO_HANDLE);
-        }
-        else if (event == EVENT_QUIT)
-        {
+        } else if (event == EVENT_QUIT) {
             reset_event(&port, QUIT_HANDLE);
             port_call(&port, MESSAGES_CLEAR, MESSAGES, 0, 0, 0);
             const int human = port_u32(&port, PLAYER_ONE_HUMAN, 0) == NETWORK_HOST;
             uint32_t state = STATE_TITLE;
             port_call(&port, SOUND_STOP, 0, 0, 0, 0);
-            if (!human)
-            {
+            if (!human) {
                 port_call(&port, MUSIC_STOP, 0, 0, 0, 0);
                 port_call(&port, MENU_MUSIC, 0, 0, 0, 0);
                 state = STATE_MENU;
@@ -198,9 +187,7 @@ uint32_t vertrix_port_game_screen_setup_424360(PORT_SIGNATURE)
             port_call(&port, STATE_SET_FRAME, self, state, 0, 0);
             release_names(&port, frame);
             return port_return(&port, chain, entry->edx);
-        }
-        else if (event == EVENT_LOST)
-        {
+        } else if (event == EVENT_LOST) {
             reset_event(&port, LOST_HANDLE);
             port_call(&port, MESSAGES_CLEAR, MESSAGES, STATE_LOST, 0, 0);
             port_call(&port, SOUND_STOP, 0, vertrix_lift_edx, 0, 0);
@@ -218,8 +205,7 @@ uint32_t vertrix_port_game_screen_setup_424360(PORT_SIGNATURE)
     port_call(&port, SCENE_LOAD, 0, port_u32(&port, LEVEL, 0), 0, 0);
     port_call(&port, SCENE_LOAD, 1, port_u32(&port, LEVEL, 0), 0, 0);
     uint32_t last = port_call(&port, SPRITES_MAKE, 0, 0, 0, 0);
-    if (port_u32(&port, MUSIC_ON, 0) == 1)
-    {
+    if (port_u32(&port, MUSIC_ON, 0) == 1) {
         last = port_call(&port, MUSIC_START, 0, 0, 0, 0);
     }
     port_call(&port, MUSIC_LEVEL, last, 0, 0, 0);
@@ -245,8 +231,7 @@ uint32_t vertrix_port_game_screen_setup_424360(PORT_SIGNATURE)
 
     uint32_t ecx = second_tiles;
     const uint32_t board = port_u32(&port, BOARD, 0);
-    if (board != 0)
-    {
+    if (board != 0) {
         ecx = port_u32(&port, board, BOARD_VTABLE);
         port_call(&port, port_u32(&port, ecx, 0), board, RELEASE_PARTS, second_tiles, ecx);
     }

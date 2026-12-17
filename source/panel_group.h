@@ -17,6 +17,6 @@
  * +0x94 = 1, +0x95 = 5. The allocator receives the registers the previous call left. Returns the
  * eax of the last call to 0x4b5e70, or the first text when nothing was built. */
 uint32_t vertrix_panel_group(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                             const VertrixGlobals *globals, uint32_t first, uint32_t second,
-                             uint32_t third, uint32_t fourth);
+                             const VertrixGlobals *globals, uint32_t first, uint32_t second, uint32_t third,
+                             uint32_t fourth);
 #endif

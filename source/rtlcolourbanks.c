@@ -3,9 +3,8 @@
 /* The colour banks. */
 
 /* A call (with count stack arguments, nearest first) that leaves its edx in *edx; the eax. */
-static uint32_t bank_call(Port *port, uint32_t *edx, uint32_t target, uint32_t eax, uint32_t d,
-                          uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                          const uint32_t *stack, unsigned count)
+static uint32_t bank_call(Port *port, uint32_t *edx, uint32_t target, uint32_t eax, uint32_t d, uint32_t ebx,
+                          uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     uint32_t result;
     result = port_call_registers(port, target, eax, d, ebx, ecx, esi, edi, ebp, stack, count);
@@ -30,10 +29,7 @@ static const uint32_t plain[12] = {
  * edx kept. */
 uint32_t vertrix_port_colour_banks_build_474e00(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x58
-    };
+    enum { BELOW = 0x58 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -59,45 +55,35 @@ uint32_t vertrix_port_colour_banks_build_474e00(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x1cu, 0);
     bank_call(&port, &edx, 0x481b20, converter, 0x4ec1ec, 0, 0x516424, screen, 1, ebp, NULL, 0);
     port_set32(&port, ebp, -0x1cu, 1);
-    for (index = 0; index < 13; index++)
-    {
+    for (index = 0; index < 13; index++) {
         port_set32(&port, 0, 0x54b808 + index * 4, shades[index]);
     }
     {
         uint32_t alpha[1] = {0xff000000u};
-        eax = bank_call(&port, &edx, 0x481bc0, converter, 0xff0000, 0xff00, 0xff, screen,
-                        0x64640000, ebp, alpha, 1);
+        eax = bank_call(&port, &edx, 0x481bc0, converter, 0xff0000, 0xff00, 0xff, screen, 0x64640000, ebp, alpha, 1);
     }
-    if (eax == 0)
-    {
-        bank_call(&port, &edx, 0x481b30, converter, 0, 0xff00, 0xff, screen, 0x64640000, ebp, NULL,
-                  0);
+    if (eax == 0) {
+        bank_call(&port, &edx, 0x481b30, converter, 0, 0xff00, 0xff, screen, 0x64640000, ebp, NULL, 0);
         eax = port_u32(&port, record, 0);
         port.env.chain = eax;
         return port_return(&port, eax, entry->edx);
     }
-    for (index = 0; index < 13 && !port.env.failed; index++)
-    {
-        eax =
-            bank_call(&port, &edx, 0x481e10, converter, screen,
-                      port_u32(&port, 0, 0x54b808 + index * 4), index, screen, index, ebp, NULL, 0);
+    for (index = 0; index < 13 && !port.env.failed; index++) {
+        eax = bank_call(&port, &edx, 0x481e10, converter, screen, port_u32(&port, 0, 0x54b808 + index * 4), index,
+                        screen, index, ebp, NULL, 0);
         port_set32(&port, 0, 0x54b808 + index * 4, eax);
     }
-    for (index = 0; index < 12; index++)
-    {
+    for (index = 0; index < 12; index++) {
         port_set32(&port, 0, 0x54d5f4 + index * 4, plain[index]);
     }
-    for (index = 0; index < 12 && !port.env.failed; index++)
-    {
-        eax =
-            bank_call(&port, &edx, 0x481e10, converter, screen,
-                      port_u32(&port, 0, 0x54d5f4 + index * 4), index, screen, index, ebp, NULL, 0);
+    for (index = 0; index < 12 && !port.env.failed; index++) {
+        eax = bank_call(&port, &edx, 0x481e10, converter, screen, port_u32(&port, 0, 0x54d5f4 + index * 4), index,
+                        screen, index, ebp, NULL, 0);
         port_set32(&port, 0, 0x54d5f4 + index * 4, eax);
     }
     ebx = 0;
     edi = 0;
-    for (index = 0; index < 13; index++)
-    {
+    for (index = 0; index < 13; index++) {
         uint32_t table = port_u32(&port, port_u32(&port, 0, 0x54cdc8), 0x190);
         uint32_t shade;
         port_set32(&port, 0, 0x54d5d0, table);
@@ -110,8 +96,7 @@ uint32_t vertrix_port_colour_banks_build_474e00(PORT_SIGNATURE)
         port_set32(&port, 0, 0x54b83c + index * 4, edi);
     }
     port_set32(&port, ebp, -0x1cu, 0);
-    bank_call(&port, &edx, 0x481b30, converter, 0, ebx, 13, port_u32(&port, 0, 0x54d5d0), edi, ebp,
-              NULL, 0);
+    bank_call(&port, &edx, 0x481b30, converter, 0, ebx, 13, port_u32(&port, 0, 0x54d5d0), edi, ebp, NULL, 0);
     port_set32(&port, ebp, -0x1cu, 0);
     eax = port_u32(&port, record, 0);
     port.env.chain = eax;

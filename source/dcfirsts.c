@@ -14,10 +14,7 @@
  * component number; edx is the bit buffer (the call's after a failure). */
 uint32_t vertrix_port_decode_dc_first_4c2780(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x5c
-    };
+    enum { BELOW = 0x5c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -45,66 +42,53 @@ uint32_t vertrix_port_decode_dc_first_4c2780(PORT_SIGNATURE)
     entropy = port_u32(&port, cinfo, 0x1bc);
     port_set32(&port, ebp, -0x2cu, entropy);
     port_set32(&port, ebp, -0x30u, port_u32(&port, cinfo, 0x19c));
-    if (port_u32(&port, cinfo, 0x114) != 0)
-    {
+    if (port_u32(&port, cinfo, 0x114) != 0) {
         ebx = port_u32(&port, entropy, 0x28);
-        if (ebx == 0)
-        {
-            eax =
-                port_call_with(&port, 0x4c26f0, cinfo, edx, ebx, ecx, entry->esi, entry->edi, ebp);
+        if (ebx == 0) {
+            eax = port_call_with(&port, 0x4c26f0, cinfo, edx, ebx, ecx, entry->esi, entry->edi, ebp);
             edx = vertrix_lift_edx;
-            if (eax == 0)
-            {
+            if (eax == 0) {
                 return port_return(&port, ebx, edx);
             }
         }
     }
-    if (port_u32(&port, entropy, 8) == 0)
-    {
+    if (port_u32(&port, entropy, 8) == 0) {
         port_set32(&port, ebp, -0x34u, cinfo);
         port_set32(&port, ebp, -0x44u, port_u32(&port, port_u32(&port, cinfo, 0x18), 0));
         port_set32(&port, ebp, -0x40u, port_u32(&port, port_u32(&port, cinfo, 0x18), 4));
         edx = port_u32(&port, entropy, 0xc);
         ebx = port_u32(&port, entropy, 0x10);
-        for (i = 0; i < 0x14; i += 4)
-        {
+        for (i = 0; i < 0x14; i += 4) {
             port_set32(&port, ebp - 0x58 + i, 0, port_u32(&port, entropy + 0x14 + i, 0));
         }
         esi = port_u32(&port, cinfo, 0x164);
         edi = 0;
-        if ((int32_t)esi > 0)
-        {
+        if ((int32_t)esi > 0) {
             port_set32(&port, ebp, -0x18u, cinfo);
             port_set32(&port, ebp, -0x1cu, ecx);
-            do
-            {
+            do {
                 port_set32(&port, ebp, -0x28u, port_u32(&port, port_u32(&port, ebp, -0x1cu), 0));
                 ci = port_u32(&port, port_u32(&port, ebp, -0x18u), 0x168);
                 port_set32(&port, ebp, -0x20u, ci);
-                eax = port_u32(&port, port_u32(&port, ci * 4 + port_u32(&port, ebp, -0x24u), 0x14c),
-                               0x14);
+                eax = port_u32(&port, port_u32(&port, ci * 4 + port_u32(&port, ebp, -0x24u), 0x14c), 0x14);
                 table = port_u32(&port, eax * 4 + port_u32(&port, ebp, -0x2cu), 0x2c);
                 esi = table;
                 size = 9;
-                if ((int32_t)ebx < 8)
-                {
+                if ((int32_t)ebx < 8) {
                     eax = port_call_with(&port, 0x4bbf30, ebp - 0x44, edx, ebx, 0, esi, edi, ebp);
-                    if (eax == 0)
-                    {
+                    if (eax == 0) {
                         return port_return(&port, 0, vertrix_lift_edx);
                     }
                     ebx = port_u32(&port, ebp, -0x38u);
                     edx = port_u32(&port, ebp, -0x3cu);
-                    if ((int32_t)ebx < 8)
-                    {
+                    if ((int32_t)ebx < 8) {
                         size = 1;
                         goto slow;
                     }
                 }
                 ecx = ((int32_t)edx >> ((ebx - 8) & 31)) & 0xff;
                 eax = port_u32(&port, table + ecx * 4, 0x90);
-                if (eax != 0)
-                {
+                if (eax != 0) {
                     esi = table + ecx;
                     ebx -= eax;
                     port_set32(&port, ebp, -0x14u, port_u8(&port, esi, 0x490));
@@ -112,25 +96,19 @@ uint32_t vertrix_port_decode_dc_first_4c2780(PORT_SIGNATURE)
                 }
             slow:
                 args[0] = size;
-                eax = port_call_registers(&port, 0x4bc050, ebp - 0x44, edx, ebx, table, esi, edi,
-                                          ebp, args, 1);
+                eax = port_call_registers(&port, 0x4bc050, ebp - 0x44, edx, ebx, table, esi, edi, ebp, args, 1);
                 port_set32(&port, ebp, -0x14u, eax);
-                if ((int32_t)eax < 0)
-                {
+                if ((int32_t)eax < 0) {
                     return port_return(&port, 0, vertrix_lift_edx);
                 }
                 edx = port_u32(&port, ebp, -0x3cu);
                 ebx = port_u32(&port, ebp, -0x38u);
             sized:
                 esi = port_u32(&port, ebp, -0x14u);
-                if (esi != 0)
-                {
-                    if ((int32_t)ebx < (int32_t)esi)
-                    {
-                        eax = port_call_with(&port, 0x4bbf30, ebp - 0x44, edx, ebx, esi, esi, edi,
-                                             ebp);
-                        if (eax == 0)
-                        {
+                if (esi != 0) {
+                    if ((int32_t)ebx < (int32_t)esi) {
+                        eax = port_call_with(&port, 0x4bbf30, ebp - 0x44, edx, ebx, esi, esi, edi, ebp);
+                        if (eax == 0) {
                             return port_return(&port, 0, vertrix_lift_edx);
                         }
                         edx = port_u32(&port, ebp, -0x3cu);
@@ -140,8 +118,7 @@ uint32_t vertrix_port_decode_dc_first_4c2780(PORT_SIGNATURE)
                     ebx -= size;
                     eax = (uint32_t)((int32_t)edx >> (ebx & 31));
                     eax &= (1u << (size & 31)) - 1;
-                    if ((int32_t)eax < (int32_t)port_u32(&port, size * 4, 0x4ffd3c))
-                    {
+                    if ((int32_t)eax < (int32_t)port_u32(&port, size * 4, 0x4ffd3c)) {
                         eax += port_u32(&port, size * 4, 0x4ffd7c);
                     }
                     port_set32(&port, ebp, -0x14u, eax);
@@ -165,8 +142,7 @@ uint32_t vertrix_port_decode_dc_first_4c2780(PORT_SIGNATURE)
         entropy = port_u32(&port, ebp, -0x2cu);
         port_set32(&port, entropy, 0xc, edx);
         port_set32(&port, entropy, 0x10, ebx);
-        for (i = 0; i < 0x14; i += 4)
-        {
+        for (i = 0; i < 0x14; i += 4) {
             port_set32(&port, entropy + 0x14 + i, 0, port_u32(&port, ebp - 0x58 + i, 0));
         }
     }

@@ -3,8 +3,7 @@
 /* The runtime's TZ rule parser: a date as Jn (Julian day, no leap day), n (day of the year) or
  * Mm.w.d (day d of week w of month m), then an optional /h[:m[:s]] time (2:00 by default). */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot: the numbers 0x4e9670 parses into. */
     BELOW = 0x1c,
     NUMBER = 0xc,
@@ -51,31 +50,24 @@ uint32_t vertrix_port_rtl_tz_rule_parse_4e97b4(PORT_SIGNATURE)
     uint32_t text = entry->eax;
 
     uint32_t kind = KIND_DAY;
-    if (port_u8(&port, text, 0) == 'J')
-    {
+    if (port_u8(&port, text, 0) == 'J') {
         kind = KIND_JULIAN;
         text++;
     }
-    if (port_u8(&port, text, 0) == 'M')
-    {
+    if (port_u8(&port, text, 0) == 'M') {
         kind = KIND_MONTH;
         text++;
     }
     port_set32(&port, rule, RULE_KIND, kind);
     text = parse(&port, text, number);
-    if (kind != KIND_MONTH)
-    {
+    if (kind != KIND_MONTH) {
         port_set32(&port, rule, RULE_DAY, port_u32(&port, number, 0));
-    }
-    else
-    {
+    } else {
         port_set32(&port, rule, RULE_MONTH, port_u32(&port, number, 0) - 1);
-        if (port_u8(&port, text, 0) == '.')
-        {
+        if (port_u8(&port, text, 0) == '.') {
             text = parse(&port, text + 1, number);
             port_set32(&port, rule, RULE_WEEK, port_u32(&port, number, 0));
-            if (port_u8(&port, text, 0) == '.')
-            {
+            if (port_u8(&port, text, 0) == '.') {
                 text = parse(&port, text + 1, number);
                 port_set32(&port, rule, RULE_WEEKDAY, port_u32(&port, number, 0));
             }
@@ -86,14 +78,11 @@ uint32_t vertrix_port_rtl_tz_rule_parse_4e97b4(PORT_SIGNATURE)
     port_set32(&port, hours, 0, DEFAULT_HOURS);
     port_set32(&port, seconds, 0, 0);
     port_set32(&port, minutes, 0, 0);
-    if (port_u8(&port, text, 0) == '/')
-    {
+    if (port_u8(&port, text, 0) == '/') {
         text = parse(&port, text + 1, hours);
-        if (port_u8(&port, text, 0) == ':')
-        {
+        if (port_u8(&port, text, 0) == ':') {
             text = parse(&port, text + 1, minutes);
-            if (port_u8(&port, text, 0) == ':')
-            {
+            if (port_u8(&port, text, 0) == ':') {
                 text = parse(&port, text + 1, seconds);
             }
         }

@@ -13,17 +13,12 @@
 /* Supplied read of the dword at an original address, which need not be aligned. */
 typedef uint32_t (*VertrixGlobalRead)(uint32_t address, void *context);
 
-typedef struct VertrixGlobals
-{
+typedef struct VertrixGlobals {
     VertrixGlobalRead read;
     void *context;
 } VertrixGlobals;
 
-enum
-{
-    VERTRIX_BUILD_INIT = 0x4adf20,
-    VERTRIX_BUILD_INIT_ARGUMENTS = 5
-};
+enum { VERTRIX_BUILD_INIT = 0x4adf20, VERTRIX_BUILD_INIT_ARGUMENTS = 5 };
 
 static inline uint32_t vertrix_build_sign16(uint32_t value)
 {
@@ -64,12 +59,11 @@ static inline uint32_t vertrix_build_global_high8(const VertrixGlobals *globals,
 static inline void vertrix_build_init(const VertrixCalls *calls, uint32_t actor)
 {
     static const uint32_t zeros[VERTRIX_BUILD_INIT_ARGUMENTS] = {0, 0, 0, 0, 0};
-    vertrix_calln(calls, VERTRIX_BUILD_INIT, actor, 0, 0, 0, zeros, VERTRIX_BUILD_INIT_ARGUMENTS,
-                  NULL);
+    vertrix_calln(calls, VERTRIX_BUILD_INIT, actor, 0, 0, 0, zeros, VERTRIX_BUILD_INIT_ARGUMENTS, NULL);
 }
 
-static inline int vertrix_build_store(const VertrixFactoryServices *services, uint32_t handle,
-                                      uint32_t offset, unsigned width, uint32_t value)
+static inline int vertrix_build_store(const VertrixFactoryServices *services, uint32_t handle, uint32_t offset,
+                                      unsigned width, uint32_t value)
 {
     void *storage;
     size_t size;

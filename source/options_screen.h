@@ -16,6 +16,5 @@
  * cleared (stored in *selection) and 0x4cda10 ends the routine. The original returns the saved
  * exception chain head, which is not modeled: returns 1, zero when an actor does not resolve. */
 uint32_t vertrix_options_build(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                               const VertrixGlobals *globals, uint32_t frame, uint32_t stale,
-                               uint32_t *selection);
+                               const VertrixGlobals *globals, uint32_t frame, uint32_t stale, uint32_t *selection);
 #endif

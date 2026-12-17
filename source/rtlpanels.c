@@ -2,9 +2,8 @@
 
 /* Decoder passes, colour map fills, panel set-up, window moves and surface lists. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -15,10 +14,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * are used up (+0x34) it is empty again. */
 uint32_t vertrix_port_jpeg_main_pass_4bd950(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -35,13 +31,10 @@ uint32_t vertrix_port_jpeg_main_pass_4bd950(PORT_SIGNATURE)
     port_set32(&port, ebp, -0xc, entry->edx);
     port_set32(&port, ebp, -0x10, entry->ebx);
     main = port_u32(&port, cinfo, 0x1a8);
-    if (port_u32(&port, main, 0x30) == 0)
-    {
+    if (port_u32(&port, main, 0x30) == 0) {
         uint32_t coef = port_u32(&port, cinfo, 0x1ac);
-        eax = port_call_with(&port, port_u32(&port, coef, 0xc), cinfo, main + 8, coef, entry->ecx,
-                             cinfo, main, ebp);
-        if (eax == 0)
-        {
+        eax = port_call_with(&port, port_u32(&port, coef, 0xc), cinfo, main + 8, coef, entry->ecx, cinfo, main, ebp);
+        if (eax == 0) {
             return port_return(&port, eax, vertrix_lift_edx);
         }
         port_set32(&port, main, 0x30, 1);
@@ -53,10 +46,8 @@ uint32_t vertrix_port_jpeg_main_pass_4bd950(PORT_SIGNATURE)
     args[0] = entry->edx;
     args[1] = entry->ebx;
     args[2] = entry->ecx;
-    eax = call_frame(&port, port_u32(&port, post, 4), cinfo, main + 8, main + 0x34, rows, post,
-                     main, ebp, args, 3);
-    if (rows <= port_u32(&port, main, 0x34))
-    {
+    eax = call_frame(&port, port_u32(&port, post, 4), cinfo, main + 8, main + 0x34, rows, post, main, ebp, args, 3);
+    if (rows <= port_u32(&port, main, 0x34)) {
         port_set32(&port, main, 0x30, 0);
         port_set32(&port, main, 0x34, 0);
     }
@@ -67,10 +58,7 @@ uint32_t vertrix_port_jpeg_main_pass_4bd950(PORT_SIGNATURE)
  * 0, then the map's method +0x14 with that call's edx and a frame record. edx kept. */
 uint32_t vertrix_port_palette_map_fill_48c970(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x24
-    };
+    enum { BELOW = 0x24 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -87,19 +75,17 @@ uint32_t vertrix_port_palette_map_fill_48c970(PORT_SIGNATURE)
     port_set32(&port, ebp, -0xc, entry->edx);
     port_set32(&port, ebp, -0x10, entry->esi);
     map = port_u32(&port, self, 0x1bc);
-    if (map == 0)
-    {
+    if (map == 0) {
         return port_return(&port, self, entry->edx);
     }
     device = port_u32(&port, self, 0x1c8);
     methods = port_u32(&port, map, 0);
     args[0] = 0;
-    call_frame(&port, port_u32(&port, device, 0x20), self, map, methods, device, ebp - 0x20,
-               entry->edi, ebp, args, 1);
+    call_frame(&port, port_u32(&port, device, 0x20), self, map, methods, device, ebp - 0x20, entry->edi, ebp, args, 1);
     args[0] = vertrix_lift_edx;
     args[1] = ebp - 0x20;
-    eax = call_frame(&port, port_u32(&port, methods, 0x14), ebp - 0x20, vertrix_lift_edx, methods,
-                     device, ebp - 0x20, entry->edi, ebp, args, 2);
+    eax = call_frame(&port, port_u32(&port, methods, 0x14), ebp - 0x20, vertrix_lift_edx, methods, device, ebp - 0x20,
+                     entry->edi, ebp, args, 2);
     return port_return(&port, eax, entry->edx);
 }
 
@@ -108,10 +94,7 @@ uint32_t vertrix_port_palette_map_fill_48c970(PORT_SIGNATURE)
  * fields +0x160..+0x16a cleared, +0x94 0 and +0x95 3. edx kept. */
 uint32_t vertrix_port_panel_construct_4b6a30(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x38
-    };
+    enum { BELOW = 0x38 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -158,10 +141,7 @@ uint32_t vertrix_port_panel_construct_4b6a30(PORT_SIGNATURE)
  * method +0xb0 agrees. */
 uint32_t vertrix_port_rtl_window_reposition_4cf4d0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x14
-    };
+    enum { BELOW = 0x14 };
     Port port;
     uint8_t stack[BELOW + 8 + 12];
     uint32_t esp = entry->esp - 0x14;
@@ -174,65 +154,53 @@ uint32_t vertrix_port_rtl_window_reposition_4cf4d0(PORT_SIGNATURE)
     port_open_arguments(&port, stack, calls, services, globals, entry, BELOW, 3);
     port_set32(&port, entry->esp - 4, 0, entry->ebx);
     window = port_u32(&port, entry->esp, 4);
-    if ((port_u8(&port, entry->esp, 0xf) & 0x10) != 0)
-    {
+    if ((port_u8(&port, entry->esp, 0xf) & 0x10) != 0) {
         return port_return(&port, eax, edx);
     }
-    eax = port_call_with(&port, 0x4cccc0, window, edx, window, entry->ecx, entry->esi, entry->edi,
-                         entry->ebp);
+    eax = port_call_with(&port, 0x4cccc0, window, edx, window, entry->ecx, entry->esi, entry->edi, entry->ebp);
     edx = vertrix_lift_edx;
-    if ((eax & 0x50000000u) != 0)
-    {
+    if ((eax & 0x50000000u) != 0) {
         return port_return(&port, eax, edx);
     }
     args[0] = port_u32(&port, window, 0x1c);
     args[1] = esp;
-    eax = call_frame(&port, 0x4f19f8, esp, edx, window, entry->ecx, entry->esi, entry->edi,
-                     entry->ebp, args, 2);
+    eax = call_frame(&port, 0x4f19f8, esp, edx, window, entry->ecx, entry->esi, entry->edi, entry->ebp, args, 2);
     edx = vertrix_lift_edx;
     point = port_u32(&port, entry->esp, 8);
     eax = port_u32(&port, point, 0);
-    if (eax != port_u32(&port, esp, 0))
-    {
+    if (eax != port_u32(&port, esp, 0)) {
         return port_return(&port, eax, edx);
     }
     eax = port_u32(&port, point, 4);
-    if (eax != port_u32(&port, esp, 4))
-    {
+    if (eax != port_u32(&port, esp, 4)) {
         return port_return(&port, eax, edx);
     }
     args[0] = port_u32(&port, window, 0x1c);
     args[1] = 4;
-    eax = call_frame(&port, 0x4f1a04, eax, edx, window, entry->ecx, entry->esi, entry->edi,
-                     entry->ebp, args, 2);
+    eax = call_frame(&port, 0x4f1a04, eax, edx, window, entry->ecx, entry->esi, entry->edi, entry->ebp, args, 2);
     args[0] = eax;
-    eax = call_frame(&port, 0x4cf8e0, eax, vertrix_lift_edx, window, entry->ecx, entry->esi,
-                     entry->edi, entry->ebp, args, 1);
+    eax = call_frame(&port, 0x4cf8e0, eax, vertrix_lift_edx, window, entry->ecx, entry->esi, entry->edi, entry->ebp,
+                     args, 1);
     edx = vertrix_lift_edx;
-    if (eax != 0)
-    {
-        eax = port_call_with(&port, 0x4cce00, eax, edx, window, entry->ecx, entry->esi, entry->edi,
-                             entry->ebp);
+    if (eax != 0) {
+        eax = port_call_with(&port, 0x4cce00, eax, edx, window, entry->ecx, entry->esi, entry->edi, entry->ebp);
         edx = vertrix_lift_edx;
-        if (eax != 0)
-        {
+        if (eax != 0) {
             return port_return(&port, eax, edx);
         }
     }
     methods = port_u32(&port, window, 0);
-    eax = port_call_with(&port, port_u32(&port, methods, 0xb0), window, methods, window, entry->ecx,
-                         entry->esi, entry->edi, entry->ebp);
+    eax = port_call_with(&port, port_u32(&port, methods, 0xb0), window, methods, window, entry->ecx, entry->esi,
+                         entry->edi, entry->ebp);
     edx = vertrix_lift_edx;
-    if (eax == 0)
-    {
+    if (eax == 0) {
         return port_return(&port, eax, edx);
     }
     args[0] = port_u32(&port, esp, 0);
     args[1] = port_u32(&port, esp, 4);
     args[2] = port_u32(&port, esp, 8);
     args[3] = port_u32(&port, esp, 0xc);
-    eax = call_frame(&port, 0x4d2710, window, 0, window, entry->ecx, entry->esi, entry->edi,
-                     entry->ebp, args, 4);
+    eax = call_frame(&port, 0x4d2710, window, 0, window, entry->ecx, entry->esi, entry->edi, entry->ebp, args, 4);
     return port_return(&port, eax, vertrix_lift_edx);
 }
 
@@ -251,28 +219,23 @@ uint32_t vertrix_port_surface_list_clear_47f0f0(PORT_SIGNATURE)
     uint32_t args[1];
     port_open(&port, calls, services, globals, entry);
     args[0] = 0x558c9c;
-    eax = call_frame(&port, 0x4f1b48, self, entry->edx, entry->ebx, ecx, self, entry->edi,
-                     entry->ebp, args, 1);
+    eax = call_frame(&port, 0x4f1b48, self, entry->edx, entry->ebx, ecx, self, entry->edi, entry->ebp, args, 1);
     edx = vertrix_lift_edx;
     node = port_u32(&port, self, 0xc);
-    while (node != 0 && !port.env.failed)
-    {
+    while (node != 0 && !port.env.failed) {
         uint32_t face = port_u32(&port, node, 0x48);
         edx = face;
-        if (face != 0)
-        {
+        if (face != 0) {
             uint32_t methods = port_u32(&port, face, 0);
             args[0] = face;
-            eax = call_frame(&port, port_u32(&port, methods, 8), face, methods, node, ecx, self,
-                             entry->edi, entry->ebp, args, 1);
+            eax = call_frame(&port, port_u32(&port, methods, 8), face, methods, node, ecx, self, entry->edi, entry->ebp,
+                             args, 1);
             edx = vertrix_lift_edx;
             port_set32(&port, node, 0x48, 0);
         }
         ecx = port_u32(&port, node, 0x4c);
-        if (ecx != 0)
-        {
-            eax =
-                port_call_with(&port, 0x4ca050, ecx, edx, node, ecx, self, entry->edi, entry->ebp);
+        if (ecx != 0) {
+            eax = port_call_with(&port, 0x4ca050, ecx, edx, node, ecx, self, entry->edi, entry->ebp);
             edx = vertrix_lift_edx;
             port_set32(&port, node, 0x4c, 0);
         }

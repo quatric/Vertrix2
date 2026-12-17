@@ -3,8 +3,7 @@
 /* The runtime's console getch: reads key events from the console input, handing out a key's
  * character once per repeat, and an extended key as 0 followed by its scan code. */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot: the input record and the count read. */
     BELOW = 0x30,
     RECORD = 0x2c,
@@ -45,59 +44,47 @@ uint32_t vertrix_port_rtl_console_getch_4ed880(PORT_SIGNATURE)
     uint32_t character = port_u32(&port, PENDING_CHARACTER, 0);
     uint32_t result;
 
-    switch (port_u32(&port, PENDING, 0))
-    {
-        case REPEATING:
-            repeats--;
-            if (character == 0)
-            {
-                port_set32(&port, PENDING, 0, SCAN_CODE_NEXT);
+    switch (port_u32(&port, PENDING, 0)) {
+    case REPEATING:
+        repeats--;
+        if (character == 0) {
+            port_set32(&port, PENDING, 0, SCAN_CODE_NEXT);
+        } else if (repeats == 0) {
+            port_set32(&port, PENDING, 0, NOTHING);
+        }
+        result = character;
+        break;
+    case SCAN_CODE_NEXT:
+        port_set32(&port, PENDING, 0, repeats != 0 ? REPEATING : NOTHING);
+        result = port_u32(&port, PENDING_SCAN_CODE, 0);
+        break;
+    default:
+        port_set32(&port, PENDING_REPEATS, 0, repeats);
+        port_set32(&port, PENDING_CHARACTER, 0, character);
+        for (;;) {
+            const uint32_t arguments[4] = {handle, record, 1, read_count};
+            if (port_call_stack(&port, READ_CONSOLE_INPUT, 0, 0, 0, 0, arguments, 4) == 0 || port.env.failed) {
+                result = 0xffffffffu;
+                character = port_u32(&port, PENDING_CHARACTER, 0);
+                repeats = port_u32(&port, PENDING_REPEATS, 0);
+                break;
             }
-            else if (repeats == 0)
-            {
-                port_set32(&port, PENDING, 0, NOTHING);
+            if (port_call(&port, IS_KEY_PRESS, record, 0, 0, 0) == 0) {
+                continue;
+            }
+            repeats = port_u16(&port, record, KEY_REPEAT_COUNT) - 1;
+            character = port_u8(&port, record, KEY_CHARACTER);
+            if ((port_u8(&port, record, KEY_CONTROL_STATE_HIGH) & ENHANCED_KEY) != 0 || character == 0) {
+                character = 0;
+                port_set32(&port, PENDING, 0, SCAN_CODE_NEXT);
+                port_set32(&port, PENDING_SCAN_CODE, 0, port_u16(&port, record, KEY_SCAN_CODE));
+            } else if (repeats != 0) {
+                port_set32(&port, PENDING, 0, REPEATING);
             }
             result = character;
             break;
-        case SCAN_CODE_NEXT:
-            port_set32(&port, PENDING, 0, repeats != 0 ? REPEATING : NOTHING);
-            result = port_u32(&port, PENDING_SCAN_CODE, 0);
-            break;
-        default:
-            port_set32(&port, PENDING_REPEATS, 0, repeats);
-            port_set32(&port, PENDING_CHARACTER, 0, character);
-            for (;;)
-            {
-                const uint32_t arguments[4] = {handle, record, 1, read_count};
-                if (port_call_stack(&port, READ_CONSOLE_INPUT, 0, 0, 0, 0, arguments, 4) == 0 ||
-                    port.env.failed)
-                {
-                    result = 0xffffffffu;
-                    character = port_u32(&port, PENDING_CHARACTER, 0);
-                    repeats = port_u32(&port, PENDING_REPEATS, 0);
-                    break;
-                }
-                if (port_call(&port, IS_KEY_PRESS, record, 0, 0, 0) == 0)
-                {
-                    continue;
-                }
-                repeats = port_u16(&port, record, KEY_REPEAT_COUNT) - 1;
-                character = port_u8(&port, record, KEY_CHARACTER);
-                if ((port_u8(&port, record, KEY_CONTROL_STATE_HIGH) & ENHANCED_KEY) != 0 ||
-                    character == 0)
-                {
-                    character = 0;
-                    port_set32(&port, PENDING, 0, SCAN_CODE_NEXT);
-                    port_set32(&port, PENDING_SCAN_CODE, 0, port_u16(&port, record, KEY_SCAN_CODE));
-                }
-                else if (repeats != 0)
-                {
-                    port_set32(&port, PENDING, 0, REPEATING);
-                }
-                result = character;
-                break;
-            }
-            break;
+        }
+        break;
     }
     port_set32(&port, PENDING_CHARACTER, 0, character);
     port_set32(&port, PENDING_REPEATS, 0, repeats);

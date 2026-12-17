@@ -1,7 +1,6 @@
 #include "rtlhandleslots.h"
 
-enum
-{
+enum {
     /* The runtime's handle table and its length in slots. */
     TABLE = 0x507c8c,
     COUNT = 0x507c90,
@@ -31,8 +30,7 @@ uint32_t vertrix_port_rtl_handle_slot_set_4e0328(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t handle = entry->eax;
     const uint32_t slot = entry->edx;
-    if ((int32_t)slot < 0)
-    {
+    if ((int32_t)slot < 0) {
         return port_return(&port, handle, entry->edx);
     }
     uint32_t ebx = entry->ebx;
@@ -40,23 +38,17 @@ uint32_t vertrix_port_rtl_handle_slot_set_4e0328(PORT_SIGNATURE)
     port_call(&port, port_u32(&port, LOCK, 0), handle, slot, ebx, ecx);
     uint32_t edx = vertrix_lift_edx;
     uint32_t standard = 0;
-    if (edx == SLOT_INPUT)
-    {
+    if (edx == SLOT_INPUT) {
         ecx = handle;
         standard = STD_INPUT;
-    }
-    else if (edx == SLOT_OUTPUT)
-    {
+    } else if (edx == SLOT_OUTPUT) {
         ebx = handle;
         standard = STD_OUTPUT;
-    }
-    else if (edx == SLOT_ERROR)
-    {
+    } else if (edx == SLOT_ERROR) {
         edx = handle;
         standard = STD_ERROR;
     }
-    if (standard != 0)
-    {
+    if (standard != 0) {
         const uint32_t args[2] = {standard, handle};
         port_call_stack(&port, SET_STD_HANDLE, handle, edx, ebx, ecx, args, 2);
         edx = vertrix_lift_edx;
@@ -64,19 +56,14 @@ uint32_t vertrix_port_rtl_handle_slot_set_4e0328(PORT_SIGNATURE)
     uint32_t eax;
     const uint32_t count = port_u32(&port, COUNT, 0);
     uint32_t table = port_u32(&port, TABLE, 0);
-    if ((int32_t)slot < (int32_t)count)
-    {
+    if ((int32_t)slot < (int32_t)count) {
         ecx = table + slot * 4;
         port_set32(&port, ecx, 0, handle);
         eax = handle;
-    }
-    else
-    {
+    } else {
         ecx = slot * 4;
         table = port_call(&port, REALLOCATE, table, ecx + 4, ebx, ecx);
-        for (uint32_t index = port_u32(&port, COUNT, 0);
-             (int32_t)index < (int32_t)slot && !port.env.failed; index++)
-        {
+        for (uint32_t index = port_u32(&port, COUNT, 0); (int32_t)index < (int32_t)slot && !port.env.failed; index++) {
             ebx = table;
             port_set32(&port, table, index * 4, 0);
         }

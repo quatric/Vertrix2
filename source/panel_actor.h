@@ -12,6 +12,5 @@
  * minus 0xe, 2, 2, 0, 0, 1, 1, 1. 0x4b2d90 then measures it and a non-zero panel receives the
  * virtual call [[+0x158]] with edx = 2. Returns the eax of 0x4b2d90. */
 uint32_t vertrix_panel_spawn(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                             const VertrixGlobals *globals, uint32_t text, uint32_t edx,
-                             uint32_t ebx, uint32_t ecx);
+                             const VertrixGlobals *globals, uint32_t text, uint32_t edx, uint32_t ebx, uint32_t ecx);
 #endif

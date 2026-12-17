@@ -2,8 +2,7 @@
 
 int vertrix_font_glyph_style(const VertrixFontStyle *parent, VertrixFontStyle *glyph)
 {
-    if (!parent || !glyph)
-    {
+    if (!parent || !glyph) {
         return 0;
     }
     *glyph = *parent;

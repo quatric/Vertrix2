@@ -14,10 +14,7 @@
  * over its locals and saved registers, edx comes back from its slot. */
 uint32_t vertrix_port_coefficient_consume_4ba220(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x64
-    };
+    enum { BELOW = 0x64 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -40,11 +37,9 @@ uint32_t vertrix_port_coefficient_consume_4ba220(PORT_SIGNATURE)
     eax = port_u32(&port, ebp, -0x38u);
     edx = port_u32(&port, eax, 0x148);
     esi = 0;
-    if ((int32_t)edx > 0)
-    {
+    if ((int32_t)edx > 0) {
         port_set32(&port, ebp, -0x4cu, eax);
-        do
-        {
+        do {
             port_set32(&port, ebp, -0x50u, esi * 4);
             eax = port_u32(&port, port_u32(&port, ebp, -0x4cu), 0x14c);
             ebx = port_u32(&port, port_u32(&port, ebp, -0x38u), 0x94);
@@ -54,8 +49,7 @@ uint32_t vertrix_port_coefficient_consume_4ba220(PORT_SIGNATURE)
             edi = port_u32(&port, port_u32(&port, ebp, -0x38u), 4);
             eax = port_u32(&port, ebp, -0x38u);
             edx = port_u32(&port, edx, 0x48);
-            eax = port_call_registers(&port, port_u32(&port, edi, 0x20), eax, edx, ebx, ecx, esi,
-                                      edi, ebp, args, 1);
+            eax = port_call_registers(&port, port_u32(&port, edi, 0x20), eax, edx, ebx, ecx, esi, edi, ebp, args, 1);
             edx = port_u32(&port, ebp, -0x50u);
             port_set32(&port, edx + ebp, -0x60u, eax);
             edx = port_u32(&port, ebp, -0x4cu);
@@ -71,29 +65,23 @@ uint32_t vertrix_port_coefficient_consume_4ba220(PORT_SIGNATURE)
     eax = port_u32(&port, eax, 0x18);
     ebx = port_u32(&port, edx, 0x1c);
     port_set32(&port, ebp, -0x48u, eax);
-    if ((int32_t)eax < (int32_t)ebx)
-    {
+    if ((int32_t)eax < (int32_t)ebx) {
         port_set32(&port, ebp, -0x44u, edx + 0x20);
         port_set32(&port, ebp, -0x40u, port_u32(&port, ebp, -0x48u) << 2);
-        do
-        {
+        do {
             eax = port_u32(&port, port_u32(&port, ebp, -0x1cu), 0x14);
             edx = port_u32(&port, ebp, -0x38u);
             edi = port_u32(&port, edx, 0x15c);
             port_set32(&port, ebp, -0x3cu, eax);
-            if (eax < edi)
-            {
-                do
-                {
+            if (eax < edi) {
+                do {
                     eax = port_u32(&port, ebp, -0x38u);
                     ebx = 0;
                     edi = port_u32(&port, eax, 0x148);
                     port_set32(&port, ebp, -0x30u, 0);
-                    if ((int32_t)edi > 0)
-                    {
+                    if ((int32_t)edi > 0) {
                         port_set32(&port, ebp, -0x34u, eax);
-                        do
-                        {
+                        do {
                             edx = port_u32(&port, port_u32(&port, ebp, -0x34u), 0x14c);
                             port_set32(&port, ebp, -0x18u, edx);
                             ecx = port_u32(&port, ebp, -0x18u);
@@ -102,15 +90,12 @@ uint32_t vertrix_port_coefficient_consume_4ba220(PORT_SIGNATURE)
                             edi = 0;
                             esi = port_u32(&port, ecx, 0x38);
                             port_set32(&port, ebp, -0x24u, 0);
-                            if ((int32_t)esi > 0)
-                            {
+                            if ((int32_t)esi > 0) {
                                 port_set32(&port, ebp, -0x2cu, eax);
                                 port_set32(&port, ebp, -0x28u, edx << 7);
                                 port_set32(&port, ebp, -0x20u, port_u32(&port, ebp, -0x40u));
-                                do
-                                {
-                                    eax =
-                                        port_u32(&port, port_u32(&port, ebp, -0x2cu) + ebp, -0x60u);
+                                do {
+                                    eax = port_u32(&port, port_u32(&port, ebp, -0x2cu) + ebp, -0x60u);
                                     esi = port_u32(&port, ebp, -0x20u);
                                     edi = port_u32(&port, ebp, -0x28u);
                                     eax += esi;
@@ -119,11 +104,9 @@ uint32_t vertrix_port_coefficient_consume_4ba220(PORT_SIGNATURE)
                                     eax = port_u32(&port, eax, 0);
                                     esi = port_u32(&port, ecx, 0x34);
                                     eax += edi;
-                                    if ((int32_t)esi > 0)
-                                    {
+                                    if ((int32_t)esi > 0) {
                                         ecx = ebx * 4;
-                                        do
-                                        {
+                                        do {
                                             edi = port_u32(&port, ebp, -0x1cu);
                                             port_set32(&port, ebp, -0x50u, ecx);
                                             esi = eax;
@@ -151,16 +134,13 @@ uint32_t vertrix_port_coefficient_consume_4ba220(PORT_SIGNATURE)
                             port_set32(&port, ebp, -0x30u, edx);
                             eax = edx;
                             edx = port_u32(&port, ebp, -0x38u);
-                        } while ((int32_t)eax < (int32_t)port_u32(&port, edx, 0x148) &&
-                                 !port.env.failed);
+                        } while ((int32_t)eax < (int32_t)port_u32(&port, edx, 0x148) && !port.env.failed);
                     }
                     ecx = port_u32(&port, port_u32(&port, ebp, -0x38u), 0x1bc);
                     edx = port_u32(&port, ebp, -0x44u);
-                    eax =
-                        port_call_with(&port, port_u32(&port, ecx, 4), port_u32(&port, ebp, -0x38u),
-                                       edx, ebx, ecx, esi, edi, ebp);
-                    if (eax == 0)
-                    {
+                    eax = port_call_with(&port, port_u32(&port, ecx, 4), port_u32(&port, ebp, -0x38u), edx, ebx, ecx,
+                                         esi, edi, ebp);
+                    if (eax == 0) {
                         edx = port_u32(&port, ebp, -0x1cu);
                         port_set32(&port, edx, 0x18, port_u32(&port, ebp, -0x48u));
                         port_set32(&port, edx, 0x14, port_u32(&port, ebp, -0x3cu));
@@ -185,8 +165,7 @@ uint32_t vertrix_port_coefficient_consume_4ba220(PORT_SIGNATURE)
     ebx = port_u32(&port, eax, 0x94) + 1;
     esi = port_u32(&port, eax, 0x140);
     port_set32(&port, eax, 0x94, ebx);
-    if (ebx >= esi)
-    {
+    if (ebx >= esi) {
         edx = port_u32(&port, eax, 0x1b4);
         port_call_with(&port, port_u32(&port, edx, 0xc), eax, edx, ebx, ecx, esi, edi, ebp);
         return port_return(&port, 4, port_u32(&port, ebp, -0xcu));

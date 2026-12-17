@@ -7,10 +7,7 @@
 
 /* The stack locals the stream reads fill (the 0x80 bytes below the frame): the services resolve
  * the address frame - VERTRIX_BITMAP_FRAME_SIZE to their storage. */
-enum
-{
-    VERTRIX_BITMAP_FRAME_SIZE = 0x80
-};
+enum { VERTRIX_BITMAP_FRAME_SIZE = 0x80 };
 
 /* Original 0x473cf0 (eax = stream; edx, ebx and ecx are the caller's registers; `frame` is the
  * token for ebp): reads a 24 bit uncompressed bitmap from the stream. 0x48a8a0 prepares the
@@ -22,8 +19,7 @@ enum
  * frame) stored as four (the fourth zero) at the surface's pixel pointer (+0) and skips the row
  * padding with 0x48aa90. 0x479b50 finishes the surface, which is returned. *result is the
  * original's eax. Returns zero when memory cannot be accessed. */
-int vertrix_bitmap_load(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                        uint32_t frame, uint32_t stream, uint32_t edx, uint32_t ebx, uint32_t ecx,
-                        uint32_t *result);
+int vertrix_bitmap_load(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                        uint32_t stream, uint32_t edx, uint32_t ebx, uint32_t ecx, uint32_t *result);
 
 #endif

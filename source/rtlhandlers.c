@@ -3,8 +3,7 @@
 /* The runtime library's exception handlers. */
 
 /* The registers the handler carries between its calls. */
-typedef struct
-{
+typedef struct {
     uint32_t eax;
     uint32_t edx;
     uint32_t ebx;
@@ -12,11 +11,11 @@ typedef struct
 } HandlerRegs;
 
 /* A call of `target` with `count` stack arguments (nearest first); eax and edx take the call's. */
-static uint32_t handler_call(Port *port, const LiftEntry *entry, HandlerRegs *regs, uint32_t target,
-                             uint32_t esi, uint32_t edi, const uint32_t *stack, unsigned count)
+static uint32_t handler_call(Port *port, const LiftEntry *entry, HandlerRegs *regs, uint32_t target, uint32_t esi,
+                             uint32_t edi, const uint32_t *stack, unsigned count)
 {
-    regs->eax = port_call_registers(port, target, regs->eax, regs->edx, regs->ebx, regs->ecx, esi,
-                                    edi, entry->ebp, stack, count);
+    regs->eax = port_call_registers(port, target, regs->eax, regs->edx, regs->ebx, regs->ecx, esi, edi, entry->ebp,
+                                    stack, count);
     regs->edx = vertrix_lift_edx;
     return regs->eax;
 }
@@ -32,34 +31,27 @@ static uint32_t invalid_operation(Port *port, HandlerRegs *regs, uint32_t contex
     uint32_t opcode = port_u8(port, place, 0);
     regs->eax = place;
     regs->edx = (regs->edx & 0xffff0000u) | port_u16(port, place, 0);
-    if ((regs->edx & 0xffff) == 0xfad9)
-    {
+    if ((regs->edx & 0xffff) == 0xfad9) {
         return 0x88;
     }
-    if ((regs->edx & 0xffff) == 0xf1d9)
-    {
+    if ((regs->edx & 0xffff) == 0xf1d9) {
         return 0x8e;
     }
     regs->edx = (regs->edx & 0xffff00ffu) | (opcode << 8);
-    if (opcode == 0xdb || opcode == 0xdf)
-    {
+    if (opcode == 0xdb || opcode == 0xdf) {
         regs->edx = (regs->edx & 0xffffff00u) | (port_u8(port, place, 1) & 0x30);
-        if ((regs->edx & 0xff) == 0x10)
-        {
+        if ((regs->edx & 0xff) == 0x10) {
             error = 0x8d;
         }
     }
-    if ((port_u8(port, place, 0) & 1) == 0)
-    {
+    if ((port_u8(port, place, 0) & 1) == 0) {
         regs->eax = (regs->eax & 0xffffff00u) | (port_u8(port, place, 1) & 0x30);
-        if ((regs->eax & 0xff) == 0x30)
-        {
+        if ((regs->eax & 0xff) == 0x30) {
             regs->eax = (port_u32(port, context, 0x20) & 0xffff) << 2;
             regs->eax = (regs->eax & 0xffff0000u) | ((regs->eax & 0xffff) >> 13);
             regs->ecx = (regs->eax & 0xffff) * 2;
             regs->edx = ((port_u32(port, context, 0x24) & 0xffff) >> (regs->ecx & 31)) & 1;
-            if (regs->edx == 1)
-            {
+            if (regs->edx == 1) {
                 error = 0x83;
             }
         }
@@ -75,10 +67,7 @@ static uint32_t invalid_operation(Port *port, HandlerRegs *regs, uint32_t contex
  * acceptance ends the program (0x4f1b4c with -1); eax 1. */
 uint32_t vertrix_port_rtl_exception_handler_4e6918(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x14
-    };
+    enum { BELOW = 0x14 };
     Port port;
     uint8_t stack[BELOW + 8 + 12];
     uint32_t esp = entry->esp - 0x14;
@@ -96,71 +85,59 @@ uint32_t vertrix_port_rtl_exception_handler_4e6918(PORT_SIGNATURE)
     regs.edx = entry->edx;
     regs.ebx = entry->ebx;
     regs.ecx = entry->ecx;
-    if ((port_u8(&port, record, 4) & 6) != 0)
-    {
+    if ((port_u8(&port, record, 4) & 6) != 0) {
         return port_return(&port, 1, regs.edx);
     }
     index = port_u32(&port, record, 0) + 0x3fffff73u;
     regs.eax = index;
-    if (index <= 6)
-    {
-        switch (index)
-        {
-            case 0:
-                regs.ebx = 0x82;
-                break;
-            case 1:
-                regs.ebx = 0x83;
-                break;
-            case 2:
-                regs.ebx = 0x86;
-                break;
-            case 3:
-                regs.ebx = invalid_operation(&port, &regs, context);
-                break;
-            case 4:
-                regs.ebx = 0x84;
-                break;
-            case 5:
-                regs.ebx = (port_u8(&port, context, 0x21) & 2) != 0 ? 0x8a : 0x8b;
-                break;
-            default:
-                regs.ebx = 0x85;
-                break;
+    if (index <= 6) {
+        switch (index) {
+        case 0:
+            regs.ebx = 0x82;
+            break;
+        case 1:
+            regs.ebx = 0x83;
+            break;
+        case 2:
+            regs.ebx = 0x86;
+            break;
+        case 3:
+            regs.ebx = invalid_operation(&port, &regs, context);
+            break;
+        case 4:
+            regs.ebx = 0x84;
+            break;
+        case 5:
+            regs.ebx = (port_u8(&port, context, 0x21) & 2) != 0 ? 0x8a : 0x8b;
+            break;
+        default:
+            regs.ebx = 0x85;
+            break;
         }
         port_set8(&port, 0, 0x5c8a74, 1);
         handler_call(&port, entry, &regs, 0x4e8a00, record, context, args, 0);
         regs.eax = regs.ebx;
         if (handler_call(&port, entry, &regs, 0x4e8bd4, record, context, args, 0) != 0xffffffffu &&
-            port_u8(&port, 0, 0x5c8a74) != 0)
-        {
+            port_u8(&port, 0, 0x5c8a74) != 0) {
             regs.ebx = (regs.ebx & 0xffff0000u) | (port_u16(&port, context, 0x20) & 0x7f00);
             port_set16(&port, context, 0x20, regs.ebx);
             return port_return(&port, 0, regs.edx);
         }
-    }
-    else if (port_u32(&port, 0, 0x5097f0) != 0)
-    {
+    } else if (port_u32(&port, 0, 0x5097f0) != 0) {
         regs.ebx = 1;
         regs.ecx = 1;
-        do
-        {
+        do {
             regs.eax = regs.ebx;
             regs.edx = port_u32(&port, record, 0);
-            handler_call(&port, entry, &regs, port_u32(&port, 0, 0x5097ec), record, context, args,
-                         0);
-            if (regs.eax != 0)
-            {
-                if (regs.eax <= 3)
-                {
+            handler_call(&port, entry, &regs, port_u32(&port, 0, 0x5097ec), record, context, args, 0);
+            if (regs.eax != 0) {
+                if (regs.eax <= 3) {
                     break;
                 }
                 regs.eax = regs.ebx;
                 port_set8(&port, 0, 0x5c8a74, regs.ecx);
-                handler_call(&port, entry, &regs, port_u32(&port, 0, 0x5097f0), record, context,
-                             args, 0);
-                if (port_u8(&port, 0, 0x5c8a74) != 0)
-                {
+                handler_call(&port, entry, &regs, port_u32(&port, 0, 0x5097f0), record, context, args, 0);
+                if (port_u8(&port, 0, 0x5c8a74) != 0) {
                     return port_return(&port, 0, regs.edx);
                 }
             }
@@ -171,8 +148,7 @@ uint32_t vertrix_port_rtl_exception_handler_4e6918(PORT_SIGNATURE)
     port_set32(&port, esp, 0, record);
     port_set32(&port, esp, 4, context);
     args[0] = esp;
-    if (handler_call(&port, entry, &regs, 0x4f1ce4, record, context, args, 1) != 0)
-    {
+    if (handler_call(&port, entry, &regs, 0x4f1ce4, record, context, args, 1) != 0) {
         args[0] = 0xffffffffu;
         handler_call(&port, entry, &regs, 0x4f1b4c, record, context, args, 1);
     }

@@ -1,7 +1,6 @@
 #include "rtlprintfs.h"
 
-enum
-{
+enum {
     /* The printf state, at the foot of the frame under the saved esi, edi, es and ebp; the output
      * procedure, the spec parser and the formatter read it. */
     BELOW = 0x80,
@@ -40,8 +39,7 @@ enum
     WIDE_TEXT = 0x4dfac0
 };
 
-typedef struct Printf
-{
+typedef struct Printf {
     Port port;
     uint32_t state;
     uint32_t output;
@@ -56,8 +54,7 @@ static void put(Printf *printf_, uint32_t byte)
 static void put_run(Printf *printf_, uint32_t field, uint32_t byte)
 {
     Port *port = &printf_->port;
-    while ((int32_t)port_u32(port, printf_->state, field) > 0 && !port->env.failed)
-    {
+    while ((int32_t)port_u32(port, printf_->state, field) > 0 && !port->env.failed) {
         put(printf_, byte);
         port_set32(port, printf_->state, field, port_u32(port, printf_->state, field) - 1);
     }
@@ -67,8 +64,7 @@ static void put_run(Printf *printf_, uint32_t field, uint32_t byte)
 static void put_text(Printf *printf_, uint32_t field, uint32_t *text)
 {
     Port *port = &printf_->port;
-    while ((int32_t)port_u32(port, printf_->state, field) > 0 && !port->env.failed)
-    {
+    while ((int32_t)port_u32(port, printf_->state, field) > 0 && !port->env.failed) {
         put(printf_, port_u8(port, *text, 0));
         port_set32(port, printf_->state, field, port_u32(port, printf_->state, field) - 1);
         *text += 1;
@@ -85,12 +81,9 @@ static void store_count(Printf *printf_, uint32_t arguments)
     port_set32(port, arguments, 0, next);
     const uint32_t target = port_u32(port, next - step, 0);
     const uint32_t count = port_u32(port, printf_->state, COUNT);
-    if ((flags & FLAG_LONG) == 0 && (flags & FLAG_SHORT) != 0)
-    {
+    if ((flags & FLAG_LONG) == 0 && (flags & FLAG_SHORT) != 0) {
         port_set16(port, target, 0, count);
-    }
-    else
-    {
+    } else {
         port_set32(port, target, 0, count);
     }
 }
@@ -118,67 +111,54 @@ uint32_t vertrix_port_rtl_printf_4df320(PORT_SIGNATURE)
     port_set16(port, state, HUNDRED, HUNDRED_VALUE);
     port_set32(port, state, COUNT, 0);
     port_set32(port, state, FORMAT, entry->edx);
-    if (port_u8(port, entry->edx, 0) == 0)
-    {
+    if (port_u8(port, entry->edx, 0) == 0) {
         return port_return(port, 0, entry->edx);
     }
-    do
-    {
+    do {
         const uint32_t format = port_u32(port, state, FORMAT);
         const uint32_t byte = port_u8(port, format, 0);
-        if (byte != '%')
-        {
+        if (byte != '%') {
             port_set32(port, state, FORMAT, format + 1);
             put(&printf_, byte);
             continue;
         }
         port_set32(port, state, PARSE_ARGUMENTS, port_u32(port, arguments, 0));
-        const uint32_t after =
-            port_call(port, PARSE_SPEC, format + 1, state + PARSE_ARGUMENTS, state, 0) + 1;
+        const uint32_t after = port_call(port, PARSE_SPEC, format + 1, state + PARSE_ARGUMENTS, state, 0) + 1;
         port_set32(port, arguments, 0, port_u32(port, state, PARSE_ARGUMENTS));
         const uint32_t letter = port_u8(port, after - 1, 0);
         port_set32(port, state, FORMAT, after);
         port_set8(port, state, LETTER, letter);
-        if (letter == 0)
-        {
+        if (letter == 0) {
             break;
         }
-        if (letter == 'n')
-        {
+        if (letter == 'n') {
             store_count(&printf_, arguments);
             continue;
         }
         port_set32(port, state, FORMAT_ARGUMENTS, port_u32(port, arguments, 0));
-        uint32_t text = port_call(port, FORMAT_VALUE, state + BUFFER, state + FORMAT_ARGUMENTS,
-                                  state, state + WIDE);
+        uint32_t text = port_call(port, FORMAT_VALUE, state + BUFFER, state + FORMAT_ARGUMENTS, state, state + WIDE);
         const uint32_t segment = vertrix_lift_edx;
         port_set32(port, arguments, 0, port_u32(port, state, FORMAT_ARGUMENTS));
         uint32_t laid_out = 0;
-        for (uint32_t field = PREFIX; field <= TRAILING_ZEROS; field += 4)
-        {
+        for (uint32_t field = PREFIX; field <= TRAILING_ZEROS; field += 4) {
             laid_out += port_u32(port, state, field);
         }
         port_set32(port, state, WIDTH, port_u32(port, state, WIDTH) - laid_out);
-        if ((port_u8(port, state, FLAGS) & FLAG_LEFT) == 0 && port_u8(port, state, PAD) == ' ')
-        {
+        if ((port_u8(port, state, FLAGS) & FLAG_LEFT) == 0 && port_u8(port, state, PAD) == ' ') {
             put_run(&printf_, WIDTH, ' ');
         }
         uint32_t prefix = state + BUFFER;
         put_text(&printf_, PREFIX, &prefix);
         put_run(&printf_, LEADING_ZEROS, '0');
-        if (letter == 'S' || (letter == 's' && (port_u8(port, state, FLAGS) & FLAG_LONG)))
-        {
+        if (letter == 'S' || (letter == 's' && (port_u8(port, state, FLAGS) & FLAG_LONG))) {
             port_call(port, WIDE_TEXT, text, segment, state, printf_.output);
-        }
-        else
-        {
+        } else {
             put_text(&printf_, TEXT_LENGTH, &text);
         }
         put_run(&printf_, MIDDLE_ZEROS, '0');
         put_text(&printf_, TAIL_LENGTH, &text);
         put_run(&printf_, TRAILING_ZEROS, '0');
-        if (port_u8(port, state, FLAGS) & FLAG_LEFT)
-        {
+        if (port_u8(port, state, FLAGS) & FLAG_LEFT) {
             put_run(&printf_, WIDTH, ' ');
         }
     } while (port_u8(port, port_u32(port, state, FORMAT), 0) != 0 && !port->env.failed);

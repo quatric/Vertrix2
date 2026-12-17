@@ -16,7 +16,7 @@
  * 0 (the letter moves one, "I64" three), anything else stays. Arguments are read at the argument
  * pointer, which moves on four bytes each time. *result is the original's eax, the text after
  * the specification. Returns zero when memory cannot be accessed. */
-int vertrix_format_spec(const VertrixFactoryServices *services, uint32_t text,
-                        uint32_t argument_cell, uint32_t spec, uint32_t *result);
+int vertrix_format_spec(const VertrixFactoryServices *services, uint32_t text, uint32_t argument_cell, uint32_t spec,
+                        uint32_t *result);
 
 #endif

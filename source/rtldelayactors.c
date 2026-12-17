@@ -1,7 +1,6 @@
 #include "rtldelayactors.h"
 
-enum
-{
+enum {
     /* The text table's row on show and each row's total text length (text_table.h). */
     MESSAGE_ROW = 0x532a64,
     MESSAGE_LENGTHS = 0x53bdac,
@@ -38,8 +37,7 @@ uint32_t vertrix_port_delay_actor_spawn_471340(PORT_SIGNATURE)
     const uint32_t delay = READ_BASE + READ_PER_CHARACTER * length;
 
     uint32_t actor = port_call(&port, GET_MEM, ACTOR_BYTES, 0, 0, 0);
-    if (actor != 0)
-    {
+    if (actor != 0) {
         actor = port_call(&port, ACTOR_RESET, actor, 0, 0, 0);
     }
     const uint32_t nothing[5] = {0};

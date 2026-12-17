@@ -17,10 +17,7 @@ static uint32_t filled(Port *port, uint32_t grid, uint32_t row, uint32_t column)
  * corners. */
 uint32_t vertrix_port_board_tile_cell_433180(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 8
-    };
+    enum { BELOW = 8 };
     Port port;
     uint32_t board = entry->eax;
     uint32_t grid = entry->ecx;
@@ -34,34 +31,26 @@ uint32_t vertrix_port_board_tile_cell_433180(PORT_SIGNATURE)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set32(&port, entry->esp, -4u, entry->esi);
     port_set32(&port, entry->esp, -8u, entry->edi);
-    port_set8(&port, 0, 0x5407f9,
-              row == 0 || column == 0 || filled(&port, grid, row - 1, column - 1));
+    port_set8(&port, 0, 0x5407f9, row == 0 || column == 0 || filled(&port, grid, row - 1, column - 1));
     port_set8(&port, 0, 0x5407fa, column == 0 || filled(&port, grid, row, column - 1));
-    port_set8(&port, 0, 0x5407fb,
-              row == 4 || column == 0 || filled(&port, grid, row + 1, column - 1));
+    port_set8(&port, 0, 0x5407fb, row == 4 || column == 0 || filled(&port, grid, row + 1, column - 1));
     port_set8(&port, 0, 0x5407fc, row == 4 || filled(&port, grid, row + 1, column));
-    port_set8(&port, 0, 0x5407fd,
-              row == 4 || column == 0xc || filled(&port, grid, row + 1, column + 1));
+    port_set8(&port, 0, 0x5407fd, row == 4 || column == 0xc || filled(&port, grid, row + 1, column + 1));
     port_set8(&port, 0, 0x5407fe, column == 0xc || filled(&port, grid, row, column + 1));
-    port_set8(&port, 0, 0x5407ff,
-              row == 0 || column == 0xc || filled(&port, grid, row - 1, column + 1));
+    port_set8(&port, 0, 0x5407ff, row == 0 || column == 0xc || filled(&port, grid, row - 1, column + 1));
     port_set8(&port, 0, 0x540800, row == 0 || filled(&port, grid, row - 1, column));
     first = port_u8(&port, 0x4fb790,
-                    (port_u8(&port, 0, 0x5407fa) + port_u8(&port, 0, 0x5407f9) * 2 +
-                     port_u8(&port, 0, 0x540800) * 4) &
+                    (port_u8(&port, 0, 0x5407fa) + port_u8(&port, 0, 0x5407f9) * 2 + port_u8(&port, 0, 0x540800) * 4) &
                         0xff);
     second = port_u8(&port, 0x4fb798,
-                     (port_u8(&port, 0, 0x5407fc) + port_u8(&port, 0, 0x5407fb) * 2 +
-                      port_u8(&port, 0, 0x5407fa) * 4) &
+                     (port_u8(&port, 0, 0x5407fc) + port_u8(&port, 0, 0x5407fb) * 2 + port_u8(&port, 0, 0x5407fa) * 4) &
                          0xff);
     port_set8(&port, 0, 0x540803,
-              port_u8(&port, 0, 0x540800) + port_u8(&port, 0, 0x5407ff) * 2 +
-                  port_u8(&port, 0, 0x5407fe) * 4);
+              port_u8(&port, 0, 0x540800) + port_u8(&port, 0, 0x5407ff) * 2 + port_u8(&port, 0, 0x5407fe) * 4);
     third = port_u8(&port, 0x4fb7a0, port_u8(&port, 0, 0x540803));
     port_set8(&port, 0, 0x540803, third);
     port_set8(&port, 0, 0x540804,
-              port_u8(&port, 0, 0x5407fd) * 2 + port_u8(&port, 0, 0x5407fe) +
-                  port_u8(&port, 0, 0x5407fc) * 4);
+              port_u8(&port, 0, 0x5407fd) * 2 + port_u8(&port, 0, 0x5407fe) + port_u8(&port, 0, 0x5407fc) * 4);
     fourth = port_u8(&port, 0x4fb7a8, port_u8(&port, 0, 0x540804));
     port_set8(&port, 0, 0x540804, fourth);
     cell = board + row * 0x34 + column * 4;

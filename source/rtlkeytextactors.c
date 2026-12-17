@@ -1,7 +1,6 @@
 #include "rtlkeytextactors.h"
 
-enum
-{
+enum {
     ACTOR_METHODS = 0x158,
     KEY_TEXT_METHODS = 0x5180f4,
     /* Three key actors, the dwords before them and the dwords after them. */
@@ -23,8 +22,7 @@ enum
 static void add_key(Port *port, uint32_t object, uint32_t field)
 {
     uint32_t key = port_call(port, GET_MEM, KEY_ACTOR_BYTES, 0, 0, 0);
-    if (key != 0)
-    {
+    if (key != 0) {
         key = port_call(port, KEY_ACTOR_CONSTRUCT, key, 0, 0, 0);
     }
     port_set32(port, object, field, key);
@@ -44,15 +42,13 @@ uint32_t vertrix_port_key_text_actor_construct_4b4cf0(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t object = port_call(&port, TEXT_ACTOR_CONSTRUCT, entry->eax, 0, 0, 0);
     port_set32(&port, object, ACTOR_METHODS, KEY_TEXT_METHODS);
-    for (uint32_t field = 0x170; field <= 0x178; field += 4)
-    {
+    for (uint32_t field = 0x170; field <= 0x178; field += 4) {
         port_set32(&port, object, field, 0);
     }
     add_key(&port, object, FIRST_KEY);
     add_key(&port, object, SECOND_KEY);
     add_key(&port, object, THIRD_KEY);
-    for (uint32_t field = 0x188; field <= 0x194; field += 4)
-    {
+    for (uint32_t field = 0x188; field <= 0x194; field += 4) {
         port_set32(&port, object, field, 0);
     }
     return port_return(&port, object, entry->edx);

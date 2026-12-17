@@ -3,8 +3,7 @@
 /* Framed panels and their captions. */
 
 /* The registers 0x470d20 carries from one part to the next. */
-typedef struct PanelRegisters
-{
+typedef struct PanelRegisters {
     uint32_t eax;
     uint32_t edx;
     uint32_t ebx;
@@ -14,18 +13,16 @@ typedef struct PanelRegisters
     uint32_t ebp;
 } PanelRegisters;
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
 
-static uint32_t call(Port *port, PanelRegisters *r, uint32_t target, uint32_t eax, uint32_t edx,
-                     const uint32_t *stack, unsigned count)
+static uint32_t call(Port *port, PanelRegisters *r, uint32_t target, uint32_t eax, uint32_t edx, const uint32_t *stack,
+                     unsigned count)
 {
-    r->eax =
-        call_frame(port, target, eax, edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp, stack, count);
+    r->eax = call_frame(port, target, eax, edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp, stack, count);
     r->edx = vertrix_lift_edx;
     return r->eax;
 }
@@ -40,8 +37,7 @@ static uint32_t panel_sprite(Port *port, PanelRegisters *r, uint32_t size, uint3
 {
     uint32_t zeros[5] = {0, 0, 0, 0, 0};
     uint32_t eax = call(port, r, 0x4ca000, size, r->edx, NULL, 0);
-    if (eax != 0)
-    {
+    if (eax != 0) {
         eax = call(port, r, make, eax, r->edx, NULL, 0);
     }
     r->esi = eax;
@@ -89,8 +85,7 @@ static void panel_caption(Port *port, PanelRegisters *r, uint32_t text, uint32_t
     uint32_t caption = panel_sprite(port, r, 0x180, 0x4b6350);
     uint32_t bottom = port_u16(port, 0, rect + 4) + port_u16(port, 0, rect + 0xc);
     uint32_t args[3];
-    args[0] =
-        (uint32_t)(int32_t)(int16_t)(port_u16(port, 0, rect) + port_u16(port, 0, rect + 8) - 1);
+    args[0] = (uint32_t)(int32_t)(int16_t)(port_u16(port, 0, rect) + port_u16(port, 0, rect + 8) - 1);
     args[1] = (uint32_t)(int32_t)(int16_t)(bottom - 0xe);
     args[2] = (uint32_t)(int32_t)(int16_t)(bottom - 1);
     r->ebx = (uint32_t)(int32_t)(int8_t)port_u8(port, 0, 0x54001c);
@@ -110,10 +105,7 @@ static void panel_caption(Port *port, PanelRegisters *r, uint32_t text, uint32_t
  * ecx, each made only for a text given. */
 uint32_t vertrix_port_panel_group_470d20(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     PanelRegisters r;
     uint32_t ebp = entry->esp - 4;
@@ -131,20 +123,16 @@ uint32_t vertrix_port_panel_group_470d20(PORT_SIGNATURE)
     r.esi = entry->esi;
     r.edi = entry->ecx;
     r.ebp = ebp;
-    if (entry->eax != 0)
-    {
+    if (entry->eax != 0) {
         panel_box(&port, &r, port_u32(&port, ebp, -0xcu), 0x4f8800);
     }
-    if (port_u32(&port, ebp, -0x14u) != 0)
-    {
+    if (port_u32(&port, ebp, -0x14u) != 0) {
         panel_caption(&port, &r, port_u32(&port, ebp, -0x14u), 0x4f8800);
     }
-    if (port_u32(&port, ebp, -0x10u) != 0)
-    {
+    if (port_u32(&port, ebp, -0x10u) != 0) {
         panel_box(&port, &r, port_u32(&port, ebp, -0x10u), 0x4f8810);
     }
-    if (r.edi != 0)
-    {
+    if (r.edi != 0) {
         panel_caption(&port, &r, r.edi, 0x4f8810);
     }
     return port_return(&port, r.eax, r.edx);

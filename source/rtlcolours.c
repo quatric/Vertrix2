@@ -2,9 +2,8 @@
 
 /* Guarded type handlers and colour conversion tables. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -15,10 +14,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * of edx with it. eax the outer guard. */
 uint32_t vertrix_port_rtl_type_handler_run_4e0ec7(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x3c
-    };
+    enum { BELOW = 0x3c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t esp = entry->esp - 0x34;
@@ -37,19 +33,16 @@ uint32_t vertrix_port_rtl_type_handler_run_4e0ec7(PORT_SIGNATURE)
     port_set32(&port, esp, 0x18, 0x4ec1ec);
     port_set32(&port, esp, 0x1c, 0x51bbac);
     port_set32(&port, esp, 0x20, 0);
-    if (self == 0)
-    {
+    if (self == 0) {
         port.env.chain = port_u32(&port, esp, 0x14);
         return port_return(&port, port_u32(&port, esp, 0x14), entry->edx);
     }
-    type = port_call_with(&port, 0x4e37fe, port_u32(&port, self, 8), entry->edx, entry->ebx,
-                          entry->ecx, self, other, entry->ebp);
+    type = port_call_with(&port, 0x4e37fe, port_u32(&port, self, 8), entry->edx, entry->ebx, entry->ecx, self, other,
+                          entry->ebp);
     kind = port_u8(&port, type, 0);
-    if (kind == 0 || kind == 4)
-    {
+    if (kind == 0 || kind == 4) {
         ebp = port_u32(&port, type, 0xc);
-        if (ebp != 0)
-        {
+        if (ebp != 0) {
             port_set32(&port, esp, -4, entry->ecx);
             port_set32(&port, esp, -8, entry->ebx);
             args[0] = self;
@@ -74,10 +67,7 @@ uint32_t vertrix_port_rtl_type_handler_run_4e0ec7(PORT_SIGNATURE)
  * 0x400, edx kept. */
 uint32_t vertrix_port_jpeg_colour_tables_4bb170(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x20
-    };
+    enum { BELOW = 0x20 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -98,27 +88,23 @@ uint32_t vertrix_port_jpeg_colour_tables_4bb170(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x10, entry->esi);
     port_set32(&port, ebp, -0x14, entry->edi);
     convert = port_u32(&port, cinfo, 0x1c8);
-    for (table = 0; table < 4; table++)
-    {
+    for (table = 0; table < 4; table++) {
         uint32_t block;
         memory = port_u32(&port, cinfo, 4);
-        block = port_call_with(&port, port_u32(&port, memory, 0), cinfo, 1, 0x400, convert, cinfo,
-                               memory, ebp);
+        block = port_call_with(&port, port_u32(&port, memory, 0), cinfo, 1, 0x400, convert, cinfo, memory, ebp);
         port_set32(&port, convert, 8 + table * 4, block);
     }
     green_blue = 0u - 0xffd3f300u;
     port_set32(&port, ebp, -0x18, green_blue);
     green_red = 0u - 0xffa49700u;
     port_set32(&port, ebp, -0x1c, green_red);
-    for (offset = 0; offset != 0x400 && !port.env.failed; offset += 4)
-    {
+    for (offset = 0; offset != 0x400 && !port.env.failed; offset += 4) {
         port_set32(&port, port_u32(&port, convert, 8), offset, (uint32_t)((int32_t)red >> 16));
         port_set32(&port, port_u32(&port, convert, 0xc), offset, (uint32_t)((int32_t)blue >> 16));
         red += 0x166e9;
         port_set32(&port, port_u32(&port, convert, 0x10), offset, port_u32(&port, ebp, -0x1c));
         blue += 0x1c5a2;
-        port_set32(&port, port_u32(&port, convert, 0x14), offset,
-                   port_u32(&port, ebp, -0x18) + 0x8000);
+        port_set32(&port, port_u32(&port, convert, 0x14), offset, port_u32(&port, ebp, -0x18) + 0x8000);
         port_set32(&port, ebp, -0x18, port_u32(&port, ebp, -0x18) - 0x581a);
         port_set32(&port, ebp, -0x1c, port_u32(&port, ebp, -0x1c) - 0xb6d2);
     }

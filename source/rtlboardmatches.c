@@ -4,8 +4,7 @@
  * figure pass (0x434ee0) and the line pass (0x4346b0) into the match mask, marks the cells whose
  * extra actors are out, then clears every matched cell and starts its effect. */
 
-enum
-{
+enum {
     /* The routine's frame under its return slot; only the figure count is reached by address. */
     BELOW = 0x6c,
     FIGURE_COUNT = 0x14,
@@ -90,75 +89,58 @@ uint32_t vertrix_port_board_match_resolve_432480(PORT_SIGNATURE)
     port_call(&port, CLEAR_MASK, MATCH_MASK, 0, 0, 0);
     port_set32(&port, matched_flag, 0, 0);
     port_set32(&port, figure_flag, 0, 0);
-    if (port_call_stack(&port, FIGURE_PASS, player + PLAYER_KINDS, MATCH_MASK, 0, 1, &figure_count,
-                        1) == 1)
-    {
+    if (port_call_stack(&port, FIGURE_PASS, player + PLAYER_KINDS, MATCH_MASK, 0, 1, &figure_count, 1) == 1) {
         port_set32(&port, matched_flag, 0, 1);
         result = 1;
         port_set32(&port, figure_flag, 0, 1);
     }
-    if (port_call(&port, LINE_PASS, KINDS_COPY, MATCH_MASK, level, figure_count) == 1)
-    {
+    if (port_call(&port, LINE_PASS, KINDS_COPY, MATCH_MASK, level, figure_count) == 1) {
         result = 1;
         port_set32(&port, matched_flag, 0, 1);
     }
 
     int extras_out = 0;
-    for (uint32_t x = 0; x < COLUMNS && !port.env.failed; x++)
-    {
-        for (uint32_t y = 0; y < ROWS_PER_COLUMN && !port.env.failed; y++)
-        {
+    for (uint32_t x = 0; x < COLUMNS && !port.env.failed; x++) {
+        for (uint32_t y = 0; y < ROWS_PER_COLUMN && !port.env.failed; y++) {
             const uint32_t extras = player + x * ROWS_PER_COLUMN * 0x10 + y * 0x10 + PLAYER_EXTRAS;
             const uint32_t cell = x * ROWS_PER_COLUMN * 4 + y * 4;
-            if (port_u32(&port, extras, 0) == 0)
-            {
+            if (port_u32(&port, extras, 0) == 0) {
                 continue;
             }
-            if (port_u32(&port, player + cell, PLAYER_CELLS) != 0)
-            {
+            if (port_u32(&port, player + cell, PLAYER_CELLS) != 0) {
                 port_set32(&port, MATCH_MASK + cell, 0, 1);
             }
             extras_out = 1;
-            for (uint32_t k = 0; k < EXTRAS_PER_CELL && !port.env.failed; k++)
-            {
+            for (uint32_t k = 0; k < EXTRAS_PER_CELL && !port.env.failed; k++) {
                 clear_actor(&port, extras + k * 4, EXTRA_FADE);
             }
         }
     }
-    if (extras_out)
-    {
+    if (extras_out) {
         result = 1;
-    }
-    else if (result != 1)
-    {
+    } else if (result != 1) {
         return port_return(&port, result, 0);
     }
 
     port_set32(&port, figures, 0, port_u16(&port, figure_count, 0));
-    for (uint32_t x = 0; x < COLUMNS && !port.env.failed; x++)
-    {
-        for (uint32_t y = 0; y < ROWS_PER_COLUMN && !port.env.failed; y++)
-        {
+    for (uint32_t x = 0; x < COLUMNS && !port.env.failed; x++) {
+        for (uint32_t y = 0; y < ROWS_PER_COLUMN && !port.env.failed; y++) {
             const uint32_t cell = x * ROWS_PER_COLUMN * 4 + y * 4;
             const uint32_t slot = player + cell + PLAYER_CELLS;
             const uint32_t kind = player + x * ROWS_PER_COLUMN + y + PLAYER_KINDS;
-            if (port_u32(&port, slot, 0) == 0 || port_u32(&port, MATCH_MASK + cell, 0) != 1)
-            {
+            if (port_u32(&port, slot, 0) == 0 || port_u32(&port, MATCH_MASK + cell, 0) != 1) {
                 continue;
             }
             port_set32(&port, cleared, 0, port_u32(&port, cleared, 0) + 1);
             port_call(&port, ACTOR_SHOW, port_u32(&port, slot, 0), 1, 0, 0);
             port_set8(&port, port_u32(&port, slot, 0), ACTOR_CLEARED, 1);
             port_set8(&port, port_u32(&port, slot, 0), ACTOR_KIND, port_u8(&port, kind, 0));
-            if (port_u8(&port, kind, 0) == BOMB_KIND)
-            {
+            if (port_u8(&port, kind, 0) == BOMB_KIND) {
                 const uint32_t burst = port_call(&port, BOMB_BURST, player, x, y, 0);
                 port_set32(&port, player + cell, PLAYER_BURSTS, burst);
                 port_call(&port, ACTOR_ANIMATE, burst, BURST_ANIMATION, 0, 0);
                 port_call(&port, BOMB_BLAST, player, x, y, 0);
-            }
-            else
-            {
+            } else {
                 const uint32_t style = port_u32(&port, MATCH_STYLE, 0);
                 port_call(&port, port_u32(&port, MATCH_HANDLERS + style * 4, 0), player, x, y, y);
             }

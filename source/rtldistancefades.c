@@ -3,9 +3,8 @@
 /* Actors that fade with their distance. */
 
 /* A call that leaves its eax and edx in *eax and *edx; the eax. */
-static uint32_t fade_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                          uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                          uint32_t ebp)
+static uint32_t fade_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                          uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp)
 {
     *eax = port_call_with(port, target, a, d, ebx, ecx, esi, edi, ebp);
     *edx = vertrix_lift_edx;
@@ -22,10 +21,7 @@ static uint32_t fade_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t tar
  * of 0 or 0x5448ac 0 hands it 0. edx kept. */
 uint32_t vertrix_port_actor_distance_fade_443550(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x10
-    };
+    enum { BELOW = 0x10 };
     Port port;
     uint32_t ebp = entry->ebp;
     uint32_t actor = entry->eax;
@@ -47,16 +43,12 @@ uint32_t vertrix_port_actor_distance_fade_443550(PORT_SIGNATURE)
     CALL(0x4ac500, actor, edx);
     CALL(0x4ac600, actor, edx);
     CALL(0x4ac620, actor, edx);
-    if (eax == edx)
-    {
+    if (eax == edx) {
         port_set32(&port, 0, 0x5448b4, CALL(0x4ac640, actor, edx));
         CALL(0x4ac6b0, actor, edx);
-        if ((int16_t)port_u16(&port, actor, 0x32) >= 0)
-        {
+        if ((int16_t)port_u16(&port, actor, 0x32) >= 0) {
             port_set32(&port, 0, 0x5448ac, CALL(0x4ad5e0, actor, port_u32(&port, 0, 0x5448b4)));
-        }
-        else
-        {
+        } else {
             port_set16(&port, 0, 0x5448b0, port_u16(&port, actor, 0x30));
             port_set16(&port, actor, 0x32, 0u - port_u16(&port, actor, 0x32));
             port_set16(&port, actor, 0x30, 0);
@@ -66,8 +58,7 @@ uint32_t vertrix_port_actor_distance_fade_443550(PORT_SIGNATURE)
             port_set16(&port, actor, 0x32, ebx);
         }
     }
-    if (CALL(0x4ac520, actor, edx) == 1)
-    {
+    if (CALL(0x4ac520, actor, edx) == 1) {
         port_set32(&port, 0, 0x5448b4, CALL(0x4ac540, actor, edx));
         CALL(0x4ac5b0, actor, edx);
         CALL(0x4ad060, actor, port_u32(&port, 0, 0x5448b4));
@@ -82,21 +73,15 @@ uint32_t vertrix_port_actor_distance_fade_443550(PORT_SIGNATURE)
     near = port_u32(&port, actor, 0x64);
     ebx = near;
     port_set32(&port, 0, 0x5448a0, far);
-    if (eax <= near)
-    {
+    if (eax <= near) {
         port_set8(&port, actor, 0x44, 0x10);
-        if (port_u32(&port, 0, 0x5448ac) != 0)
-        {
+        if (port_u32(&port, 0, 0x5448ac) != 0) {
             return port_return(&port, eax, entry->edx);
         }
-    }
-    else if (eax > far)
-    {
+    } else if (eax > far) {
         esi = far;
         port_set8(&port, actor, 0x44, 0);
-    }
-    else
-    {
+    } else {
         esi = far - near;
         edx = 0;
         eax = ((eax - near) << 4) / esi;
@@ -105,13 +90,11 @@ uint32_t vertrix_port_actor_distance_fade_443550(PORT_SIGNATURE)
         shade = (int32_t)edx >= 0x10 ? 0x10 : edx;
         port_set8(&port, actor, 0x44, shade);
         eax = port_u8(&port, actor, 0x44);
-        if ((int32_t)eax <= 0)
-        {
+        if ((int32_t)eax <= 0) {
             eax = 0;
         }
         port_set8(&port, actor, 0x44, eax);
-        if ((eax & 0xff) != 0 && port_u32(&port, 0, 0x5448ac) != 0)
-        {
+        if ((eax & 0xff) != 0 && port_u32(&port, 0, 0x5448ac) != 0) {
             return port_return(&port, eax, entry->edx);
         }
     }

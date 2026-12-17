@@ -1,7 +1,6 @@
 #include "render_rule.h"
 
-enum
-{
+enum {
     FORMAT_ENTRIES = 0x54b808,
     FORMAT_COLOURS = 0x54b83c,
     FORMAT_SELECTS = 0x54b804,
@@ -94,52 +93,37 @@ uint32_t vertrix_port_render_flags(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     kind = port_u8(&port, 0, BLEND_KIND);
     opacity = port_u8(&port, 0, OPACITY);
-    if (port_u8(&port, 0, MIRRORED) == 1)
-    {
+    if (port_u8(&port, 0, MIRRORED) == 1) {
         flags = 0x80000;
     }
-    if (entry->edx == 1)
-    {
+    if (entry->edx == 1) {
         plain = 1;
         flags += 0x100000;
-    }
-    else if (port_u8(&port, 0, BLEND_ON) == 0)
-    {
+    } else if (port_u8(&port, 0, BLEND_ON) == 0) {
         plain = 1;
         flags += 1;
-    }
-    else
-    {
+    } else {
         flags += opacity == HALF_OPACITY ? 8 : 0x10;
-        if (kind == 0)
-        {
+        if (kind == 0) {
             flags += 0x100;
-        }
-        else if (kind <= 3)
-        {
+        } else if (kind <= 3) {
             flags += 0x200u << (kind - 1);
-        }
-        else if (kind <= 10)
-        {
+        } else if (kind <= 10) {
             flags += 0x1000u << (kind - 4);
-            if (opacity != HALF_OPACITY)
-            {
+            if (opacity != HALF_OPACITY) {
                 flags -= 8;
             }
             plain = 1;
         }
     }
-    if (port_u8(&port, 0, IMAGE_FORMAT) != port_u8(&port, 0, TARGET_FORMAT))
-    {
+    if (port_u8(&port, 0, IMAGE_FORMAT) != port_u8(&port, 0, TARGET_FORMAT)) {
         flags += 4;
-        if (plain == 1)
-        {
+        if (plain == 1) {
             plain = port_u8(&port, 0, OUTLINE);
             flags += plain == 0 ? 0x20 : plain == 1 ? 0x40 : plain == 2 ? 0x80 : 0;
         }
     }
-    if (port_u16(&port, 0, CLIP) != 0)
-    {
+    if (port_u16(&port, 0, CLIP) != 0) {
         flags += 2;
     }
     port_set8(&port, 0, OPACITY, opacity);
@@ -154,13 +138,11 @@ uint32_t vertrix_port_render_rule(PORT_SIGNATURE)
     uint32_t required = 0;
     uint32_t rule;
     port_open(&port, calls, services, globals, entry);
-    for (rule = 0; rule < RULE_COUNT; rule++)
-    {
+    for (rule = 0; rule < RULE_COUNT; rule++) {
         uint32_t allowed;
         required = port_u32(&port, 0, RULES + 8 * rule);
         allowed = port_u32(&port, 0, RULES + 8 * rule + 4);
-        if ((flags & required) == required && (flags & ~(allowed | required)) == 0)
-        {
+        if ((flags & required) == required && (flags & ~(allowed | required)) == 0) {
             break;
         }
     }
@@ -173,12 +155,10 @@ uint32_t vertrix_port_render_traversal_flags(PORT_SIGNATURE)
     uint32_t flags;
     port_open(&port, calls, services, globals, entry);
     flags = (port_u8(&port, 0, TRAVERSE_FIRST) != 1) + 1;
-    if (port_u8(&port, 0, TRAVERSE_DEPTH) != 0x10)
-    {
+    if (port_u8(&port, 0, TRAVERSE_DEPTH) != 0x10) {
         flags += 4;
     }
-    if (port_u8(&port, 0, TRAVERSE_LAST) == 1)
-    {
+    if (port_u8(&port, 0, TRAVERSE_LAST) == 1) {
         flags += 8;
     }
     return port_return(&port, flags, entry->edx);
@@ -188,8 +168,7 @@ uint32_t vertrix_port_render_traversal_flags(PORT_SIGNATURE)
 static uint32_t key_index(uint32_t value, const uint32_t *keys, uint32_t count)
 {
     uint32_t i;
-    for (i = 0; i < count && keys[i] != value; i++)
-    {
+    for (i = 0; i < count && keys[i] != value; i++) {
     }
     return i;
 }
@@ -231,34 +210,25 @@ uint32_t vertrix_port_render_source_size(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     image = port_u32(&port, actor, ACTOR_IMAGE);
     port_set32(&port, 0, DRAW_IMAGE, image);
-    if (image != 0)
-    {
+    if (image != 0) {
         port_set8(&port, 0, DRAW_IMAGE_KIND, port_u8(&port, image, IMAGE_KIND));
         width = port_u16(&port, image, IMAGE_WIDTH);
         height = port_u16(&port, image, IMAGE_HEIGHT);
-    }
-    else
-    {
+    } else {
         width = port_u16(&port, actor, ACTOR_WIDTH);
         height = port_u16(&port, actor, ACTOR_HEIGHT);
     }
     /* edx keeps the high half of the image pointer over the height. */
     high = image & 0xffff0000u;
-    if (port_u8(&port, actor, ACTOR_SCREEN_SCALE) == 0)
-    {
+    if (port_u8(&port, actor, ACTOR_SCREEN_SCALE) == 0) {
         scale = port_u8(&port, actor, ACTOR_SCALE);
-    }
-    else
-    {
+    } else {
         uint32_t screen = port_u32(&port, 0, SCREEN);
-        scale = port_u8(&port, screen, SCREEN_SCALE_OFF) != 0
-                    ? SCALE_FULL
-                    : port_u8(&port, screen, SCREEN_SCALE);
+        scale = port_u8(&port, screen, SCREEN_SCALE_OFF) != 0 ? SCALE_FULL : port_u8(&port, screen, SCREEN_SCALE);
     }
     scaled_width = width;
     scaled_height = height;
-    if (scale != SCALE_FULL)
-    {
+    if (scale != SCALE_FULL) {
         scaled_width = scale_size(&port, width, scale);
         scaled_height = scale_size(&port, height, scale);
     }
@@ -285,8 +255,7 @@ uint32_t vertrix_port_render_prepare(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     format = port_u8(&port, 0, IMAGE_FORMAT);
     eax = (eax & 0xffffff00u) | format;
-    if (format != port_u8(&port, 0, TARGET_FORMAT))
-    {
+    if (format != port_u8(&port, 0, TARGET_FORMAT)) {
         /* The format's colour entry, split into the tint words, and its colour, split into bytes,
          * halved, and its select byte. */
         uint32_t colour = port_u32(&port, FORMAT_COLOURS, format * 4);
@@ -307,8 +276,7 @@ uint32_t vertrix_port_render_prepare(PORT_SIGNATURE)
         eax = (index & 0xffffff00u) | port_u8(&port, edx, index);
         port_set8(&port, 0, FORMAT_SELECT, eax);
     }
-    if (port_u8(&port, 0, BLEND_ON) == 1)
-    {
+    if (port_u8(&port, 0, BLEND_ON) == 1) {
         /* The level and shade rows of the opacity (in percent) and of its complement. */
         uint32_t opacity = port_u8(&port, 0, OPACITY);
         edx = LEVEL_PERCENT - opacity;
@@ -321,18 +289,14 @@ uint32_t vertrix_port_render_prepare(PORT_SIGNATURE)
         port_set32(&port, 0, SOURCE_SHADES, ecx);
         port_set32(&port, 0, TARGET_SHADES, eax);
     }
-    if (port_u16(&port, 0, CLIP) != 0)
-    {
+    if (port_u16(&port, 0, CLIP) != 0) {
         eax = (uint32_t)((int32_t)port_u32(&port, 0, IMAGE_FORMAT) >> 16) << 2;
         edx = CHANNEL_MAP_ROWS + eax;
         port_set32(&port, 0, CHANNEL_MAPS, edx);
-    }
-    else
-    {
+    } else {
         port_set32(&port, 0, CHANNEL_MAPS, CHANNEL_MAP_ROWS);
     }
-    if (port_u8(&port, 0, MIRRORED) == 1)
-    {
+    if (port_u8(&port, 0, MIRRORED) == 1) {
         eax = port_call(&port, MIRROR_MAP, port_u8(&port, 0, MIRROR_MAP_INDEX), edx, ebx, ecx);
         return port_return(&port, eax, entry->edx);
     }
@@ -370,8 +334,7 @@ static uint32_t render_rows_at(PORT_SIGNATURE, uint32_t target)
     uint32_t rows;
     port_open(&port, calls, services, globals, entry);
     rows = port_u16(&port, 0, ROWS);
-    while (rows != 0)
-    {
+    while (rows != 0) {
         eax = (eax & 0xffff0000u) | port_u16(&port, 0, ROW_WIDTH);
         port_set16(&port, 0, ROWS, rows);
         port_set16(&port, 0, ROW_WIDTH_COPY, eax);
@@ -411,8 +374,7 @@ uint32_t vertrix_port_render_rows_4aa350(PORT_SIGNATURE)
 static uint32_t blend_channel(Port *port, uint32_t source, uint32_t target, uint32_t colour)
 {
     uint32_t sum = port_u8(port, port_u32(port, 0, BLEND_SOURCE_WEIGHTS), source) +
-                   port_u8(port, port_u32(port, 0, BLEND_TARGET_WEIGHTS), target) +
-                   port_u8(port, 0, colour);
+                   port_u8(port, port_u32(port, 0, BLEND_TARGET_WEIGHTS), target) + port_u8(port, 0, colour);
     return sum >> 1;
 }
 
@@ -430,10 +392,8 @@ uint32_t vertrix_port_render_palette_blend(PORT_SIGNATURE)
     source = port_u32(&port, port_u32(&port, 0, PALETTE_SOURCE), 0);
     target = port_u32(&port, 0, PALETTE_TARGET);
     pixel = port_u32(&port, target, 0);
-    colour = blend_channel(&port, (source >> 16) & 0xff, (pixel >> 16) & 0xff, FORMAT_COLOUR_RED)
-             << 16;
-    colour |= blend_channel(&port, (source >> 8) & 0xff, (pixel >> 8) & 0xff, FORMAT_COLOUR_RED + 1)
-              << 8;
+    colour = blend_channel(&port, (source >> 16) & 0xff, (pixel >> 16) & 0xff, FORMAT_COLOUR_RED) << 16;
+    colour |= blend_channel(&port, (source >> 8) & 0xff, (pixel >> 8) & 0xff, FORMAT_COLOUR_RED + 1) << 8;
     colour |= blend_channel(&port, source & 0xff, pixel & 0xff, FORMAT_COLOUR_RED + 2);
     port_set32(&port, target, 0, colour);
     pixel = port_u32(&port, target, 0);
@@ -465,14 +425,12 @@ uint32_t vertrix_port_render_palette_mix(PORT_SIGNATURE)
     uint32_t palette;
     uint32_t colour;
     port_open(&port, calls, services, globals, entry);
-    source_word =
-        port_u16(&port, port_u32(&port, 0, MIX_SOURCE_TABLE),
-                 palette_index(&port, port_u32(&port, port_u32(&port, 0, PALETTE_SOURCE), 0)) * 2);
+    source_word = port_u16(&port, port_u32(&port, 0, MIX_SOURCE_TABLE),
+                           palette_index(&port, port_u32(&port, port_u32(&port, 0, PALETTE_SOURCE), 0)) * 2);
     target = port_u32(&port, 0, PALETTE_TARGET);
-    target_word = port_u16(&port, port_u32(&port, 0, MIX_TARGET_TABLE),
-                           palette_index(&port, port_u32(&port, target, 0)) * 2);
-    palette = port_u32(&port, port_u32(&port, 0, PALETTE_ENTRIES),
-                       (uint32_t)(int16_t)(source_word + target_word) * 4);
+    target_word =
+        port_u16(&port, port_u32(&port, 0, MIX_TARGET_TABLE), palette_index(&port, port_u32(&port, target, 0)) * 2);
+    palette = port_u32(&port, port_u32(&port, 0, PALETTE_ENTRIES), (uint32_t)(int16_t)(source_word + target_word) * 4);
     port_set32(&port, 0, PALETTE_ENTRY, palette);
     colour = port_u8(&port, port_u16(&port, 0, FORMAT_TINT_RED), palette) << 16;
     colour |= port_u8(&port, port_u16(&port, 0, FORMAT_TINT_GREEN), palette) << 8;
@@ -495,21 +453,18 @@ static uint32_t entry_colour(Port *port, uint32_t entry_bits, uint32_t palette, 
     uint32_t red = entry_bits >> 24;
     uint32_t green = (entry_bits >> 16) & 0xff;
     uint32_t blue = (entry_bits >> 8) & 0xff;
-    if (tinted)
-    {
+    if (tinted) {
         red = (red + port_u16(port, 0, FORMAT_TINT_RED)) >> 1;
         green = (green + port_u16(port, 0, FORMAT_TINT_GREEN)) >> 1;
         blue = (blue + port_u16(port, 0, FORMAT_TINT_BLUE)) >> 1;
     }
-    return (port_u8(port, red, palette) << 16) | (port_u8(port, green, palette) << 8) |
-           port_u8(port, blue, palette);
+    return (port_u8(port, red, palette) << 16) | (port_u8(port, green, palette) << 8) | port_u8(port, blue, palette);
 }
 
 /* The tinted colour of the source pixel's palette entry (0x48ea30 and 0x48ec70). */
 static uint32_t tinted_colour(Port *port)
 {
-    uint32_t entry_bits =
-        port_u32(port, port_u32(port, 0, PALETTE_INDEXES), source_index(port) * 4);
+    uint32_t entry_bits = port_u32(port, port_u32(port, 0, PALETTE_INDEXES), source_index(port) * 4);
     uint32_t palette;
     port_set32(port, 0, FORMAT_ENTRY, entry_bits);
     palette = port_u32(port, port_u32(port, 0, PALETTE_ENTRIES), (entry_bits & 0xff) * 4);
@@ -571,8 +526,7 @@ uint32_t vertrix_port_render_palette_add(PORT_SIGNATURE)
                        port_u8(&port, port_u32(&port, 0, PALETTE_INDEXES), index * 4) * 4);
     port_set32(&port, 0, PALETTE_ENTRY, palette);
     selector = port_u8(&port, index, port_u32(&port, 0, PALETTE_SELECTORS));
-    entry_bits =
-        port_u32(&port, port_u32(&port, port_u32(&port, 0, PALETTE_ENTRY_TABLES), selector * 4), 0);
+    entry_bits = port_u32(&port, port_u32(&port, port_u32(&port, 0, PALETTE_ENTRY_TABLES), selector * 4), 0);
     port_set32(&port, 0, FORMAT_ENTRY, entry_bits);
     port_set32(&port, 0, SATURATE_COLOUR, entry_colour(&port, entry_bits, palette, 0));
     return port_return(&port, saturate_add(&port, port_u32(&port, 0, SATURATE_COLOUR)), entry->edx);
@@ -589,8 +543,7 @@ static uint32_t pixel_entry(Port *port, uint32_t pointer)
 /* The three channel bytes of an entry (bits 24, 16 and 8) mapped through a palette. */
 static uint32_t mapped_colour(Port *port, uint32_t palette, uint32_t entry)
 {
-    return (port_u8(port, palette, entry >> 24) << 16) |
-           (port_u8(port, palette, (entry >> 16) & 0xff) << 8) |
+    return (port_u8(port, palette, entry >> 24) << 16) | (port_u8(port, palette, (entry >> 16) & 0xff) << 8) |
            port_u8(port, palette, (entry >> 8) & 0xff);
 }
 
@@ -604,8 +557,8 @@ uint32_t vertrix_port_render_palette_average(PORT_SIGNATURE)
     source = pixel_entry(&port, PALETTE_SOURCE);
     port_set32(&port, 0, FORMAT_ENTRY, source);
     target = pixel_entry(&port, PALETTE_TARGET) & 0xff;
-    palette = port_u32(&port, port_u32(&port, 0, PALETTE_ENTRIES),
-                       (uint32_t)(int16_t)(((source & 0xff) + target) >> 1) * 4);
+    palette =
+        port_u32(&port, port_u32(&port, 0, PALETTE_ENTRIES), (uint32_t)(int16_t)(((source & 0xff) + target) >> 1) * 4);
     port_set32(&port, 0, PALETTE_ENTRY, palette);
     target = port_u32(&port, 0, PALETTE_TARGET);
     port_set32(&port, target, 0, mapped_colour(&port, palette, source));
@@ -628,11 +581,8 @@ uint32_t vertrix_port_render_palette_halve(PORT_SIGNATURE)
     port_set32(&port, 0, PALETTE_ENTRY, palette);
     other = pixel_entry(&port, PALETTE_TARGET);
     port_set32(&port, 0, TARGET_ENTRY, other);
-    for (shift = 24; shift >= 8; shift -= 8)
-    {
-        colour =
-            (colour << 8) |
-            port_u8(&port, palette, (((source >> shift) & 0xff) + ((other >> shift) & 0xff)) >> 1);
+    for (shift = 24; shift >= 8; shift -= 8) {
+        colour = (colour << 8) | port_u8(&port, palette, (((source >> shift) & 0xff) + ((other >> shift) & 0xff)) >> 1);
     }
     target = port_u32(&port, 0, PALETTE_TARGET);
     port_set32(&port, target, 0, colour);
@@ -646,8 +596,7 @@ uint32_t vertrix_port_render_palette_map(PORT_SIGNATURE)
     uint32_t other;
     uint32_t target;
     port_open(&port, calls, services, globals, entry);
-    palette = port_u32(&port, port_u32(&port, 0, PALETTE_ENTRIES),
-                       (pixel_entry(&port, PALETTE_SOURCE) & 0xff) * 4);
+    palette = port_u32(&port, port_u32(&port, 0, PALETTE_ENTRIES), (pixel_entry(&port, PALETTE_SOURCE) & 0xff) * 4);
     port_set32(&port, 0, PALETTE_ENTRY, palette);
     other = pixel_entry(&port, PALETTE_TARGET);
     port_set32(&port, 0, FORMAT_ENTRY, other);

@@ -3,8 +3,7 @@
 /* libjpeg's jpeg_idct_islow (jidctint.c): the accurate integer inverse DCT of an 8x8 block, with
  * dequantisation, a shortcut for rows and columns whose AC terms are zero, and range limiting. */
 
-enum
-{
+enum {
     CINFO_SAMPLE_RANGE_LIMIT = 0x144,
     CENTERJSAMPLE = 0x80,
     RANGE_MASK = 0x3ff,
@@ -95,69 +94,54 @@ uint32_t vertrix_port_jpeg_idct_8x8_4c4000(PORT_SIGNATURE)
     const uint32_t coef = entry->ebx;
     const uint32_t output_buf = entry->ecx;
     const uint32_t output_col = port_u32(&port, entry->esp, ARGUMENT_OUTPUT_COL);
-    const uint32_t range_limit =
-        port_u32(&port, entry->eax, CINFO_SAMPLE_RANGE_LIMIT) + CENTERJSAMPLE;
+    const uint32_t range_limit = port_u32(&port, entry->eax, CINFO_SAMPLE_RANGE_LIMIT) + CENTERJSAMPLE;
     const uint32_t quant = port_u32(&port, entry->edx, COMPONENT_DCT_TABLE);
     uint32_t workspace[DCTSIZE][DCTSIZE];
 
     /* Pass 1: columns from the input into the workspace. */
-    for (unsigned column = 0; column < DCTSIZE && !port.env.failed; column++)
-    {
+    for (unsigned column = 0; column < DCTSIZE && !port.env.failed; column++) {
         uint32_t in[DCTSIZE];
         int ac = 0;
-        for (unsigned row = 1; row < DCTSIZE; row++)
-        {
+        for (unsigned row = 1; row < DCTSIZE; row++) {
             ac |= port_u16(&port, coef, (row * DCTSIZE + column) * 2) != 0;
         }
-        for (unsigned row = 0; row < DCTSIZE; row++)
-        {
+        for (unsigned row = 0; row < DCTSIZE; row++) {
             const unsigned at = row * DCTSIZE + column;
-            in[row] = (uint32_t)(int32_t)(int16_t)port_u16(&port, coef, at * 2) *
-                      port_u32(&port, quant, at * 4);
-            if (!ac)
-            {
+            in[row] = (uint32_t)(int32_t)(int16_t)port_u16(&port, coef, at * 2) * port_u32(&port, quant, at * 4);
+            if (!ac) {
                 break;
             }
         }
-        if (!ac)
-        {
-            for (unsigned row = 0; row < DCTSIZE; row++)
-            {
+        if (!ac) {
+            for (unsigned row = 0; row < DCTSIZE; row++) {
                 workspace[row][column] = in[0] << PASS1_BITS;
             }
             continue;
         }
         uint32_t out[DCTSIZE];
         idct8(in, out);
-        for (unsigned row = 0; row < DCTSIZE; row++)
-        {
+        for (unsigned row = 0; row < DCTSIZE; row++) {
             workspace[row][column] = descale(out[row], CONST_BITS - PASS1_BITS);
         }
     }
 
     /* Pass 2: the workspace's rows to the output. */
     uint32_t outptr = 0;
-    for (unsigned row = 0; row < DCTSIZE && !port.env.failed; row++)
-    {
+    for (unsigned row = 0; row < DCTSIZE && !port.env.failed; row++) {
         const uint32_t *ws = workspace[row];
         outptr = port_u32(&port, output_buf, row * 4) + output_col;
-        if ((ws[1] | ws[2] | ws[3] | ws[4] | ws[5] | ws[6] | ws[7]) == 0)
-        {
-            const uint32_t value =
-                port_u8(&port, range_limit, descale(ws[0], PASS1_BITS + 3) & RANGE_MASK);
-            for (unsigned column = 0; column < DCTSIZE; column++)
-            {
+        if ((ws[1] | ws[2] | ws[3] | ws[4] | ws[5] | ws[6] | ws[7]) == 0) {
+            const uint32_t value = port_u8(&port, range_limit, descale(ws[0], PASS1_BITS + 3) & RANGE_MASK);
+            for (unsigned column = 0; column < DCTSIZE; column++) {
                 port_set8(&port, outptr, column, value);
             }
             continue;
         }
         uint32_t out[DCTSIZE];
         idct8(ws, out);
-        for (unsigned column = 0; column < DCTSIZE; column++)
-        {
+        for (unsigned column = 0; column < DCTSIZE; column++) {
             port_set8(&port, outptr, column,
-                      port_u8(&port, range_limit,
-                              descale(out[column], CONST_BITS + PASS1_BITS + 3) & RANGE_MASK));
+                      port_u8(&port, range_limit, descale(out[column], CONST_BITS + PASS1_BITS + 3) & RANGE_MASK));
         }
     }
     return port_return(&port, entry->esp - WORKSPACE_END, outptr);

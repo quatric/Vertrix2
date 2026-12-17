@@ -1,7 +1,6 @@
 #include "rtlsingledivides.h"
 
-enum
-{
+enum {
     SIGN = 0x80000000u,
     INFINITY_BITS = 0x7f800000u,
     BIAS = 0x7f,
@@ -41,14 +40,11 @@ uint32_t vertrix_port_rtl_single_divide_4d8227(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t a = entry->eax;
     const uint32_t b = entry->edx;
-    if ((b << 1) == 0)
-    {
-        const uint32_t reported =
-            port_call(&port, FLOAT_ERROR, DIVIDE_BY_ZERO_CODE, b << 1, entry->ebx, entry->ecx);
+    if ((b << 1) == 0) {
+        const uint32_t reported = port_call(&port, FLOAT_ERROR, DIVIDE_BY_ZERO_CODE, b << 1, entry->ebx, entry->ecx);
         return port_return(&port, (reported & SIGN) | INFINITY_BITS, vertrix_lift_edx);
     }
-    if ((a << 1) == 0)
-    {
+    if ((a << 1) == 0) {
         return port_return(&port, 0, b << 1);
     }
     /* ecx's bit 31 the result's sign; its second byte becomes the exponent. */
@@ -57,12 +53,10 @@ uint32_t vertrix_port_rtl_single_divide_4d8227(PORT_SIGNATURE)
     const uint8_t exponent_b = (uint8_t)((b >> 23) - BIAS);
     const int difference = (int8_t)(uint8_t)((a >> 23) - BIAS) - (int8_t)exponent_b;
     const uint32_t working = (b << 9) | exponent_b;
-    if (difference > 127)
-    {
+    if (difference > 127) {
         return overflow(&port, sign, working);
     }
-    if (difference < -128 || (int8_t)(uint8_t)difference <= -127)
-    {
+    if (difference < -128 || (int8_t)(uint8_t)difference <= -127) {
         return port_return(&port, 0, working);
     }
     uint8_t exponent = (uint8_t)(difference + BIAS);
@@ -70,19 +64,16 @@ uint32_t vertrix_port_rtl_single_divide_4d8227(PORT_SIGNATURE)
     const uint64_t dividend = (uint64_t)(mantissa(a) >> 1) << 32;
     uint32_t quotient = (uint32_t)(dividend / divisor);
     const uint32_t remainder = (uint32_t)(dividend % divisor);
-    if ((quotient & SIGN) == 0)
-    {
+    if ((quotient & SIGN) == 0) {
         quotient <<= 1;
         exponent--;
     }
     const uint32_t round = (quotient >> 7) & 1;
     quotient = (uint32_t)((int32_t)quotient >> 8);
     const uint32_t rounded = quotient + round;
-    if (rounded < quotient)
-    {
+    if (rounded < quotient) {
         exponent++;
-        if (exponent == 0)
-        {
+        if (exponent == 0) {
             sign = (sign & 0xffff00ffu) | ((uint32_t)exponent << 8);
             return overflow(&port, sign, remainder);
         }

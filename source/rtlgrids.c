@@ -2,9 +2,8 @@
 
 /* Control colour messages, brush set-up and board column settling. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -15,10 +14,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * (0x4dc030 of 0x5c5c28) +4 and +8, answering the record's +4, or 0x4cf850 when it declines. */
 uint32_t vertrix_port_rtl_control_colour_4d73b0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x14
-    };
+    enum { BELOW = 0x14 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 0xc;
@@ -32,14 +28,11 @@ uint32_t vertrix_port_rtl_control_colour_4d73b0(PORT_SIGNATURE)
     port_set32(&port, entry->esp - 4, 0, entry->esi);
     port_set32(&port, entry->esp - 8, 0, entry->edi);
     port_set32(&port, ebp, 0, entry->ebp);
-    eax =
-        port_call_with(&port, 0x4d1e50, control, ebp - 8, control, entry->ecx, self, message, ebp);
-    if (eax != 0)
-    {
+    eax = port_call_with(&port, 0x4d1e50, control, ebp - 8, control, entry->ecx, self, message, ebp);
+    if (eax != 0) {
         return port_return(&port, port_u32(&port, ebp, -8), vertrix_lift_edx);
     }
-    record = port_call_with(&port, 0x4dc030, 0x5c5c28, 0x4ccc40, control, entry->ecx, self, message,
-                            ebp);
+    record = port_call_with(&port, 0x4dc030, 0x5c5c28, 0x4ccc40, control, entry->ecx, self, message, ebp);
     port_set32(&port, ebp, -4, record);
     eax = control != 0 ? port_u32(&port, control, 0x1c) : 0;
     args[0] = port_u32(&port, message, 4);
@@ -47,12 +40,9 @@ uint32_t vertrix_port_rtl_control_colour_4d73b0(PORT_SIGNATURE)
     args[2] = entry->ecx;
     args[3] = port_u32(&port, record, 4);
     args[4] = port_u32(&port, record, 8);
-    eax = call_frame(&port, 0x4d2540, eax, vertrix_lift_edx, control, entry->ecx, self, message,
-                     ebp, args, 5);
-    if (eax == 0)
-    {
-        eax = port_call_with(&port, 0x4cf850, self, vertrix_lift_edx, control, entry->ecx, self,
-                             message, ebp);
+    eax = call_frame(&port, 0x4d2540, eax, vertrix_lift_edx, control, entry->ecx, self, message, ebp, args, 5);
+    if (eax == 0) {
+        eax = port_call_with(&port, 0x4cf850, self, vertrix_lift_edx, control, entry->ecx, self, message, ebp);
         return port_return(&port, eax, vertrix_lift_edx);
     }
     return port_return(&port, port_u32(&port, port_u32(&port, ebp, -4), 4), vertrix_lift_edx);
@@ -64,10 +54,7 @@ uint32_t vertrix_port_rtl_control_colour_4d73b0(PORT_SIGNATURE)
  * background (fifth, the stock 8 by 0x4f19e0 when -1) set by 0x4f18a8. eax 1, or 0 when not. */
 uint32_t vertrix_port_rtl_control_brush_4d2540(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0xc
-    };
+    enum { BELOW = 0xc };
     Port port;
     uint8_t stack[BELOW + 8 + 20];
     uint32_t esp = entry->esp - 0xc;
@@ -80,48 +67,42 @@ uint32_t vertrix_port_rtl_control_brush_4d2540(PORT_SIGNATURE)
     port_open_arguments(&port, stack, calls, services, globals, entry, BELOW, 5);
     context = port_u32(&port, entry->esp, 4);
     kind = port_u32(&port, entry->esp, 0xc);
-    if (context == 0)
-    {
+    if (context == 0) {
         return port_return(&port, 0, entry->edx);
     }
-    if (port_u32(&port, entry->esp, 0x10) == 0 || kind == 1 || kind == 0 || kind == 5)
-    {
+    if (port_u32(&port, entry->esp, 0x10) == 0 || kind == 1 || kind == 0 || kind == 5) {
         return port_return(&port, 0, entry->edx);
     }
-    if (kind == 2)
-    {
+    if (kind == 2) {
         args[0] = port_u32(&port, entry->esp, 8);
         args[1] = 2;
-        eax = call_frame(&port, 0x4dc290, 2, entry->edx, entry->ebx, entry->ecx, entry->esi,
-                         entry->edi, entry->ebp, args, 2);
+        eax = call_frame(&port, 0x4dc290, 2, entry->edx, entry->ebx, entry->ecx, entry->esi, entry->edi, entry->ebp,
+                         args, 2);
         edx = vertrix_lift_edx;
-        if (eax == 0)
-        {
+        if (eax == 0) {
             return port_return(&port, 0, edx);
         }
     }
     args[0] = port_u32(&port, entry->esp, 0x10);
     args[1] = 0xc;
     args[2] = esp;
-    eax = call_frame(&port, 0x4f180c, esp, edx, entry->ebx, entry->ecx, entry->esi, entry->edi,
-                     entry->ebp, args, 3);
+    eax = call_frame(&port, 0x4f180c, esp, edx, entry->ebx, entry->ecx, entry->esi, entry->edi, entry->ebp, args, 3);
     args[0] = context;
     args[1] = port_u32(&port, esp, 4);
-    eax = call_frame(&port, 0x4f1880, eax, vertrix_lift_edx, entry->ebx, entry->ecx, entry->esi,
-                     entry->edi, entry->ebp, args, 2);
+    eax = call_frame(&port, 0x4f1880, eax, vertrix_lift_edx, entry->ebx, entry->ecx, entry->esi, entry->edi, entry->ebp,
+                     args, 2);
     background = port_u32(&port, entry->esp, 0x14);
-    if (background == 0xffffffffu)
-    {
+    if (background == 0xffffffffu) {
         args[0] = 8;
-        background = call_frame(&port, 0x4f19e0, eax, vertrix_lift_edx, entry->ebx, entry->ecx,
-                                entry->esi, entry->edi, entry->ebp, args, 1);
+        background = call_frame(&port, 0x4f19e0, eax, vertrix_lift_edx, entry->ebx, entry->ecx, entry->esi, entry->edi,
+                                entry->ebp, args, 1);
         eax = background;
         port_set32(&port, entry->esp, 0x14, background);
     }
     args[0] = context;
     args[1] = background;
-    call_frame(&port, 0x4f18a8, eax, vertrix_lift_edx, entry->ebx, entry->ecx, entry->esi,
-               entry->edi, entry->ebp, args, 2);
+    call_frame(&port, 0x4f18a8, eax, vertrix_lift_edx, entry->ebx, entry->ecx, entry->esi, entry->edi, entry->ebp, args,
+               2);
     return port_return(&port, 1, vertrix_lift_edx);
 }
 
@@ -130,10 +111,7 @@ uint32_t vertrix_port_rtl_control_brush_4d2540(PORT_SIGNATURE)
  * the empty cells (0xff) below it, leaving its place empty. edx kept. */
 uint32_t vertrix_port_board_settle_432980(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x128
-    };
+    enum { BELOW = 0x128 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -149,40 +127,32 @@ uint32_t vertrix_port_board_settle_432980(PORT_SIGNATURE)
     port_set32(&port, ebp, -0xc, entry->edx);
     port_set32(&port, ebp, -0x10, entry->esi);
     port_set32(&port, ebp, -0x14, entry->edi);
-    eax = port_call_with(&port, 0x4328e0, board, marks, entry->ebx, board, entry->esi, entry->edi,
-                         ebp);
-    if (eax == 0)
-    {
+    eax = port_call_with(&port, 0x4328e0, board, marks, entry->ebx, board, entry->esi, entry->edi, ebp);
+    if (eax == 0) {
         return port_return(&port, eax, entry->edx);
     }
     column = board;
     offset = 0;
     port_set32(&port, ebp, -0x20, column);
     port_set32(&port, ebp, -0x24, offset);
-    do
-    {
+    do {
         int32_t row;
         uint32_t cell = column + 0xb;
         uint32_t edi = offset + 0x2c;
         eax = column;
         port_set32(&port, ebp, -0x1c, column);
         port_set32(&port, ebp, -0x18, column);
-        for (row = 0xb; row >= 0 && !port.env.failed; row--, edi -= 4, cell--)
-        {
-            if (port_u32(&port, marks, edi) != 1)
-            {
+        for (row = 0xb; row >= 0 && !port.env.failed; row--, edi -= 4, cell--) {
+            if (port_u32(&port, marks, edi) != 1) {
                 continue;
             }
             eax = (uint32_t)row + 1;
-            if ((int32_t)eax < 0xd)
-            {
+            if ((int32_t)eax < 0xd) {
                 uint32_t place = column + eax;
-                while (port_u8(&port, place, 0) == 0xff && !port.env.failed)
-                {
+                while (port_u8(&port, place, 0) == 0xff && !port.env.failed) {
                     eax++;
                     place++;
-                    if ((int32_t)eax >= 0xd)
-                    {
+                    if ((int32_t)eax >= 0xd) {
                         break;
                     }
                 }

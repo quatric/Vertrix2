@@ -18,7 +18,8 @@ void vertrix_wii_input_shutdown(void)
     /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
      * still deliver events for it, which crashes in libogc's __wpad_eventCB.
      * Disconnect the remotes first and let their events drain. */
-    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++)
+        WPAD_Disconnect(ch);
     usleep(300000);
     INPUT_Shutdown();
 }
@@ -32,15 +33,12 @@ VertrixWiiActions vertrix_wii_input_poll(void)
     u32 down, left, right, up, below;
     INPUT_Update();
     down = INPUT_ButtonsDown();
-    if (strcmp(INPUT_Source(), "Wiimote") == 0)
-    {
+    if (strcmp(INPUT_Source(), "Wiimote") == 0) {
         left = WPAD_BUTTON_UP;
         right = WPAD_BUTTON_DOWN;
         up = WPAD_BUTTON_RIGHT;
         below = WPAD_BUTTON_LEFT;
-    }
-    else
-    {
+    } else {
         left = WPAD_BUTTON_LEFT;
         right = WPAD_BUTTON_RIGHT;
         up = WPAD_BUTTON_UP;

@@ -1,8 +1,7 @@
 #include "ui_slide_setup.h"
 #include "guest_bytes.h"
 
-enum
-{
+enum {
     CENTER_X = 0xe,
     START_X = 0x10,
     STEP_X = 0x12,
@@ -27,8 +26,7 @@ enum
 
 int vertrix_ui_slide_from_below(uint8_t *actor, size_t size)
 {
-    if (!actor || size < VERTRIX_SLIDE_STORAGE_SIZE)
-    {
+    if (!actor || size < VERTRIX_SLIDE_STORAGE_SIZE) {
         return 0;
     }
     vertrix_guest_set16(actor, STEP_X, SLIDE_STEP);
@@ -40,11 +38,10 @@ int vertrix_ui_slide_from_below(uint8_t *actor, size_t size)
     return 1;
 }
 
-int vertrix_ui_slide_sideways(uint8_t *actor, size_t size, uint32_t mode, int32_t distance,
-                              int32_t offset, uint16_t screen_width)
+int vertrix_ui_slide_sideways(uint8_t *actor, size_t size, uint32_t mode, int32_t distance, int32_t offset,
+                              uint16_t screen_width)
 {
-    if (!actor || size < VERTRIX_SLIDE_STORAGE_SIZE)
-    {
+    if (!actor || size < VERTRIX_SLIDE_STORAGE_SIZE) {
         return 0;
     }
     uint16_t y = vertrix_guest_get16(actor, CENTER_Y);
@@ -52,12 +49,9 @@ int vertrix_ui_slide_sideways(uint8_t *actor, size_t size, uint32_t mode, int32_
     vertrix_guest_set16(actor, TARGET_Y, y);
     vertrix_guest_set16(actor, START_X, vertrix_guest_get16(actor, CENTER_X));
     uint32_t x;
-    if (mode == 1)
-    {
+    if (mode == 1) {
         x = (uint32_t)(-distance) - EDGE_MARGIN + (uint32_t)offset;
-    }
-    else
-    {
+    } else {
         x = (uint32_t)screen_width + EDGE_MARGIN + (uint32_t)offset;
     }
     vertrix_guest_set16(actor, CENTER_X, (uint16_t)x);
@@ -69,8 +63,7 @@ int vertrix_ui_slide_sideways(uint8_t *actor, size_t size, uint32_t mode, int32_
 
 int vertrix_ui_slide_from_above(uint8_t *actor, size_t size)
 {
-    if (!actor || size < VERTRIX_SLIDE_STORAGE_SIZE)
-    {
+    if (!actor || size < VERTRIX_SLIDE_STORAGE_SIZE) {
         return 0;
     }
     vertrix_guest_set16(actor, STEP_X, SLIDE_STEP);
@@ -90,12 +83,10 @@ static int16_t signed_word(const uint8_t *actor, size_t offset)
     return (int16_t)vertrix_guest_get16(actor, offset);
 }
 
-int vertrix_ui_center_on_anchor(uint8_t *actor, size_t size,
-                                const VertrixResourceDimensions *descriptor,
+int vertrix_ui_center_on_anchor(uint8_t *actor, size_t size, const VertrixResourceDimensions *descriptor,
                                 uint8_t screen_unscaled, uint8_t screen_mode)
 {
-    if (!actor || size < VERTRIX_CENTER_STORAGE_SIZE)
-    {
+    if (!actor || size < VERTRIX_CENTER_STORAGE_SIZE) {
         return 0;
     }
     VertrixResourceDimensions fallback = {vertrix_guest_get16(actor, FALLBACK_WIDTH),
@@ -103,8 +94,8 @@ int vertrix_ui_center_on_anchor(uint8_t *actor, size_t size,
     int32_t width = 0;
     int32_t height = 0;
     vertrix_resource_measure_state(descriptor, fallback, vertrix_guest_get8(actor, OBJECT_MODE),
-                                   vertrix_guest_get8(actor, SCREEN_OVERRIDE), screen_unscaled,
-                                   screen_mode, &width, &height);
+                                   vertrix_guest_get8(actor, SCREEN_OVERRIDE), screen_unscaled, screen_mode, &width,
+                                   &height);
     int32_t x = signed_word(actor, ANCHOR_X) - (int32_t)((uint32_t)width >> 1);
     vertrix_guest_set16(actor, CENTER_X, (uint16_t)x);
     int32_t y = signed_word(actor, ANCHOR_Y) - (int32_t)((uint32_t)height >> 1);

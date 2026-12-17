@@ -4,8 +4,7 @@
  * scaled DCT size and, when its method changes, builds the component's multiplier table from its
  * quantisation table. */
 
-enum
-{
+enum {
     CINFO_ERR = 0,
     CINFO_NUM_COMPONENTS = 0x24,
     CINFO_DCT_METHOD = 0x48,
@@ -60,41 +59,33 @@ uint32_t vertrix_port_jpeg_idct_start_pass_4bb870(PORT_SIGNATURE)
     uint32_t ebx = entry->ebx;
     uint32_t ecx = entry->ecx;
 
-    for (uint32_t ci = 0;
-         (int32_t)ci < (int32_t)port_u32(&port, cinfo, CINFO_NUM_COMPONENTS) && !port.env.failed;
-         ci++, component += COMPONENT_BYTES)
-    {
+    for (uint32_t ci = 0; (int32_t)ci < (int32_t)port_u32(&port, cinfo, CINFO_NUM_COMPONENTS) && !port.env.failed;
+         ci++, component += COMPONENT_BYTES) {
         const uint32_t slot = idct + ci * 4;
-        switch (port_u32(&port, component, COMPONENT_DCT_SCALED_SIZE))
-        {
-            case 1:
-                method_ptr = IDCT_1X1;
-                break;
-            case 2:
-                method_ptr = IDCT_2X2;
-                break;
-            case 4:
-                method_ptr = IDCT_4X4;
-                break;
-            case 8:
-                if (port_u32(&port, cinfo, CINFO_DCT_METHOD) == JDCT_ISLOW)
-                {
-                    method_ptr = IDCT_ISLOW;
-                }
-                else
-                {
-                    port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE,
-                               JERR_NOT_COMPILED);
-                    error_exit(&port, cinfo, ebx, ecx);
-                }
-                break;
-            default:
-                port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE,
-                           JERR_BAD_DCTSIZE);
-                port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM,
-                           port_u32(&port, component, COMPONENT_DCT_SCALED_SIZE));
+        switch (port_u32(&port, component, COMPONENT_DCT_SCALED_SIZE)) {
+        case 1:
+            method_ptr = IDCT_1X1;
+            break;
+        case 2:
+            method_ptr = IDCT_2X2;
+            break;
+        case 4:
+            method_ptr = IDCT_4X4;
+            break;
+        case 8:
+            if (port_u32(&port, cinfo, CINFO_DCT_METHOD) == JDCT_ISLOW) {
+                method_ptr = IDCT_ISLOW;
+            } else {
+                port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE, JERR_NOT_COMPILED);
                 error_exit(&port, cinfo, ebx, ecx);
-                break;
+            }
+            break;
+        default:
+            port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_CODE, JERR_BAD_DCTSIZE);
+            port_set32(&port, port_u32(&port, cinfo, CINFO_ERR), ERR_MSG_PARM,
+                       port_u32(&port, component, COMPONENT_DCT_SCALED_SIZE));
+            error_exit(&port, cinfo, ebx, ecx);
+            break;
         }
         port_set32(&port, slot, IDCT_INVERSE_DCT, method_ptr);
         eax = method_ptr;
@@ -103,20 +94,16 @@ uint32_t vertrix_port_jpeg_idct_start_pass_4bb870(PORT_SIGNATURE)
 
         /* Components not needed in this scan, and those whose method is unchanged, keep their
          * table; so does one without a quantisation table yet. */
-        if (port_u32(&port, component, COMPONENT_NEEDED) == 0 ||
-            port_u32(&port, slot, IDCT_CUR_METHOD) == method)
-        {
+        if (port_u32(&port, component, COMPONENT_NEEDED) == 0 || port_u32(&port, slot, IDCT_CUR_METHOD) == method) {
             continue;
         }
         const uint32_t qtbl = port_u32(&port, component, COMPONENT_QUANT_TABLE);
-        if (qtbl == 0)
-        {
+        if (qtbl == 0) {
             continue;
         }
         port_set32(&port, slot, IDCT_CUR_METHOD, method);
         const uint32_t table = port_u32(&port, component, COMPONENT_DCT_TABLE);
-        for (uint32_t i = 0; i < DCTSIZE2 && !port.env.failed; i++)
-        {
+        for (uint32_t i = 0; i < DCTSIZE2 && !port.env.failed; i++) {
             port_set32(&port, table, i * 4, port_u16(&port, qtbl, i * 2));
         }
         eax = qtbl + DCTSIZE2 * 2;

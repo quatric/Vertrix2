@@ -2,8 +2,7 @@
 
 #include "actor_storage.h"
 
-enum
-{
+enum {
     DWORD_WIDTH = 4,
     POINTERS = 0x4f5f90,
     INTEGERS = 0x4f5fa4,
@@ -34,8 +33,7 @@ enum
     SECOND_PASS = 0x200
 };
 
-typedef struct Tables
-{
+typedef struct Tables {
     const VertrixCalls *calls;
     const VertrixFactoryServices *services;
     uint32_t eax, edx, ebx, ecx;
@@ -55,8 +53,7 @@ static uint32_t read_at(Tables *t, uint32_t handle, size_t offset)
     size_t size;
     uint32_t value = 0;
     if (!t->services->resolve(handle, &storage, &size, t->services->context) ||
-        !vertrix_actor_storage_read(storage, size, offset, DWORD_WIDTH, &value))
-    {
+        !vertrix_actor_storage_read(storage, size, offset, DWORD_WIDTH, &value)) {
         t->ok = 0;
     }
     return value;
@@ -67,8 +64,7 @@ static void write_at(Tables *t, uint32_t handle, size_t offset, uint32_t value)
     void *storage;
     size_t size;
     if (!t->services->resolve(handle, &storage, &size, t->services->context) ||
-        !vertrix_actor_storage_write(storage, size, offset, DWORD_WIDTH, value))
-    {
+        !vertrix_actor_storage_write(storage, size, offset, DWORD_WIDTH, value)) {
         t->ok = 0;
     }
 }
@@ -90,8 +86,7 @@ static void scaled_entry(Tables *t, uint32_t offset, uint32_t sign, uint32_t add
     t->ebx = 0;
     t->ecx = SCALE_HIGH;
     helper(t, MULTIPLY);
-    if (swapped)
-    {
+    if (swapped) {
         t->ecx = t->eax;
         t->ebx = t->edx;
         t->eax = sign;
@@ -102,9 +97,7 @@ static void scaled_entry(Tables *t, uint32_t offset, uint32_t sign, uint32_t add
         t->edx = t->ebx;
         t->ebx = low;
         t->ecx = high;
-    }
-    else
-    {
+    } else {
         low = t->eax;
         t->ecx = t->edx;
         t->eax = sign;
@@ -158,65 +151,55 @@ static void window_entry(Tables *t, uint32_t index, uint32_t divisor, uint32_t a
     write_at(t, array, (size_t)slot * DWORD_WIDTH, t->eax);
 }
 
-int vertrix_window_tables(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                          uint32_t sign, uint32_t ebx, uint32_t ecx)
+int vertrix_window_tables(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t sign,
+                          uint32_t ebx, uint32_t ecx)
 {
     Tables tables = {calls, services, sign, 0, ebx, ecx, 1};
     Tables *t = &tables;
     uint32_t value = 0u - sign, address = TABLE_START, offset = 0;
     int32_t row = 0, mirror;
     t->edx = 0;
-    for (uint32_t k = 0; k < WINDOW_ARRAYS && t->ok; k++)
-    {
+    for (uint32_t k = 0; k < WINDOW_ARRAYS && t->ok; k++) {
         uint32_t count = FIRST_COUNT >> k, divisor = FIRST_DIVISOR >> k;
         uint32_t array = read_at(t, VERTRIX_WINDOW_SOURCE, k * DWORD_WIDTH);
         t->ecx = (t->ecx & ~0xffu) | k;
         t->edx = k;
-        for (uint32_t i = 0; i < count && t->ok; i++)
-        {
+        for (uint32_t i = 0; i < count && t->ok; i++) {
             window_entry(t, i, divisor, array, i);
             t->edx = array + i * DWORD_WIDTH;
         }
         t->edx = k + 1;
     }
-    for (row = 0; row < (int32_t)FIRST_PASS && t->ok; row++)
-    {
-        if (address < TABLE_LIMIT)
-        {
+    for (row = 0; row < (int32_t)FIRST_PASS && t->ok; row++) {
+        if (address < TABLE_LIMIT) {
             scaled_entry(t, offset, value, address, 0);
         }
         t->ecx = WRAP_EVERY;
         t->edx = (uint32_t)row % WRAP_EVERY;
-        if (t->edx == WRAP_REMAINDER)
-        {
+        if (t->edx == WRAP_REMAINDER) {
             address -= WRAP_BACK;
         }
         t->ecx = SIGN_EVERY;
         t->edx = (uint32_t)row % SIGN_EVERY;
-        if (t->edx == SIGN_REMAINDER)
-        {
+        if (t->edx == SIGN_REMAINDER) {
             value = 0u - value;
         }
         offset += DWORD_WIDTH;
         address += ROW_STEP;
     }
     offset = FIRST_PASS * DWORD_WIDTH;
-    for (mirror = FIRST_PASS; mirror < (int32_t)SECOND_PASS && t->ok; mirror++)
-    {
-        if (address < TABLE_LIMIT)
-        {
+    for (mirror = FIRST_PASS; mirror < (int32_t)SECOND_PASS && t->ok; mirror++) {
+        if (address < TABLE_LIMIT) {
             scaled_entry(t, offset, value, address, 1);
         }
         t->ecx = WRAP_EVERY;
         t->edx = (uint32_t)mirror % WRAP_EVERY;
-        if (t->edx == WRAP_REMAINDER)
-        {
+        if (t->edx == WRAP_REMAINDER) {
             address -= WRAP_BACK;
         }
         t->ecx = SIGN_EVERY;
         t->edx = (uint32_t)mirror % SIGN_EVERY;
-        if (t->edx == SIGN_REMAINDER)
-        {
+        if (t->edx == SIGN_REMAINDER) {
             value = 0u - value;
         }
         offset -= DWORD_WIDTH;

@@ -5,8 +5,7 @@
 #define VERTRIX_SCENE_SLOTS 486
 /* Original board collections in address order: +0x220, +0x87c, +0x988,
  * +0x9e8, +0xa2c, +0x324, +0xbdc. Handles identify runtime objects. */
-typedef struct
-{
+typedef struct {
     uint32_t slots[VERTRIX_SCENE_SLOTS];
     uint32_t active;
     uint32_t extra;
@@ -24,16 +23,13 @@ typedef struct
  * Operation is the original method address, or 0 for virtual update +4.
  * Object is its handle; board-level calls use board_handle. Value preserves
  * original EDX where meaningful. Callback must preserve object ownership. */
-typedef void (*VertrixSceneDispatch)(uint32_t operation, uint32_t object, uint32_t value,
-                                     void *context);
+typedef void (*VertrixSceneDispatch)(uint32_t operation, uint32_t object, uint32_t value, void *context);
 /* Exact board update tail 0x42fc56..0x42fd81. Collection entries are read as
  * reached so earlier object updates can change later entries. No allocation.
  * Applies the original ten flag resets after list finalization. Does not
  * implement preceding descent/effect logic or object/layout/list methods. */
-int vertrix_scene_update(VertrixScene *scene, uint32_t board_handle, VertrixSceneDispatch dispatch,
-                         void *context);
-typedef struct
-{
+int vertrix_scene_update(VertrixScene *scene, uint32_t board_handle, VertrixSceneDispatch dispatch, void *context);
+typedef struct {
     int16_t x, y;
     uint8_t mode;
     int32_t measured_width, measured_height;
@@ -47,6 +43,6 @@ typedef struct
 typedef VertrixSceneObject *(*VertrixSceneResolve)(uint32_t object, void *context);
 /* Original 0x430930: complete positioning. An unresolved nonzero handle returns
  * 0 after any earlier objects have been positioned. */
-int vertrix_scene_layout(const VertrixScene *scene, int16_t origin_x, int16_t origin_y,
-                         VertrixSceneResolve resolve, void *context);
+int vertrix_scene_layout(const VertrixScene *scene, int16_t origin_x, int16_t origin_y, VertrixSceneResolve resolve,
+                         void *context);
 #endif

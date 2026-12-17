@@ -3,8 +3,7 @@
 /* libjpeg's h2v2_merged_upsample (jdmerge.c): makes two RGB output rows from two luma rows and
  * one row of each chroma component, sharing each chroma pair between four pixels. */
 
-enum
-{
+enum {
     CINFO_OUTPUT_WIDTH = 0x70,
     CINFO_SAMPLE_RANGE_LIMIT = 0x144,
     CINFO_UPSAMPLE = 0x1c4,
@@ -16,8 +15,7 @@ enum
     SCALEBITS = 16
 };
 
-typedef struct Chroma
-{
+typedef struct Chroma {
     uint32_t red;
     uint32_t green;
     uint32_t blue;
@@ -32,17 +30,16 @@ static Chroma chroma(Port *port, uint32_t upsample, uint32_t cb, uint32_t cr)
 {
     Chroma c;
     c.red = table(port, upsample, UPSAMPLE_CR_R, cr);
-    c.green = (uint32_t)((int32_t)(table(port, upsample, UPSAMPLE_CB_G, cb) +
-                                   table(port, upsample, UPSAMPLE_CR_G, cr)) >>
-                         SCALEBITS);
+    c.green =
+        (uint32_t)((int32_t)(table(port, upsample, UPSAMPLE_CB_G, cb) + table(port, upsample, UPSAMPLE_CR_G, cr)) >>
+                   SCALEBITS);
     c.blue = table(port, upsample, UPSAMPLE_CB_B, cb);
     return c;
 }
 
 /* Writes one pixel for luma y. Returns the last index into the range table, which the original
  * leaves in eax. */
-static uint32_t put_pixel(Port *port, uint32_t range_limit, uint32_t out, uint32_t y,
-                          const Chroma *c)
+static uint32_t put_pixel(Port *port, uint32_t range_limit, uint32_t out, uint32_t y, const Chroma *c)
 {
     port_set8(port, out, 0, port_u8(port, range_limit, y + c->red));
     port_set8(port, out, 1, port_u8(port, range_limit, y + c->green));
@@ -73,11 +70,8 @@ uint32_t vertrix_port_jpeg_h2v2_merged_upsample_4c2000(PORT_SIGNATURE)
     uint32_t outptr0 = port_u32(&port, output_buf, 0);
     uint32_t outptr1 = port_u32(&port, output_buf, 4);
 
-    for (uint32_t col = port_u32(&port, cinfo, CINFO_OUTPUT_WIDTH) >> 1;
-         col != 0 && !port.env.failed; col--)
-    {
-        const Chroma c =
-            chroma(&port, upsample, port_u8(&port, inptr1, 0), port_u8(&port, inptr2, 0));
+    for (uint32_t col = port_u32(&port, cinfo, CINFO_OUTPUT_WIDTH) >> 1; col != 0 && !port.env.failed; col--) {
+        const Chroma c = chroma(&port, upsample, port_u8(&port, inptr1, 0), port_u8(&port, inptr2, 0));
         inptr1++;
         inptr2++;
         put_pixel(&port, range_limit, outptr0, port_u8(&port, inptr00, 0), &c);
@@ -90,8 +84,7 @@ uint32_t vertrix_port_jpeg_h2v2_merged_upsample_4c2000(PORT_SIGNATURE)
         outptr1 += 6;
     }
 
-    if ((port_u8(&port, cinfo, CINFO_OUTPUT_WIDTH) & 1) == 0)
-    {
+    if ((port_u8(&port, cinfo, CINFO_OUTPUT_WIDTH) & 1) == 0) {
         return port_return(&port, cinfo, range_limit);
     }
     const Chroma c = chroma(&port, upsample, port_u8(&port, inptr1, 0), port_u8(&port, inptr2, 0));

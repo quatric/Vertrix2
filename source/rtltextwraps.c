@@ -1,7 +1,6 @@
 #include "rtltextwraps.h"
 
-enum
-{
+enum {
     /* The frame below the return slot: the one-character and the space strings (AnsiString
      * locals whose addresses the string routines take) and the width and height 0x440610 measures
      * into, at the original's offsets from its ebp (entry->esp - 4). */
@@ -58,8 +57,7 @@ enum
     MEASURE = 0x440610
 };
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t frame;
     uint32_t object;
@@ -170,8 +168,7 @@ uint32_t vertrix_port_text_wrap_4b25b0(PORT_SIGNATURE)
     port_set32(&port, object, FIELD_FLAG_C, port_u32(&port, entry->esp, ARGUMENT_FLAG_C));
 
     uint32_t length = 0;
-    while (port_u8(&port, text + length, 0) != 0 && !port.env.failed)
-    {
+    while (port_u8(&port, text + length, 0) != 0 && !port.env.failed) {
         length++;
     }
     port_set8(&port, object, FIELD_LINES, 0);
@@ -179,14 +176,11 @@ uint32_t vertrix_port_text_wrap_4b25b0(PORT_SIGNATURE)
 
     /* Skip the leading spaces of the object's copy (its end compared as an address). */
     uint32_t position = 0;
-    if (length != 0)
-    {
+    if (length != 0) {
         const uint32_t data = port_u32(&port, object + FIELD_TEXT, 0);
-        for (uint32_t at = data; port_u8(&port, at, 0) == SPACE && !port.env.failed;)
-        {
+        for (uint32_t at = data; port_u8(&port, at, 0) == SPACE && !port.env.failed;) {
             position++;
-            if (++at >= data + length)
-            {
+            if (++at >= data + length) {
                 break;
             }
         }
@@ -195,29 +189,24 @@ uint32_t vertrix_port_text_wrap_4b25b0(PORT_SIGNATURE)
     const uint32_t end = text + length;
     uint32_t running = 0;
     int new_line = 1;
-    while (position < length && !port.env.failed)
-    {
+    while (position < length && !port.env.failed) {
         /* Measure the word at `position`. */
         uint32_t scan = position;
         uint32_t word = 0;
-        for (uint32_t at = text + position; port_u8(&port, at, 0) != SPACE && !port.env.failed;)
-        {
+        for (uint32_t at = text + position; port_u8(&port, at, 0) != SPACE && !port.env.failed;) {
             word = (word + char_width(&w, at)) & 0xffff;
             scan++;
-            if (++at >= end)
-            {
+            if (++at >= end) {
                 break;
             }
         }
-        if ((int32_t)(sign16(word) + running) > available)
-        {
+        if ((int32_t)(sign16(word) + running) > available) {
             close_line(&w, position);
             running = 0;
             new_line = 1;
             continue;
         }
-        if (new_line)
-        {
+        if (new_line) {
             set_line_word(&w, line_count(&w), FIELD_STARTS, position);
             new_line = 0;
         }
@@ -226,40 +215,31 @@ uint32_t vertrix_port_text_wrap_4b25b0(PORT_SIGNATURE)
 
         /* Then the spaces after it. */
         uint32_t spaces = 0;
-        while (scan < length && text_byte(&w, scan) == SPACE && !port.env.failed)
-        {
+        while (scan < length && text_byte(&w, scan) == SPACE && !port.env.failed) {
             spaces = (spaces + space_width(&w)) & 0xffff;
             scan++;
         }
-        if ((int32_t)(running + sign16(spaces)) > available)
-        {
+        if ((int32_t)(running + sign16(spaces)) > available) {
             close_line(&w, position);
             running = 0;
             new_line = 1;
-        }
-        else
-        {
+        } else {
             running = (running + spaces) & 0xffff;
         }
         position = scan;
     }
-    if (running != 0)
-    {
+    if (running != 0) {
         close_line(&w, position);
     }
 
     /* Trim each line's trailing spaces. */
-    for (uint32_t line = 0; line < line_count(&w) && !port.env.failed; line++)
-    {
+    for (uint32_t line = 0; line < line_count(&w) && !port.env.failed; line++) {
         int32_t last = (int32_t)line_word(&w, line, FIELD_LENGTHS) - 1;
-        if (last <= 0)
-        {
+        if (last <= 0) {
             continue;
         }
-        while (last > 0 &&
-               text_byte(&w, line_word(&w, line, FIELD_STARTS) + (uint32_t)last) == SPACE &&
-               !port.env.failed)
-        {
+        while (last > 0 && text_byte(&w, line_word(&w, line, FIELD_STARTS) + (uint32_t)last) == SPACE &&
+               !port.env.failed) {
             last--;
         }
         set_line_word(&w, line, FIELD_LENGTHS, last > 0 ? (uint32_t)last + 1 : 0);

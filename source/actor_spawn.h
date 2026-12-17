@@ -8,8 +8,7 @@
 #include "object_glue.h"
 
 /* The values that distinguish the spawn routines 0x472470, 0x4724f0 and 0x472570. */
-typedef struct VertrixSpawnSpec
-{
+typedef struct VertrixSpawnSpec {
     uint32_t kind;
     uint32_t delay;
     uint32_t field58;
@@ -25,8 +24,7 @@ typedef struct VertrixSpawnSpec
  * registers it with the list 0x54676c. Returns the eax of 0x4b5e70, or zero when the actor
  * does not resolve. */
 uint32_t vertrix_actor_spawn(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                             const VertrixSpawnSpec *spec, uint32_t edx, uint32_t ebx,
-                             uint32_t ecx);
+                             const VertrixSpawnSpec *spec, uint32_t edx, uint32_t ebx, uint32_t ecx);
 
 /* Original 0x430190 (eax = source object, edx/ebx = the caller's pair index scaled by 0x18
  * below, ecx handed through): build the match effect actor. The base position words come from
@@ -36,18 +34,16 @@ uint32_t vertrix_actor_spawn(const VertrixCalls *calls, const VertrixFactoryServ
  * 0x4ac8d0 binds resource 0x544d28 and 0x4ac710 selects frame zero. The position words
  * +0xe/+0x16 are the scaled pair sums minus three. Returns the actor handle, zero when an
  * object does not resolve. */
-uint32_t vertrix_actor_spawn_match_effect(const VertrixCalls *calls,
-                                          const VertrixFactoryServices *services,
-                                          const void *source, size_t source_size, uint32_t edx,
-                                          uint32_t ebx, uint32_t ecx);
+uint32_t vertrix_actor_spawn_match_effect(const VertrixCalls *calls, const VertrixFactoryServices *services,
+                                          const void *source, size_t source_size, uint32_t edx, uint32_t ebx,
+                                          uint32_t ecx);
 
 /* Boundaries of the match burst 0x4302a0: the actor allocator (original 0x4ca000, called with
  * the size), the random draw (original 0x4826c0, called with the divisor), the frame binding
  * of an actor (original 0x4ac8a0, called with the actor handle and the descriptor; the
  * original preserves edx across it) and the append of an actor to the list (original 0x4b5e70,
  * called with the list address and the item). */
-typedef struct VertrixMatchBurstHooks
-{
+typedef struct VertrixMatchBurstHooks {
     uint32_t (*allocate)(uint32_t size, void *context);
     VertrixSpawnDraw draw;
     void (*bind_frame)(uint32_t actor, uint16_t descriptor, void *context);
@@ -61,8 +57,8 @@ typedef struct VertrixMatchBurstHooks
  * position words +0xe/+0x16 (source words plus the scaled pair plus 0xc), resource 0x54651c,
  * handler 0x444700, the unsigned remainder of the descriptor below 0x168 in word +0x24
  * and the count in +0x28, and is appended to the list. Returns zero. */
-uint32_t vertrix_actor_spawn_match_burst(const VertrixFactoryServices *services, const void *source,
-                                         size_t source_size, uint32_t source_handle, uint32_t edx,
-                                         uint32_t ebx, const VertrixMatchBurstHooks *hooks);
+uint32_t vertrix_actor_spawn_match_burst(const VertrixFactoryServices *services, const void *source, size_t source_size,
+                                         uint32_t source_handle, uint32_t edx, uint32_t ebx,
+                                         const VertrixMatchBurstHooks *hooks);
 
 #endif

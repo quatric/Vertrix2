@@ -1,7 +1,6 @@
 #include "rtlactorgridupdates.h"
 
-enum
-{
+enum {
     /* The owner's grid of actors: seven rows of four slots, 0x10 bytes a row, from +0x15c. */
     GRID = 0x15c,
     ROW_SIZE = 0x10,
@@ -22,20 +21,17 @@ uint32_t vertrix_port_actor_grid_update_429ba0(PORT_SIGNATURE)
     Port port;
     port_open_frame(&port, calls, services, globals, entry, 0);
     const uint32_t owner = entry->eax;
-    uint32_t result = port_call_with(&port, CHAIN_UPDATE, owner, entry->edx, entry->ebx, entry->ecx,
-                                     entry->esi, owner, entry->ebp);
-    for (uint32_t row = 0; row != GRID_SIZE && !port.env.failed;)
-    {
+    uint32_t result =
+        port_call_with(&port, CHAIN_UPDATE, owner, entry->edx, entry->ebx, entry->ecx, entry->esi, owner, entry->ebp);
+    for (uint32_t row = 0; row != GRID_SIZE && !port.env.failed;) {
         uint32_t slot = 0;
-        while (slot != ROW_SIZE && !port.env.failed)
-        {
+        while (slot != ROW_SIZE && !port.env.failed) {
             const uint32_t actor = port_u32(&port, owner + row + slot, GRID);
             result = owner + row + slot;
-            if (actor != 0)
-            {
+            if (actor != 0) {
                 const uint32_t methods = port_u32(&port, actor, ACTOR_METHODS);
-                result = port_call_with(&port, port_u32(&port, methods, METHOD_UPDATE), actor, slot,
-                                        owner + row, methods, row, owner, entry->ebp);
+                result = port_call_with(&port, port_u32(&port, methods, METHOD_UPDATE), actor, slot, owner + row,
+                                        methods, row, owner, entry->ebp);
                 slot = vertrix_lift_edx;
             }
             slot += 4;

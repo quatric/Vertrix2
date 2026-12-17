@@ -9,8 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 
-typedef struct Cpu
-{
+typedef struct Cpu {
     uint32_t eax, ecx, edx, ebx, esp, ebp, esi, edi;
     uint32_t cf, pf, zf, sf, of, df;
     uint32_t ret;     /* the return address the last `ret` popped */
@@ -24,14 +23,12 @@ typedef struct Cpu
 
 typedef void (*V3Code)(Cpu *c);
 
-typedef struct
-{
+typedef struct {
     uint32_t address;
     V3Code code;
 } V3Function;
 
-typedef struct
-{
+typedef struct {
     uint32_t slot; /* the import address table entry */
     const char *dll;
     const char *name;
@@ -141,17 +138,17 @@ static inline void v3_wf64(uint32_t a, double v)
 double v3_rf80(uint32_t a);
 void v3_wf80(uint32_t a, double v);
 
-#define R8(a) v3_r8(a)
-#define R16(a) v3_r16(a)
-#define R32(a) v3_r32(a)
-#define R64(a) v3_r64(a)
-#define W8(a, v) v3_w8((a), (v))
-#define W16(a, v) v3_w16((a), (v))
-#define W32(a, v) v3_w32((a), (v))
-#define W64(a, v) v3_w64((a), (v))
-#define RF32(a) v3_rf32(a)
-#define RF64(a) v3_rf64(a)
-#define RF80(a) v3_rf80(a)
+#define R8(a)      v3_r8(a)
+#define R16(a)     v3_r16(a)
+#define R32(a)     v3_r32(a)
+#define R64(a)     v3_r64(a)
+#define W8(a, v)   v3_w8((a), (v))
+#define W16(a, v)  v3_w16((a), (v))
+#define W32(a, v)  v3_w32((a), (v))
+#define W64(a, v)  v3_w64((a), (v))
+#define RF32(a)    v3_rf32(a)
+#define RF64(a)    v3_rf64(a)
+#define RF80(a)    v3_rf80(a)
 #define WF32(a, v) v3_wf32((a), (v))
 #define WF64(a, v) v3_wf64((a), (v))
 #define WF80(a, v) v3_wf80((a), (v))
@@ -163,58 +160,53 @@ static inline uint32_t v3_parity(uint32_t v)
     return !__builtin_parity(v & 0xffu);
 }
 
-#define PARITY(v) v3_parity(v)
-#define FLAGS_PACK()                                                                               \
-    (0x202u | cf | pf << 2 | zf << 6 | sf << 7 | c->df << 10 | of << 11)
-#define FLAGS_UNPACK(v)                                                                            \
-    do                                                                                             \
-    {                                                                                              \
-        uint32_t f_ = (v);                                                                         \
-        cf = f_ & 1u;                                                                              \
-        pf = (f_ >> 2) & 1u;                                                                       \
-        zf = (f_ >> 6) & 1u;                                                                       \
-        sf = (f_ >> 7) & 1u;                                                                       \
-        c->df = (f_ >> 10) & 1u;                                                                   \
-        of = (f_ >> 11) & 1u;                                                                      \
+#define PARITY(v)    v3_parity(v)
+#define FLAGS_PACK() (0x202u | cf | pf << 2 | zf << 6 | sf << 7 | c->df << 10 | of << 11)
+#define FLAGS_UNPACK(v)                                                                                                \
+    do {                                                                                                               \
+        uint32_t f_ = (v);                                                                                             \
+        cf = f_ & 1u;                                                                                                  \
+        pf = (f_ >> 2) & 1u;                                                                                           \
+        zf = (f_ >> 6) & 1u;                                                                                           \
+        sf = (f_ >> 7) & 1u;                                                                                           \
+        c->df = (f_ >> 10) & 1u;                                                                                       \
+        of = (f_ >> 11) & 1u;                                                                                          \
     } while (0)
 
 /* --- x87 --------------------------------------------------------------------------------- */
 
 #define ST(i) (c->st[(c->top + (i)) & 7u])
-#define FPUSH(v)                                                                                   \
-    do                                                                                             \
-    {                                                                                              \
-        double v_ = (v);                                                                           \
-        c->top = (c->top - 1u) & 7u;                                                               \
-        c->st[c->top] = v_;                                                                        \
-        c->tags |= 1u << c->top;                                                                   \
+#define FPUSH(v)                                                                                                       \
+    do {                                                                                                               \
+        double v_ = (v);                                                                                               \
+        c->top = (c->top - 1u) & 7u;                                                                                   \
+        c->st[c->top] = v_;                                                                                            \
+        c->tags |= 1u << c->top;                                                                                       \
     } while (0)
-#define FPOP()                                                                                     \
-    do                                                                                             \
-    {                                                                                              \
-        c->tags &= ~(1u << c->top);                                                                \
-        c->top = (c->top + 1u) & 7u;                                                               \
+#define FPOP()                                                                                                         \
+    do {                                                                                                               \
+        c->tags &= ~(1u << c->top);                                                                                    \
+        c->top = (c->top + 1u) & 7u;                                                                                   \
     } while (0)
 /* C0 (less), C2 (unordered), C3 (equal), as fcom leaves them in the status word. */
-#define FCOMPARE(a, b)                                                                             \
-    do                                                                                             \
-    {                                                                                              \
-        double a_ = (a), b_ = (b);                                                                 \
-        c->fpu_sw &= ~0x4500u;                                                                     \
-        if (a_ != a_ || b_ != b_)                                                                  \
-            c->fpu_sw |= 0x4500u;                                                                  \
-        else if (a_ < b_)                                                                          \
-            c->fpu_sw |= 0x0100u;                                                                  \
-        else if (a_ == b_)                                                                         \
-            c->fpu_sw |= 0x4000u;                                                                  \
+#define FCOMPARE(a, b)                                                                                                 \
+    do {                                                                                                               \
+        double a_ = (a), b_ = (b);                                                                                     \
+        c->fpu_sw &= ~0x4500u;                                                                                         \
+        if (a_ != a_ || b_ != b_)                                                                                      \
+            c->fpu_sw |= 0x4500u;                                                                                      \
+        else if (a_ < b_)                                                                                              \
+            c->fpu_sw |= 0x0100u;                                                                                      \
+        else if (a_ == b_)                                                                                             \
+            c->fpu_sw |= 0x4000u;                                                                                      \
     } while (0)
-#define FPU_SW() ((c->fpu_sw & ~0x3800u) | (c->top << 11))
-#define FPU_INIT(c) v3_fpu_init(c)
-#define FPU_ROUND(c, v) v3_fpu_round((c), (v))
-#define FIST16(c, v) v3_fist((c), (v), 16)
-#define FIST32(c, v) v3_fist((c), (v), 32)
-#define FIST64(c, v) v3_fist((c), (v), 64)
-#define FXAM(c) v3_fxam(c)
+#define FPU_SW()            ((c->fpu_sw & ~0x3800u) | (c->top << 11))
+#define FPU_INIT(c)         v3_fpu_init(c)
+#define FPU_ROUND(c, v)     v3_fpu_round((c), (v))
+#define FIST16(c, v)        v3_fist((c), (v), 16)
+#define FIST32(c, v)        v3_fist((c), (v), 32)
+#define FIST64(c, v)        v3_fist((c), (v), 64)
+#define FXAM(c)             v3_fxam(c)
 #define FPU_STATE(c, op, a) v3_fpu_state((c), (op), (a))
 
 void v3_fpu_init(Cpu *c);
@@ -234,7 +226,7 @@ void v3_call(Cpu *c, uint32_t address);
 void v3_cpuid(Cpu *c, uint32_t *eax, uint32_t *ebx, uint32_t *ecx, uint32_t *edx);
 uint64_t v3_rdtsc(Cpu *c);
 #define CPUID(c, a, b, cc, d) v3_cpuid((c), (a), (b), (cc), (d))
-#define RDTSC(c) v3_rdtsc(c)
+#define RDTSC(c)              v3_rdtsc(c)
 
 void v3_rep_movs32(Cpu *c, uint32_t *ecx, uint32_t *esi, uint32_t *edi, uint32_t eax);
 void v3_rep_stos32(Cpu *c, uint32_t *ecx, uint32_t *esi, uint32_t *edi, uint32_t eax);
@@ -242,8 +234,8 @@ void v3_rep_movs8(Cpu *c, uint32_t *ecx, uint32_t *esi, uint32_t *edi, uint32_t 
 void v3_rep_stos8(Cpu *c, uint32_t *ecx, uint32_t *esi, uint32_t *edi, uint32_t eax);
 #define REP_MOVS32 v3_rep_movs32
 #define REP_STOS32 v3_rep_stos32
-#define REP_MOVS8 v3_rep_movs8
-#define REP_STOS8 v3_rep_stos8
+#define REP_MOVS8  v3_rep_movs8
+#define REP_STOS8  v3_rep_stos8
 
 /* Recent function entries (address, esp and the first stack arguments), for diagnosis. */
 #ifdef V3_HISTORY
@@ -255,9 +247,9 @@ void v3_history(Cpu *c, uint32_t address, uint32_t esp, uint32_t eax, uint32_t e
 void v3_history_dump(unsigned count);
 
 _Noreturn void v3_trap(Cpu *c, uint32_t address, const char *what);
-#define TRAP(a, what) v3_trap(c, (a), (what))
+#define TRAP(a, what)        v3_trap(c, (a), (what))
 #define UNSUPPORTED(a, what) v3_trap(c, (a), "unsupported instruction " what)
-#define UNDECODED(a) v3_trap(c, (a), "undecodable bytes")
-#define DIVIDE_ERROR(a) v3_trap(c, (a), "divide error")
+#define UNDECODED(a)         v3_trap(c, (a), "undecodable bytes")
+#define DIVIDE_ERROR(a)      v3_trap(c, (a), "divide error")
 
 #endif

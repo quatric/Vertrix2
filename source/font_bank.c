@@ -4,8 +4,7 @@
 #include "font_stencils.h"
 #include <string.h>
 
-typedef struct
-{
+typedef struct {
     unsigned kind;
     const char *name;
     uint32_t destination, source, count, parameter, height, solid;
@@ -55,12 +54,10 @@ static const FontOperation operations[] = {
 
 void vertrix_font_bank_free(VertrixFontBank *bank)
 {
-    if (!bank)
-    {
+    if (!bank) {
         return;
     }
-    for (unsigned i = 0; i < 548; i++)
-    {
+    for (unsigned i = 0; i < 548; i++) {
         vertrix_image_free(&bank->glyphs[i]);
     }
     memset(bank, 0, sizeof(*bank));
@@ -68,75 +65,57 @@ void vertrix_font_bank_free(VertrixFontBank *bank)
 
 int vertrix_font_bank_load(VertrixVf *archive, const uint32_t masks[3], VertrixFontBank *output)
 {
-    if (!output || !masks || output->ready)
-    {
+    if (!output || !masks || output->ready) {
         return 0;
     }
-    for (unsigned i = 0; i < 548; i++)
-    {
-        if (output->glyphs[i].rgba || output->glyphs[i].width || output->glyphs[i].height)
-        {
+    for (unsigned i = 0; i < 548; i++) {
+        if (output->glyphs[i].rgba || output->glyphs[i].width || output->glyphs[i].height) {
             return 0;
         }
     }
     VertrixFontBank loaded = {0};
     VertrixFontStencils stencils = {0};
     int success = 0;
-    if (!vertrix_font_stencils_load(archive, masks, &stencils))
-    {
+    if (!vertrix_font_stencils_load(archive, masks, &stencils)) {
         goto done;
     }
-    for (size_t op = 0; op < sizeof(operations) / sizeof(operations[0]); op++)
-    {
+    for (size_t op = 0; op < sizeof(operations) / sizeof(operations[0]); op++) {
         const FontOperation *operation = &operations[op];
-        if (operation->kind == 0)
-        {
+        if (operation->kind == 0) {
             VertrixFontSheet sheet = {0};
-            if (!vertrix_font_sheet_load(archive, operation->name, "image/systeme/.pcx",
-                                         operation->parameter, operation->height, &sheet))
-            {
+            if (!vertrix_font_sheet_load(archive, operation->name, "image/systeme/.pcx", operation->parameter,
+                                         operation->height, &sheet)) {
                 goto done;
             }
             int valid = sheet.count == operation->count;
-            for (uint32_t i = 0; valid && i < sheet.count; i++)
-            {
+            for (uint32_t i = 0; valid && i < sheet.count; i++) {
                 valid = vertrix_image_color_order(&sheet.glyphs[i], masks);
             }
-            if (!valid)
-            {
+            if (!valid) {
                 vertrix_font_sheet_free(&sheet);
                 goto done;
             }
-            for (uint32_t i = 0; i < sheet.count; i++)
-            {
+            for (uint32_t i = 0; i < sheet.count; i++) {
                 loaded.glyphs[operation->destination + i] = sheet.glyphs[i];
                 memset(&sheet.glyphs[i], 0, sizeof(sheet.glyphs[i]));
             }
             vertrix_font_sheet_free(&sheet);
-        }
-        else
-        {
-            for (uint32_t i = 0; i < operation->count; i++)
-            {
+        } else {
+            for (uint32_t i = 0; i < operation->count; i++) {
                 uint32_t source = operation->source + i;
                 uint32_t destination = operation->destination + i;
-                if (operation->kind == 1)
-                {
+                if (operation->kind == 1) {
                     const VertrixImage *stencil =
                         operation->parameter == 6 ? &stencils.frame6.image : &stencils.frame9.image;
-                    if (!vertrix_font_image_stencil(&loaded.glyphs[source], stencil,
-                                                    operation->solid, &loaded.glyphs[destination]))
-                    {
+                    if (!vertrix_font_image_stencil(&loaded.glyphs[source], stencil, operation->solid,
+                                                    &loaded.glyphs[destination])) {
                         goto done;
                     }
                     loaded.origin_x[destination] = loaded.origin_x[source] + (stencil->width >> 1);
                     loaded.origin_y[destination] = loaded.origin_y[source] + (stencil->height >> 1);
-                }
-                else
-                {
+                } else {
                     if (!vertrix_font_image_outline(&loaded.glyphs[source], 1, operation->parameter,
-                                                    &loaded.glyphs[destination]))
-                    {
+                                                    &loaded.glyphs[destination])) {
                         goto done;
                     }
                     loaded.origin_x[destination] = loaded.origin_x[source];

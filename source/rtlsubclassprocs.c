@@ -1,7 +1,6 @@
 #include "rtlsubclassprocs.h"
 
-enum
-{
+enum {
     /* The frame under the return slot: ebx, then 0x84 bytes of locals (from the low end S): the
      * jump buffer (S), the message record for the application (S+0x34: window, message, wparam,
      * lparam), the window's control record (S+0x60), the exception's object (S+0x78), the control
@@ -48,20 +47,18 @@ enum
 
 /* A call handing the callee this routine's own esi, edi and ebp (0x4cf8e0 and the control calls
  * read ebp; the jump buffer saves them all). */
-static uint32_t call(Port *port, const LiftEntry *entry, uint32_t target, uint32_t eax,
-                     uint32_t edx, uint32_t ebx, const uint32_t *stack, unsigned count)
+static uint32_t call(Port *port, const LiftEntry *entry, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
+                     const uint32_t *stack, unsigned count)
 {
-    return port_forward_stack(port, entry, target, eax, edx, ebx, entry->ecx, entry->esi, stack,
-                              count);
+    return port_forward_stack(port, entry, target, eax, edx, ebx, entry->ecx, entry->esi, stack, count);
 }
 
 /* The original window procedure with this message (CallWindowProcA). */
 static uint32_t call_original(Port *port, const LiftEntry *entry, uint32_t locals, uint32_t ebx)
 {
-    const uint32_t args[5] = {
-        port_u32(port, locals, OLD_PROCEDURE), port_u32(port, entry->esp, ARGUMENT_WINDOW),
-        port_u32(port, entry->esp, ARGUMENT_MESSAGE), port_u32(port, entry->esp, ARGUMENT_WPARAM),
-        port_u32(port, entry->esp, ARGUMENT_LPARAM)};
+    const uint32_t args[5] = {port_u32(port, locals, OLD_PROCEDURE), port_u32(port, entry->esp, ARGUMENT_WINDOW),
+                              port_u32(port, entry->esp, ARGUMENT_MESSAGE), port_u32(port, entry->esp, ARGUMENT_WPARAM),
+                              port_u32(port, entry->esp, ARGUMENT_LPARAM)};
     return call(port, entry, CALL_WINDOW_PROC, args[0], vertrix_lift_edx, ebx, args, 5);
 }
 
@@ -87,38 +84,29 @@ uint32_t vertrix_port_rtl_subclass_proc_4cfa20(PORT_SIGNATURE)
     const uint32_t wparam = port_u32(&port, entry->esp, ARGUMENT_WPARAM);
     const uint32_t lparam = port_u32(&port, entry->esp, ARGUMENT_LPARAM);
     uint32_t args[5] = {window, PROPERTY};
-    port_set32(&port, locals, OLD_PROCEDURE,
-               call(&port, entry, GET_PROP, window, entry->edx, entry->ebx, args, 2));
+    port_set32(&port, locals, OLD_PROCEDURE, call(&port, entry, GET_PROP, window, entry->edx, entry->ebx, args, 2));
     port_set32(&port, locals, RESULT, 0);
-    if (call(&port, entry, SET_JUMP, locals, vertrix_lift_edx, entry->ebx, NULL, 0) ==
-        LONGJMP_RETURN)
-    {
+    if (call(&port, entry, SET_JUMP, locals, vertrix_lift_edx, entry->ebx, NULL, 0) == LONGJMP_RETURN) {
         port_set32(&port, locals, MESSAGE_RECORD, window);
         port_set32(&port, locals, MESSAGE_RECORD + 4, message);
         port_set32(&port, locals, MESSAGE_RECORD + 8, wparam);
         port_set32(&port, locals, MESSAGE_RECORD + 0xc, lparam);
-        const uint32_t application =
-            call(&port, entry, APPLICATION, lparam, vertrix_lift_edx, entry->ebx, NULL, 0);
+        const uint32_t application = call(&port, entry, APPLICATION, lparam, vertrix_lift_edx, entry->ebx, NULL, 0);
         const uint32_t table = port_u32(&port, application, 0);
         const uint32_t record = locals + MESSAGE_RECORD;
         port_set32(&port, locals, RESULT,
-                   port_forward_stack(&port, entry,
-                                      port_u32(&port, table, APPLICATION_HANDLE_EXCEPTION),
-                                      application, port_u32(&port, locals, EXCEPTION_OBJECT),
-                                      record, table, entry->esi, NULL, 0));
-        const uint32_t released =
-            port_forward_stack(&port, entry, RELEASE, port_u32(&port, locals, EXCEPTION_OBJECT),
-                               vertrix_lift_edx, record, table, entry->esi, NULL, 0);
-        port_forward_stack(&port, entry, EXCEPTION_DONE, released, vertrix_lift_edx, record, table,
-                           entry->esi, NULL, 0);
+                   port_forward_stack(&port, entry, port_u32(&port, table, APPLICATION_HANDLE_EXCEPTION), application,
+                                      port_u32(&port, locals, EXCEPTION_OBJECT), record, table, entry->esi, NULL, 0));
+        const uint32_t released = port_forward_stack(&port, entry, RELEASE, port_u32(&port, locals, EXCEPTION_OBJECT),
+                                                     vertrix_lift_edx, record, table, entry->esi, NULL, 0);
+        port_forward_stack(&port, entry, EXCEPTION_DONE, released, vertrix_lift_edx, record, table, entry->esi, NULL,
+                           0);
         return port_return(&port, port_u32(&port, locals, RESULT), vertrix_lift_edx);
     }
     uint32_t pass = 1;
-    if (message == WM_INITDIALOG)
-    {
+    if (message == WM_INITDIALOG) {
         args[0] = window;
-        const uint32_t control =
-            call(&port, entry, CONTROL_OF, window, vertrix_lift_edx, 1, args, 1);
+        const uint32_t control = call(&port, entry, CONTROL_OF, window, vertrix_lift_edx, 1, args, 1);
         args[0] = control;
         args[1] = locals + CONTROL_RECORD;
         args[2] = locals + CONTROL_STATE;
@@ -130,30 +118,23 @@ uint32_t vertrix_port_rtl_subclass_proc_4cfa20(PORT_SIGNATURE)
         call(&port, entry, CONTROL_RESTORE, args[1], vertrix_lift_edx, control, args, 3);
         return port_return(&port, port_u32(&port, locals, RESULT), vertrix_lift_edx);
     }
-    if (message == WM_ACTIVATE)
-    {
+    if (message == WM_ACTIVATE) {
         args[0] = lparam;
         const uint32_t other = call(&port, entry, CONTROL_OF, lparam, vertrix_lift_edx, 1, args, 1);
         args[0] = window;
-        const uint32_t control =
-            call(&port, entry, CONTROL_OF, window, vertrix_lift_edx, 1, args, 1);
+        const uint32_t control = call(&port, entry, CONTROL_OF, window, vertrix_lift_edx, 1, args, 1);
         args[0] = control;
         args[1] = wparam;
         args[2] = other;
         call(&port, entry, ACTIVATE, control, vertrix_lift_edx, 1, args, 3);
-    }
-    else if (message == WM_SETCURSOR)
-    {
+    } else if (message == WM_SETCURSOR) {
         args[0] = window;
-        const uint32_t control =
-            call(&port, entry, CONTROL_OF, window, vertrix_lift_edx, 1, args, 1);
+        const uint32_t control = call(&port, entry, CONTROL_OF, window, vertrix_lift_edx, 1, args, 1);
         args[0] = control;
         args[1] = (uint32_t)(int32_t)(int16_t)(lparam & 0xffff);
         args[2] = lparam >> 16;
         pass = call(&port, entry, SET_CURSOR, control, vertrix_lift_edx, 1, args, 3) == 0;
-    }
-    else if (message == WM_NCDESTROY)
-    {
+    } else if (message == WM_NCDESTROY) {
         args[0] = window;
         args[1] = GWL_WNDPROC;
         args[2] = port_u32(&port, locals, OLD_PROCEDURE);
@@ -162,8 +143,7 @@ uint32_t vertrix_port_rtl_subclass_proc_4cfa20(PORT_SIGNATURE)
         args[1] = PROPERTY;
         call(&port, entry, REMOVE_PROP, window, vertrix_lift_edx, 1, args, 2);
     }
-    if (pass)
-    {
+    if (pass) {
         port_set32(&port, locals, RESULT, call_original(&port, entry, locals, pass));
     }
     return port_return(&port, port_u32(&port, locals, RESULT), vertrix_lift_edx);

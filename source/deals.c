@@ -4,8 +4,7 @@
 
 /* A row's offsets: the count routine, the kinds (13 bytes), the kinds beneath them and the
  * pieces (13 dwords). */
-typedef struct Row
-{
+typedef struct Row {
     uint32_t counter;
     uint32_t kinds;
     uint32_t below;
@@ -21,10 +20,7 @@ typedef struct Row
  * 0x4f9ad0 at 1 less the count plus the turn by 0x4ac7b0), the others cleared; 1, else 0. */
 static uint32_t deal_row(PORT_SIGNATURE, const Row *row)
 {
-    enum
-    {
-        BELOW = 0x2c
-    };
+    enum { BELOW = 0x2c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t board = entry->eax;
@@ -56,12 +52,10 @@ static uint32_t deal_row(PORT_SIGNATURE, const Row *row)
     dealt = vertrix_lift_edx;
     port_set32(&port, ebp, -0x20u, dealt);
     port_set32(&port, ebp, -0x1cu, count);
-    if ((int32_t)turn >= 1 || count <= turn)
-    {
+    if ((int32_t)turn >= 1 || count <= turn) {
         return port_return(&port, 0, dealt);
     }
-    port_call_with(&port, 0x4327e0, board + 0x220, board + 0x1de, 0x41, level, entry->esi,
-                   entry->edi, ebp);
+    port_call_with(&port, 0x4327e0, board + 0x220, board + 0x1de, 0x41, level, entry->esi, entry->edi, ebp);
     ecx = level * 13;
     place = turn * 13 + ecx;
     port_set32(&port, ebp, -0x10u, 0);
@@ -69,19 +63,15 @@ static uint32_t deal_row(PORT_SIGNATURE, const Row *row)
     edx = turn;
     ebx = 0x41;
     esi = entry->esi;
-    for (index = 0; index < 13; ++index)
-    {
+    for (index = 0; index < 13; ++index) {
         cell = board + index;
         kind = port_u8(&port, 0, place + index + 0x4f9ad8);
-        if (kind == 2)
-        {
+        if (kind == 2) {
             ++dealt;
             edx = dealt;
             port_set8(&port, cell, row->kinds, 5);
             port_set32(&port, ebp, -0x20u, dealt);
-        }
-        else if (kind == 1)
-        {
+        } else if (kind == 1) {
             under = port_u8(&port, cell, row->below);
             left = index > 0 ? port_u8(&port, cell, row->kinds - 1) : 0xff;
             ebx = (ebx & 0xffff0000u) | (under << 8) | left;
@@ -90,19 +80,14 @@ static uint32_t deal_row(PORT_SIGNATURE, const Row *row)
             esi = cell;
             ecx = cell;
             port_set8(&port, cell, row->kinds, drawn);
-            while (port_u8(&port, cell, row->kinds) == left ||
-                   port_u8(&port, cell, row->kinds) == under)
-            {
-                drawn =
-                    port_call_with(&port, 0x4826c0, 0x598d30, 5, ebx, ecx, esi, cell, ebp) & 0xff;
+            while (port_u8(&port, cell, row->kinds) == left || port_u8(&port, cell, row->kinds) == under) {
+                drawn = port_call_with(&port, 0x4826c0, 0x598d30, 5, ebx, ecx, esi, cell, ebp) & 0xff;
                 edx = vertrix_lift_edx;
                 port_set8(&port, cell, row->kinds, drawn);
             }
             ++dealt;
             port_set32(&port, ebp, -0x20u, dealt);
-        }
-        else if (kind == 0)
-        {
+        } else if (kind == 0) {
             port_set8(&port, cell, row->kinds, 0xff);
         }
         ebx = place + index + 1;
@@ -110,30 +95,26 @@ static uint32_t deal_row(PORT_SIGNATURE, const Row *row)
         port_set32(&port, ebp, -0x24u, ebx);
         port_set32(&port, ebp, -0x10u, esi);
     }
-    if (dealt == 0)
-    {
+    if (dealt == 0) {
         return port_return(&port, 0, edx);
     }
     speed = turn + 1 - count;
     edx = speed;
     port_set32(&port, ebp, -0x14u, speed);
-    for (index = 0; index < 13; ++index)
-    {
+    for (index = 0; index < 13; ++index) {
         cell = board + index;
         ecx = board + index * 4;
-        if (port_u8(&port, cell, row->kinds) == 0xff)
-        {
+        if (port_u8(&port, cell, row->kinds) == 0xff) {
             port_set32(&port, ecx, row->pieces, 0);
             continue;
         }
-        piece = port_call_with(&port, 0x430800, board,
-                               (uint32_t)(int32_t)(int8_t)port_u8(&port, cell, row->kinds),
+        piece = port_call_with(&port, 0x430800, board, (uint32_t)(int32_t)(int8_t)port_u8(&port, cell, row->kinds),
                                board + 0x34, ecx, esi, cell, ebp);
         esi = piece;
         port_set32(&port, ecx, row->pieces, piece);
         port_call_with(&port, 0x4ac8f0, piece, 0x44f700, board + 0x34, ecx, piece, cell, ebp);
-        port_call_with(&port, 0x4ac7b0, piece, port_u8(&port, 0, speed + 0x4f9ad0), board + 0x34,
-                       ecx, piece, cell, ebp);
+        port_call_with(&port, 0x4ac7b0, piece, port_u8(&port, 0, speed + 0x4f9ad0), board + 0x34, ecx, piece, cell,
+                       ebp);
         edx = vertrix_lift_edx;
     }
     return port_return(&port, 1, edx);

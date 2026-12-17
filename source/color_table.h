@@ -3,8 +3,7 @@
 #include "call_glue.h"
 #include <stdint.h>
 
-enum
-{
+enum {
     VERTRIX_COLOR_ROWS = 7,
     VERTRIX_COLOR_COLUMNS = 3,
     VERTRIX_COLOR_OBJECT = 0x58,
@@ -26,8 +25,7 @@ void vertrix_color_table_build(const VertrixCalls *calls, uint32_t frame, uint32
  * after normal cleanup on both mask-setup paths. Calls/read/write are mandatory; missing
  * boundaries reject before effects. Late memory failure returns zero retaining completed effects;
  * exception-stack bookkeeping and unwinding remain outside the runtime boundary. */
-uint32_t vertrix_color_table_build_full(const VertrixCalls *calls, uint32_t frame,
-                                        uint32_t argument, uint32_t previous_exception,
-                                        VertrixMemoryRead read, VertrixMemoryWrite write,
+uint32_t vertrix_color_table_build_full(const VertrixCalls *calls, uint32_t frame, uint32_t argument,
+                                        uint32_t previous_exception, VertrixMemoryRead read, VertrixMemoryWrite write,
                                         void *context);
 #endif

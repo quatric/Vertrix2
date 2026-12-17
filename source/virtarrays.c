@@ -33,11 +33,8 @@ uint32_t vertrix_port_virtual_arrays_realize_4c5200(PORT_SIGNATURE)
     uint32_t height;
     port_open(&port, calls, services, globals, entry);
     mem = port_u32(&port, cinfo, 4);
-    for (esi = port_u32(&port, mem, 0x44); esi != 0 && !port.env.failed;
-         esi = port_u32(&port, esi, 0x2c))
-    {
-        if (port_u32(&port, esi, 0) == 0)
-        {
+    for (esi = port_u32(&port, mem, 0x44); esi != 0 && !port.env.failed; esi = port_u32(&port, esi, 0x2c)) {
+        if (port_u32(&port, esi, 0) == 0) {
             edx = port_u32(&port, esi, 8);
             ecx = least + port_u32(&port, esi, 0xc) * edx;
             edx = most + port_u32(&port, esi, 4) * edx;
@@ -45,11 +42,8 @@ uint32_t vertrix_port_virtual_arrays_realize_4c5200(PORT_SIGNATURE)
             most = edx;
         }
     }
-    for (eax = port_u32(&port, mem, 0x48); eax != 0 && !port.env.failed;
-         eax = port_u32(&port, eax, 0x2c))
-    {
-        if (port_u32(&port, eax, 0) == 0)
-        {
+    for (eax = port_u32(&port, mem, 0x48); eax != 0 && !port.env.failed; eax = port_u32(&port, eax, 0x2c)) {
+        if (port_u32(&port, eax, 0) == 0) {
             ebx = port_u32(&port, eax, 8);
             ecx = least + ((port_u32(&port, eax, 8) * port_u32(&port, eax, 0xc)) << 7);
             edx = most + ((port_u32(&port, eax, 4) * ebx) << 7);
@@ -57,80 +51,61 @@ uint32_t vertrix_port_virtual_arrays_realize_4c5200(PORT_SIGNATURE)
             most = edx;
         }
     }
-    if ((int32_t)least <= 0)
-    {
+    if ((int32_t)least <= 0) {
         return port_return(&port, eax, entry->edx);
     }
-    eax = port_call_with(&port, 0x4c5bf0, cinfo, least, most, port_u32(&port, mem, 0x4c), 0, cinfo,
-                         ebp);
+    eax = port_call_with(&port, 0x4c5bf0, cinfo, least, most, port_u32(&port, mem, 0x4c), 0, cinfo, ebp);
     ebx = most;
-    if ((int32_t)eax < (int32_t)most)
-    {
+    if ((int32_t)eax < (int32_t)most) {
         LiftFlags flags = {0, 0, 0, 0, 0, 0};
         edx = (uint32_t)((int32_t)eax >> 31);
         lift_idiv1(32, least, &eax, &edx, &flags);
         groups = (int32_t)eax > 0 ? eax : 1;
-    }
-    else
-    {
+    } else {
         groups = 1000000000;
     }
-    for (esi = port_u32(&port, mem, 0x44); esi != 0 && !port.env.failed;
-         esi = port_u32(&port, esi, 0x2c))
-    {
-        if (port_u32(&port, esi, 0) != 0)
-        {
+    for (esi = port_u32(&port, mem, 0x44); esi != 0 && !port.env.failed; esi = port_u32(&port, esi, 0x2c)) {
+        if (port_u32(&port, esi, 0) != 0) {
             continue;
         }
         ebx = port_u32(&port, esi, 0xc);
         eax = divide(port_u32(&port, esi, 4) - 1, ebx) + 1;
-        if ((int32_t)eax > (int32_t)groups)
-        {
+        if ((int32_t)eax > (int32_t)groups) {
             port_set32(&port, esi, 0x10, groups * ebx);
             ecx = port_u32(&port, esi, 8);
             ebx = port_u32(&port, esi, 4) * ecx;
             port_call_with(&port, 0x4c5c00, cinfo, esi + 0x30, ebx, ecx, esi, cinfo, ebp);
             port_set32(&port, esi, 0x28, 1);
-        }
-        else
-        {
+        } else {
             port_set32(&port, esi, 0x10, port_u32(&port, esi, 4));
         }
         ecx = port_u32(&port, esi, 0x10);
         ebx = port_u32(&port, esi, 8);
-        port_set32(&port, esi, 0,
-                   port_call_with(&port, 0x4c4f60, cinfo, 1, ebx, ecx, esi, cinfo, ebp));
+        port_set32(&port, esi, 0, port_call_with(&port, 0x4c4f60, cinfo, 1, ebx, ecx, esi, cinfo, ebp));
         eax = port_u32(&port, mem, 0x50);
         port_set32(&port, esi, 0x18, 0);
         port_set32(&port, esi, 0x1c, 0);
         port_set32(&port, esi, 0x24, 0);
         port_set32(&port, esi, 0x14, eax);
     }
-    for (esi = port_u32(&port, mem, 0x48); esi != 0 && !port.env.failed;
-         esi = port_u32(&port, esi, 0x2c))
-    {
-        if (port_u32(&port, esi, 0) != 0)
-        {
+    for (esi = port_u32(&port, mem, 0x48); esi != 0 && !port.env.failed; esi = port_u32(&port, esi, 0x2c)) {
+        if (port_u32(&port, esi, 0) != 0) {
             continue;
         }
         ecx = port_u32(&port, esi, 0xc);
         eax = divide(port_u32(&port, esi, 4) - 1, ecx) + 1;
-        if ((int32_t)eax > (int32_t)groups)
-        {
+        if ((int32_t)eax > (int32_t)groups) {
             height = groups * ecx;
             port_set32(&port, esi, 0x10, height);
             ebx = (port_u32(&port, esi, 4) * port_u32(&port, esi, 8)) << 7;
             port_call_with(&port, 0x4c5c00, cinfo, esi + 0x30, ebx, ecx, esi, cinfo, ebp);
             port_set32(&port, esi, 0x28, 1);
-        }
-        else
-        {
+        } else {
             port_set32(&port, esi, 0x10, port_u32(&port, esi, 4));
         }
         ecx = port_u32(&port, esi, 0x10);
         ebx = port_u32(&port, esi, 8);
-        port_set32(&port, esi, 0,
-                   port_call_with(&port, 0x4c5030, cinfo, 1, ebx, ecx, esi, cinfo, ebp));
+        port_set32(&port, esi, 0, port_call_with(&port, 0x4c5030, cinfo, 1, ebx, ecx, esi, cinfo, ebp));
         eax = port_u32(&port, mem, 0x50);
         port_set32(&port, esi, 0x18, 0);
         port_set32(&port, esi, 0x1c, 0);
@@ -142,8 +117,8 @@ uint32_t vertrix_port_virtual_arrays_realize_4c5200(PORT_SIGNATURE)
 
 /* The decoder's error `code` raised by the error manager [cinfo]'s method +0 (eax cinfo, edx and
  * ebx as given, ecx the manager, left in *ecx); its edx. */
-static uint32_t raise_error(Port *port, uint32_t cinfo, uint32_t code, uint32_t edx, uint32_t ebx,
-                            uint32_t *ecx, uint32_t esi, uint32_t ebp)
+static uint32_t raise_error(Port *port, uint32_t cinfo, uint32_t code, uint32_t edx, uint32_t ebx, uint32_t *ecx,
+                            uint32_t esi, uint32_t ebp)
 {
     uint32_t error = port_u32(port, cinfo, 0);
     port_set32(port, error, 0x14, code);
@@ -163,10 +138,7 @@ static uint32_t raise_error(Port *port, uint32_t cinfo, uint32_t code, uint32_t 
  * row's place in the buffer. */
 static uint32_t access_virtual(PORT_SIGNATURE, uint32_t io, unsigned shift)
 {
-    enum
-    {
-        BELOW = 0
-    };
+    enum { BELOW = 0 };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t ebp = entry->esp - 4;
@@ -184,34 +156,27 @@ static uint32_t access_virtual(PORT_SIGNATURE, uint32_t io, unsigned shift)
     writable = port_u32(&port, entry->esp, 4);
     end = start + entry->ecx;
     edx = port_u32(&port, array, 4);
-    if (end > edx || entry->ecx > port_u32(&port, array, 0xc) || port_u32(&port, array, 0) == 0)
-    {
+    if (end > edx || entry->ecx > port_u32(&port, array, 0xc) || port_u32(&port, array, 0) == 0) {
         edx = raise_error(&port, cinfo, 0x16, edx, ebx, &ecx, array, ebp);
     }
     edx = port_u32(&port, array, 0x18);
-    if (start >= edx)
-    {
+    if (start >= edx) {
         ecx = port_u32(&port, array, 0x10);
         ebx = end;
     }
-    if (start < edx || edx + ecx < end)
-    {
-        if (port_u32(&port, array, 0x28) == 0)
-        {
+    if (start < edx || edx + ecx < end) {
+        if (port_u32(&port, array, 0x28) == 0) {
             edx = raise_error(&port, cinfo, 0x45, edx, ebx, &ecx, array, ebp);
         }
-        if (port_u32(&port, array, 0x24) != 0)
-        {
+        if (port_u32(&port, array, 0x24) != 0) {
             ebx = 1;
             port_call_with(&port, io, cinfo, array, ebx, ecx, array, edi, ebp);
             port_set32(&port, array, 0x24, 0);
         }
         eax = start;
-        if (start <= port_u32(&port, array, 0x18))
-        {
+        if (start <= port_u32(&port, array, 0x18)) {
             eax = end - port_u32(&port, array, 0x10);
-            if ((int32_t)eax < 0)
-            {
+            if ((int32_t)eax < 0) {
                 eax = 0;
             }
         }
@@ -221,43 +186,31 @@ static uint32_t access_virtual(PORT_SIGNATURE, uint32_t io, unsigned shift)
     }
     edx = end;
     eax = port_u32(&port, array, 0x1c);
-    if (eax < end)
-    {
-        if (eax >= start)
-        {
+    if (eax < end) {
+        if (eax >= start) {
             ecx = eax;
-        }
-        else
-        {
-            if (writable != 0)
-            {
+        } else {
+            if (writable != 0) {
                 edx = raise_error(&port, cinfo, 0x16, edx, ebx, &ecx, array, ebp);
             }
             ecx = start;
         }
-        if (writable != 0)
-        {
+        if (writable != 0) {
             port_set32(&port, array, 0x1c, end);
         }
-        if (port_u32(&port, array, 0x20) == 0)
-        {
-            if (writable == 0)
-            {
+        if (port_u32(&port, array, 0x20) == 0) {
+            if (writable == 0) {
                 edx = raise_error(&port, cinfo, 0x16, edx, ebx, &ecx, array, ebp);
             }
-        }
-        else
-        {
+        } else {
             ebx = port_u32(&port, array, 0x18);
             edi = port_u32(&port, array, 8) << shift;
             edx = end - ebx;
             ecx -= ebx;
             end = edx;
-            if (ecx < edx)
-            {
+            if (ecx < edx) {
                 ebx = ecx * 4;
-                do
-                {
+                do {
                     eax = port_u32(&port, port_u32(&port, array, 0) + ebx, 0);
                     ecx++;
                     port_call_with(&port, 0x4c98f0, eax, edi, ebx, ecx, array, edi, ebp);
@@ -267,8 +220,7 @@ static uint32_t access_virtual(PORT_SIGNATURE, uint32_t io, unsigned shift)
             }
         }
     }
-    if (writable != 0)
-    {
+    if (writable != 0) {
         port_set32(&port, array, 0x24, 1);
     }
     eax = ((start - port_u32(&port, array, 0x18)) << 2) + port_u32(&port, array, 0);

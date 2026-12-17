@@ -38,8 +38,7 @@ uint64_t console_microseconds(void)
 /* Nintendo's labels to the shell's positions: A is the right face button, B the bottom one. */
 static uint32_t buttons(uint64_t held)
 {
-    static const struct
-    {
+    static const struct {
         uint64_t button;
         uint32_t shell;
     } map[] = {{HidNpadButton_AnyUp, SHELL_PAD_UP},
@@ -55,8 +54,7 @@ static uint32_t buttons(uint64_t held)
                {HidNpadButton_L | HidNpadButton_ZL, SHELL_PAD_SHOULDER_L},
                {HidNpadButton_R | HidNpadButton_ZR, SHELL_PAD_SHOULDER_R}};
     uint32_t out = 0;
-    for (unsigned i = 0; i < sizeof map / sizeof map[0]; ++i)
-    {
+    for (unsigned i = 0; i < sizeof map / sizeof map[0]; ++i) {
         out |= held & map[i].button ? map[i].shell : 0;
     }
     return out;
@@ -64,8 +62,7 @@ static uint32_t buttons(uint64_t held)
 
 void console_read_input(uint32_t out[2], int *touched, int *touch_x, int *touch_y)
 {
-    for (int i = 0; i < 2; ++i)
-    {
+    for (int i = 0; i < 2; ++i) {
         padUpdate(&pads[i]);
         out[i] = buttons(padGetButtons(&pads[i]));
     }
@@ -77,8 +74,7 @@ void console_read_input(uint32_t out[2], int *touched, int *touch_x, int *touch_
 
 int console_chain(const char *path, const char *argument)
 {
-    if (!envHasNextLoad())
-    {
+    if (!envHasNextLoad()) {
         return 0;
     }
     static char args[768];

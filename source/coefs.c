@@ -28,60 +28,49 @@ uint32_t vertrix_port_block_smoothing_pick_4b9de0(PORT_SIGNATURE)
     int32_t number;
     port_open(&port, calls, services, globals, entry);
     controller = port_u32(&port, decoder, 0x1ac);
-    if (port_u32(&port, controller, 0x10) == 0)
-    {
+    if (port_u32(&port, controller, 0x10) == 0) {
         port_set32(&port, decoder, 0x9c, 0);
         return port_return(&port, decoder, entry->edx);
     }
     if (port_u32(&port, decoder, 0x50) == 0 || port_u32(&port, decoder, 0xdc) == 0 ||
-        port_u32(&port, decoder, 0xa0) == 0)
-    {
+        port_u32(&port, decoder, 0xa0) == 0) {
         port_set32(&port, controller, 0xc, 0x4ba470);
         port_set32(&port, decoder, 0x9c, 0);
         return port_return(&port, decoder, entry->edx);
     }
-    if (port_u32(&port, controller, 0x70) == 0)
-    {
+    if (port_u32(&port, controller, 0x70) == 0) {
         count = (int32_t)port_u32(&port, decoder, 0x24);
         methods = port_u32(&port, decoder, 4);
         port_set32(&port, controller, 0x70,
-                   port_call_with(&port, port_u32(&port, methods, 0), decoder, 1,
-                                  (uint32_t)count * 0x18, methods, 0, controller, entry->esp - 4));
+                   port_call_with(&port, port_u32(&port, methods, 0), decoder, 1, (uint32_t)count * 0x18, methods, 0,
+                                  controller, entry->esp - 4));
     }
     component = port_u32(&port, decoder, 0xd8);
     saved = port_u32(&port, controller, 0x70);
-    for (number = 0; number < (int32_t)port_u32(&port, decoder, 0x24); ++number)
-    {
+    for (number = 0; number < (int32_t)port_u32(&port, decoder, 0x24); ++number) {
         table = port_u32(&port, component, 0x4c);
-        if (table == 0)
-        {
+        if (table == 0) {
             smooth = 0;
             break;
         }
-        for (index = 0; index < 6; ++index)
-        {
-            if (port_u16(&port, table, quantizer[index]) == 0)
-            {
+        for (index = 0; index < 6; ++index) {
+            if (port_u16(&port, table, quantizer[index]) == 0) {
                 break;
             }
         }
-        if (index < 6)
-        {
+        if (index < 6) {
             smooth = 0;
             break;
         }
         bits = port_u32(&port, decoder, 0xa0) + (uint32_t)number * 0x100;
-        if ((int32_t)port_u32(&port, bits, 0) < 0)
-        {
+        if ((int32_t)port_u32(&port, bits, 0) < 0) {
             smooth = 0;
             break;
         }
-        for (index = 1; index < 6; ++index)
-        {
+        for (index = 1; index < 6; ++index) {
             value = port_u32(&port, bits, index * 4);
             port_set32(&port, saved, index * 4, value);
-            if (value != 0)
-            {
+            if (value != 0) {
                 smooth = 1;
             }
         }
@@ -101,10 +90,7 @@ uint32_t vertrix_port_block_smoothing_pick_4b9de0(PORT_SIGNATURE)
  * (0x76, the error manager's +4 of -1) and gives 0; a failed fill gives -1. */
 uint32_t vertrix_port_huffman_decode_slow_4bc050(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t ebp = entry->esp - 4;
@@ -119,11 +105,8 @@ uint32_t vertrix_port_huffman_decode_slow_4bc050(PORT_SIGNATURE)
     uint32_t methods;
     port_open_arguments(&port, stack, calls, services, globals, entry, BELOW, 1);
     length = port_u32(&port, ebp, 8);
-    if ((int32_t)bits < (int32_t)length)
-    {
-        if (port_call_with(&port, 0x4bbf30, source, buffer, bits, length, entry->esi, source,
-                           ebp) == 0)
-        {
+    if ((int32_t)bits < (int32_t)length) {
+        if (port_call_with(&port, 0x4bbf30, source, buffer, bits, length, entry->esi, source, ebp) == 0) {
             return port_return(&port, 0xffffffffu, vertrix_lift_edx);
         }
         buffer = port_u32(&port, source, 8);
@@ -132,13 +115,10 @@ uint32_t vertrix_port_huffman_decode_slow_4bc050(PORT_SIGNATURE)
     bits -= length;
     code = ((uint32_t)((int32_t)buffer >> (bits & 31))) & (port_shl(1, length & 31) - 1);
     largest = port_u32(&port, table, length * 4);
-    while ((int32_t)code > (int32_t)largest)
-    {
+    while ((int32_t)code > (int32_t)largest) {
         code += code;
-        if ((int32_t)bits < 1)
-        {
-            if (port_call_with(&port, 0x4bbf30, source, buffer, bits, 1, code, source, ebp) == 0)
-            {
+        if ((int32_t)bits < 1) {
+            if (port_call_with(&port, 0x4bbf30, source, buffer, bits, 1, code, source, ebp) == 0) {
                 return port_return(&port, 0xffffffffu, vertrix_lift_edx);
             }
             buffer = port_u32(&port, source, 8);
@@ -151,23 +131,20 @@ uint32_t vertrix_port_huffman_decode_slow_4bc050(PORT_SIGNATURE)
     }
     port_set32(&port, source, 0xc, bits);
     port_set32(&port, source, 8, buffer);
-    if ((int32_t)length > 0x10)
-    {
+    if ((int32_t)length > 0x10) {
         decoder = port_u32(&port, source, 0x10);
         port_set32(&port, port_u32(&port, decoder, 0), 0x14, 0x76);
         methods = port_u32(&port, decoder, 0);
-        port_call_with(&port, port_u32(&port, methods, 4), decoder, 0xffffffffu, largest, methods,
-                       code, source, ebp);
+        port_call_with(&port, port_u32(&port, methods, 4), decoder, 0xffffffffu, largest, methods, code, source, ebp);
         return port_return(&port, 0, vertrix_lift_edx);
     }
     buffer = port_u32(&port, table, length * 4 + 0x48);
-    return port_return(&port, port_u8(&port, code + buffer + port_u32(&port, table, 0x8c), 0x11),
-                       buffer);
+    return port_return(&port, port_u8(&port, code + buffer + port_u32(&port, table, 0x8c), 0x11), buffer);
 }
 
 /* The source manager's refill (+0xc) of the decoder eax: 0 when it fails. */
-static uint32_t source_fill(Port *port, uint32_t decoder, uint32_t source, uint32_t edx,
-                            uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp)
+static uint32_t source_fill(Port *port, uint32_t decoder, uint32_t source, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                            uint32_t esi, uint32_t edi, uint32_t ebp)
 {
     return port_call_with(port, port_u32(port, source, 0xc), decoder, edx, ebx, ecx, esi, edi, ebp);
 }
@@ -179,10 +156,7 @@ static uint32_t source_fill(Port *port, uint32_t decoder, uint32_t source, uint3
  * position after a refill of the first two bytes is taken from the refill's edx. */
 uint32_t vertrix_port_application_marker_4bf270(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x3c
-    };
+    enum { BELOW = 0x3c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t decoder = entry->eax;
@@ -200,10 +174,8 @@ uint32_t vertrix_port_application_marker_4bf270(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x18u, source);
     left = port_u32(&port, source, 4);
     next = port_u32(&port, source, 0);
-    if (left == 0)
-    {
-        if (source_fill(&port, decoder, source, source, entry->ebx, entry->ecx, next, 0, ebp) == 0)
-        {
+    if (left == 0) {
+        if (source_fill(&port, decoder, source, source, entry->ebx, entry->ecx, next, 0, ebp) == 0) {
             return port_return(&port, 0, entry->edx);
         }
         next = port_u32(&port, vertrix_lift_edx, 0);
@@ -213,10 +185,8 @@ uint32_t vertrix_port_application_marker_4bf270(PORT_SIGNATURE)
     --left;
     ++next;
     port_set32(&port, ebp, -0x20u, length);
-    if (left == 0)
-    {
-        if (source_fill(&port, decoder, source, source, entry->ebx, entry->ecx, next, 0, ebp) == 0)
-        {
+    if (left == 0) {
+        if (source_fill(&port, decoder, source, source, entry->ebx, entry->ecx, next, 0, ebp) == 0) {
             return port_return(&port, 0, entry->edx);
         }
         next = port_u32(&port, vertrix_lift_edx, 0);
@@ -228,12 +198,9 @@ uint32_t vertrix_port_application_marker_4bf270(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x20u, length);
     count = (int32_t)length >= 0xe ? 0xe : ((int32_t)length > 0 ? length : 0);
     index = 0;
-    while (index < count)
-    {
-        if (left == 0)
-        {
-            if (source_fill(&port, decoder, source, index, count, length, source, 0, ebp) == 0)
-            {
+    while (index < count) {
+        if (left == 0) {
+            if (source_fill(&port, decoder, source, index, count, length, source, 0, ebp) == 0) {
                 return port_return(&port, 0, entry->edx);
             }
             index = vertrix_lift_edx;
@@ -248,32 +215,24 @@ uint32_t vertrix_port_application_marker_4bf270(PORT_SIGNATURE)
     length -= count;
     port_set32(&port, ebp, -0x20u, length);
     marker = port_u32(&port, decoder, 0x1a0);
-    if (marker == 0xe0)
-    {
+    if (marker == 0xe0) {
         port_call_with(&port, 0x4bef10, decoder, ebp - 0x30, count, length, next, left, ebp);
-    }
-    else if (marker == 0xee)
-    {
+    } else if (marker == 0xee) {
         port_call_with(&port, 0x4bf190, decoder, ebp - 0x30, count, length, next, left, ebp);
-    }
-    else
-    {
+    } else {
         error = port_u32(&port, decoder, 0);
         port_set32(&port, error, 0x14, 0x44);
         port_set32(&port, error, 0x18, port_u32(&port, decoder, 0x1a0));
         error = port_u32(&port, decoder, 0);
-        port_call_with(&port, port_u32(&port, error, 0), decoder, error, count, length + count,
-                       next, left, ebp);
+        port_call_with(&port, port_u32(&port, error, 0), decoder, error, count, length + count, next, left, ebp);
     }
     source = port_u32(&port, ebp, -0x18u);
     port_set32(&port, source, 0, next);
     port_set32(&port, source, 4, left);
     length = port_u32(&port, ebp, -0x20u);
-    if ((int32_t)length > 0)
-    {
+    if ((int32_t)length > 0) {
         source = port_u32(&port, decoder, 0x18);
-        port_call_with(&port, port_u32(&port, source, 0x10), decoder, length, source, length, next,
-                       left, ebp);
+        port_call_with(&port, port_u32(&port, source, 0x10), decoder, length, source, length, next, left, ebp);
     }
     return port_return(&port, 1, entry->edx);
 }

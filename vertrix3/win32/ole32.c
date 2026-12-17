@@ -20,10 +20,8 @@ static void CoUninitialize(Cpu *c)
 static void CoCreateInstance(Cpu *c)
 {
     const uint32_t g = ARG(0);
-    v3_log("CoCreateInstance({%08x-%04x-%04x-...}) -> class not registered", v3_r32(g),
-           v3_r16(g + 4), v3_r16(g + 6));
-    if (ARG(4))
-    {
+    v3_log("CoCreateInstance({%08x-%04x-%04x-...}) -> class not registered", v3_r32(g), v3_r16(g + 4), v3_r16(g + 6));
+    if (ARG(4)) {
         v3_w32(ARG(4), 0);
     }
     STDCALL_RETURN(5, 0x80040154u);

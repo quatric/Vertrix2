@@ -16,8 +16,7 @@ void gfx_init(void)
     mode = VIDEO_GetPreferredMode(NULL);
     wide = CONF_GetAspectRatio() == CONF_ASPECT_16_9;
     VIDEO_Configure(mode);
-    for (int i = 0; i < 2; ++i)
-    {
+    for (int i = 0; i < 2; ++i) {
         xfb[i] = (uint32_t *)MEM_K0_TO_K1(SYS_AllocateFramebuffer(mode));
         VIDEO_ClearFrameBuffer(mode, xfb[i], COLOR_BLACK);
     }
@@ -25,8 +24,7 @@ void gfx_init(void)
     VIDEO_SetBlack(FALSE);
     VIDEO_Flush();
     VIDEO_WaitVSync();
-    if (mode->viTVMode & VI_NON_INTERLACE)
-    {
+    if (mode->viTVMode & VI_NON_INTERLACE) {
         VIDEO_WaitVSync();
     }
 }
@@ -56,22 +54,18 @@ void gfx_present(void)
     const int lines = mode->xfbHeight, words = mode->fbWidth / 2;
     const int top = lines > GFX_HEIGHT ? (lines - GFX_HEIGHT) / 2 : 0;
     const uint32_t black = 0x10801080u;
-    for (int y = 0; y < lines; ++y)
-    {
+    for (int y = 0; y < lines; ++y) {
         uint32_t *row = out + y * words;
         /* A 480-line canvas on a 480-line TV mode; taller PAL modes get black bars. */
         const int source = lines < GFX_HEIGHT ? y * GFX_HEIGHT / lines : y - top;
-        if (source < 0 || source >= GFX_HEIGHT)
-        {
-            for (int x = 0; x < words; ++x)
-            {
+        if (source < 0 || source >= GFX_HEIGHT) {
+            for (int x = 0; x < words; ++x) {
                 row[x] = black;
             }
             continue;
         }
         const uint32_t *in = gfx_canvas() + source * GFX_WIDTH;
-        for (int x = 0; x < words && 2 * x + 1 < GFX_WIDTH; ++x)
-        {
+        for (int x = 0; x < words && 2 * x + 1 < GFX_WIDTH; ++x) {
             row[x] = yuyv(in[2 * x], in[2 * x + 1]);
         }
     }

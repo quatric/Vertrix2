@@ -11,15 +11,13 @@
  * original and the memory and call boundaries. The stack is a byte array covering the bytes below
  * the entry esp the routine may read before writing, the return slot and the incoming arguments. */
 
-enum
-{
+enum {
     LIFT_GLOBAL_STORE = 0xf0000000u,
     /* The most argument dwords a caller hands over (the dispatcher's LIFTED_MAX_ARGUMENTS). */
     LIFT_PASSED_LIMIT = 17
 };
 
-typedef struct LiftFlags
-{
+typedef struct LiftFlags {
     uint32_t zf;
     uint32_t sf;
     uint32_t cf;
@@ -28,8 +26,7 @@ typedef struct LiftFlags
     uint32_t df;
 } LiftFlags;
 
-typedef struct LiftEntry
-{
+typedef struct LiftEntry {
     uint32_t eax;
     uint32_t edx;
     uint32_t ebx;
@@ -47,8 +44,7 @@ typedef struct LiftEntry
     unsigned passed;
 } LiftEntry;
 
-typedef struct LiftEnv
-{
+typedef struct LiftEnv {
     const VertrixCalls *calls;
     const VertrixFactoryServices *services;
     const VertrixGlobals *globals;
@@ -71,8 +67,7 @@ typedef struct LiftEnv
 /* The stack frames of the lifted routines now executing, outermost first, so the host side of
  * the call boundary can read the strings and structures a routine builds in its locals. The
  * dispatcher sets the index before it runs a routine. Weak: every translation unit shares them. */
-enum
-{
+enum {
     LIFT_FRAME_LIMIT = 17,
     /* The most lifted routines the dispatcher runs at once (LIFTED_MAX_DEPTH). */
     LIFT_DISPATCH_DEPTH = 16
@@ -95,17 +90,14 @@ __attribute__((weak)) LiftFlags vertrix_lift_fl;
 __attribute__((weak)) uint32_t vertrix_lift_in_esi, vertrix_lift_in_edi, vertrix_lift_in_ebp;
 /* A store to a global the host can take directly. Without it (the oracle harnesses) the store is
  * the LIFT_GLOBAL_STORE call, which the host serves the same way at far greater cost. */
-__attribute__((weak)) void (*vertrix_lift_store_hook)(void *context, uint32_t address,
-                                                      unsigned size, uint32_t value);
+__attribute__((weak)) void (*vertrix_lift_store_hook)(void *context, uint32_t address, unsigned size, uint32_t value);
 __attribute__((weak)) void *vertrix_lift_store_context;
 /* The runtime's float helpers (0x4d809c, 0x4d80a6, 0x4d8177, 0x4d81fe, 0x4db350, 0x4db507), served
  * by the host without the call boundary: the MP3 decoder calls them for every sample. Returns eax
  * and the edx in `out`, as the boundary call does. The host sets it only while the dispatcher has
  * no routine at any of these addresses, so the boundary call would reach the host anyway. */
-__attribute__((weak)) uint32_t (*vertrix_lift_arithmetic_hook)(void *context, uint32_t target,
-                                                               uint32_t eax, uint32_t edx,
-                                                               uint32_t ebx, uint32_t ecx,
-                                                               uint32_t *out);
+__attribute__((weak)) uint32_t (*vertrix_lift_arithmetic_hook)(void *context, uint32_t target, uint32_t eax,
+                                                               uint32_t edx, uint32_t ebx, uint32_t ecx, uint32_t *out);
 __attribute__((weak)) void *vertrix_lift_arithmetic_context;
 /* Set by the host with the hook when the hook serves the single multiply (0x4d8177), add (0x4d80a6)
  * and subtract (0x4d809c) by the RTL's software routines whenever the helper cache holds them,
@@ -114,8 +106,8 @@ __attribute__((weak)) int vertrix_lift_single_software;
 
 static inline int lift_arithmetic_target(uint32_t target)
 {
-    return target == 0x4d809c || target == 0x4d80a6 || target == 0x4d8177 || target == 0x4d81fe ||
-           target == 0x4db350 || target == 0x4db507;
+    return target == 0x4d809c || target == 0x4d80a6 || target == 0x4d8177 || target == 0x4d81fe || target == 0x4db350 ||
+           target == 0x4db507;
 }
 
 static inline void lift_put(uint8_t *bytes, unsigned size, uint32_t value);
@@ -125,8 +117,7 @@ static inline void lift_put(uint8_t *bytes, unsigned size, uint32_t value);
  * address in one of these blocks ends at the same bytes; the oracle harnesses register none.
  * `whole` is the span a load must fit (4 for the image, read a dword at a time by the host; 0 for
  * the load's own size). */
-typedef struct
-{
+typedef struct {
     uint32_t base;
     const uint32_t *top;
     uint8_t *const *memory;
@@ -138,21 +129,18 @@ __attribute__((weak)) LiftFlatRegion vertrix_lift_flat[3];
 static inline uint8_t *lift_flat(uint32_t address, unsigned size, int load)
 {
     unsigned i;
-    for (i = 0; i < 3; i++)
-    {
+    for (i = 0; i < 3; i++) {
         const LiftFlatRegion *region = &vertrix_lift_flat[i];
         uint32_t span = load && region->whole > size ? region->whole : size;
         uint32_t within = address - region->base;
         uint32_t top;
-        if (region->memory == NULL)
-        {
+        if (region->memory == NULL) {
             continue;
         }
         /* address + span <= base + top, without the sum overflowing; an address below the base
          * wraps `within` past every top (a region ends below 4 GB) */
         top = *region->top;
-        if (span <= top && within <= top - span && *region->memory != NULL)
-        {
+        if (span <= top && within <= top - span && *region->memory != NULL) {
             return *region->memory + within;
         }
     }
@@ -174,8 +162,8 @@ typedef uint32_t (*LiftRoutine)(const VertrixCalls *calls, const VertrixFactoryS
  * that are not the dispatcher's, or debugging hooks that watch every dispatch). Set by the host: a
  * port may then run a callee it knows by that routine's own C (the per-pixel operations of the row
  * loops) without the call boundary. */
-__attribute__((weak)) LiftRoutine (*vertrix_lift_routine_hook)(const VertrixCalls *calls,
-                                                               uint32_t target, unsigned *index);
+__attribute__((weak)) LiftRoutine (*vertrix_lift_routine_hook)(const VertrixCalls *calls, uint32_t target,
+                                                               unsigned *index);
 
 /* An x87 instruction: the port has no coprocessor, so the runtime's x87 paths must not run. */
 static inline void lift_x87(LiftEnv *env, uint32_t address)
@@ -191,9 +179,8 @@ static inline void lift_reentered(uint32_t address)
     abort();
 }
 
-static inline void lift_begin(LiftEnv *env, const VertrixCalls *calls,
-                              const VertrixFactoryServices *services, const VertrixGlobals *globals,
-                              uint8_t *stack, uint32_t below, unsigned argument_count,
+static inline void lift_begin(LiftEnv *env, const VertrixCalls *calls, const VertrixFactoryServices *services,
+                              const VertrixGlobals *globals, uint8_t *stack, uint32_t below, unsigned argument_count,
                               const LiftEntry *entry)
 {
     unsigned i;
@@ -205,21 +192,18 @@ static inline void lift_begin(LiftEnv *env, const VertrixCalls *calls,
     env->high = entry->esp + 4 + 4 * argument_count + 4;
     env->chain = entry->chain;
     env->failed = 0;
-    if (vertrix_lift_frame_index < LIFT_FRAME_LIMIT)
-    {
+    if (vertrix_lift_frame_index < LIFT_FRAME_LIMIT) {
         vertrix_lift_frames[vertrix_lift_frame_index] = env;
     }
     memcpy(stack, entry->garbage, below);
     memset(stack + below, 0, 4 + 4 * argument_count + 4);
-    for (i = 0; i < argument_count; i++)
-    {
+    for (i = 0; i < argument_count; i++) {
         lift_put(stack + below + 4 + 4 * i, 4, entry->arguments[i]);
     }
     env->passed_low = env->high;
     env->passed_high = env->high;
     env->passed_pending = 0;
-    if (entry->passed > argument_count && entry->passed <= LIFT_PASSED_LIMIT)
-    {
+    if (entry->passed > argument_count && entry->passed <= LIFT_PASSED_LIMIT) {
         /* The slot after the declared arguments is in the frame; the rest go above it. */
         lift_put(stack + below + 4 + 4 * argument_count, 4, entry->arguments[argument_count]);
         env->passed_from = entry->arguments + argument_count + 1;
@@ -257,20 +241,17 @@ static inline uint32_t lift_get(const uint8_t *bytes, unsigned size)
 {
     uint32_t value = 0;
     unsigned i;
-    if (size == 4)
-    {
+    if (size == 4) {
         uint32_t word;
         memcpy(&word, bytes, 4);
         return lift_little32(word);
     }
-    if (size == 2)
-    {
+    if (size == 2) {
         uint16_t half;
         memcpy(&half, bytes, 2);
         return lift_little16(half);
     }
-    for (i = 0; i < size; i++)
-    {
+    for (i = 0; i < size; i++) {
         value |= (uint32_t)bytes[i] << (8 * i);
     }
     return value;
@@ -279,20 +260,17 @@ static inline uint32_t lift_get(const uint8_t *bytes, unsigned size)
 static inline void lift_put(uint8_t *bytes, unsigned size, uint32_t value)
 {
     unsigned i;
-    if (size == 4)
-    {
+    if (size == 4) {
         uint32_t word = lift_little32(value);
         memcpy(bytes, &word, 4);
         return;
     }
-    if (size == 2)
-    {
+    if (size == 2) {
         uint16_t half = lift_little16((uint16_t)value);
         memcpy(bytes, &half, 2);
         return;
     }
-    for (i = 0; i < size; i++)
-    {
+    for (i = 0; i < size; i++) {
         bytes[i] = (uint8_t)(value >> (8 * i));
     }
 }
@@ -317,8 +295,7 @@ static inline int lift_in_passed(const LiftEnv *env, uint32_t address, unsigned 
 static inline uint8_t *lift_passed(LiftEnv *env)
 {
     unsigned i;
-    for (i = 0; i < env->passed_pending; i++)
-    {
+    for (i = 0; i < env->passed_pending; i++) {
         lift_put(env->passed + 4 * i, 4, env->passed_from[i]);
     }
     env->passed_pending = 0;
@@ -331,37 +308,30 @@ static inline uint32_t lift_load(LiftEnv *env, uint32_t base, uint32_t offset, u
     void *storage;
     size_t length;
     uint32_t value;
-    if (lift_in_stack(env, address, size))
-    {
+    if (lift_in_stack(env, address, size)) {
         return lift_get(env->stack + (address - env->low), size);
     }
-    if (lift_in_passed(env, address, size))
-    {
+    if (lift_in_passed(env, address, size)) {
         return lift_get(lift_passed(env) + (address - env->passed_low), size);
     }
     {
         const uint8_t *flat = lift_flat(address, size, 1);
-        if (flat != NULL)
-        {
+        if (flat != NULL) {
             return lift_get(flat, size);
         }
     }
-    if (vertrix_lift_frame_hook != NULL)
-    {
+    if (vertrix_lift_frame_hook != NULL) {
         const uint8_t *frame = vertrix_lift_frame_hook(address, 4);
-        if (frame != NULL)
-        {
+        if (frame != NULL) {
             return lift_get(frame, 4) & lift_mask(size);
         }
     }
     if (base != 0 && env->services->resolve(base, &storage, &length, env->services->context) &&
-        vertrix_actor_storage_read(storage, length, offset, size, &value))
-    {
+        vertrix_actor_storage_read(storage, length, offset, size, &value)) {
         return value;
     }
     if (offset != 0 && env->services->resolve(address, &storage, &length, env->services->context) &&
-        vertrix_actor_storage_read(storage, length, 0, size, &value))
-    {
+        vertrix_actor_storage_read(storage, length, 0, size, &value)) {
         /* a negative displacement from an interior pointer, or an object address in the offset
          * (0x4875a0 stores through [esi + eax] with esi = 0 and eax = the array) */
         return value;
@@ -372,54 +342,35 @@ static inline uint32_t lift_load(LiftEnv *env, uint32_t base, uint32_t offset, u
 extern uint32_t vertrix_debug_watch;
 static inline void lift_global_store(LiftEnv *env, uint32_t address, unsigned size, uint32_t value)
 {
-    if (vertrix_lift_store_hook != NULL)
-    {
+    if (vertrix_lift_store_hook != NULL) {
         vertrix_lift_store_hook(vertrix_lift_store_context, address, size, value);
-    }
-    else
-    {
+    } else {
         uint32_t stack[1] = {size};
         vertrix_calln(env->calls, LIFT_GLOBAL_STORE, address, value, 0, 0, stack, 1, NULL);
     }
 }
 
-static inline void lift_store(LiftEnv *env, uint32_t base, uint32_t offset, unsigned size,
-                              uint32_t value)
+static inline void lift_store(LiftEnv *env, uint32_t base, uint32_t offset, unsigned size, uint32_t value)
 {
     uint32_t address = base + offset;
     uint8_t *flat;
-    if (vertrix_debug_watch != 0 && vertrix_debug_watch >= address &&
-        vertrix_debug_watch < address + size)
-    {
+    if (vertrix_debug_watch != 0 && vertrix_debug_watch >= address && vertrix_debug_watch < address + size) {
         printf("WATCH store %x size %u = %x\n", (unsigned)address, size, (unsigned)value);
     }
-    if (lift_in_stack(env, address, size))
-    {
+    if (lift_in_stack(env, address, size)) {
         lift_put(env->stack + (address - env->low), size, value);
-    }
-    else if (lift_in_passed(env, address, size))
-    {
+    } else if (lift_in_passed(env, address, size)) {
         lift_put(lift_passed(env) + (address - env->passed_low), size, value);
-    }
-    else if ((flat = lift_flat(address, size, 0)) != NULL)
-    {
+    } else if ((flat = lift_flat(address, size, 0)) != NULL) {
         lift_put(flat, size, value);
-    }
-    else if (vertrix_lift_frame_hook != NULL && vertrix_lift_frame_hook(address, size) != NULL)
-    {
+    } else if (vertrix_lift_frame_hook != NULL && vertrix_lift_frame_hook(address, size) != NULL) {
         lift_put(vertrix_lift_frame_hook(address, size), size, value);
-    }
-    else if (base == 0)
-    {
-        if (offset == 0 || !vertrix_build_store(env->services, address, 0, size, value))
-        {
+    } else if (base == 0) {
+        if (offset == 0 || !vertrix_build_store(env->services, address, 0, size, value)) {
             lift_global_store(env, address, size, value);
         }
-    }
-    else if (!vertrix_build_store(env->services, base, offset, size, value) &&
-             !(base != 0 && offset != 0 &&
-               vertrix_build_store(env->services, address, 0, size, value)))
-    {
+    } else if (!vertrix_build_store(env->services, base, offset, size, value) &&
+               !(base != 0 && offset != 0 && vertrix_build_store(env->services, address, 0, size, value))) {
         lift_global_store(env, address, size, value);
     }
 }
@@ -427,17 +378,14 @@ static inline void lift_store(LiftEnv *env, uint32_t base, uint32_t offset, unsi
 /* A call of an unrecovered routine with `count` stack arguments, the nearest to the stack pointer
  * first. The callees that store a dword through the pointer in eax (AnsiString locals) also do so
  * here. */
-static inline uint32_t lift_call_arguments(LiftEnv *env, uint32_t target, uint32_t eax,
-                                           uint32_t edx, uint32_t ebx, uint32_t ecx,
-                                           const uint32_t *stack, unsigned count)
+static inline uint32_t lift_call_arguments(LiftEnv *env, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
+                                           uint32_t ecx, const uint32_t *stack, unsigned count)
 {
     uint32_t out = 0;
     uint32_t result;
     vertrix_lift_edx = edx; /* a callee that returns a pair leaves its edx here */
-    if (vertrix_lift_arithmetic_hook != NULL && lift_arithmetic_target(target))
-    {
-        result = vertrix_lift_arithmetic_hook(vertrix_lift_arithmetic_context, target, eax, edx,
-                                              ebx, ecx, &out);
+    if (vertrix_lift_arithmetic_hook != NULL && lift_arithmetic_target(target)) {
+        result = vertrix_lift_arithmetic_hook(vertrix_lift_arithmetic_context, target, eax, edx, ebx, ecx, &out);
         vertrix_lift_edx = out;
         return result;
     }
@@ -447,43 +395,37 @@ static inline uint32_t lift_call_arguments(LiftEnv *env, uint32_t target, uint32
     /* A lifted callee has already stored through eax and leaves out 0; only the native ones
      * report the string in out. (Storing out when a lifted assignment kept its buffer wrote 0
      * over the string: 0x4b65d0 called from 0x4b3210 lost the menu labels.) */
-    if ((target == 0x4ca280 || target == 0x4ca370) && out != 0)
-    {
+    if ((target == 0x4ca280 || target == 0x4ca370) && out != 0) {
         lift_store(env, eax, 0, 4, out);
-    }
-    else if (target == 0x4f175c && count >= 5)
-    {
+    } else if (target == 0x4f175c && count >= 5) {
         lift_store(env, stack[4], 0, 4, out); /* CoCreateInstance stores the interface */
     }
-    if ((target == 0x4db507 || target == 0x4eb652 || target == 0x4db350 || target == 0x4d809c ||
-         target == 0x4d80a6 || target == 0x4d8177 || target == 0x4d81fe))
-    {
+    if ((target == 0x4db507 || target == 0x4eb652 || target == 0x4db350 || target == 0x4d809c || target == 0x4d80a6 ||
+         target == 0x4d8177 || target == 0x4d81fe)) {
         vertrix_lift_edx = out;
     }
     return result;
 }
 
 /* The same with the `count` dwords at esp as the stack arguments. */
-static inline uint32_t lift_call(LiftEnv *env, uint32_t target, uint32_t eax, uint32_t edx,
-                                 uint32_t ebx, uint32_t ecx, unsigned count, uint32_t esp)
+static inline uint32_t lift_call(LiftEnv *env, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                                 unsigned count, uint32_t esp)
 {
     uint32_t stack[32] = {0};
     unsigned i;
-    if (count > 32)
-    {
+    if (count > 32) {
         env->failed = 1;
         count = 32;
     }
-    for (i = 0; i < count; i++)
-    {
+    for (i = 0; i < count; i++) {
         stack[i] = lift_load(env, esp, 4 * i, 4);
     }
     return lift_call_arguments(env, target, eax, edx, ebx, ecx, stack, count);
 }
 
-static inline uint32_t lift_call_with(LiftEnv *env, uint32_t target, uint32_t eax, uint32_t edx,
-                                      uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                                      uint32_t ebp, unsigned count, uint32_t esp)
+static inline uint32_t lift_call_with(LiftEnv *env, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
+                                      uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp, unsigned count,
+                                      uint32_t esp)
 {
     vertrix_lift_in_esi = esi;
     vertrix_lift_in_edi = edi;
@@ -496,7 +438,7 @@ static inline uint32_t lift_call_with(LiftEnv *env, uint32_t target, uint32_t ea
 }
 
 /* Every lifted routine has esi, edi and ebp as locals: its calls pass them on. */
-#define lift_call(env, target, eax, edx, ebx, ecx, count, esp)                                     \
+#define lift_call(env, target, eax, edx, ebx, ecx, count, esp)                                                         \
     lift_call_with(env, target, eax, edx, ebx, ecx, esi, edi, ebp, count, esp)
 
 static inline uint32_t lift_flags_value(unsigned bits, uint64_t result, LiftFlags *fl)
@@ -576,12 +518,10 @@ static inline uint32_t lift_xor(unsigned bits, uint32_t a, uint32_t b, LiftFlags
 
 static inline int64_t lift_signed(unsigned bits, uint32_t value)
 {
-    if (bits == 8)
-    {
+    if (bits == 8) {
         return (int8_t)value;
     }
-    if (bits == 16)
-    {
+    if (bits == 16) {
         return (int16_t)value;
     }
     return (int32_t)value;
@@ -600,8 +540,7 @@ static inline uint32_t lift_shl(unsigned bits, uint32_t a, uint32_t count, LiftF
     uint32_t mask = bits >= 32 ? 0xffffffffu : (1u << bits) - 1u;
     uint64_t wide;
     count &= 31u;
-    if (count == 0)
-    {
+    if (count == 0) {
         return a;
     }
     wide = (uint64_t)(a & mask) << count;
@@ -614,8 +553,7 @@ static inline uint32_t lift_shr(unsigned bits, uint32_t a, uint32_t count, LiftF
     uint32_t mask = bits >= 32 ? 0xffffffffu : (1u << bits) - 1u;
     uint32_t value = a & mask;
     count &= 31u;
-    if (count == 0)
-    {
+    if (count == 0) {
         return a;
     }
     fl->cf = (value >> (count - 1)) & 1u;
@@ -626,8 +564,7 @@ static inline uint32_t lift_sar(unsigned bits, uint32_t a, uint32_t count, LiftF
 {
     int64_t value = lift_signed(bits, a);
     count &= 31u;
-    if (count == 0)
-    {
+    if (count == 0) {
         return a;
     }
     fl->cf = (uint32_t)((value >> (count - 1)) & 1);
@@ -660,13 +597,11 @@ static inline uint32_t lift_rol(unsigned bits, uint32_t a, uint32_t count, LiftF
     uint32_t mask = bits >= 32 ? 0xffffffffu : (1u << bits) - 1u;
     uint32_t value = a & mask;
     count &= 31u;
-    if (count == 0)
-    {
+    if (count == 0) {
         return a;
     }
     count %= bits;
-    if (count != 0)
-    {
+    if (count != 0) {
         value = ((value << count) | (value >> (bits - count))) & mask;
     }
     fl->cf = value & 1u;
@@ -679,13 +614,11 @@ static inline uint32_t lift_ror(unsigned bits, uint32_t a, uint32_t count, LiftF
     uint32_t mask = bits >= 32 ? 0xffffffffu : (1u << bits) - 1u;
     uint32_t value = a & mask;
     count &= 31u;
-    if (count == 0)
-    {
+    if (count == 0) {
         return a;
     }
     count %= bits;
-    if (count != 0)
-    {
+    if (count != 0) {
         value = ((value >> count) | (value << (bits - count))) & mask;
     }
     fl->cf = (value >> (bits - 1)) & 1u;
@@ -699,18 +632,15 @@ static inline uint32_t lift_rcl(unsigned bits, uint32_t a, uint32_t count, LiftF
     uint32_t value = a & mask;
     unsigned i;
     count &= 31u;
-    if (bits < 32)
-    {
+    if (bits < 32) {
         count %= bits + 1;
     }
-    for (i = 0; i < count; i++)
-    {
+    for (i = 0; i < count; i++) {
         uint32_t out = (value >> (bits - 1)) & 1u;
         value = ((value << 1) | fl->cf) & mask;
         fl->cf = out;
     }
-    if (count != 0)
-    {
+    if (count != 0) {
         fl->of = ((value >> (bits - 1)) & 1u) ^ fl->cf;
     }
     return count == 0 ? a : value;
@@ -722,16 +652,13 @@ static inline uint32_t lift_rcr(unsigned bits, uint32_t a, uint32_t count, LiftF
     uint32_t value = a & mask;
     unsigned i;
     count &= 31u;
-    if (bits < 32)
-    {
+    if (bits < 32) {
         count %= bits + 1;
     }
-    if (count != 0)
-    {
+    if (count != 0) {
         fl->of = ((value >> (bits - 1)) & 1u) ^ fl->cf;
     }
-    for (i = 0; i < count; i++)
-    {
+    for (i = 0; i < count; i++) {
         uint32_t out = value & 1u;
         value = (value >> 1) | (fl->cf << (bits - 1));
         fl->cf = out;
@@ -742,8 +669,7 @@ static inline uint32_t lift_rcr(unsigned bits, uint32_t a, uint32_t count, LiftF
 static inline uint32_t lift_bsr(uint32_t a)
 {
     uint32_t i = 31;
-    while (!((a >> i) & 1u))
-    {
+    while (!((a >> i) & 1u)) {
         i--;
     }
     return i;
@@ -752,8 +678,7 @@ static inline uint32_t lift_bsr(uint32_t a)
 static inline uint32_t lift_bsf(uint32_t a)
 {
     uint32_t i = 0;
-    while (!((a >> i) & 1u))
-    {
+    while (!((a >> i) & 1u)) {
         i++;
     }
     return i;
@@ -763,21 +688,16 @@ static inline uint32_t lift_bsf(uint32_t a)
 static inline void lift_mul1(unsigned bits, uint32_t a, uint32_t *eax, uint32_t *edx, LiftFlags *fl)
 {
     uint64_t wide;
-    if (bits == 8)
-    {
+    if (bits == 8) {
         wide = (uint64_t)(*eax & 0xffu) * (a & 0xffu);
         *eax = (*eax & 0xffff0000u) | (uint32_t)(wide & 0xffffu);
         fl->cf = fl->of = (wide >> 8) != 0;
-    }
-    else if (bits == 16)
-    {
+    } else if (bits == 16) {
         wide = (uint64_t)(*eax & 0xffffu) * (a & 0xffffu);
         *eax = (*eax & 0xffff0000u) | (uint32_t)(wide & 0xffffu);
         *edx = (*edx & 0xffff0000u) | (uint32_t)((wide >> 16) & 0xffffu);
         fl->cf = fl->of = (wide >> 16) != 0;
-    }
-    else
-    {
+    } else {
         wide = (uint64_t)*eax * a;
         *eax = (uint32_t)wide;
         *edx = (uint32_t)(wide >> 32);
@@ -785,25 +705,19 @@ static inline void lift_mul1(unsigned bits, uint32_t a, uint32_t *eax, uint32_t 
     }
 }
 
-static inline void lift_imul1(unsigned bits, uint32_t a, uint32_t *eax, uint32_t *edx,
-                              LiftFlags *fl)
+static inline void lift_imul1(unsigned bits, uint32_t a, uint32_t *eax, uint32_t *edx, LiftFlags *fl)
 {
     int64_t wide;
-    if (bits == 8)
-    {
+    if (bits == 8) {
         wide = (int64_t)(int8_t)*eax * (int8_t)a;
         *eax = (*eax & 0xffff0000u) | (uint32_t)(wide & 0xffffu);
         fl->cf = fl->of = wide != (int8_t)wide;
-    }
-    else if (bits == 16)
-    {
+    } else if (bits == 16) {
         wide = (int64_t)(int16_t)*eax * (int16_t)a;
         *eax = (*eax & 0xffff0000u) | (uint32_t)(wide & 0xffffu);
         *edx = (*edx & 0xffff0000u) | (uint32_t)((wide >> 16) & 0xffffu);
         fl->cf = fl->of = wide != (int16_t)wide;
-    }
-    else
-    {
+    } else {
         wide = (int64_t)(int32_t)*eax * (int32_t)a;
         *eax = (uint32_t)wide;
         *edx = (uint32_t)((uint64_t)wide >> 32);
@@ -814,66 +728,48 @@ static inline void lift_imul1(unsigned bits, uint32_t a, uint32_t *eax, uint32_t
 static inline void lift_div1(unsigned bits, uint32_t a, uint32_t *eax, uint32_t *edx, LiftFlags *fl)
 {
     (void)fl;
-    if (bits == 8)
-    {
+    if (bits == 8) {
         uint32_t n = *eax & 0xffffu;
         uint32_t d = a & 0xffu;
-        if (d != 0 && n / d <= 0xffu)
-        {
+        if (d != 0 && n / d <= 0xffu) {
             *eax = (*eax & 0xffff0000u) | ((n % d) << 8) | (n / d);
         }
-    }
-    else if (bits == 16)
-    {
+    } else if (bits == 16) {
         uint32_t n = ((*edx & 0xffffu) << 16) | (*eax & 0xffffu);
         uint32_t d = a & 0xffffu;
-        if (d != 0 && n / d <= 0xffffu)
-        {
+        if (d != 0 && n / d <= 0xffffu) {
             *eax = (*eax & 0xffff0000u) | (n / d);
             *edx = (*edx & 0xffff0000u) | (n % d);
         }
-    }
-    else
-    {
+    } else {
         uint64_t n = ((uint64_t)*edx << 32) | *eax;
-        if (a != 0 && n / a <= 0xffffffffu)
-        {
+        if (a != 0 && n / a <= 0xffffffffu) {
             *eax = (uint32_t)(n / a);
             *edx = (uint32_t)(n % a);
         }
     }
 }
 
-static inline void lift_idiv1(unsigned bits, uint32_t a, uint32_t *eax, uint32_t *edx,
-                              LiftFlags *fl)
+static inline void lift_idiv1(unsigned bits, uint32_t a, uint32_t *eax, uint32_t *edx, LiftFlags *fl)
 {
     (void)fl;
-    if (bits == 8)
-    {
+    if (bits == 8) {
         int32_t n = (int16_t)*eax;
         int32_t d = (int8_t)a;
-        if (d != 0 && n / d >= -128 && n / d <= 127)
-        {
-            *eax = (*eax & 0xffff0000u) | (((uint32_t)(n % d) & 0xffu) << 8) |
-                   ((uint32_t)(n / d) & 0xffu);
+        if (d != 0 && n / d >= -128 && n / d <= 127) {
+            *eax = (*eax & 0xffff0000u) | (((uint32_t)(n % d) & 0xffu) << 8) | ((uint32_t)(n / d) & 0xffu);
         }
-    }
-    else if (bits == 16)
-    {
+    } else if (bits == 16) {
         int32_t n = (int32_t)(((*edx & 0xffffu) << 16) | (*eax & 0xffffu));
         int32_t d = (int16_t)a;
-        if (d != 0 && n / d >= -32768 && n / d <= 32767)
-        {
+        if (d != 0 && n / d >= -32768 && n / d <= 32767) {
             *eax = (*eax & 0xffff0000u) | ((uint32_t)(n / d) & 0xffffu);
             *edx = (*edx & 0xffff0000u) | ((uint32_t)(n % d) & 0xffffu);
         }
-    }
-    else
-    {
+    } else {
         int64_t n = (int64_t)(((uint64_t)*edx << 32) | *eax);
         int64_t d = (int32_t)a;
-        if (d != 0 && n / d >= INT32_MIN && n / d <= INT32_MAX && !(n == INT64_MIN && d == -1))
-        {
+        if (d != 0 && n / d >= INT32_MIN && n / d <= INT32_MAX && !(n == INT64_MIN && d == -1)) {
             *eax = (uint32_t)(n / d);
             *edx = (uint32_t)(n % d);
         }
@@ -883,65 +779,58 @@ static inline void lift_idiv1(unsigned bits, uint32_t a, uint32_t *eax, uint32_t
 /* movs/stos/lods/scas/cmps (kind 0..4) with the optional rep prefix (0 none, 1 rep, 2 repe,
  * 3 repne); the direction flag is clear. Only scas/cmps test ZF: on movs/stos/lods an F2/F3
  * prefix is a plain rep, as the Delphi runtime emits F2 A5/A4. */
-static inline void lift_string(LiftEnv *env, int kind, unsigned size, int repeat, uint32_t *eax,
-                               uint32_t *ecx, uint32_t *esi, uint32_t *edi, LiftFlags *fl)
+static inline void lift_string(LiftEnv *env, int kind, unsigned size, int repeat, uint32_t *eax, uint32_t *ecx,
+                               uint32_t *esi, uint32_t *edi, LiftFlags *fl)
 {
     uint32_t step = fl->df ? (uint32_t)(0u - size) : size;
-    for (;;)
-    {
+    for (;;) {
         uint32_t a, b;
-        if (repeat != 0 && *ecx == 0)
-        {
+        if (repeat != 0 && *ecx == 0) {
             return;
         }
-        switch (kind)
-        {
-            case 0:
-                lift_store(env, *edi, 0, size, lift_load(env, *esi, 0, size));
-                *esi += step;
-                *edi += step;
-                break;
-            case 1:
-                lift_store(env, *edi, 0, size, *eax);
-                *edi += step;
-                break;
-            case 2:
-                a = lift_load(env, *esi, 0, size);
-                *eax = size == 4 ? a : (*eax & ~lift_mask(size)) | a;
-                *esi += step;
-                break;
-            case 3:
-                (void)lift_sub(size * 8, *eax, lift_load(env, *edi, 0, size), fl);
-                *edi += step;
-                break;
-            default:
-                a = lift_load(env, *esi, 0, size);
-                b = lift_load(env, *edi, 0, size);
-                (void)lift_sub(size * 8, a, b, fl);
-                *esi += step;
-                *edi += step;
-                break;
+        switch (kind) {
+        case 0:
+            lift_store(env, *edi, 0, size, lift_load(env, *esi, 0, size));
+            *esi += step;
+            *edi += step;
+            break;
+        case 1:
+            lift_store(env, *edi, 0, size, *eax);
+            *edi += step;
+            break;
+        case 2:
+            a = lift_load(env, *esi, 0, size);
+            *eax = size == 4 ? a : (*eax & ~lift_mask(size)) | a;
+            *esi += step;
+            break;
+        case 3:
+            (void)lift_sub(size * 8, *eax, lift_load(env, *edi, 0, size), fl);
+            *edi += step;
+            break;
+        default:
+            a = lift_load(env, *esi, 0, size);
+            b = lift_load(env, *edi, 0, size);
+            (void)lift_sub(size * 8, a, b, fl);
+            *esi += step;
+            *edi += step;
+            break;
         }
-        if (repeat == 0)
-        {
+        if (repeat == 0) {
             return;
         }
         *ecx -= 1u;
-        if (kind >= 3 && ((repeat == 2 && !fl->zf) || (repeat == 3 && fl->zf)))
-        {
+        if (kind >= 3 && ((repeat == 2 && !fl->zf) || (repeat == 3 && fl->zf))) {
             return;
         }
     }
 }
 
-static inline uint32_t lift_shld(unsigned bits, uint32_t a, uint32_t b, uint32_t count,
-                                 LiftFlags *fl)
+static inline uint32_t lift_shld(unsigned bits, uint32_t a, uint32_t b, uint32_t count, LiftFlags *fl)
 {
     uint32_t mask = bits >= 32 ? 0xffffffffu : (1u << bits) - 1u;
     uint64_t wide;
     count &= 31u;
-    if (count == 0 || count > bits)
-    {
+    if (count == 0 || count > bits) {
         return a;
     }
     wide = (((uint64_t)(a & mask) << bits) | (b & mask)) << count;
@@ -949,14 +838,12 @@ static inline uint32_t lift_shld(unsigned bits, uint32_t a, uint32_t b, uint32_t
     return lift_flags_value(bits, wide >> bits, fl);
 }
 
-static inline uint32_t lift_shrd(unsigned bits, uint32_t a, uint32_t b, uint32_t count,
-                                 LiftFlags *fl)
+static inline uint32_t lift_shrd(unsigned bits, uint32_t a, uint32_t b, uint32_t count, LiftFlags *fl)
 {
     uint32_t mask = bits >= 32 ? 0xffffffffu : (1u << bits) - 1u;
     uint64_t wide;
     count &= 31u;
-    if (count == 0 || count > bits)
-    {
+    if (count == 0 || count > bits) {
         return a;
     }
     wide = (((uint64_t)(b & mask) << bits) | (a & mask));

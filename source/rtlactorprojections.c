@@ -1,7 +1,6 @@
 #include "rtlactorprojections.h"
 
-enum
-{
+enum {
     /* The screen's width and height, their copies and halves (16 bits), the slot index and the
      * actor being projected, its depth from 200 and its level (globals the original keeps them
      * in). */
@@ -48,8 +47,7 @@ enum
 
 /* The registers as the original holds them; a call takes them all (0x4ac560 reads ebx, esi, edi
  * and ebp) and leaves its eax and edx. */
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t eax;
     uint32_t edx;
@@ -62,8 +60,7 @@ typedef struct
 
 static void call(Registers *r, uint32_t target)
 {
-    r->eax =
-        port_call_with(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp);
+    r->eax = port_call_with(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp);
     r->edx = vertrix_lift_edx;
 }
 
@@ -92,8 +89,7 @@ uint32_t vertrix_port_rtl_actor_projection_43e320(PORT_SIGNATURE)
     Port port;
     port_open(&port, calls, services, globals, entry);
     const uint32_t owner = entry->eax;
-    Registers r = {&port,      entry->eax, entry->edx, entry->ebx,
-                   entry->ecx, entry->esi, owner,      entry->ebp};
+    Registers r = {&port, entry->eax, entry->edx, entry->ebx, entry->ecx, entry->esi, owner, entry->ebp};
     const uint32_t width = port_u16(&port, SCREEN_WIDTH, 0);
     port_set16(&port, WIDTH, 0, width);
     port_set16(&port, HALF_WIDTH, 0, width >> 1);
@@ -103,12 +99,10 @@ uint32_t vertrix_port_rtl_actor_projection_43e320(PORT_SIGNATURE)
     r.edx = 0;
     port_set16(&port, HALF_HEIGHT, 0, height >> 1);
     port_set32(&port, INDEX, 0, 0);
-    for (;;)
-    {
+    for (;;) {
         const uint32_t slot = port_u32(&port, owner + 4 * port_u32(&port, INDEX, 0), SLOTS);
         port_set32(&port, ACTOR, 0, slot);
-        if (slot != 0 && !port.env.failed)
-        {
+        if (slot != 0 && !port.env.failed) {
             r.eax = slot;
             call(&r, ACTOR_PREPARE);
             r.eax = actor(&r);
@@ -118,15 +112,13 @@ uint32_t vertrix_port_rtl_actor_projection_43e320(PORT_SIGNATURE)
             r.esi = r.eax;
             call(&r, SINGLE_TO_DOUBLE);
             call(&r, DOUBLE_COMPARE);
-            if ((vertrix_lift_fl.sf != 0) == (vertrix_lift_fl.of != 0))
-            {
+            if ((vertrix_lift_fl.sf != 0) == (vertrix_lift_fl.of != 0)) {
                 r.eax = actor(&r);
                 call(&r, ACTOR_UPDATE);
                 r.edx = r.esi;
                 r.eax = actor(&r);
                 call(&r, ACTOR_FITS);
-                if (r.eax == 0)
-                {
+                if (r.eax == 0) {
                     r.edx = actor(&r);
                     r.eax = owner;
                     call(&r, OWNER_DROP);
@@ -135,30 +127,22 @@ uint32_t vertrix_port_rtl_actor_projection_43e320(PORT_SIGNATURE)
             r.ecx = actor(&r);
             r.edx = FAR - port_u32(&port, r.ecx, ACTOR_DISTANCE);
             port_set32(&port, DEPTH, 0, r.edx);
-            if (r.edx == 0)
-            {
+            if (r.edx == 0) {
                 port_set16(&port, r.ecx, ACTOR_SCREEN_X, 0);
                 port_set16(&port, r.ecx, ACTOR_SCREEN_Y, 0);
                 port_set8(&port, r.ecx, ACTOR_LEVEL, 0);
-            }
-            else
-            {
+            } else {
                 r.esi = port_u32(&port, DEPTH, 0);
-                port_set16(&port, r.ecx, ACTOR_SCREEN_X,
-                           projected(&port, r.ecx + ACTOR_X, r.esi, HALF_WIDTH));
-                port_set16(&port, r.ecx, ACTOR_SCREEN_Y,
-                           projected(&port, r.ecx + ACTOR_Y, r.esi, HALF_HEIGHT));
+                port_set16(&port, r.ecx, ACTOR_SCREEN_X, projected(&port, r.ecx + ACTOR_X, r.esi, HALF_WIDTH));
+                port_set16(&port, r.ecx, ACTOR_SCREEN_Y, projected(&port, r.ecx + ACTOR_Y, r.esi, HALF_HEIGHT));
                 const uint32_t steps = (uint32_t)((int32_t)port_shl(r.esi, 4) / (int32_t)FAR);
                 r.esi = FAR;
                 r.edx = LEVELS - steps;
                 r.eax = r.edx - 1;
                 port_set32(&port, LEVEL, 0, r.eax);
-                if ((int32_t)r.eax < 0)
-                {
+                if ((int32_t)r.eax < 0) {
                     port_set8(&port, r.ecx, ACTOR_LEVEL, 0);
-                }
-                else
-                {
+                } else {
                     r.edx = r.eax;
                     r.eax = r.ecx;
                     call(&r, ACTOR_SET_LEVEL);
@@ -170,8 +154,7 @@ uint32_t vertrix_port_rtl_actor_projection_43e320(PORT_SIGNATURE)
         }
         const uint32_t next = port_u32(&port, INDEX, 0) + 1;
         port_set32(&port, INDEX, 0, next);
-        if (next >= SLOT_COUNT || port.env.failed)
-        {
+        if (next >= SLOT_COUNT || port.env.failed) {
             break;
         }
     }

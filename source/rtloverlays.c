@@ -2,9 +2,8 @@
 
 /* Centred overlay sprites. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -16,10 +15,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * +0x93 1 and +0x44 0x10. eax the restored chain, edx kept. */
 uint32_t vertrix_port_overlay_sprites_make_45f770(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x30
-    };
+    enum { BELOW = 0x30 };
     static const uint32_t slots[4] = {0x54670c, 0x546710, 0x546714, 0x546718};
     static const uint32_t depths[4] = {5, 4, 4, 4};
     static const uint32_t speeds[4] = {5, 8, 4, 2};
@@ -47,37 +43,33 @@ uint32_t vertrix_port_overlay_sprites_make_45f770(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x28u, 0x4ec1ec);
     port_set32(&port, ebp, -0x24u, 0x515714);
     port_set32(&port, ebp, -0x20u, 0);
-    for (index = 0; index < 4 && !port.env.failed; index++)
-    {
+    for (index = 0; index < 4 && !port.env.failed; index++) {
         uint32_t sprite;
         eax = CALL(0x4ca000, 0x15c, edx);
         edx = vertrix_lift_edx;
-        if (eax != 0)
-        {
+        if (eax != 0) {
             uint32_t after = 0;
             port_set32(&port, ebp, -0x18u, eax);
-            switch (index)
-            {
-                case 0:
-                    esi = 1;
-                    break;
-                case 1:
-                    edx = 3;
-                    ecx = 0;
-                    break;
-                case 2:
-                    ebx = 5;
-                    esi = 0;
-                    break;
-                default:
-                    edi = 7;
-                    edx = 0;
-                    break;
+            switch (index) {
+            case 0:
+                esi = 1;
+                break;
+            case 1:
+                edx = 3;
+                ecx = 0;
+                break;
+            case 2:
+                ebx = 5;
+                esi = 0;
+                break;
+            default:
+                edi = 7;
+                edx = 0;
+                break;
             }
             port_set32(&port, ebp, -0x20u, states[index]);
             eax = CALL(0x4abd70, eax, edx);
-            if (index == 3)
-            {
+            if (index == 3) {
                 after = vertrix_lift_edx;
             }
             port_set32(&port, ebp, -0x20u, after);
@@ -94,8 +86,7 @@ uint32_t vertrix_port_overlay_sprites_make_45f770(PORT_SIGNATURE)
         CALL(0x4ac7b0, port_u32(&port, 0, slots[index]), depths[index]);
         CALL(0x4ac470, port_u32(&port, 0, slots[index]), speeds[index]);
         edx = vertrix_lift_edx;
-        if (index != 0)
-        {
+        if (index != 0) {
             sprite = port_u32(&port, 0, slots[index]);
             port_set8(&port, sprite, 0x95, 4);
             port_set8(&port, sprite, 0x93, 1);

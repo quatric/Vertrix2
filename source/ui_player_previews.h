@@ -12,10 +12,8 @@ int vertrix_ui_player_preview_parent_construct(void *player, size_t player_size)
  * Parent handles occupy15c..170; linked identity comes from parent field0.
  * Caller registers actors with the scene separately. Preserve all outputs on
  * invalid input or binding failure; parent and actors must not overlap. */
-int vertrix_ui_player_previews_construct(void *player, size_t player_size, void *actors,
-                                         size_t actors_size,
-                                         const uint32_t handles[VERTRIX_UI_PREVIEW_ACTORS],
-                                         uint8_t side, uint32_t source,
-                                         const VertrixUiSpriteBank *interface_bank,
+int vertrix_ui_player_previews_construct(void *player, size_t player_size, void *actors, size_t actors_size,
+                                         const uint32_t handles[VERTRIX_UI_PREVIEW_ACTORS], uint8_t side,
+                                         uint32_t source, const VertrixUiSpriteBank *interface_bank,
                                          const VertrixUiSpriteBank *border_bank);
 #endif

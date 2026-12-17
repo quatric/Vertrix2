@@ -1,7 +1,6 @@
 #include "rtlvideooffs.h"
 
-enum
-{
+enum {
     /* The video object: the DirectDraw object, the primary surface and the back buffer. */
     VIDEO_DRAW = 0x60,
     VIDEO_PRIMARY = 0x64,
@@ -36,61 +35,51 @@ uint32_t vertrix_port_video_off_486e20(PORT_SIGNATURE)
     const uint32_t video = entry->eax;
     uint32_t edx = entry->edx;
     const uint32_t palette = port_u32(&port, PALETTE, 0);
-    if (palette != 0)
-    {
+    if (palette != 0) {
         port_call(&port, OBJECT_FREE, palette, edx, entry->ebx, palette);
         edx = vertrix_lift_edx;
     }
     const uint32_t clipper = port_u32(&port, CLIPPER, 0);
     uint32_t ebx = clipper;
     uint32_t ecx = palette;
-    if (clipper != 0)
-    {
+    if (clipper != 0) {
         port_call(&port, OBJECT_FREE, clipper, edx, ebx, ecx);
         edx = vertrix_lift_edx;
     }
     const uint32_t draw = port_u32(&port, video, VIDEO_DRAW);
     ecx = port_u32(&port, draw, 0);
-    if (edx != 0)
-    {
+    if (edx != 0) {
         edx = port_u32(&port, edx, WINDOW_HANDLE);
     }
     const uint32_t level_arguments[3] = {draw, edx, LEVEL_NORMAL};
-    uint32_t eax = port_call_stack(&port, port_u32(&port, ecx, DRAW_SET_LEVEL), draw, edx, ebx, ecx,
-                                   level_arguments, 3);
-    if (eax != 0)
-    {
+    uint32_t eax =
+        port_call_stack(&port, port_u32(&port, ecx, DRAW_SET_LEVEL), draw, edx, ebx, ecx, level_arguments, 3);
+    if (eax != 0) {
         ebx = MESSAGE;
         ecx = eax;
         eax = port_call(&port, REPORT_ERROR, video, 1, ebx, ecx);
     }
     const uint32_t back = port_u32(&port, video, VIDEO_BACK);
-    if (back != 0)
-    {
+    if (back != 0) {
         const uint32_t vtable = port_u32(&port, back, 0);
-        port_call_stack(&port, port_u32(&port, vtable, COM_RELEASE), eax, vtable, ebx, ecx, &back,
-                        1);
+        port_call_stack(&port, port_u32(&port, vtable, COM_RELEASE), eax, vtable, ebx, ecx, &back, 1);
         port_set32(&port, video, VIDEO_BACK, 0);
     }
     eax = port_u32(&port, video, VIDEO_PRIMARY);
-    if (eax != 0)
-    {
+    if (eax != 0) {
         const uint32_t primary = eax;
         const uint32_t vtable = port_u32(&port, primary, 0);
-        eax = port_call_stack(&port, port_u32(&port, vtable, COM_RELEASE), primary, vtable, ebx,
-                              ecx, &primary, 1);
+        eax = port_call_stack(&port, port_u32(&port, vtable, COM_RELEASE), primary, vtable, ebx, ecx, &primary, 1);
         port_set32(&port, video, VIDEO_PRIMARY, 0);
     }
     const uint32_t still = port_u32(&port, video, VIDEO_DRAW);
-    if (still != 0)
-    {
+    if (still != 0) {
         const uint32_t vtable = port_u32(&port, still, 0);
-        port_call_stack(&port, port_u32(&port, vtable, DRAW_RESTORE_MODE), still, vtable, ebx, ecx,
-                        &still, 1);
+        port_call_stack(&port, port_u32(&port, vtable, DRAW_RESTORE_MODE), still, vtable, ebx, ecx, &still, 1);
         const uint32_t again = port_u32(&port, video, VIDEO_DRAW);
         const uint32_t again_vtable = port_u32(&port, again, 0);
-        eax = port_call_stack(&port, port_u32(&port, again_vtable, COM_RELEASE), again,
-                              again_vtable, ebx, ecx, &again, 1);
+        eax = port_call_stack(&port, port_u32(&port, again_vtable, COM_RELEASE), again, again_vtable, ebx, ecx, &again,
+                              1);
         port_set32(&port, video, VIDEO_DRAW, 0);
     }
     return port_return(&port, eax, 0);

@@ -4,8 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct
-{
+typedef struct {
     uint8_t note;
     uint8_t instrument;
     uint8_t volume;
@@ -16,15 +15,12 @@ typedef struct
 /* Original 0x40e690: packed/unpacked event decoder. Null data with zero size
  * means an empty pattern: zero event without cursor advance. Otherwise reads
  * one event and advances cursor. Truncation preserves both outputs. */
-int vertrix_xm_event(const unsigned char *data, size_t size, size_t *cursor,
-                     VertrixXmEvent *output);
+int vertrix_xm_event(const unsigned char *data, size_t size, size_t *cursor, VertrixXmEvent *output);
 /* Original 0x40ea45..0x40ea79 packed row skipping on pattern rebind.
  * Starts at byte zero, skips signed-positive rows/channels using the event
  * decoder. Empty patterns keep cursor zero. Truncation preserves output. */
-int vertrix_xm_seek_row(const unsigned char *data, size_t size, int32_t row, int32_t channels,
-                        size_t *cursor);
-typedef struct
-{
+int vertrix_xm_seek_row(const unsigned char *data, size_t size, int32_t row, int32_t channels, size_t *cursor);
+typedef struct {
     char name[21];
     uint16_t song_length;
     uint16_t restart;
@@ -41,8 +37,7 @@ typedef struct
  * Read directly from VF; preserves output on unsupported/truncated input. */
 int vertrix_xm_header(VertrixVf *archive, const char *name, VertrixXmHeader *output);
 
-typedef struct
-{
+typedef struct {
     uint16_t channels;
     uint16_t rows;
     uint16_t packed_size;
@@ -52,11 +47,9 @@ typedef struct
 /* Original pattern records 0x411594..0x41166c. Initialize output to zero.
  * Keeps original packed bytes; empty patterns use a null packed pointer.
  * Truncated event data fails before publishing output. */
-int vertrix_xm_pattern_load(VertrixVf *archive, const char *name, uint32_t pattern,
-                            VertrixXmPattern *output);
+int vertrix_xm_pattern_load(VertrixVf *archive, const char *name, uint32_t pattern, VertrixXmPattern *output);
 void vertrix_xm_pattern_free(VertrixXmPattern *pattern);
-typedef struct
-{
+typedef struct {
     char name[23];
     uint32_t byte_count;
     uint32_t loop_start;
@@ -78,16 +71,14 @@ typedef struct
  * sixteen-bit data stays explicitly LE. Applies the recovered software-mixer
  * interpolation guard in byte_count + 4 owned bytes. Initialize output to zero;
  * preserved on failure. */
-int vertrix_xm_sample_load(VertrixVf *archive, const char *name, uint32_t instrument,
-                           uint32_t sample, VertrixXmSample *output);
+int vertrix_xm_sample_load(VertrixVf *archive, const char *name, uint32_t instrument, uint32_t sample,
+                           VertrixXmSample *output);
 void vertrix_xm_sample_free(VertrixXmSample *sample);
-typedef struct
-{
+typedef struct {
     uint16_t tick;
     uint16_t value;
 } VertrixXmEnvelopePoint;
-typedef struct
-{
+typedef struct {
     VertrixXmEnvelopePoint points[12];
     uint8_t count;
     uint8_t sustain;
@@ -95,8 +86,7 @@ typedef struct
     uint8_t loop_end;
     uint8_t flags;
 } VertrixXmEnvelope;
-typedef struct
-{
+typedef struct {
     char name[23];
     uint8_t mapping[96];
     uint16_t samples;

@@ -2,8 +2,7 @@
 
 #include "regs_call.h"
 
-enum
-{
+enum {
     WORD_WIDTH = 2,
     DWORD_WIDTH = 4,
     STRING_INIT = 0x4ca070,
@@ -49,8 +48,7 @@ enum
     MAX_STACK = 17
 };
 
-typedef struct Screen
-{
+typedef struct Screen {
     const VertrixCalls *calls;
     const VertrixGlobals *globals;
     uint32_t frame;
@@ -78,13 +76,11 @@ static uint32_t high16(const Screen *s, uint32_t address)
 
 /* A call with the arguments in the order the original pushes them: the last one is nearest to the
  * stack pointer and so first in the call site. */
-static uint32_t call_pushed(const Screen *s, VertrixRegs *regs, uint32_t target,
-                            const uint32_t *pushed, unsigned count)
+static uint32_t call_pushed(const Screen *s, VertrixRegs *regs, uint32_t target, const uint32_t *pushed, unsigned count)
 {
     uint32_t stack[MAX_STACK];
     unsigned i;
-    for (i = 0; i < count; i++)
-    {
+    for (i = 0; i < count; i++) {
         stack[i] = pushed[count - 1 - i];
     }
     vertrix_regs_calln(s->calls, regs, target, stack, count);
@@ -97,13 +93,11 @@ static uint32_t call_string(const Screen *s, VertrixRegs *regs, uint32_t target,
 {
     uint32_t out = 0;
     regs->eax = s->frame - local;
-    regs->eax =
-        vertrix_calln(s->calls, target, regs->eax, regs->edx, regs->ebx, regs->ecx, NULL, 0, &out);
+    regs->eax = vertrix_calln(s->calls, target, regs->eax, regs->edx, regs->ebx, regs->ecx, NULL, 0, &out);
     return out;
 }
 
-static void format_local(const Screen *s, VertrixRegs *regs, uint32_t local, uint32_t format,
-                         uint32_t value)
+static void format_local(const Screen *s, VertrixRegs *regs, uint32_t local, uint32_t format, uint32_t value)
 {
     uint32_t pushed[FORMAT_ARGUMENTS] = {value, format, s->frame - local};
     regs->eax = s->frame - local;
@@ -118,16 +112,15 @@ static void set(VertrixRegs *regs, uint32_t eax, uint32_t edx, uint32_t ebx, uin
     regs->ecx = ecx;
 }
 
-static uint32_t pcall(const Screen *s, VertrixRegs *regs, uint32_t target, uint32_t eax,
-                      uint32_t edx, uint32_t ebx, uint32_t ecx, const uint32_t *pushed,
-                      unsigned count)
+static uint32_t pcall(const Screen *s, VertrixRegs *regs, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
+                      uint32_t ecx, const uint32_t *pushed, unsigned count)
 {
     set(regs, eax, edx, ebx, ecx);
     return call_pushed(s, regs, target, pushed, count);
 }
 
-static uint32_t rcall(const Screen *s, VertrixRegs *regs, uint32_t target, uint32_t eax,
-                      uint32_t edx, uint32_t ebx, uint32_t ecx)
+static uint32_t rcall(const Screen *s, VertrixRegs *regs, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
+                      uint32_t ecx)
 {
     set(regs, eax, edx, ebx, ecx);
     vertrix_regs_call(s->calls, regs, target);
@@ -136,12 +129,10 @@ static uint32_t rcall(const Screen *s, VertrixRegs *regs, uint32_t target, uint3
 
 /* 0x415ed0 gives the name of a setting, 0x4ca370 assigns it to a local; the registers are those
  * the original holds at each of the two calls. */
-static uint32_t assign_name(const Screen *s, VertrixRegs *regs, uint32_t selector,
-                            const uint32_t name_regs[3], const uint32_t assign_regs[2],
-                            uint32_t local)
+static uint32_t assign_name(const Screen *s, VertrixRegs *regs, uint32_t selector, const uint32_t name_regs[3],
+                            const uint32_t assign_regs[2], uint32_t local)
 {
-    uint32_t name =
-        rcall(s, regs, NAME_OF, dword(s, selector), name_regs[0], name_regs[1], name_regs[2]);
+    uint32_t name = rcall(s, regs, NAME_OF, dword(s, selector), name_regs[0], name_regs[1], name_regs[2]);
     regs->edx = name;
     regs->ebx = assign_regs[0];
     regs->ecx = assign_regs[1];
@@ -149,8 +140,7 @@ static uint32_t assign_name(const Screen *s, VertrixRegs *regs, uint32_t selecto
 }
 
 uint32_t vertrix_options_build(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                               const VertrixGlobals *globals, uint32_t frame, uint32_t stale,
-                               uint32_t *selection)
+                               const VertrixGlobals *globals, uint32_t frame, uint32_t stale, uint32_t *selection)
 {
     Screen screen = {calls, globals, frame};
     const Screen *s = &screen;
@@ -245,9 +235,7 @@ uint32_t vertrix_options_build(const VertrixCalls *calls, const VertrixFactorySe
     }
     rcall(s, &regs, VALUE_COLOR, actor, 0xff000000, v5c, v60);
     {
-        uint32_t p[12] = {
-            0,    edi, esi,      ROW_HEIGHT, ROW_WIDTH, 0x447f40, dword(s, VALUE_FIRST),
-            0x64, 0,   0x417030, 2,          0};
+        uint32_t p[12] = {0, edi, esi, ROW_HEIGHT, ROW_WIDTH, 0x447f40, dword(s, VALUE_FIRST), 0x64, 0, 0x417030, 2, 0};
         pcall(s, &regs, VALUE_LIST, v5c, v60, 0x150, 0x1a, p, 12);
     }
     v64 = sign16(w18 + 0x19);
@@ -261,9 +249,8 @@ uint32_t vertrix_options_build(const VertrixCalls *calls, const VertrixFactorySe
     }
     rcall(s, &regs, VALUE_COLOR, actor, 0xff000000, v5c, v64);
     {
-        uint32_t p[12] = {
-            0,    edi, esi,      ROW_HEIGHT, ROW_WIDTH, 0x447f40, dword(s, VALUE_SECOND),
-            0x64, 0,   0x417060, 2,          0};
+        uint32_t p[12] = {0,    edi, esi,      ROW_HEIGHT, ROW_WIDTH, 0x447f40, dword(s, VALUE_SECOND),
+                          0x64, 0,   0x417060, 2,          0};
         pcall(s, &regs, VALUE_LIST, v5c, v64, 0x150, 0x1a, p, 12);
     }
     v6c = sign16(w34);
@@ -276,12 +263,9 @@ uint32_t vertrix_options_build(const VertrixCalls *calls, const VertrixFactorySe
         pcall(s, &regs, TEXT_ROW, text_c, 0xcc, 0x1a, esi, p, 11);
     }
     {
-        uint32_t p[MAX_STACK] = {0,          edi,       esi,
-                                 ROW_HEIGHT, ROW_WIDTH, 0,
-                                 0x19,       0x10,      high8(s, GLYPH_SECOND),
-                                 0x448260,   0x448690,  0x4170f0,
-                                 2,          0,         0x1c,
-                                 0x532fec,   name_b};
+        uint32_t p[MAX_STACK] = {
+            0,        edi,      esi,      ROW_HEIGHT, ROW_WIDTH, 0,    0x19,     0x10,  high8(s, GLYPH_SECOND),
+            0x448260, 0x448690, 0x4170f0, 2,          0,         0x1c, 0x532fec, name_b};
         pcall(s, &regs, CHOICE_LIST, v5c, v6c, 0x150, 0x1a, p, MAX_STACK);
     }
     v74 = sign16(w34 + 0x19);
@@ -290,44 +274,35 @@ uint32_t vertrix_options_build(const VertrixCalls *calls, const VertrixFactorySe
         pcall(s, &regs, TEXT_ROW, text_d, 0xcc, 0x1a, esi, p, 11);
     }
     {
-        uint32_t p[MAX_STACK] = {0,          edi,       esi,
-                                 ROW_HEIGHT, ROW_WIDTH, 0,
-                                 0x19,       0x10,      high8(s, GLYPH_SECOND),
-                                 0x448260,   0x4486d0,  0x417130,
-                                 2,          0,         0x4c,
-                                 0x532d8c,   name_d};
+        uint32_t p[MAX_STACK] = {
+            0,        edi,      esi,      ROW_HEIGHT, ROW_WIDTH, 0,    0x19,     0x10,  high8(s, GLYPH_SECOND),
+            0x448260, 0x4486d0, 0x417130, 2,          0,         0x4c, 0x532d8c, name_d};
         pcall(s, &regs, CHOICE_LIST, v5c, v74, 0x150, 0x1a, p, MAX_STACK);
     }
     actor = rcall(s, &regs, ALLOCATE, ACTOR_SIZE, regs.edx, regs.ebx, regs.ecx);
-    if (actor != 0)
-    {
+    if (actor != 0) {
         actor = rcall(s, &regs, CONSTRUCT_SECOND, actor, regs.edx, regs.ebx, regs.ecx);
     }
-    if (!vertrix_build_store(services, actor, ACTOR_WORD, WORD_WIDTH, 0x5f))
-    {
+    if (!vertrix_build_store(services, actor, ACTOR_WORD, WORD_WIDTH, 0x5f)) {
         return 0;
     }
     rcall(s, &regs, SET_HANDLER, actor, 0x4576d0, regs.ebx, regs.ecx);
     rcall(s, &regs, SET_PERIOD, actor, 0x14, regs.ebx, regs.ecx);
-    if (!vertrix_build_store(services, actor, ACTOR_FLAG, DWORD_WIDTH, 1))
-    {
+    if (!vertrix_build_store(services, actor, ACTOR_FLAG, DWORD_WIDTH, 1)) {
         return 0;
     }
     rcall(s, &regs, REGISTER, LIST, actor, regs.ebx, regs.ecx);
     actor = rcall(s, &regs, ALLOCATE, ACTOR_SIZE, actor, regs.ebx, regs.ecx);
-    if (actor != 0)
-    {
+    if (actor != 0) {
         actor = rcall(s, &regs, CONSTRUCT_SECOND, actor, 0xd, regs.ebx, 0xa);
     }
-    if (!vertrix_build_store(services, actor, ACTOR_WORD, WORD_WIDTH, 0x60))
-    {
+    if (!vertrix_build_store(services, actor, ACTOR_WORD, WORD_WIDTH, 0x60)) {
         return 0;
     }
     rcall(s, &regs, SET_HANDLER, actor, 0x457670, v68, regs.ecx);
     raw = (w30 << 16) | (stale & 0xffff);
     rcall(s, &regs, SET_PERIOD, actor, 0x14, v68, raw);
-    if (!vertrix_build_store(services, actor, ACTOR_FLAG, DWORD_WIDTH, 1))
-    {
+    if (!vertrix_build_store(services, actor, ACTOR_FLAG, DWORD_WIDTH, 1)) {
         return 0;
     }
     rcall(s, &regs, REGISTER, LIST, actor, v68, raw);
@@ -347,8 +322,7 @@ uint32_t vertrix_options_build(const VertrixCalls *calls, const VertrixFactorySe
         pcall(s, &regs, FRAME, sign16(0xd0), 0x11, sign16(w20), sign16(w50), p, 5);
     }
     actor = rcall(s, &regs, ALLOCATE, LAST_SIZE, regs.edx, regs.ebx, regs.ecx);
-    if (actor != 0)
-    {
+    if (actor != 0) {
         actor = rcall(s, &regs, CONSTRUCT_THIRD, actor, regs.edx, regs.ebx, regs.ecx);
     }
     rcall(s, &regs, SET_HANDLER, actor, 0x45c6e0, regs.ebx, regs.ecx);

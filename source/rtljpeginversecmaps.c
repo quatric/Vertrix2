@@ -3,8 +3,7 @@
 /* libjpeg's fill_inverse_cmap (jquant2.c) with find_nearby_colors and find_best_colors inlined:
  * the two-pass quantizer's inverse colormap for one update box of the histogram. */
 
-enum
-{
+enum {
     /* The frame under the return slot: three saved registers and 0x84c bytes of locals, whose low
      * end S holds the colours' minimum distances (S), the best distances (S+0x400), the colour list
      * (S+0x600) and the best colours (S+0x700). */
@@ -49,27 +48,20 @@ enum
 
 /* The minimum and maximum squared distances, scaled, from one colour component x to the box's
  * range [minc, maxc] (centre centerc). */
-static void distances(uint32_t x, uint32_t minc, uint32_t maxc, uint32_t centerc, uint32_t scale,
-                      uint32_t *min_dist, uint32_t *max_dist)
+static void distances(uint32_t x, uint32_t minc, uint32_t maxc, uint32_t centerc, uint32_t scale, uint32_t *min_dist,
+                      uint32_t *max_dist)
 {
     const uint32_t below = (x - minc) * scale;
     const uint32_t above = (x - maxc) * scale;
-    if ((int32_t)x < (int32_t)minc)
-    {
+    if ((int32_t)x < (int32_t)minc) {
         *min_dist += below * below;
         *max_dist += above * above;
-    }
-    else if ((int32_t)x > (int32_t)maxc)
-    {
+    } else if ((int32_t)x > (int32_t)maxc) {
         *min_dist += above * above;
         *max_dist += below * below;
-    }
-    else if ((int32_t)x <= (int32_t)centerc)
-    {
+    } else if ((int32_t)x <= (int32_t)centerc) {
         *max_dist += above * above;
-    }
-    else
-    {
+    } else {
         *max_dist += below * below;
     }
 }
@@ -85,8 +77,7 @@ uint32_t vertrix_port_jpeg_fill_inverse_cmap_4c8500(PORT_SIGNATURE)
     port_open_stack(&port, stack, calls, services, globals, entry, BELOW);
     const uint32_t frame = entry->esp - BELOW;
     const uint32_t cinfo = entry->eax;
-    const uint32_t histogram =
-        port_u32(&port, port_u32(&port, cinfo, CINFO_CQUANTIZE), QUANTIZE_HISTOGRAM);
+    const uint32_t histogram = port_u32(&port, port_u32(&port, cinfo, CINFO_CQUANTIZE), QUANTIZE_HISTOGRAM);
     const int32_t c0 = (int32_t)entry->edx >> BOX_C0_LOG;
     const int32_t c1 = (int32_t)entry->ebx >> BOX_C1_LOG;
     const int32_t c2 = (int32_t)entry->ecx >> BOX_C2_LOG;
@@ -104,39 +95,33 @@ uint32_t vertrix_port_jpeg_fill_inverse_cmap_4c8500(PORT_SIGNATURE)
     const uint32_t colormap = port_u32(&port, cinfo, CINFO_COLORMAP);
     const int32_t numcolors = (int32_t)port_u32(&port, cinfo, CINFO_ACTUAL_NUMBER_OF_COLORS);
     int32_t minmaxdist = FAR_AWAY;
-    for (int32_t i = 0; i < numcolors && !port.env.failed; i++)
-    {
+    for (int32_t i = 0; i < numcolors && !port.env.failed; i++) {
         uint32_t min_dist = 0;
         uint32_t max_dist = 0;
-        distances(port_u8(&port, port_u32(&port, colormap, 0), (uint32_t)i), minc0, maxc0, centerc0,
-                  C0_SCALE, &min_dist, &max_dist);
-        distances(port_u8(&port, port_u32(&port, colormap, 4), (uint32_t)i), minc1, maxc1, centerc1,
-                  C1_SCALE, &min_dist, &max_dist);
-        distances(port_u8(&port, port_u32(&port, colormap, 8), (uint32_t)i), minc2, maxc2, centerc2,
-                  C2_SCALE, &min_dist, &max_dist);
+        distances(port_u8(&port, port_u32(&port, colormap, 0), (uint32_t)i), minc0, maxc0, centerc0, C0_SCALE,
+                  &min_dist, &max_dist);
+        distances(port_u8(&port, port_u32(&port, colormap, 4), (uint32_t)i), minc1, maxc1, centerc1, C1_SCALE,
+                  &min_dist, &max_dist);
+        distances(port_u8(&port, port_u32(&port, colormap, 8), (uint32_t)i), minc2, maxc2, centerc2, C2_SCALE,
+                  &min_dist, &max_dist);
         port_set32(&port, frame + MINDIST, 4 * (uint32_t)i, min_dist);
-        if ((int32_t)max_dist < minmaxdist)
-        {
+        if ((int32_t)max_dist < minmaxdist) {
             minmaxdist = (int32_t)max_dist;
         }
     }
     uint32_t ncolors = 0;
-    for (int32_t i = 0; i < numcolors && !port.env.failed; i++)
-    {
-        if (minmaxdist >= (int32_t)port_u32(&port, frame + MINDIST, 4 * (uint32_t)i))
-        {
+    for (int32_t i = 0; i < numcolors && !port.env.failed; i++) {
+        if (minmaxdist >= (int32_t)port_u32(&port, frame + MINDIST, 4 * (uint32_t)i)) {
             port_set8(&port, frame + COLORLIST, ncolors, (uint32_t)i);
             ncolors++;
         }
     }
 
     /* find_best_colors */
-    for (uint32_t i = 0; i < BEST_COUNT; i++)
-    {
+    for (uint32_t i = 0; i < BEST_COUNT; i++) {
         port_set32(&port, frame + BESTDIST, 4 * i, FAR_AWAY);
     }
-    for (uint32_t i = 0; i < ncolors && !port.env.failed; i++)
-    {
+    for (uint32_t i = 0; i < ncolors && !port.env.failed; i++) {
         const uint32_t icolor = port_u8(&port, frame + COLORLIST, i);
         uint32_t inc0 = (minc0 - port_u8(&port, port_u32(&port, colormap, 0), icolor)) * C0_SCALE;
         uint32_t dist0 = inc0 * inc0;
@@ -149,18 +134,14 @@ uint32_t vertrix_port_jpeg_fill_inverse_cmap_4c8500(PORT_SIGNATURE)
         inc2 = inc2 * (2 * STEP_C2) + STEP_C2 * STEP_C2;
         uint32_t cell = 0;
         uint32_t xx0 = inc0;
-        for (int ic0 = BOX_C0_ELEMS - 1; ic0 >= 0; ic0--)
-        {
+        for (int ic0 = BOX_C0_ELEMS - 1; ic0 >= 0; ic0--) {
             uint32_t dist1 = dist0;
             uint32_t xx1 = inc1;
-            for (int ic1 = BOX_C1_ELEMS - 1; ic1 >= 0; ic1--)
-            {
+            for (int ic1 = BOX_C1_ELEMS - 1; ic1 >= 0; ic1--) {
                 uint32_t dist2 = dist1;
                 uint32_t xx2 = inc2;
-                for (int ic2 = BOX_C2_ELEMS - 1; ic2 >= 0; ic2--)
-                {
-                    if ((int32_t)dist2 < (int32_t)port_u32(&port, frame + BESTDIST, 4 * cell))
-                    {
+                for (int ic2 = BOX_C2_ELEMS - 1; ic2 >= 0; ic2--) {
+                    if ((int32_t)dist2 < (int32_t)port_u32(&port, frame + BESTDIST, 4 * cell)) {
                         port_set32(&port, frame + BESTDIST, 4 * cell, dist2);
                         port_set8(&port, frame + BESTCOLOR, cell, icolor);
                     }
@@ -181,17 +162,13 @@ uint32_t vertrix_port_jpeg_fill_inverse_cmap_4c8500(PORT_SIGNATURE)
     const uint32_t base1 = port_shl((uint32_t)c1, BOX_C1_LOG);
     const uint32_t base2 = port_shl((uint32_t)c2, BOX_C2_LOG);
     uint32_t cell = 0;
-    for (uint32_t ic0 = 0; ic0 < BOX_C0_ELEMS; ic0++)
-    {
-        for (uint32_t ic1 = 0; ic1 < BOX_C1_ELEMS; ic1++)
-        {
+    for (uint32_t ic0 = 0; ic0 < BOX_C0_ELEMS; ic0++) {
+        for (uint32_t ic1 = 0; ic1 < BOX_C1_ELEMS; ic1++) {
             /* The plane pointer is read again for every row, as the original does. */
             const uint32_t plane = port_u32(&port, histogram, 4 * (base0 + ic0));
             const uint32_t row = plane + ((base1 + ic1) * HIST_C2_ELEMS + base2) * CELL_SIZE;
-            for (uint32_t ic2 = 0; ic2 < BOX_C2_ELEMS; ic2++)
-            {
-                port_set16(&port, row, CELL_SIZE * ic2,
-                           port_u8(&port, frame + BESTCOLOR, cell) + 1);
+            for (uint32_t ic2 = 0; ic2 < BOX_C2_ELEMS; ic2++) {
+                port_set16(&port, row, CELL_SIZE * ic2, port_u8(&port, frame + BESTCOLOR, cell) + 1);
                 cell++;
             }
         }

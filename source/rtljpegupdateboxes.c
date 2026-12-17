@@ -3,8 +3,7 @@
 /* libjpeg's update_box (jquant2.c): shrinks a median-cut box to the histogram cells in use, then
  * stores its scaled 2-norm as the volume and counts the nonzero cells inside it. */
 
-enum
-{
+enum {
     CINFO_CQUANTIZE = 0x1cc,
     CQUANTIZE_HISTOGRAM = 0x18,
 
@@ -23,8 +22,7 @@ enum
     CELL_BYTES = 2
 };
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t histogram;
     int32_t c0min;
@@ -74,10 +72,8 @@ static int used(const Box *box, uint32_t at)
 static int c2_run_used(const Box *box, int32_t c0, int32_t c1)
 {
     uint32_t at = cell(box, c0, c1, box->c2min);
-    for (int32_t c2 = box->c2min; c2 <= box->c2max && !failed(box); c2 = next(c2))
-    {
-        if (used(box, at))
-        {
+    for (int32_t c2 = box->c2min; c2 <= box->c2max && !failed(box); c2 = next(c2)) {
+        if (used(box, at)) {
             return 1;
         }
         at += CELL_BYTES;
@@ -89,10 +85,8 @@ static int c2_run_used(const Box *box, int32_t c0, int32_t c1)
 static int c1_run_used(const Box *box, int32_t c0, int32_t c2)
 {
     uint32_t at = cell(box, c0, box->c1min, c2);
-    for (int32_t c1 = box->c1min; c1 <= box->c1max && !failed(box); c1 = next(c1))
-    {
-        if (used(box, at))
-        {
+    for (int32_t c1 = box->c1min; c1 <= box->c1max && !failed(box); c1 = next(c1)) {
+        if (used(box, at)) {
             return 1;
         }
         at += ROW_BYTES;
@@ -103,10 +97,8 @@ static int c1_run_used(const Box *box, int32_t c0, int32_t c2)
 /* Whether any cell of the box with this c0 is in use. */
 static int c0_plane_used(const Box *box, int32_t c0)
 {
-    for (int32_t c1 = box->c1min; c1 <= box->c1max && !failed(box); c1 = next(c1))
-    {
-        if (c2_run_used(box, c0, c1))
-        {
+    for (int32_t c1 = box->c1min; c1 <= box->c1max && !failed(box); c1 = next(c1)) {
+        if (c2_run_used(box, c0, c1)) {
             return 1;
         }
     }
@@ -116,10 +108,8 @@ static int c0_plane_used(const Box *box, int32_t c0)
 /* Whether any cell of the box with this c1 is in use. */
 static int c1_plane_used(const Box *box, int32_t c1)
 {
-    for (int32_t c0 = box->c0min; c0 <= box->c0max && !failed(box); c0 = next(c0))
-    {
-        if (c2_run_used(box, c0, c1))
-        {
+    for (int32_t c0 = box->c0min; c0 <= box->c0max && !failed(box); c0 = next(c0)) {
+        if (c2_run_used(box, c0, c1)) {
             return 1;
         }
     }
@@ -129,10 +119,8 @@ static int c1_plane_used(const Box *box, int32_t c1)
 /* Whether any cell of the box with this c2 is in use. */
 static int c2_plane_used(const Box *box, int32_t c2)
 {
-    for (int32_t c0 = box->c0min; c0 <= box->c0max && !failed(box); c0 = next(c0))
-    {
-        if (c1_run_used(box, c0, c2))
-        {
+    for (int32_t c0 = box->c0min; c0 <= box->c0max && !failed(box); c0 = next(c0)) {
+        if (c1_run_used(box, c0, c2)) {
             return 1;
         }
     }
@@ -143,15 +131,11 @@ static int c2_plane_used(const Box *box, int32_t c2)
 static uint32_t population(const Box *box)
 {
     uint32_t count = 0;
-    for (int32_t c0 = box->c0min; c0 <= box->c0max && !failed(box); c0 = next(c0))
-    {
-        for (int32_t c1 = box->c1min; c1 <= box->c1max && !failed(box); c1 = next(c1))
-        {
+    for (int32_t c0 = box->c0min; c0 <= box->c0max && !failed(box); c0 = next(c0)) {
+        for (int32_t c1 = box->c1min; c1 <= box->c1max && !failed(box); c1 = next(c1)) {
             uint32_t at = cell(box, c0, c1, box->c2min);
-            for (int32_t c2 = box->c2min; c2 <= box->c2max && !failed(box); c2 = next(c2))
-            {
-                if (used(box, at))
-                {
+            for (int32_t c2 = box->c2min; c2 <= box->c2max && !failed(box); c2 = next(c2)) {
+                if (used(box, at)) {
                     count++;
                 }
                 at += CELL_BYTES;
@@ -178,37 +162,28 @@ uint32_t vertrix_port_jpeg_update_box_4c70f0(PORT_SIGNATURE)
     box.c2min = (int32_t)port_u32(&port, boxp, BOX_C2MIN);
     box.c2max = (int32_t)port_u32(&port, boxp, BOX_C2MAX);
 
-    if (box.c0max > box.c0min)
-    {
-        for (int32_t c0 = box.c0min; c0 <= box.c0max && !port.env.failed; c0 = next(c0))
-        {
-            if (c0_plane_used(&box, c0))
-            {
+    if (box.c0max > box.c0min) {
+        for (int32_t c0 = box.c0min; c0 <= box.c0max && !port.env.failed; c0 = next(c0)) {
+            if (c0_plane_used(&box, c0)) {
                 box.c0min = c0;
                 port_set32(&port, boxp, BOX_C0MIN, (uint32_t)c0);
                 break;
             }
         }
     }
-    if (box.c0max > box.c0min)
-    {
-        for (int32_t c0 = box.c0max; c0 >= box.c0min && !port.env.failed; c0 = prev(c0))
-        {
-            if (c0_plane_used(&box, c0))
-            {
+    if (box.c0max > box.c0min) {
+        for (int32_t c0 = box.c0max; c0 >= box.c0min && !port.env.failed; c0 = prev(c0)) {
+            if (c0_plane_used(&box, c0)) {
                 box.c0max = c0;
                 port_set32(&port, boxp, BOX_C0MAX, (uint32_t)c0);
                 break;
             }
         }
     }
-    if (box.c1max > box.c1min)
-    {
+    if (box.c1max > box.c1min) {
         int32_t c1 = box.c1min;
-        do
-        {
-            if (c1_plane_used(&box, c1))
-            {
+        do {
+            if (c1_plane_used(&box, c1)) {
                 box.c1min = c1;
                 port_set32(&port, boxp, BOX_C1MIN, (uint32_t)c1);
                 break;
@@ -216,13 +191,10 @@ uint32_t vertrix_port_jpeg_update_box_4c70f0(PORT_SIGNATURE)
             c1 = next(c1);
         } while (scaled(c1, ROW_BYTES) <= scaled(box.c1max, ROW_BYTES) && !port.env.failed);
     }
-    if (box.c1max > box.c1min)
-    {
+    if (box.c1max > box.c1min) {
         int32_t c1 = box.c1max;
-        do
-        {
-            if (c1_plane_used(&box, c1))
-            {
+        do {
+            if (c1_plane_used(&box, c1)) {
                 box.c1max = c1;
                 port_set32(&port, boxp, BOX_C1MAX, (uint32_t)c1);
                 break;
@@ -230,13 +202,10 @@ uint32_t vertrix_port_jpeg_update_box_4c70f0(PORT_SIGNATURE)
             c1 = prev(c1);
         } while (scaled(c1, ROW_BYTES) >= scaled(box.c1min, ROW_BYTES) && !port.env.failed);
     }
-    if (box.c2max > box.c2min)
-    {
+    if (box.c2max > box.c2min) {
         int32_t c2 = box.c2min;
-        do
-        {
-            if (c2_plane_used(&box, c2))
-            {
+        do {
+            if (c2_plane_used(&box, c2)) {
                 box.c2min = c2;
                 port_set32(&port, boxp, BOX_C2MIN, (uint32_t)c2);
                 break;
@@ -244,13 +213,10 @@ uint32_t vertrix_port_jpeg_update_box_4c70f0(PORT_SIGNATURE)
             c2 = next(c2);
         } while (scaled(c2, CELL_BYTES) <= scaled(box.c2max, CELL_BYTES) && !port.env.failed);
     }
-    if (box.c2max > box.c2min)
-    {
+    if (box.c2max > box.c2min) {
         int32_t c2 = box.c2max;
-        do
-        {
-            if (c2_plane_used(&box, c2))
-            {
+        do {
+            if (c2_plane_used(&box, c2)) {
                 box.c2max = c2;
                 port_set32(&port, boxp, BOX_C2MAX, (uint32_t)c2);
                 break;

@@ -11,8 +11,7 @@
  * game expects (creation, activation, input it does not take from DirectInput, close), a
  * message queue fed by the platform's input, and modal dialogs answered with their defaults. */
 
-enum
-{
+enum {
     WM_CREATE = 0x0001,
     WM_DESTROY = 0x0002,
     WM_SIZE = 0x0005,
@@ -33,15 +32,13 @@ enum
     ITEMS = 32
 };
 
-static struct
-{
+static struct {
     char name[64];
     uint32_t procedure;
 } classes[CLASSES];
 static unsigned class_count;
 
-typedef struct
-{
+typedef struct {
     uint32_t handle;
     uint32_t procedure;
     int dialog;
@@ -56,8 +53,7 @@ static Window windows[WINDOWS];
 static unsigned window_count;
 static uint32_t main_window;
 
-static struct
-{
+static struct {
     uint32_t hwnd, message, wparam, lparam, time;
 } queue[QUEUE];
 static unsigned queue_head, queue_count;
@@ -65,10 +61,8 @@ static int quit_posted;
 
 static Window *window(uint32_t hwnd)
 {
-    for (unsigned i = 0; i < window_count; ++i)
-    {
-        if (windows[i].handle == hwnd)
-        {
+    for (unsigned i = 0; i < window_count; ++i) {
+        if (windows[i].handle == hwnd) {
             return &windows[i];
         }
     }
@@ -83,8 +77,7 @@ uint32_t v3_main_window(void)
 void v3_post_message(uint32_t hwnd, uint32_t message, uint32_t wparam, uint32_t lparam)
 {
     v3_lock();
-    if (queue_count < QUEUE)
-    {
+    if (queue_count < QUEUE) {
         const unsigned slot = (queue_head + queue_count) % QUEUE;
         queue[slot].hwnd = hwnd;
         queue[slot].message = message;
@@ -99,8 +92,7 @@ void v3_post_message(uint32_t hwnd, uint32_t message, uint32_t wparam, uint32_t 
 static uint32_t send(Cpu *c, uint32_t hwnd, uint32_t message, uint32_t wparam, uint32_t lparam)
 {
     Window *w = window(hwnd);
-    if (!w || !w->procedure)
-    {
+    if (!w || !w->procedure) {
         return 0;
     }
     const uint32_t arguments[4] = {hwnd, message, wparam, lparam};
@@ -112,14 +104,12 @@ static uint32_t send(Cpu *c, uint32_t hwnd, uint32_t message, uint32_t wparam, u
 static void RegisterClassA(Cpu *c)
 {
     const uint32_t wc = ARG(0);
-    if (class_count == CLASSES)
-    {
+    if (class_count == CLASSES) {
         STDCALL_RETURN(1, 0);
     }
     v3_read_string(v3_r32(wc + 36), classes[class_count].name, sizeof classes[0].name);
     classes[class_count].procedure = v3_r32(wc + 4);
-    v3_log("RegisterClassA(%s, procedure %08x)", classes[class_count].name,
-           classes[class_count].procedure);
+    v3_log("RegisterClassA(%s, procedure %08x)", classes[class_count].name, classes[class_count].procedure);
     ++class_count;
     STDCALL_RETURN(1, 0xc000u + class_count);
 }
@@ -132,17 +122,14 @@ static void UnregisterClassA(Cpu *c)
 /* The class a name or atom (0xc001.., as RegisterClassA returns) names; -1 for none. */
 static int class_of(uint32_t name_or_atom, char *name, size_t size)
 {
-    if (name_or_atom < 0x10000u)
-    {
+    if (name_or_atom < 0x10000u) {
         snprintf(name, size, "#%u", name_or_atom);
         const unsigned i = name_or_atom - 0xc001u;
         return name_or_atom >= 0xc001u && i < class_count ? (int)i : -1;
     }
     v3_read_string(name_or_atom, name, size);
-    for (unsigned i = 0; i < class_count; ++i)
-    {
-        if (strcasecmp(classes[i].name, name) == 0)
-        {
+    for (unsigned i = 0; i < class_count; ++i) {
+        if (strcasecmp(classes[i].name, name) == 0) {
             return (int)i;
         }
     }
@@ -155,8 +142,7 @@ static void CreateWindowExA(Cpu *c)
     const int cls = class_of(ARG(1), name, sizeof name);
     v3_read_string(ARG(2), title, sizeof title);
     const uint32_t procedure = cls >= 0 ? classes[cls].procedure : 0;
-    if (window_count == WINDOWS)
-    {
+    if (window_count == WINDOWS) {
         STDCALL_RETURN(12, 0);
     }
     Window *w = &windows[window_count++];
@@ -171,12 +157,10 @@ static void CreateWindowExA(Cpu *c)
     w->y = (int32_t)ARG(5);
     w->width = (int32_t)ARG(6);
     w->height = (int32_t)ARG(7);
-    if (!main_window)
-    {
+    if (!main_window) {
         main_window = w->handle;
     }
-    v3_log("CreateWindowExA(%s, \"%s\", %dx%d) -> %08x", name, title, w->width, w->height,
-           w->handle);
+    v3_log("CreateWindowExA(%s, \"%s\", %dx%d) -> %08x", name, title, w->width, w->height, w->handle);
     /* The creation messages, with a CREATESTRUCTA describing the window. */
     const uint32_t cs = v3_alloc(48);
     v3_w32(cs + 0, ARG(11));
@@ -192,8 +176,7 @@ static void CreateWindowExA(Cpu *c)
     v3_w32(cs + 40, ARG(1));
     v3_w32(cs + 44, ARG(0));
     const uint32_t hwnd = w->handle;
-    if (cbt_hook)
-    {
+    if (cbt_hook) {
         /* HCBT_CREATEWND with a CBT_CREATEWNDA: MFC subclasses the window here. */
         const uint32_t cbt = v3_alloc(8);
         v3_w32(cbt, cs);
@@ -205,8 +188,7 @@ static void CreateWindowExA(Cpu *c)
     send(c, hwnd, WM_NCCREATE, 0, cs);
     const uint32_t created = send(c, hwnd, WM_CREATE, 0, cs);
     v3_free(cs);
-    if (created == 0xffffffffu)
-    {
+    if (created == 0xffffffffu) {
         STDCALL_RETURN(12, 0);
     }
     STDCALL_RETURN(12, hwnd);
@@ -222,8 +204,7 @@ static void ShowWindow(Cpu *c)
 {
     const uint32_t hwnd = ARG(0);
     static int shown;
-    if (!shown && hwnd == main_window)
-    {
+    if (!shown && hwnd == main_window) {
         shown = 1;
         send(c, hwnd, WM_SHOWWINDOW, 1, 0);
         send(c, hwnd, WM_ACTIVATEAPP, 1, 0);
@@ -237,8 +218,7 @@ static void DefWindowProcA(Cpu *c)
 {
     const uint32_t hwnd = ARG(0);
     const uint32_t message = ARG(1);
-    if (message == WM_CLOSE)
-    {
+    if (message == WM_CLOSE) {
         send(c, hwnd, WM_DESTROY, 0, 0);
     }
     STDCALL_RETURN(4, message == WM_NCCREATE ? 1 : 0);
@@ -252,8 +232,7 @@ static void SetWindowPos(Cpu *c)
 static void MoveWindow(Cpu *c)
 {
     Window *w = window(ARG(0));
-    if (w)
-    {
+    if (w) {
         w->x = (int32_t)ARG(1);
         w->y = (int32_t)ARG(2);
         w->width = (int32_t)ARG(3);
@@ -282,8 +261,7 @@ static void AdjustWindowRect(Cpu *c)
 
 static void SetRect(Cpu *c)
 {
-    for (unsigned i = 0; i < 4; ++i)
-    {
+    for (unsigned i = 0; i < 4; ++i) {
         v3_w32(ARG(0) + 4 * i, ARG(1 + i));
     }
     STDCALL_RETURN(5, 1);
@@ -327,8 +305,7 @@ static void SetFocus(Cpu *c)
 
 static void GetSystemMetrics(Cpu *c)
 {
-    switch (ARG(0))
-    {
+    switch (ARG(0)) {
     case 0: /* SM_CXSCREEN */
         STDCALL_RETURN(1, 640);
     case 1: /* SM_CYSCREEN */
@@ -368,8 +345,7 @@ static void MessageBoxA(Cpu *c)
     v3_read_string(ARG(1), text, sizeof text);
     v3_read_string(ARG(2), caption, sizeof caption);
     v3_log("MessageBoxA(\"%s\": \"%s\") -> OK", caption, text);
-    if (getenv("V3_HISTORY_ON_MESSAGE"))
-    {
+    if (getenv("V3_HISTORY_ON_MESSAGE")) {
         v3_history_dump(400);
     }
     STDCALL_RETURN(4, 1);
@@ -387,8 +363,7 @@ static void EnumDisplaySettingsA(Cpu *c)
     {
         index = 0;
     }
-    if (index >= sizeof MODES / sizeof MODES[0])
-    {
+    if (index >= sizeof MODES / sizeof MODES[0]) {
         STDCALL_RETURN(3, 0);
     }
     memset(MEM(mode), 0, 124);
@@ -405,8 +380,7 @@ static void EnumDisplaySettingsA(Cpu *c)
 static void EnumDisplayDevicesA(Cpu *c)
 {
     const uint32_t device = ARG(2);
-    if (ARG(1) != 0)
-    {
+    if (ARG(1) != 0) {
         STDCALL_RETURN(4, 0);
     }
     const uint32_t size = v3_r32(device);
@@ -422,8 +396,7 @@ static void EnumDisplayDevicesA(Cpu *c)
 static int take(uint32_t msg, int remove)
 {
     v3_lock();
-    if (!queue_count)
-    {
+    if (!queue_count) {
         v3_unlock();
         return 0;
     }
@@ -434,8 +407,7 @@ static int take(uint32_t msg, int remove)
     v3_w32(msg + 16, queue[queue_head].time);
     v3_w32(msg + 20, 0);
     v3_w32(msg + 24, 0);
-    if (remove)
-    {
+    if (remove) {
         queue_head = (queue_head + 1) % QUEUE;
         --queue_count;
     }
@@ -448,19 +420,15 @@ static int take(uint32_t msg, int remove)
 static void pump_platform(void)
 {
     static uint64_t asked;
-    if (v3_platform->poll && v3_platform->poll())
-    {
-        if (!asked)
-        {
+    if (v3_platform->poll && v3_platform->poll()) {
+        if (!asked) {
             asked = v3_microseconds();
             v3_log("the platform asked to quit");
-            if (main_window)
-            {
+            if (main_window) {
                 v3_post_message(main_window, WM_CLOSE, 0, 0);
             }
         }
-        if (!main_window || v3_microseconds() - asked > 5000000u)
-        {
+        if (!main_window || v3_microseconds() - asked > 5000000u) {
             v3_process_exit(0);
         }
     }
@@ -474,8 +442,7 @@ static void PeekMessageA(Cpu *c)
 
 static void GetMessageA(Cpu *c)
 {
-    while (!take(ARG(0), 1))
-    {
+    while (!take(ARG(0), 1)) {
         pump_platform();
         v3_sleep_ms(5);
     }
@@ -490,8 +457,7 @@ static void TranslateMessage(Cpu *c)
 static void DispatchMessageA(Cpu *c)
 {
     const uint32_t msg = ARG(0);
-    const uint32_t result =
-        send(c, v3_r32(msg), v3_r32(msg + 4), v3_r32(msg + 8), v3_r32(msg + 12));
+    const uint32_t result = send(c, v3_r32(msg), v3_r32(msg + 4), v3_r32(msg + 8), v3_r32(msg + 12));
     STDCALL_RETURN(1, result);
 }
 
@@ -503,8 +469,7 @@ static void PostMessageA(Cpu *c)
 
 static void PostQuitMessage(Cpu *c)
 {
-    if (!quit_posted)
-    {
+    if (!quit_posted) {
         quit_posted = 1;
         v3_post_message(0, WM_QUIT, ARG(0), 0);
     }
@@ -513,8 +478,7 @@ static void PostQuitMessage(Cpu *c)
 
 /* --- dialogs and their controls ---------------------------------------------------------- */
 
-static struct
-{
+static struct {
     uint32_t dialog, id;
     char items[ITEMS][64];
     uint32_t count;
@@ -534,15 +498,12 @@ static int control_of(uint32_t handle)
 
 static void GetDlgItem(Cpu *c)
 {
-    for (unsigned i = 0; i < control_count; ++i)
-    {
-        if (controls[i].dialog == ARG(0) && controls[i].id == ARG(1))
-        {
+    for (unsigned i = 0; i < control_count; ++i) {
+        if (controls[i].dialog == ARG(0) && controls[i].id == ARG(1)) {
             STDCALL_RETURN(2, 0x00030000u + 4u * i);
         }
     }
-    if (control_count == CONTROLS)
-    {
+    if (control_count == CONTROLS) {
         STDCALL_RETURN(2, 0);
     }
     memset(&controls[control_count], 0, sizeof controls[0]);
@@ -560,17 +521,14 @@ static void SendMessageA(Cpu *c)
     const uint32_t wparam = ARG(2);
     const uint32_t lparam = ARG(3);
     const int k = control_of(hwnd);
-    if (k < 0)
-    {
+    if (k < 0) {
         STDCALL_RETURN(4, send(c, hwnd, message, wparam, lparam));
     }
     uint32_t result = 0;
-    switch (message)
-    {
+    switch (message) {
     case 0x143: /* CB_ADDSTRING */
     case 0x180: /* LB_ADDSTRING */
-        if (controls[k].count < ITEMS)
-        {
+        if (controls[k].count < ITEMS) {
             v3_read_string(lparam, controls[k].items[controls[k].count], 64);
             result = controls[k].count++;
         }
@@ -590,13 +548,10 @@ static void SendMessageA(Cpu *c)
         result = controls[k].count;
         break;
     case 0x148: /* CB_GETLBTEXT */
-        if (wparam < controls[k].count)
-        {
+        if (wparam < controls[k].count) {
             v3_write_string(lparam, controls[k].items[wparam], 64);
             result = (uint32_t)strlen(controls[k].items[wparam]);
-        }
-        else
-        {
+        } else {
             result = 0xffffffffu;
         }
         break;
@@ -624,8 +579,7 @@ static void DialogBoxParamA(Cpu *c)
 {
     /* The settings dialog: initialized, then confirmed with its defaults (IDOK). */
     const uint32_t procedure = ARG(3);
-    if (window_count == WINDOWS)
-    {
+    if (window_count == WINDOWS) {
         STDCALL_RETURN(5, 0xffffffffu);
     }
     Window *w = &windows[window_count++];
@@ -639,16 +593,13 @@ static void DialogBoxParamA(Cpu *c)
     dialog_result = 0;
     uint32_t arguments[4] = {hwnd, WM_INITDIALOG, 0, ARG(4)};
     v3_call_guest(c, procedure, 4, arguments, 0);
-    for (unsigned i = 0; i < control_count; ++i)
-    {
-        if (controls[i].dialog == hwnd)
-        {
-            v3_log("  control %u: %u items, selection %d, check %u", controls[i].id,
-                   controls[i].count, controls[i].selection, controls[i].check);
+    for (unsigned i = 0; i < control_count; ++i) {
+        if (controls[i].dialog == hwnd) {
+            v3_log("  control %u: %u items, selection %d, check %u", controls[i].id, controls[i].count,
+                   controls[i].selection, controls[i].check);
         }
     }
-    if (!dialog_ended)
-    {
+    if (!dialog_ended) {
         arguments[1] = WM_COMMAND;
         arguments[2] = 1; /* IDOK */
         arguments[3] = 0;
@@ -667,8 +618,7 @@ static void EndDialog(Cpu *c)
 
 /* --- what Vertrix 2 v1.2's MFC framework calls ----------------------------------------------- */
 
-enum
-{
+enum {
     GWL_WNDPROC = -4,
     GWL_HWNDPARENT = -8,
     GWL_ID = -12,
@@ -680,8 +630,7 @@ enum
 
 static uint32_t *window_long(Window *w, int32_t index)
 {
-    switch (index)
-    {
+    switch (index) {
     case GWL_WNDPROC:
         return &w->procedure;
     case GWL_HWNDPARENT:
@@ -710,8 +659,7 @@ static void SetWindowLongA(Cpu *c)
 {
     Window *w = window(ARG(0));
     uint32_t *slot = w ? window_long(w, (int32_t)ARG(1)) : NULL;
-    if (!slot)
-    {
+    if (!slot) {
         STDCALL_RETURN(3, 0);
     }
     const uint32_t old = *slot;
@@ -723,8 +671,7 @@ static void SetWindowLongA(Cpu *c)
 static void CallWindowProcA(Cpu *c)
 {
     const uint32_t procedure = ARG(0);
-    if (!procedure)
-    {
+    if (!procedure) {
         STDCALL_RETURN(5, 0);
     }
     const uint32_t arguments[4] = {ARG(1), ARG(2), ARG(3), ARG(4)};
@@ -735,8 +682,7 @@ static void CallWindowProcA(Cpu *c)
 /* Only WH_CBT (5) is honoured; the others are accepted and never called. */
 static void SetWindowsHookExA(Cpu *c)
 {
-    if (ARG(0) == 5)
-    {
+    if (ARG(0) == 5) {
         cbt_hook = ARG(1);
     }
     STDCALL_RETURN(4, 0x00ab0000u + ARG(0));
@@ -744,8 +690,7 @@ static void SetWindowsHookExA(Cpu *c)
 
 static void UnhookWindowsHookEx(Cpu *c)
 {
-    if (ARG(0) == 0x00ab0005u)
-    {
+    if (ARG(0) == 0x00ab0005u) {
         cbt_hook = 0;
     }
     STDCALL_RETURN(1, 1);
@@ -757,8 +702,7 @@ static void CallNextHookEx(Cpu *c)
 }
 
 /* Window properties, by name or atom. */
-static struct
-{
+static struct {
     uint32_t hwnd;
     char name[48];
     uint32_t value;
@@ -766,18 +710,13 @@ static struct
 
 static int prop_find(uint32_t hwnd, uint32_t key, char *name, size_t size)
 {
-    if (key < 0x10000u)
-    {
+    if (key < 0x10000u) {
         snprintf(name, size, "#%u", key);
-    }
-    else
-    {
+    } else {
         v3_read_string(key, name, size);
     }
-    for (int i = 0; i < PROPS; ++i)
-    {
-        if (props[i].hwnd == hwnd && strcmp(props[i].name, name) == 0)
-        {
+    for (int i = 0; i < PROPS; ++i) {
+        if (props[i].hwnd == hwnd && strcmp(props[i].name, name) == 0) {
             return i;
         }
     }
@@ -788,15 +727,12 @@ static void SetPropA(Cpu *c)
 {
     char name[48];
     int i = prop_find(ARG(0), ARG(1), name, sizeof name);
-    for (int k = 0; i < 0 && k < PROPS; ++k)
-    {
-        if (!props[k].hwnd)
-        {
+    for (int k = 0; i < 0 && k < PROPS; ++k) {
+        if (!props[k].hwnd) {
             i = k;
         }
     }
-    if (i < 0)
-    {
+    if (i < 0) {
         STDCALL_RETURN(3, 0);
     }
     props[i].hwnd = ARG(0);
@@ -817,8 +753,7 @@ static void RemovePropA(Cpu *c)
     char name[48];
     const int i = prop_find(ARG(0), ARG(1), name, sizeof name);
     uint32_t value = 0;
-    if (i >= 0)
-    {
+    if (i >= 0) {
         value = props[i].value;
         props[i].hwnd = 0;
     }
@@ -830,8 +765,7 @@ static void GetClassInfoA(Cpu *c)
 {
     char name[64];
     const int cls = class_of(ARG(1), name, sizeof name);
-    if (cls < 0)
-    {
+    if (cls < 0) {
         STDCALL_RETURN(3, 0);
     }
     const uint32_t wc = ARG(2);
@@ -947,12 +881,10 @@ static void BeginPaint(Cpu *c)
 static void CharUpperA(Cpu *c)
 {
     const uint32_t s = ARG(0);
-    if (s < 0x10000u)
-    {
+    if (s < 0x10000u) {
         STDCALL_RETURN(1, (uint32_t)toupper((int)(s & 0xff)));
     }
-    for (uint32_t a = s; v3_r8(a); ++a)
-    {
+    for (uint32_t a = s; v3_r8(a); ++a) {
         v3_w8(a, (uint32_t)toupper((int)v3_r8(a)));
     }
     STDCALL_RETURN(1, s);
@@ -961,12 +893,10 @@ static void CharUpperA(Cpu *c)
 static void CharLowerA(Cpu *c)
 {
     const uint32_t s = ARG(0);
-    if (s < 0x10000u)
-    {
+    if (s < 0x10000u) {
         STDCALL_RETURN(1, (uint32_t)tolower((int)(s & 0xff)));
     }
-    for (uint32_t a = s; v3_r8(a); ++a)
-    {
+    for (uint32_t a = s; v3_r8(a); ++a) {
         v3_w8(a, (uint32_t)tolower((int)v3_r8(a)));
     }
     STDCALL_RETURN(1, s);
@@ -974,8 +904,7 @@ static void CharLowerA(Cpu *c)
 
 static void CharUpperBuffA(Cpu *c)
 {
-    for (uint32_t i = 0; i < ARG(1); ++i)
-    {
+    for (uint32_t i = 0; i < ARG(1); ++i) {
         v3_w8(ARG(0) + i, (uint32_t)toupper((int)v3_r8(ARG(0) + i)));
     }
     STDCALL_RETURN(2, ARG(1));
@@ -994,8 +923,7 @@ static void CharPrevA(Cpu *c)
 /* OEM and ANSI text are the same here. */
 static void CharToOemA(Cpu *c)
 {
-    if (ARG(0) != ARG(1))
-    {
+    if (ARG(0) != ARG(1)) {
         memmove(MEM(ARG(1)), MEM(ARG(0)), v3_string_length(ARG(0)) + 1);
     }
     STDCALL_RETURN(2, 1);
@@ -1003,8 +931,7 @@ static void CharToOemA(Cpu *c)
 
 static void OemToCharA(Cpu *c)
 {
-    if (ARG(0) != ARG(1))
-    {
+    if (ARG(0) != ARG(1)) {
         memmove(MEM(ARG(1)), MEM(ARG(0)), v3_string_length(ARG(0)) + 1);
     }
     STDCALL_RETURN(2, 1);
@@ -1032,8 +959,8 @@ static void PtInRect(Cpu *c)
 {
     const int32_t x = (int32_t)ARG(1), y = (int32_t)ARG(2);
     const uint32_t r = ARG(0);
-    STDCALL_RETURN(3, x >= (int32_t)v3_r32(r) && x < (int32_t)v3_r32(r + 8) &&
-                          y >= (int32_t)v3_r32(r + 4) && y < (int32_t)v3_r32(r + 12));
+    STDCALL_RETURN(3, x >= (int32_t)v3_r32(r) && x < (int32_t)v3_r32(r + 8) && y >= (int32_t)v3_r32(r + 4) &&
+                          y < (int32_t)v3_r32(r + 12));
 }
 
 /* wsprintfA (cdecl): %[-0][width](d|i|u|x|X|c|s|%), with l and h ignored. */
@@ -1044,37 +971,30 @@ static void wsprintfA(Cpu *c)
     v3_read_string(ARG(1), format, sizeof format);
     unsigned argument = 2;
     size_t n = 0;
-    for (const char *f = format; *f && n < 1024; ++f)
-    {
-        if (*f != '%')
-        {
+    for (const char *f = format; *f && n < 1024; ++f) {
+        if (*f != '%') {
             text[n++] = *f;
             continue;
         }
         char spec[16] = "%";
         size_t k = 1;
         ++f;
-        while ((*f == '-' || *f == '0' || *f == '#' || (*f >= '1' && *f <= '9')) && k < 12)
-        {
+        while ((*f == '-' || *f == '0' || *f == '#' || (*f >= '1' && *f <= '9')) && k < 12) {
             spec[k++] = *f++;
         }
-        while (*f >= '0' && *f <= '9' && k < 12)
-        {
+        while (*f >= '0' && *f <= '9' && k < 12) {
             spec[k++] = *f++;
         }
-        while (*f == 'l' || *f == 'h')
-        {
+        while (*f == 'l' || *f == 'h') {
             ++f;
         }
-        if (!*f)
-        {
+        if (!*f) {
             break;
         }
         char piece[600];
         spec[k] = *f;
         spec[k + 1] = 0;
-        switch (*f)
-        {
+        switch (*f) {
         case 'd':
         case 'i':
             snprintf(piece, sizeof piece, spec, (int)ARG(argument++));
@@ -1087,8 +1007,7 @@ static void wsprintfA(Cpu *c)
         case 'c':
             snprintf(piece, sizeof piece, spec, (int)(ARG(argument++) & 0xff));
             break;
-        case 's':
-        {
+        case 's': {
             char value[512];
             v3_read_string(ARG(argument++), value, sizeof value);
             snprintf(piece, sizeof piece, spec, value);
@@ -1098,8 +1017,7 @@ static void wsprintfA(Cpu *c)
             snprintf(piece, sizeof piece, "%c", *f);
             break;
         }
-        for (const char *q = piece; *q && n < 1024; ++q)
-        {
+        for (const char *q = piece; *q && n < 1024; ++q) {
             text[n++] = *q;
         }
     }
@@ -1114,25 +1032,22 @@ static void quiet(const char *name)
 {
     static const char *seen[160];
     static unsigned count;
-    for (unsigned i = 0; i < count; ++i)
-    {
-        if (seen[i] == name)
-        {
+    for (unsigned i = 0; i < count; ++i) {
+        if (seen[i] == name) {
             return;
         }
     }
-    if (count < 160)
-    {
+    if (count < 160) {
         seen[count++] = name;
     }
     v3_log("%s: no effect here", name);
 }
 
-#define QUIET(name, args, value)                                                                   \
-    static void name(Cpu *c)                                                                       \
-    {                                                                                              \
-        quiet(#name);                                                                              \
-        STDCALL_RETURN(args, value);                                                               \
+#define QUIET(name, args, value)                                                                                       \
+    static void name(Cpu *c)                                                                                           \
+    {                                                                                                                  \
+        quiet(#name);                                                                                                  \
+        STDCALL_RETURN(args, value);                                                                                   \
     }
 QUIET(AdjustWindowRectEx, 4, 1)
 QUIET(BeginDeferWindowPos, 1, 0x00de0001u)
@@ -1219,8 +1134,7 @@ static void GetScrollRange(Cpu *c)
 
 static void GetWindowTextA(Cpu *c)
 {
-    if (ARG(2))
-    {
+    if (ARG(2)) {
         v3_w8(ARG(1), 0);
     }
     STDCALL_RETURN(3, 0);
@@ -1228,8 +1142,7 @@ static void GetWindowTextA(Cpu *c)
 
 static void GetDlgItemTextA(Cpu *c)
 {
-    if (ARG(3))
-    {
+    if (ARG(3)) {
         v3_w8(ARG(2), 0);
     }
     STDCALL_RETURN(4, 0);
@@ -1237,8 +1150,7 @@ static void GetDlgItemTextA(Cpu *c)
 
 static void GetMenuStringA(Cpu *c)
 {
-    if (ARG(3))
-    {
+    if (ARG(3)) {
         v3_w8(ARG(2), 0);
     }
     STDCALL_RETURN(5, 0);
@@ -1248,8 +1160,7 @@ static void GetMenuStringA(Cpu *c)
 static void LoadStringA(Cpu *c)
 {
     quiet("LoadStringA");
-    if (ARG(3))
-    {
+    if (ARG(3)) {
         v3_w8(ARG(2), 0);
     }
     STDCALL_RETURN(4, 0);
@@ -1257,38 +1168,157 @@ static void LoadStringA(Cpu *c)
 
 const V3Export v3_user32[] = {
 #define E(name) {#name, name}
-    E(MessageBoxA), E(UnregisterClassA), E(DestroyWindow), E(PostQuitMessage), E(DefWindowProcA),
-    E(PeekMessageA), E(GetMessageA), E(TranslateMessage), E(DispatchMessageA), E(ShowCursor),
-    E(SetWindowPos), E(LoadIconA), E(LoadCursorA), E(GetForegroundWindow), E(MapWindowPoints),
-    E(GetDesktopWindow), E(GetWindowPlacement), E(DialogBoxParamA), E(EndDialog),
-    E(SendMessageA), E(GetDlgItem), E(MoveWindow), E(GetSystemMetrics), E(GetWindowRect),
-    E(EnumDisplaySettingsA), E(EnumDisplayDevicesA), E(SetForegroundWindow), E(RegisterClassA),
-    E(SetCursor), E(SetRect), E(AdjustWindowRect), E(SetFocus), E(ShowWindow), E(PostMessageA),
+    E(MessageBoxA),
+    E(UnregisterClassA),
+    E(DestroyWindow),
+    E(PostQuitMessage),
+    E(DefWindowProcA),
+    E(PeekMessageA),
+    E(GetMessageA),
+    E(TranslateMessage),
+    E(DispatchMessageA),
+    E(ShowCursor),
+    E(SetWindowPos),
+    E(LoadIconA),
+    E(LoadCursorA),
+    E(GetForegroundWindow),
+    E(MapWindowPoints),
+    E(GetDesktopWindow),
+    E(GetWindowPlacement),
+    E(DialogBoxParamA),
+    E(EndDialog),
+    E(SendMessageA),
+    E(GetDlgItem),
+    E(MoveWindow),
+    E(GetSystemMetrics),
+    E(GetWindowRect),
+    E(EnumDisplaySettingsA),
+    E(EnumDisplayDevicesA),
+    E(SetForegroundWindow),
+    E(RegisterClassA),
+    E(SetCursor),
+    E(SetRect),
+    E(AdjustWindowRect),
+    E(SetFocus),
+    E(ShowWindow),
+    E(PostMessageA),
     E(CreateWindowExA),
-    E(GetWindowLongA), E(SetWindowLongA), E(CallWindowProcA), E(SetWindowsHookExA),
-    E(UnhookWindowsHookEx), E(CallNextHookEx), E(SetPropA), E(GetPropA), E(RemovePropA),
-    E(GetClassInfoA), E(GetClassNameA), E(IsWindow), E(GetParent), E(GetDlgCtrlID),
-    E(GetActiveWindow), E(GetFocus), E(GetClientRect), E(ClientToScreen), E(ScreenToClient),
-    E(GetCursorPos), E(GetMessageTime), E(RegisterWindowMessageA), E(GetSysColor), E(GetDC),
-    E(GetWindowDC), E(ReleaseDC), E(BeginPaint), E(CharUpperA), E(CharLowerA), E(CharUpperBuffA),
-    E(CharNextA), E(CharPrevA), E(CharToOemA), E(OemToCharA), E(CopyRect), E(EqualRect),
-    E(SetRectEmpty), E(PtInRect), E(wsprintfA), E(AdjustWindowRectEx), E(BeginDeferWindowPos),
-    E(DeferWindowPos), E(EndDeferWindowPos), E(BringWindowToTop), E(CheckDlgButton),
-    E(CheckMenuItem), E(CheckRadioButton), E(CreateDialogIndirectParamA), E(DeleteMenu),
-    E(DestroyMenu), E(DrawTextA), E(EnableMenuItem), E(EnableWindow), E(EndPaint), E(GetCapture),
-    E(GetDialogBaseUnits), E(GetDlgItemInt), E(GetKeyState), E(GetLastActivePopup), E(GetMenu),
-    E(GetMenuCheckMarkDimensions), E(GetMenuItemCount), E(GetMenuItemID), E(GetMenuState),
-    E(GetMessagePos), E(GetNextDlgTabItem), E(GetScrollInfo), E(GetScrollPos), E(GetSubMenu),
-    E(GetTopWindow), E(GetWindow), E(GetWindowTextLengthA), E(GrayStringA), E(InsertMenuA),
-    E(InvalidateRect), E(IsChild), E(IsDialogMessageA), E(IsDlgButtonChecked), E(IsIconic),
-    E(IsWindowEnabled), E(IsWindowVisible), E(LoadAcceleratorsA), E(LoadBitmapA), E(LoadMenuA),
-    E(ModifyMenuA), E(ReleaseCapture), E(ReuseDDElParam), E(ScrollWindow), E(ScrollWindowEx),
-    E(SendDlgItemMessageA), E(SetActiveWindow), E(SetDlgItemInt), E(SetDlgItemTextA), E(SetMenu),
-    E(SetMenuItemBitmaps), E(SetMessageQueue), E(SetScrollInfo), E(SetScrollPos),
-    E(SetScrollRange), E(SetWindowPlacement), E(SetWindowTextA), E(ShowOwnedPopups),
-    E(ShowScrollBar), E(SystemParametersInfoA), E(TabbedTextOutA), E(TrackPopupMenu),
-    E(TranslateAcceleratorA), E(UnpackDDElParam), E(UpdateWindow), E(ValidateRect), E(WinHelpA),
-    E(WindowFromPoint), E(GetScrollRange), E(GetWindowTextA), E(GetDlgItemTextA),
-    E(GetMenuStringA), E(LoadStringA),
+    E(GetWindowLongA),
+    E(SetWindowLongA),
+    E(CallWindowProcA),
+    E(SetWindowsHookExA),
+    E(UnhookWindowsHookEx),
+    E(CallNextHookEx),
+    E(SetPropA),
+    E(GetPropA),
+    E(RemovePropA),
+    E(GetClassInfoA),
+    E(GetClassNameA),
+    E(IsWindow),
+    E(GetParent),
+    E(GetDlgCtrlID),
+    E(GetActiveWindow),
+    E(GetFocus),
+    E(GetClientRect),
+    E(ClientToScreen),
+    E(ScreenToClient),
+    E(GetCursorPos),
+    E(GetMessageTime),
+    E(RegisterWindowMessageA),
+    E(GetSysColor),
+    E(GetDC),
+    E(GetWindowDC),
+    E(ReleaseDC),
+    E(BeginPaint),
+    E(CharUpperA),
+    E(CharLowerA),
+    E(CharUpperBuffA),
+    E(CharNextA),
+    E(CharPrevA),
+    E(CharToOemA),
+    E(OemToCharA),
+    E(CopyRect),
+    E(EqualRect),
+    E(SetRectEmpty),
+    E(PtInRect),
+    E(wsprintfA),
+    E(AdjustWindowRectEx),
+    E(BeginDeferWindowPos),
+    E(DeferWindowPos),
+    E(EndDeferWindowPos),
+    E(BringWindowToTop),
+    E(CheckDlgButton),
+    E(CheckMenuItem),
+    E(CheckRadioButton),
+    E(CreateDialogIndirectParamA),
+    E(DeleteMenu),
+    E(DestroyMenu),
+    E(DrawTextA),
+    E(EnableMenuItem),
+    E(EnableWindow),
+    E(EndPaint),
+    E(GetCapture),
+    E(GetDialogBaseUnits),
+    E(GetDlgItemInt),
+    E(GetKeyState),
+    E(GetLastActivePopup),
+    E(GetMenu),
+    E(GetMenuCheckMarkDimensions),
+    E(GetMenuItemCount),
+    E(GetMenuItemID),
+    E(GetMenuState),
+    E(GetMessagePos),
+    E(GetNextDlgTabItem),
+    E(GetScrollInfo),
+    E(GetScrollPos),
+    E(GetSubMenu),
+    E(GetTopWindow),
+    E(GetWindow),
+    E(GetWindowTextLengthA),
+    E(GrayStringA),
+    E(InsertMenuA),
+    E(InvalidateRect),
+    E(IsChild),
+    E(IsDialogMessageA),
+    E(IsDlgButtonChecked),
+    E(IsIconic),
+    E(IsWindowEnabled),
+    E(IsWindowVisible),
+    E(LoadAcceleratorsA),
+    E(LoadBitmapA),
+    E(LoadMenuA),
+    E(ModifyMenuA),
+    E(ReleaseCapture),
+    E(ReuseDDElParam),
+    E(ScrollWindow),
+    E(ScrollWindowEx),
+    E(SendDlgItemMessageA),
+    E(SetActiveWindow),
+    E(SetDlgItemInt),
+    E(SetDlgItemTextA),
+    E(SetMenu),
+    E(SetMenuItemBitmaps),
+    E(SetMessageQueue),
+    E(SetScrollInfo),
+    E(SetScrollPos),
+    E(SetScrollRange),
+    E(SetWindowPlacement),
+    E(SetWindowTextA),
+    E(ShowOwnedPopups),
+    E(ShowScrollBar),
+    E(SystemParametersInfoA),
+    E(TabbedTextOutA),
+    E(TrackPopupMenu),
+    E(TranslateAcceleratorA),
+    E(UnpackDDElParam),
+    E(UpdateWindow),
+    E(ValidateRect),
+    E(WinHelpA),
+    E(WindowFromPoint),
+    E(GetScrollRange),
+    E(GetWindowTextA),
+    E(GetDlgItemTextA),
+    E(GetMenuStringA),
+    E(LoadStringA),
 #undef E
     {NULL, NULL}};

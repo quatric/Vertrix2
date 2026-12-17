@@ -2,8 +2,7 @@
 
 /* The sound settings dialog. */
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t eax;
     uint32_t edx;
@@ -17,8 +16,7 @@ typedef struct
 /* A call (with count stack arguments, nearest first) of the tracked registers. */
 static void dialog_call(Dialog *d, uint32_t target, const uint32_t *stack, unsigned count)
 {
-    d->eax = port_call_registers(d->port, target, d->eax, d->edx, d->ebx, d->ecx, d->esi, d->edi,
-                                 d->ebp, stack, count);
+    d->eax = port_call_registers(d->port, target, d->eax, d->edx, d->ebx, d->ecx, d->esi, d->edi, d->ebp, stack, count);
     d->edx = vertrix_lift_edx;
 }
 
@@ -106,8 +104,8 @@ static void slider(Dialog *d, uint32_t row, uint32_t value, uint32_t format)
 }
 
 /* A chooser (0x460fa0) at the row: its text, value, count, formatter and handlers. */
-static void chooser(Dialog *d, uint32_t row, uint32_t text, uint32_t value, uint32_t count,
-                    uint32_t format, uint32_t changed)
+static void chooser(Dialog *d, uint32_t row, uint32_t text, uint32_t value, uint32_t count, uint32_t format,
+                    uint32_t changed)
 {
     uint32_t args[17];
     args[0] = text;
@@ -167,10 +165,7 @@ static void picker(Dialog *d, uint32_t kind, uint32_t handler)
  * edx kept. */
 uint32_t vertrix_port_sound_dialog_461fc0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0xb8
-    };
+    enum { BELOW = 0xb8 };
     Port port;
     uint8_t stack[BELOW + 8];
     Dialog d;
@@ -304,8 +299,7 @@ uint32_t vertrix_port_sound_dialog_461fc0(PORT_SIGNATURE)
         dialog_call(&d, 0x460a40, box, 5);
     }
     {
-        uint32_t title[11] = {d.edi, 0x21b, 0x9b, d.esi, d.edi, 0, 1, 1, colour(&d, 0x4f9bf8),
-                              0x10,  1};
+        uint32_t title[11] = {d.edi, 0x21b, 0x9b, d.esi, d.edi, 0, 1, 1, colour(&d, 0x4f9bf8), 0x10, 1};
         d.ebx = 0x1a;
         d.edx = 0x21b;
         d.ecx = d.esi;
@@ -335,8 +329,7 @@ uint32_t vertrix_port_sound_dialog_461fc0(PORT_SIGNATURE)
     chooser(&d, local(&d, -0x74u), local(&d, -0x8cu), 0x532d8c, 0x4c, 0x417130, 0x4486d0);
     d.eax = 0x164;
     dialog_call(&d, 0x4ca000, NULL, 0);
-    if (d.eax != 0)
-    {
+    if (d.eax != 0) {
         d.esi = 0xb;
         d.edi = 0xa;
         port_set32(&port, d.ebp, -0x78u, d.eax);
@@ -354,8 +347,7 @@ uint32_t vertrix_port_sound_dialog_461fc0(PORT_SIGNATURE)
     dialog_call(&d, 0x4b5e70, NULL, 0);
     d.eax = 0x164;
     dialog_call(&d, 0x4ca000, NULL, 0);
-    if (d.eax != 0)
-    {
+    if (d.eax != 0) {
         d.edx = 0xd;
         d.ecx = 0xa;
         port_set32(&port, d.ebp, -0x78u, d.eax);
@@ -415,8 +407,7 @@ uint32_t vertrix_port_sound_dialog_461fc0(PORT_SIGNATURE)
     }
     d.eax = 0x15c;
     dialog_call(&d, 0x4ca000, NULL, 0);
-    if (d.eax != 0)
-    {
+    if (d.eax != 0) {
         d.esi = 0xf;
         d.edi = 0xa;
         port_set32(&port, d.ebp, -0x78u, d.eax);

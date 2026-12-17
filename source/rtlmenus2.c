@@ -11,10 +11,7 @@
  * default 0x4f81cc. edx kept. */
 uint32_t vertrix_port_menu_key_pick_45ad20(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t actor = entry->eax;
@@ -40,15 +37,12 @@ uint32_t vertrix_port_menu_key_pick_45ad20(PORT_SIGNATURE)
     eax = CALL(0x4ac380, actor, vertrix_lift_edx);
     esi = 0x3b;
     edi = port_u32(&port, port_u32(&port, 0, 0x532a68) * 4, 0x534f10);
-    do
-    {
+    do {
         ecx = esi & 0xffff;
         eax = CALL(0x476480, 0x54d640, ecx);
-        if (eax != 0)
-        {
+        if (eax != 0) {
             eax = CALL(0x4762e0, 0x54d640, ecx);
-            if (ebx < edi)
-            {
+            if (ebx < edi) {
                 uint32_t slot = port_u32(&port, 0, 0x532a68);
                 uint32_t kind = port_u32(&port, slot * 4 + ebx * 76, 0x534c18);
                 uint32_t record;
@@ -56,21 +50,15 @@ uint32_t vertrix_port_menu_key_pick_45ad20(PORT_SIGNATURE)
                 edi = ebx * 28;
                 record = 0x544f90 + slot * 280 + edi;
                 ecx = port_u32(&port, 0, 0x4f81cc);
-                if (kind == 1)
-                {
+                if (kind == 1) {
                     ecx = port_u32(&port, slot * 4, 0x532ca4);
-                }
-                else if (kind == 2)
-                {
+                } else if (kind == 2) {
                     ecx = port_u32(&port, slot * 4, 0x532cf0);
-                }
-                else if (kind != 0 && kind != 3 && kind != 4 && kind != 5)
-                {
+                } else if (kind != 0 && kind != 3 && kind != 4 && kind != 5) {
                     shown = 0;
                 }
                 ebx = record;
-                if (shown && record != 0)
-                {
+                if (shown && record != 0) {
                     CALL(0x4ac490, actor, 0);
                     CALL(0x4ac8d0, actor, record);
                     CALL(0x4ac700, actor, vertrix_lift_edx);
@@ -78,8 +66,7 @@ uint32_t vertrix_port_menu_key_pick_45ad20(PORT_SIGNATURE)
                     CALL(0x4ac8a0, actor, 0x45aea0);
                     eax = CALL(0x4ac8f0, actor, vertrix_lift_edx);
                 }
-                if (ecx != port_u32(&port, 0, 0x4f81cc))
-                {
+                if (ecx != port_u32(&port, 0, 0x4f81cc)) {
                     CALL(0x417260, ecx, vertrix_lift_edx);
                     eax = CALL(0x417290, ecx, vertrix_lift_edx);
                 }

@@ -2,9 +2,8 @@
 
 /* The player panel's three previews and its bar. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -23,10 +22,7 @@ static uint32_t sign16(uint32_t value)
  * The guard record's chain. */
 uint32_t vertrix_port_ui_player_previews_construct_42b370(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x3c
-    };
+    enum { BELOW = 0x3c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t panel = entry->eax;
@@ -46,16 +42,14 @@ uint32_t vertrix_port_ui_player_previews_construct_42b370(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x34u, 0x4ec1ec);
     port_set32(&port, ebp, -0x30u, 0x5147cc);
     port_set32(&port, ebp, -0x2cu, 0);
-    for (index = 0; index < 3; ++index)
-    {
+    for (index = 0; index < 3; ++index) {
         place = panel + index * 4;
         x = port_u32(&port, 0, (flag != 0 ? 0x4f8b40 : 0x4f8b28) + index * 4);
         y = port_u32(&port, 0, (flag != 0 ? 0x4f8b4c : 0x4f8b34) + index * 4);
         port_set32(&port, ebp, -0x24u, x);
         port_set32(&port, ebp, -0x18u, y);
         piece = port_call_with(&port, 0x4ca000, 0x15c, x, ebx, ecx, place, index, ebp);
-        if (piece != 0)
-        {
+        if (piece != 0) {
             port_set32(&port, ebp, -0x20u, piece);
             port_set32(&port, ebp, -0x2cu, 1);
             ecx = 0;
@@ -78,19 +72,14 @@ uint32_t vertrix_port_ui_player_previews_construct_42b370(PORT_SIGNATURE)
         port_set8(&port, port_u32(&port, place, 0x15c), 0x93, 1);
         port_set16(&port, port_u32(&port, place, 0x15c), 0x48, 0);
         port_set32(&port, port_u32(&port, place, 0x15c), 4, port_u32(&port, panel, 0));
-        port_call_with(&port, 0x4ac8f0, port_u32(&port, place, 0x15c), 0, ebx, 0, place, index,
-                       ebp);
+        port_call_with(&port, 0x4ac8f0, port_u32(&port, place, 0x15c), 0, ebx, 0, place, index, ebp);
         port_set32(&port, port_u32(&port, place, 0x15c), 0x58, index + 1);
-        port_call_with(&port, 0x4adfa0, port_u32(&port, place, 0x15c), 0, ebx, 0, place, index,
-                       ebp);
+        port_call_with(&port, 0x4adfa0, port_u32(&port, place, 0x15c), 0, ebx, 0, place, index, ebp);
         port_set32(&port, port_u32(&port, place, 0x15c), 0x7c, 0);
-        port_call_with(&port, 0x4ac8a0, port_u32(&port, place, 0x15c), 0x44ff90, ebx, 0, place,
-                       index, ebp);
-        port_call_with(&port, 0x4ac8f0, port_u32(&port, place, 0x15c), vertrix_lift_edx, ebx, 0,
-                       place, index, ebp);
+        port_call_with(&port, 0x4ac8a0, port_u32(&port, place, 0x15c), 0x44ff90, ebx, 0, place, index, ebp);
+        port_call_with(&port, 0x4ac8f0, port_u32(&port, place, 0x15c), vertrix_lift_edx, ebx, 0, place, index, ebp);
         piece = port_call_with(&port, 0x4ca000, 0x15c, vertrix_lift_edx, ebx, 0, place, index, ebp);
-        if (piece != 0)
-        {
+        if (piece != 0) {
             port_set32(&port, ebp, -0x20u, piece);
             port_set32(&port, ebp, -0x2cu, 3);
             piece = port_call_with(&port, 0x4abd70, piece, 0, 3, 0, place, index, ebp);
@@ -110,12 +99,10 @@ uint32_t vertrix_port_ui_player_previews_construct_42b370(PORT_SIGNATURE)
         port_set32(&port, port_u32(&port, place, 0x168), 4, port_u32(&port, panel, 0));
         piece = port_u32(&port, place, 0x168);
         port_call_with(&port, 0x4adfa0, piece, 0, ebx, 0, place + 4, index, ebp);
-        port_call_with(&port, 0x4ac8f0, port_u32(&port, place, 0x168), 0, ebx, 0, place + 4,
-                       index + 1, ebp);
-        port_call_with(&port, 0x4ac8a0, port_u32(&port, place, 0x168), 0x450130, ebx, 0, place + 4,
-                       index + 1, ebp);
-        port_call_with(&port, 0x4ac8f0, port_u32(&port, place, 0x168), vertrix_lift_edx, ebx, 0,
-                       place + 4, index + 1, ebp);
+        port_call_with(&port, 0x4ac8f0, port_u32(&port, place, 0x168), 0, ebx, 0, place + 4, index + 1, ebp);
+        port_call_with(&port, 0x4ac8a0, port_u32(&port, place, 0x168), 0x450130, ebx, 0, place + 4, index + 1, ebp);
+        port_call_with(&port, 0x4ac8f0, port_u32(&port, place, 0x168), vertrix_lift_edx, ebx, 0, place + 4, index + 1,
+                       ebp);
         port_set32(&port, ebp, -0x2cu, 0);
     }
     return port_return(&port, port_u32(&port, ebp, -0x38u), vertrix_lift_edx);
@@ -129,10 +116,7 @@ uint32_t vertrix_port_ui_player_previews_construct_42b370(PORT_SIGNATURE)
  * 0x450730 (0x4ac8f0), shown (0x42b920 with 1) and +0x170 cleared. */
 uint32_t vertrix_port_ui_player_bar_construct_42b6b0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x20
-    };
+    enum { BELOW = 0x20 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t bar = entry->eax;
@@ -150,15 +134,12 @@ uint32_t vertrix_port_ui_player_bar_construct_42b6b0(PORT_SIGNATURE)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set8(&port, bar, 0x16c, side);
     call_frame(&port, 0x4adf20, bar, 0, 0, 0, bar, edi, ebp, zeros, 5);
-    if (side == 0)
-    {
+    if (side == 0) {
         left = port_u32(&port, 0, 0x4f89b0);
         top = port_u32(&port, 0, 0x4f89b4);
         ebx = 0;
         port_set32(&port, ebp, -0x1cu, left);
-    }
-    else
-    {
+    } else {
         left = port_u32(&port, 0, 0x4f89b8);
         top = port_u32(&port, 0, 0x4f89bc);
         ebx = top;
@@ -168,33 +149,24 @@ uint32_t vertrix_port_ui_player_bar_construct_42b6b0(PORT_SIGNATURE)
     bottom = port_u32(&port, 0, 0x4f89c4) + top - 1;
     port_set32(&port, ebp, -0x18u, right);
     port_set32(&port, ebp, -0x14u, bottom);
-    if (side == 0)
-    {
+    if (side == 0) {
         port_set16(&port, bar, 0xe, right - port_u16(&port, 0, 0x4f9098));
-    }
-    else
-    {
+    } else {
         port_set32(&port, ebp, -0x10u, port_u32(&port, 0, 0x532bbc));
         port_set16(&port, bar, 0xe, left);
     }
     port_set16(&port, bar, 0x16, top - port_u16(&port, 0, 0x4f909c));
     level = port_u32(&port, 0, 0x532bbc);
-    port_call_with(&port, 0x4ac490, bar, port_u32(&port, 0, edi + level * 40 + 0x4f7d50) * 2, ebx,
-                   ecx, bar, edi, ebp);
+    port_call_with(&port, 0x4ac490, bar, port_u32(&port, 0, edi + level * 40 + 0x4f7d50) * 2, ebx, ecx, bar, edi, ebp);
     level = port_u32(&port, 0, 0x532bbc);
-    if (side != 0)
-    {
+    if (side != 0) {
         port_set32(&port, ebp, -0x10u, level);
     }
-    port_call_with(&port, 0x4ac7d0, bar, port_u32(&port, 0, edi + level * 40 + 0x4f7d50), ebx, ecx,
-                   bar, edi, ebp);
+    port_call_with(&port, 0x4ac7d0, bar, port_u32(&port, 0, edi + level * 40 + 0x4f7d50), ebx, ecx, bar, edi, ebp);
     level = port_u32(&port, 0, 0x532bbc);
-    if (side == 0)
-    {
+    if (side == 0) {
         ebx = level;
-    }
-    else
-    {
+    } else {
         port_set32(&port, ebp, -0x10u, level);
     }
     port_set16(&port, bar, 0x1a, port_u16(&port, 0, edi + level * 40 + 0x4f7dc8));

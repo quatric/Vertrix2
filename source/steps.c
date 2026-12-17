@@ -4,8 +4,7 @@
 
 /* A store of `size` bytes (0 for none) at `offset` of the actor; size STORE_GLOBAL_WORD stores the
  * dword of the word at the global `value`. */
-typedef struct
-{
+typedef struct {
     uint8_t size;
     uint16_t offset;
     uint32_t value;
@@ -15,8 +14,7 @@ typedef struct
  * when the step is due, 0x4ac5b0 with what 0x4ac540 gives and the `after` stores; then, when
  * `check` gives 0, `then` and the next handler `next` by 0x4ac8f0 (NEXT_LEFT: the edx left by
  * the call before), or nothing more for `no_next`. `finish` (when set) ends either way. */
-typedef struct
-{
+typedef struct {
     Store before;
     uint32_t first;
     Store after[2];
@@ -27,28 +25,17 @@ typedef struct
     uint8_t no_next;
 } Step;
 
-enum
-{
-    NEXT_LEFT = 0xffffffff,
-    STORE_GLOBAL_WORD = 6
-};
+enum { NEXT_LEFT = 0xffffffff, STORE_GLOBAL_WORD = 6 };
 
 static void store(Port *port, uint32_t actor, const Store *store)
 {
-    if (store->size == 1)
-    {
+    if (store->size == 1) {
         port_set8(port, actor, store->offset, store->value);
-    }
-    else if (store->size == 2)
-    {
+    } else if (store->size == 2) {
         port_set16(port, actor, store->offset, store->value);
-    }
-    else if (store->size == 4)
-    {
+    } else if (store->size == 4) {
         port_set32(port, actor, store->offset, store->value);
-    }
-    else if (store->size == STORE_GLOBAL_WORD)
-    {
+    } else if (store->size == STORE_GLOBAL_WORD) {
         port_set32(port, actor, store->offset, port_u16(port, 0, store->value));
     }
 }
@@ -68,41 +55,32 @@ static uint32_t actor_step_open(Port *port, const LiftEntry *entry, const Step *
     uint32_t actor = entry->eax;
     uint32_t result;
     store(port, actor, &step->before);
-    if (step->first != 0)
-    {
+    if (step->first != 0) {
         port_forward(port, entry, step->first, actor, entry->edx, entry->ebx, actor);
         port_forward(port, entry, 0x4ac500, actor, vertrix_lift_edx, entry->ebx, actor);
-    }
-    else
-    {
+    } else {
         port_forward(port, entry, 0x4ac500, actor, entry->edx, entry->ebx, actor);
     }
     result = port_forward(port, entry, 0x4ac520, actor, vertrix_lift_edx, entry->ebx, actor);
-    if (result == 1)
-    {
+    if (result == 1) {
         result = port_forward(port, entry, 0x4ac540, actor, vertrix_lift_edx, entry->ebx, actor);
         port_forward(port, entry, 0x4ac5b0, actor, result, entry->ebx, actor);
         store(port, actor, &step->after[0]);
         store(port, actor, &step->after[1]);
         result = port_forward(port, entry, step->check, actor, vertrix_lift_edx, entry->ebx, actor);
-        if (result == 0 && !step->no_next)
-        {
+        if (result == 0 && !step->no_next) {
             uint32_t next = step->next;
-            if (step->then != NULL)
-            {
+            if (step->then != NULL) {
                 step->then(port, entry, actor);
             }
-            if (next == NEXT_LEFT)
-            {
+            if (next == NEXT_LEFT) {
                 next = vertrix_lift_edx;
             }
             result = port_forward(port, entry, 0x4ac8f0, actor, next, entry->ebx, actor);
         }
     }
-    if (step->finish != 0)
-    {
-        result =
-            port_forward(port, entry, step->finish, actor, vertrix_lift_edx, entry->ebx, actor);
+    if (step->finish != 0) {
+        result = port_forward(port, entry, step->finish, actor, vertrix_lift_edx, entry->ebx, actor);
     }
     return port_return(port, result, entry->edx);
 }
@@ -118,16 +96,14 @@ uint32_t vertrix_port_actor_step_flash_444a30(PORT_SIGNATURE)
  * 0x447a50. */
 uint32_t vertrix_port_actor_step_fade_4479f0(PORT_SIGNATURE)
 {
-    static const Step step = {
-        {1, 0x93, 1}, 0, {{1, 0x4f, 0x32}, {2, 0x50, 5}}, 0x4ad580, 0x447a50, 0, NULL, 0};
+    static const Step step = {{1, 0x93, 1}, 0, {{1, 0x4f, 0x32}, {2, 0x50, 5}}, 0x4ad580, 0x447a50, 0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
 /* Original 0x447a50: words +0x4a 30 and +0x4c 3, 0x4ad530, next 0x447aa0. */
 uint32_t vertrix_port_actor_step_rise_447a50(PORT_SIGNATURE)
 {
-    static const Step step = {{0},  0, {{2, 0x4a, 0x1e}, {2, 0x4c, 3}}, 0x4ad530, 0x447aa0, 0,
-                              NULL, 0};
+    static const Step step = {{0}, 0, {{2, 0x4a, 0x1e}, {2, 0x4c, 3}}, 0x4ad530, 0x447aa0, 0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
@@ -141,48 +117,42 @@ uint32_t vertrix_port_actor_step_fall_447aa0(PORT_SIGNATURE)
 /* Original 0x44a6d0: byte +0x45 16 and word +0x46 1, 0x4acc10, next 0x44aa20. */
 uint32_t vertrix_port_actor_step_flash_44a6d0(PORT_SIGNATURE)
 {
-    static const Step step = {{0},  0, {{1, 0x45, 0x10}, {2, 0x46, 1}}, 0x4acc10, 0x44aa20, 0,
-                              NULL, 0};
+    static const Step step = {{0}, 0, {{1, 0x45, 0x10}, {2, 0x46, 1}}, 0x4acc10, 0x44aa20, 0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
 /* Original 0x44acd0: the same, next 0x44ad20. */
 uint32_t vertrix_port_actor_step_flash_44acd0(PORT_SIGNATURE)
 {
-    static const Step step = {{0},  0, {{1, 0x45, 0x10}, {2, 0x46, 1}}, 0x4acc10, 0x44ad20, 0,
-                              NULL, 0};
+    static const Step step = {{0}, 0, {{1, 0x45, 0x10}, {2, 0x46, 1}}, 0x4acc10, 0x44ad20, 0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
 /* Original 0x44c2b0: dwords +0x5c 60 and +0x60 4, 0x4ad6e0, next 0x44c310, then 0x4ac8a0. */
 uint32_t vertrix_port_piece_child_update_44c2b0(PORT_SIGNATURE)
 {
-    static const Step step = {
-        {0}, 0, {{4, 0x5c, 0x3c}, {4, 0x60, 4}}, 0x4ad6e0, 0x44c310, 0x4ac8a0, NULL, 0};
+    static const Step step = {{0}, 0, {{4, 0x5c, 0x3c}, {4, 0x60, 4}}, 0x4ad6e0, 0x44c310, 0x4ac8a0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
 /* Original 0x44c310: dwords +0x5c 0 and +0x60 4, next 0x44c2b0. */
 uint32_t vertrix_port_piece_child_update_44c310(PORT_SIGNATURE)
 {
-    static const Step step = {{0},  0, {{4, 0x5c, 0}, {4, 0x60, 4}}, 0x4ad6e0, 0x44c2b0, 0x4ac8a0,
-                              NULL, 0};
+    static const Step step = {{0}, 0, {{4, 0x5c, 0}, {4, 0x60, 4}}, 0x4ad6e0, 0x44c2b0, 0x4ac8a0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
 /* Original 0x44c370: dwords +0x5c 0 and +0x60 8, next 0x44c2a0. */
 uint32_t vertrix_port_piece_child_update_44c370(PORT_SIGNATURE)
 {
-    static const Step step = {{0},  0, {{4, 0x5c, 0}, {4, 0x60, 8}}, 0x4ad6e0, 0x44c2a0, 0x4ac8a0,
-                              NULL, 0};
+    static const Step step = {{0}, 0, {{4, 0x5c, 0}, {4, 0x60, 8}}, 0x4ad6e0, 0x44c2a0, 0x4ac8a0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
 /* Original 0x44c680: words +0x4a 0 and +0x4c 4, 0x4ad530, next 0x44c6e0, then 0x4ac8a0. */
 uint32_t vertrix_port_actor_step_settle_44c680(PORT_SIGNATURE)
 {
-    static const Step step = {{0},  0, {{2, 0x4a, 0}, {2, 0x4c, 4}}, 0x4ad530, 0x44c6e0, 0x4ac8a0,
-                              NULL, 0};
+    static const Step step = {{0}, 0, {{2, 0x4a, 0}, {2, 0x4c, 4}}, 0x4ad530, 0x44c6e0, 0x4ac8a0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
@@ -190,8 +160,7 @@ uint32_t vertrix_port_actor_step_settle_44c680(PORT_SIGNATURE)
  * 0x4ac8a0. */
 uint32_t vertrix_port_actor_step_show_44cf70(PORT_SIGNATURE)
 {
-    static const Step step = {{1, 0x95, 1}, 0x4ac1f0, {{0}, {0}}, 0x4ad530,
-                              0x44c860,     0x4ac8a0, NULL,       0};
+    static const Step step = {{1, 0x95, 1}, 0x4ac1f0, {{0}, {0}}, 0x4ad530, 0x44c860, 0x4ac8a0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
@@ -204,15 +173,12 @@ uint32_t vertrix_port_board_any_bottom_438910(PORT_SIGNATURE)
     uint32_t row;
     uint32_t count = 0;
     port_open(&port, calls, services, globals, entry);
-    if ((int32_t)entry->edx >= (int32_t)entry->ebx)
-    {
+    if ((int32_t)entry->edx >= (int32_t)entry->ebx) {
         return port_return(&port, 0, entry->edx);
     }
     port_forward_esi(&port, entry, 0x4327e0, board + 0x220, board + 0x1de, 0x41, 0, board);
-    for (row = 0; row < 5; row++)
-    {
-        if (port_u8(&port, board + row * 13, 0x1ea) != 0xff)
-        {
+    for (row = 0; row < 5; row++) {
+        if (port_u8(&port, board + row * 13, 0x1ea) != 0xff) {
             count++;
         }
     }
@@ -228,10 +194,8 @@ uint32_t vertrix_port_board_row_last_marker_439140(PORT_SIGNATURE)
     uint32_t start = entry->eax + row * 13;
     int32_t column;
     port_open(&port, calls, services, globals, entry);
-    for (column = 12; column >= 0; column--)
-    {
-        if (port_u8(&port, start + (uint32_t)column, 0xb94) == 1)
-        {
+    for (column = 12; column >= 0; column--) {
+        if (port_u8(&port, start + (uint32_t)column, 0xb94) == 1) {
             port_set32(&port, entry->edx, 0, row);
             port_set32(&port, entry->ebx, 0, (uint32_t)column);
             return port_return(&port, 1, start + (uint32_t)column);
@@ -254,8 +218,7 @@ uint32_t vertrix_port_piece_children_remember_and_setup_43a560(PORT_SIGNATURE)
     third = port_u32(&port, piece, 0x164);
     port_set8(&port, piece, 0x16a, port_u8(&port, third, 0x15c));
     result = port_forward_esi(&port, entry, 0x43a410, piece, (uint32_t)(int32_t)(int8_t)entry->edx,
-                              (uint32_t)(int32_t)(int8_t)entry->ebx,
-                              (uint32_t)(int32_t)(int8_t)entry->ecx, third);
+                              (uint32_t)(int32_t)(int8_t)entry->ebx, (uint32_t)(int32_t)(int8_t)entry->ecx, third);
     return port_return(&port, result, vertrix_lift_edx);
 }
 
@@ -268,18 +231,15 @@ uint32_t vertrix_port_object_region_verdict_43ab80(PORT_SIGNATURE)
     uint32_t region;
     uint32_t verdict;
     port_open(&port, calls, services, globals, entry);
-    if (port_u8(&port, player, 0x4c5) == 0)
-    {
+    if (port_u8(&port, player, 0x4c5) == 0) {
         return port_return(&port, 3, entry->edx);
     }
-    if (port_u8(&port, port_u32(&port, player, 0x3b0), 0x4c5) == 0)
-    {
+    if (port_u8(&port, port_u32(&port, player, 0x3b0), 0x4c5) == 0) {
         return port_return(&port, 5, entry->edx);
     }
     region = port_u32(&port, player, 0x450);
     verdict = port_forward(&port, entry, 0x427ae0, region, player, entry->ebx, region);
-    if (verdict == 0xffffffff)
-    {
+    if (verdict == 0xffffffff) {
         return port_return(&port, 3, entry->edx);
     }
     return port_return(&port, verdict != 0 ? 5 : 4, entry->edx);
@@ -295,17 +255,13 @@ uint32_t vertrix_port_player_set_level_43b810(PORT_SIGNATURE)
     uint32_t level = entry->edx;
     port_open(&port, calls, services, globals, entry);
     old = port_u32(&port, player, 0x17c);
-    if ((int32_t)level < 0)
-    {
+    if ((int32_t)level < 0) {
         level = 0;
-    }
-    else if ((int32_t)level >= 0xa)
-    {
+    } else if ((int32_t)level >= 0xa) {
         level = 9;
     }
     port_set32(&port, player, 0x17c, level);
-    if (old == level)
-    {
+    if (old == level) {
         return port_return(&port, 0, entry->edx);
     }
     port_forward(&port, entry, 0x431400, port_u32(&port, player, 0x15c), level, old, level);
@@ -320,14 +276,11 @@ uint32_t vertrix_port_player_enter_452070_43bc90(PORT_SIGNATURE)
     uint32_t player = entry->eax;
     uint32_t state;
     port_open(&port, calls, services, globals, entry);
-    if (port_forward(&port, entry, 0x43bd40, port_u32(&port, player, 0x3b0), entry->edx, entry->ebx,
-                     player) == 1)
-    {
+    if (port_forward(&port, entry, 0x43bd40, port_u32(&port, player, 0x3b0), entry->edx, entry->ebx, player) == 1) {
         return port_return(&port, 0, entry->edx);
     }
     state = port_u8(&port, port_u32(&port, player, 0x3b0), 0x4cc);
-    if (state != 1 && state != 4)
-    {
+    if (state != 1 && state != 4) {
         return port_return(&port, 0, entry->edx);
     }
     port_forward(&port, entry, 0x43bb60, player, 0x452070, entry->ebx, player);
@@ -353,11 +306,9 @@ uint32_t vertrix_port_player_random_kind_43d130(PORT_SIGNATURE)
     drawn = port_forward(&port, entry, 0x4826c0, 0x598d30, limit, entry->edx, player);
     edx = vertrix_lift_edx;
     kind = drawn & 0xff;
-    if (kind == 5)
-    {
+    if (kind == 5) {
         edx = port_u32(&port, player, 0x4c8);
-        if (edx == 0x22)
-        {
+        if (edx == 0x22) {
             kind = 6;
         }
     }
@@ -391,12 +342,9 @@ uint32_t vertrix_port_player_create_overlay_43d2b0(PORT_SIGNATURE)
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     kind = port_u32(&port, entry->eax, 0);
-    if (kind == 1)
-    {
+    if (kind == 1) {
         edx = 0;
-    }
-    else if (kind == 2)
-    {
+    } else if (kind == 2) {
         edx = 1;
     }
     result = port_forward(&port, entry, 0x42ff50, port_u32(&port, entry->eax, 0x15c), edx,
@@ -415,18 +363,14 @@ uint32_t vertrix_port_actor_wait_point_448610(PORT_SIGNATURE)
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     port_forward(&port, entry, 0x4ac500, actor, actor, entry->ebx, actor);
-    if (port_forward(&port, entry, 0x4ac520, vertrix_lift_edx, vertrix_lift_edx, entry->ebx,
-                     actor) == 1)
-    {
+    if (port_forward(&port, entry, 0x4ac520, vertrix_lift_edx, vertrix_lift_edx, entry->ebx, actor) == 1) {
         port_forward(&port, entry, 0x4ac510, vertrix_lift_edx, vertrix_lift_edx, entry->ebx, actor);
     }
     port_set16(&port, actor, 0x48, 0x3c);
     result = port_forward(&port, entry, 0x476480, 0x54d640, 0x74, entry->ebx, actor);
-    if (result == 0)
-    {
+    if (result == 0) {
         callback = port_u32(&port, actor, 0x184);
-        if (callback != 0)
-        {
+        if (callback != 0) {
             port_forward(&port, entry, callback, actor, actor, callback, actor);
         }
         result = port_forward(&port, entry, 0x4ac8f0, actor, 0x448260, callback, actor);
@@ -463,8 +407,7 @@ uint32_t vertrix_port_actor_restart_449460(PORT_SIGNATURE)
     uint32_t actor = entry->eax;
     uint32_t frames = entry->edx;
     port_open(&port, calls, services, globals, entry);
-    if (port_u32(&port, 0, 0x532a9c) != 1)
-    {
+    if (port_u32(&port, 0, 0x532a9c) != 1) {
         return port_return(&port, 0, entry->edx);
     }
     port_forward(&port, entry, 0x4adfe0, actor, frames, frames, actor);
@@ -480,28 +423,22 @@ uint32_t vertrix_port_actor_restart_449460(PORT_SIGNATURE)
 /* Unless 0x449460 restarts with the frame set at `first`, 0x4493d0 (0x74), the handler
  * `handler` by 0x4ac8f0 unless 0x476480 finds it in 0x54d640, and the frame set at `second` by
  * 0x449390; then +0x58 set to 10 when `delay` is set. */
-static uint32_t actor_restart_or_wait(PORT_SIGNATURE, uint32_t first, uint32_t handler,
-                                      uint32_t second, int delay)
+static uint32_t actor_restart_or_wait(PORT_SIGNATURE, uint32_t first, uint32_t handler, uint32_t second, int delay)
 {
     Port port;
     uint32_t actor = entry->eax;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
-    result =
-        port_forward(&port, entry, 0x449460, actor, port_u32(&port, 0, first), entry->ebx, actor);
-    if (result == 1)
-    {
+    result = port_forward(&port, entry, 0x449460, actor, port_u32(&port, 0, first), entry->ebx, actor);
+    if (result == 1) {
         return port_return(&port, result, entry->edx);
     }
     port_forward(&port, entry, 0x4493d0, actor, 0x74, entry->ebx, actor);
-    if (port_forward(&port, entry, 0x476480, 0x54d640, vertrix_lift_edx, entry->ebx, actor) == 0)
-    {
+    if (port_forward(&port, entry, 0x476480, 0x54d640, vertrix_lift_edx, entry->ebx, actor) == 0) {
         port_forward(&port, entry, 0x4ac8f0, actor, handler, entry->ebx, actor);
     }
-    result =
-        port_forward(&port, entry, 0x449390, actor, port_u32(&port, 0, second), entry->ebx, actor);
-    if (delay)
-    {
+    result = port_forward(&port, entry, 0x449390, actor, port_u32(&port, 0, second), entry->ebx, actor);
+    if (delay) {
         port_set32(&port, actor, 0x58, 0xa);
     }
     return port_return(&port, result, entry->edx);
@@ -543,15 +480,12 @@ static uint32_t kind_follow(PORT_SIGNATURE, uint32_t global)
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     port_forward(&port, entry, 0x4ac500, actor, actor, entry->ebx, actor);
-    if (port_forward(&port, entry, 0x4ac520, vertrix_lift_edx, vertrix_lift_edx, entry->ebx,
-                     actor) == 1)
-    {
+    if (port_forward(&port, entry, 0x4ac520, vertrix_lift_edx, vertrix_lift_edx, entry->ebx, actor) == 1) {
         port_forward(&port, entry, 0x4ac510, vertrix_lift_edx, vertrix_lift_edx, entry->ebx, actor);
     }
     kind = (uint32_t)(int32_t)(int8_t)port_u8(&port, actor, 0x15c);
     wanted = port_u32(&port, 0, global);
-    if (kind == wanted)
-    {
+    if (kind == wanted) {
         return port_return(&port, kind, entry->edx);
     }
     port_set8(&port, actor, 0x15c, port_u8(&port, 0, global));
@@ -580,14 +514,11 @@ uint32_t vertrix_port_actor_step_then_wait_44ab00(PORT_SIGNATURE)
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     port_forward(&port, entry, 0x4ac500, actor, actor, entry->ebx, actor);
-    if (port_forward(&port, entry, 0x4ac520, vertrix_lift_edx, vertrix_lift_edx, entry->ebx,
-                     actor) == 1)
-    {
+    if (port_forward(&port, entry, 0x4ac520, vertrix_lift_edx, vertrix_lift_edx, entry->ebx, actor) == 1) {
         port_forward(&port, entry, 0x4ac510, vertrix_lift_edx, vertrix_lift_edx, entry->ebx, actor);
     }
     result = port_forward(&port, entry, 0x476480, 0x54d640, 0x74, entry->ebx, actor);
-    if (result == 0)
-    {
+    if (result == 0) {
         result = port_forward(&port, entry, 0x4ac8f0, actor, 0x44aa20, entry->ebx, actor);
     }
     return port_return(&port, result, entry->edx);
@@ -627,8 +558,7 @@ static void then_companion(Port *port, const LiftEntry *entry, uint32_t actor)
  * 0x4ac8a0. */
 uint32_t vertrix_port_actor_step_show_44cfd0(PORT_SIGNATURE)
 {
-    static const Step step = {{1, 0x95, 1}, 0x4ac1f0, {{0}, {0}}, 0x4ad6e0,
-                              0x44d030,     0x4ac8a0, NULL,       0};
+    static const Step step = {{1, 0x95, 1}, 0x4ac1f0, {{0}, {0}}, 0x4ad6e0, 0x44d030, 0x4ac8a0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
@@ -650,24 +580,21 @@ uint32_t vertrix_port_block_cycle_update_44f3e0(PORT_SIGNATURE)
 /* Original 0x44fbb0: words +0x4a -100 and +0x4c 2, 0x4ad530, next 0x44fad0. */
 uint32_t vertrix_port_number_transition_update_44fbb0(PORT_SIGNATURE)
 {
-    static const Step step = {{0},  0, {{2, 0x4a, 0xff9c}, {2, 0x4c, 2}}, 0x4ad530, 0x44fad0, 0,
-                              NULL, 0};
+    static const Step step = {{0}, 0, {{2, 0x4a, 0xff9c}, {2, 0x4c, 2}}, 0x4ad530, 0x44fad0, 0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
 /* Original 0x44fd60: the same, next 0x44fc60. */
 uint32_t vertrix_port_number_transition_configured_44fd60(PORT_SIGNATURE)
 {
-    static const Step step = {{0},  0, {{2, 0x4a, 0xff9c}, {2, 0x4c, 2}}, 0x4ad530, 0x44fc60, 0,
-                              NULL, 0};
+    static const Step step = {{0}, 0, {{2, 0x4a, 0xff9c}, {2, 0x4c, 2}}, 0x4ad530, 0x44fc60, 0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
 /* Original 0x44fe30: words +0x4a -100 and +0x4c 4, next 0x44fdb0. */
 uint32_t vertrix_port_number_transition_configured_44fe30(PORT_SIGNATURE)
 {
-    static const Step step = {{0},  0, {{2, 0x4a, 0xff9c}, {2, 0x4c, 4}}, 0x4ad530, 0x44fdb0, 0,
-                              NULL, 0};
+    static const Step step = {{0}, 0, {{2, 0x4a, 0xff9c}, {2, 0x4c, 4}}, 0x4ad530, 0x44fdb0, 0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
@@ -730,8 +657,7 @@ uint32_t vertrix_port_player_indicator_update_44fe80(PORT_SIGNATURE)
     value = port_u32(&port, player, 0x18c);
     port_set32(&port, object, 0x64, value);
     result = port_forward(&port, entry, 0x43ba70, player, value, entry->ebx, object);
-    if (result != 1)
-    {
+    if (result != 1) {
         return port_return(&port, result, entry->edx);
     }
     port_forward(&port, entry, 0x4ac510, object, 0x44fed0, entry->ebx, object);
@@ -751,8 +677,7 @@ uint32_t vertrix_port_player_indicator_update_44fed0(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     port_forward(&port, entry, 0x4ac500, object, entry->edx, entry->ebx, object);
     result = port_forward(&port, entry, 0x4ac520, object, vertrix_lift_edx, entry->ebx, object);
-    if (result != 1)
-    {
+    if (result != 1) {
         return port_return(&port, result, entry->edx);
     }
     port_forward(&port, entry, 0x4ac510, object, vertrix_lift_edx, entry->ebx, object);
@@ -760,8 +685,8 @@ uint32_t vertrix_port_player_indicator_update_44fed0(PORT_SIGNATURE)
     port_set32(&port, object, 0x58, 1);
     slot = port_u32(&port, object, 4);
     port_set32(&port, object, 0x64, 0);
-    port_forward(&port, entry, 0x43c0e0, port_u32(&port, slot * 4, 0x540f88),
-                 port_u32(&port, 0, 0x4f81a0), entry->ebx, object);
+    port_forward(&port, entry, 0x43c0e0, port_u32(&port, slot * 4, 0x540f88), port_u32(&port, 0, 0x4f81a0), entry->ebx,
+                 object);
     result = port_forward(&port, entry, 0x4ac8f0, object, 0x44ff30, entry->ebx, object);
     return port_return(&port, result, entry->edx);
 }
@@ -777,15 +702,12 @@ uint32_t vertrix_port_ui_indicator_storage_update_44ff90(PORT_SIGNATURE)
     uint32_t value;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
-    found = port_forward(&port, entry, 0x4b5eb0, 0x54671c, port_u32(&port, object, 4), entry->ebx,
-                         object);
-    if (found == 0)
-    {
+    found = port_forward(&port, entry, 0x4b5eb0, 0x54671c, port_u32(&port, object, 4), entry->ebx, object);
+    if (found == 0) {
         return port_return(&port, 0, entry->edx);
     }
     value = port_u32(&port, found, 0x64);
-    if ((int32_t)value < (int32_t)port_u32(&port, object, 0x58))
-    {
+    if ((int32_t)value < (int32_t)port_u32(&port, object, 0x58)) {
         return port_return(&port, value, entry->edx);
     }
     port_set8(&port, object, 0x52, 0xd);
@@ -808,8 +730,7 @@ uint32_t vertrix_port_player_countdown_update_4507e0(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     port_forward(&port, entry, 0x4ac500, object, entry->edx, entry->ebx, object);
     result = port_forward(&port, entry, 0x4ac520, object, vertrix_lift_edx, entry->ebx, object);
-    if (result != 1)
-    {
+    if (result != 1) {
         return port_return(&port, result, entry->edx);
     }
     port_forward(&port, entry, 0x4ac510, object, vertrix_lift_edx, entry->ebx, object);
@@ -830,15 +751,12 @@ uint32_t vertrix_port_ui_companion_storage_update_450860(PORT_SIGNATURE)
     uint32_t value;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
-    found = port_forward(&port, entry, 0x4b5eb0, 0x54671c, port_u32(&port, object, 4), entry->ebx,
-                         object);
-    if (found == 0)
-    {
+    found = port_forward(&port, entry, 0x4b5eb0, 0x54671c, port_u32(&port, object, 4), entry->ebx, object);
+    if (found == 0) {
         return port_return(&port, 0, entry->edx);
     }
     value = port_u32(&port, found, 0x64);
-    if ((int32_t)value >= (int32_t)port_u32(&port, object, 0x58))
-    {
+    if ((int32_t)value >= (int32_t)port_u32(&port, object, 0x58)) {
         return port_return(&port, value, entry->edx);
     }
     port_set16(&port, object, 0x16, port_u16(&port, 0, 0x533d78));
@@ -860,8 +778,7 @@ uint32_t vertrix_port_linked_alternating_update_450b30(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     port_forward(&port, entry, 0x4ac600, object, entry->edx, entry->ebx, object);
     result = port_forward(&port, entry, 0x4ac620, object, vertrix_lift_edx, entry->ebx, object);
-    if (result != 1)
-    {
+    if (result != 1) {
         return port_return(&port, result, entry->edx);
     }
     port_forward(&port, entry, 0x4ac610, object, 1, entry->ebx, object);
@@ -875,8 +792,8 @@ uint32_t vertrix_port_linked_alternating_update_450b30(PORT_SIGNATURE)
 }
 
 /* The second method of the child +0x15c with edx, ebx and ecx given; its result. */
-static uint32_t child_method(Port *port, const LiftEntry *entry, uint32_t child, uint32_t edx,
-                             uint32_t ebx, uint32_t ecx)
+static uint32_t child_method(Port *port, const LiftEntry *entry, uint32_t child, uint32_t edx, uint32_t ebx,
+                             uint32_t ecx)
 {
     uint32_t methods = port_u32(port, child, 0x158);
     return port_forward(port, entry, port_u32(port, methods, 4), child, edx, ebx, ecx);
@@ -893,16 +810,14 @@ uint32_t vertrix_port_state_gate_451520(PORT_SIGNATURE)
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     child = port_u32(&port, object, 0x15c);
-    if (port_forward(&port, entry, 0x4334b0, child, entry->edx, object, child) == 0)
-    {
+    if (port_forward(&port, entry, 0x4334b0, child, entry->edx, object, child) == 0) {
         result = port_forward(&port, entry, 0x433550, child, vertrix_lift_edx, object, child);
         port_set8(&port, child, 0x838, result);
         port_forward(&port, entry, 0x433e20, child, 0x451580, object, child);
         port_forward(&port, entry, 0x4ac8f0, object, vertrix_lift_edx, object, child);
     }
     methods = port_u32(&port, child, 0x158);
-    result = port_forward(&port, entry, port_u32(&port, methods, 4), child, vertrix_lift_edx,
-                          methods, child);
+    result = port_forward(&port, entry, port_u32(&port, methods, 4), child, vertrix_lift_edx, methods, child);
     return port_return(&port, result, entry->edx);
 }
 
@@ -918,14 +833,12 @@ uint32_t vertrix_port_state_check_451630(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     child = port_u32(&port, object, 0x15c);
     if (port_forward(&port, entry, 0x42eca0, child, 0x44c860, object, child) != 0 &&
-        port_forward(&port, entry, 0x42ecc0, child, 0x44c860, object, child) != 0)
-    {
+        port_forward(&port, entry, 0x42ecc0, child, 0x44c860, object, child) != 0) {
         port_forward(&port, entry, 0x42ebe0, child, 0x4517c0, object, child);
         port_forward(&port, entry, 0x4ac8f0, object, vertrix_lift_edx, object, child);
     }
     methods = port_u32(&port, child, 0x158);
-    result = port_forward(&port, entry, port_u32(&port, methods, 4), child, vertrix_lift_edx,
-                          methods, child);
+    result = port_forward(&port, entry, port_u32(&port, methods, 4), child, vertrix_lift_edx, methods, child);
     return port_return(&port, result, entry->edx);
 }
 
@@ -939,19 +852,16 @@ uint32_t vertrix_port_state_choice_check_451dd0(PORT_SIGNATURE)
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     child = port_u32(&port, object, 0x15c);
-    if (port_forward(&port, entry, 0x42a1b0, port_u32(&port, object, 0x3b8), entry->edx, child,
-                     object) == 0)
-    {
+    if (port_forward(&port, entry, 0x42a1b0, port_u32(&port, object, 0x3b8), entry->edx, child, object) == 0) {
         port_forward(&port, entry, 0x4ac8f0, object, 0x451e20, child, object);
     }
-    result =
-        child_method(&port, entry, child, vertrix_lift_edx, child, port_u32(&port, child, 0x158));
+    result = child_method(&port, entry, child, vertrix_lift_edx, child, port_u32(&port, child, 0x158));
     return port_return(&port, result, entry->edx);
 }
 
 /* The child update (method +4 of +0x15c, edx its methods) and 0x43bbf0 on the player. */
-static uint32_t effect_finish(Port *port, const LiftEntry *entry, uint32_t player, uint32_t child,
-                              uint32_t ebx, uint32_t ecx, uint32_t esi)
+static uint32_t effect_finish(Port *port, const LiftEntry *entry, uint32_t player, uint32_t child, uint32_t ebx,
+                              uint32_t ecx, uint32_t esi)
 {
     uint32_t methods = port_u32(port, child, 0x158);
     port_forward_esi(port, entry, port_u32(port, methods, 4), child, methods, ebx, ecx, esi);
@@ -961,8 +871,8 @@ static uint32_t effect_finish(Port *port, const LiftEntry *entry, uint32_t playe
 /* The effect gate: `check` on the partner +0x3b0 (the player itself for `own`) with the dword at
  * `field` (negated for `negate`); when it gives 1 the event at `event` by 0x43c0e0 (and 0x43ac00
  * with `apply`), otherwise 0x43acd0; then the child update and 0x43bbf0. */
-static uint32_t effect_gate(PORT_SIGNATURE, uint32_t check, int own, uint32_t field, int negate,
-                            uint32_t event, int apply)
+static uint32_t effect_gate(PORT_SIGNATURE, uint32_t check, int own, uint32_t field, int negate, uint32_t event,
+                            int apply)
 {
     Port port;
     uint32_t player = entry->eax;
@@ -971,24 +881,17 @@ static uint32_t effect_gate(PORT_SIGNATURE, uint32_t check, int own, uint32_t fi
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     amount = port_u32(&port, player, field);
-    if (negate)
-    {
+    if (negate) {
         amount = 0 - amount;
     }
     child = port_u32(&port, player, 0x15c);
-    if (port_forward_esi(&port, entry, check, own ? player : port_u32(&port, player, 0x3b0), amount,
-                         child, player, player) == 1)
-    {
-        port_forward_esi(&port, entry, 0x43c0e0, player, port_u32(&port, 0, event), child, player,
-                         player);
-        if (apply)
-        {
-            port_forward_esi(&port, entry, 0x43ac00, player, vertrix_lift_edx, child, player,
-                             player);
+    if (port_forward_esi(&port, entry, check, own ? player : port_u32(&port, player, 0x3b0), amount, child, player,
+                         player) == 1) {
+        port_forward_esi(&port, entry, 0x43c0e0, player, port_u32(&port, 0, event), child, player, player);
+        if (apply) {
+            port_forward_esi(&port, entry, 0x43ac00, player, vertrix_lift_edx, child, player, player);
         }
-    }
-    else
-    {
+    } else {
         port_forward_esi(&port, entry, 0x43acd0, player, vertrix_lift_edx, child, player, player);
     }
     result = effect_finish(&port, entry, player, child, child, player, player);
@@ -1025,14 +928,10 @@ static uint32_t mode_gate(PORT_SIGNATURE, uint32_t mode, uint32_t other)
     port_open(&port, calls, services, globals, entry);
     current = port_u32(&port, player, 0x4c8);
     child = port_u32(&port, player, 0x15c);
-    if (current == mode)
-    {
+    if (current == mode) {
         port_forward_esi(&port, entry, 0x43acd0, player, current, child, player, player);
-    }
-    else
-    {
-        port_forward_esi(&port, entry, 0x43c0e0, player, port_u32(&port, 0, 0x4f8198), child,
-                         player, player);
+    } else {
+        port_forward_esi(&port, entry, 0x43c0e0, player, port_u32(&port, 0, 0x4f8198), child, player, player);
         port_forward_esi(&port, entry, other, player, vertrix_lift_edx, child, player, player);
     }
     result = effect_finish(&port, entry, player, child, child, player, player);
@@ -1061,12 +960,9 @@ static uint32_t mode_gate_apply(PORT_SIGNATURE, uint32_t mode, uint32_t other)
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     child = port_u32(&port, player, 0x15c);
-    if (port_u32(&port, player, 0x4c8) == mode)
-    {
+    if (port_u32(&port, player, 0x4c8) == mode) {
         port_forward(&port, entry, 0x43acd0, player, player, player, child);
-    }
-    else
-    {
+    } else {
         port_forward(&port, entry, 0x43ac00, player, player, player, child);
         port_forward(&port, entry, other, vertrix_lift_edx, vertrix_lift_edx, player, child);
     }
@@ -1124,14 +1020,10 @@ static uint32_t state_ask(PORT_SIGNATURE, int clear)
     child = port_u32(&port, object, 0x15c);
     found = port_forward_esi(&port, entry, 0x42eca0, child, 0x44c860, 0, child, object) != 0;
     methods = port_u32(&port, child, 0x158);
-    result = port_forward_esi(&port, entry, port_u32(&port, methods, 4), child, methods, found,
-                              child, object);
-    if (found)
-    {
-        result = port_forward_esi(&port, entry, 0x43bbf0, object, vertrix_lift_edx, found, child,
-                                  object);
-        if (clear)
-        {
+    result = port_forward_esi(&port, entry, port_u32(&port, methods, 4), child, methods, found, child, object);
+    if (found) {
+        result = port_forward_esi(&port, entry, 0x43bbf0, object, vertrix_lift_edx, found, child, object);
+        if (clear) {
             port_set32(&port, child, 0xb8c, 0);
         }
     }
@@ -1179,14 +1071,12 @@ uint32_t vertrix_port_state_replace_455db0(PORT_SIGNATURE)
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     child = port_u32(&port, object, 0x15c);
-    if (port_forward(&port, entry, 0x42eca0, child, 0x44c860, object, child) != 0)
-    {
+    if (port_forward(&port, entry, 0x42eca0, child, 0x44c860, object, child) != 0) {
         port_forward(&port, entry, 0x4387b0, child, 0x455e00, object, child);
         port_forward(&port, entry, 0x4ac8f0, object, vertrix_lift_edx, object, child);
     }
     methods = port_u32(&port, child, 0x158);
-    result = port_forward(&port, entry, port_u32(&port, methods, 4), child, vertrix_lift_edx,
-                          methods, child);
+    result = port_forward(&port, entry, port_u32(&port, methods, 4), child, vertrix_lift_edx, methods, child);
     return port_return(&port, result, entry->edx);
 }
 
@@ -1205,25 +1095,20 @@ uint32_t vertrix_port_effect_slide_end_456060(PORT_SIGNATURE)
     child = port_u32(&port, object, 0x15c);
     port_forward(&port, entry, 0x4ac500, child, child, entry->ebx, object);
     child = vertrix_lift_edx;
-    if (port_forward(&port, entry, 0x4ac520, child, child, 0, object) == 1)
-    {
+    if (port_forward(&port, entry, 0x4ac520, child, child, 0, object) == 1) {
         child = vertrix_lift_edx;
         port_forward(&port, entry, 0x4ac5b0, child, child, 0, object);
     }
     child = vertrix_lift_edx;
     result = port_forward(&port, entry, 0x430090, child, child, 0, object);
     child = vertrix_lift_edx;
-    if (result == 1)
-    {
+    if (result == 1) {
         done = 1;
     }
     methods = port_u32(&port, child, 0x158);
-    result = port_forward_esi(&port, entry, port_u32(&port, methods, 4), child, child, done, object,
-                              methods);
-    if (done == 1)
-    {
-        result = port_forward_esi(&port, entry, 0x43bbf0, object, vertrix_lift_edx, done, object,
-                                  methods);
+    result = port_forward_esi(&port, entry, port_u32(&port, methods, 4), child, child, done, object, methods);
+    if (done == 1) {
+        result = port_forward_esi(&port, entry, 0x43bbf0, object, vertrix_lift_edx, done, object, methods);
     }
     return port_return(&port, result, entry->edx);
 }
@@ -1235,8 +1120,7 @@ static uint32_t menu_wait(Port *port, const LiftEntry *entry, uint32_t actor)
     uint32_t edx;
     port_forward(port, entry, 0x4ac500, actor, actor, entry->ebx, actor);
     edx = vertrix_lift_edx;
-    if (port_forward(port, entry, 0x4ac520, edx, edx, entry->ebx, actor) == 1)
-    {
+    if (port_forward(port, entry, 0x4ac520, edx, edx, entry->ebx, actor) == 1) {
         edx = vertrix_lift_edx;
         port_forward(port, entry, 0x4ac510, edx, edx, entry->ebx, actor);
     }
@@ -1251,8 +1135,7 @@ uint32_t vertrix_port_menu_wait_456490(PORT_SIGNATURE)
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     result = menu_wait(&port, entry, actor);
-    if (result == 0)
-    {
+    if (result == 0) {
         port_forward(&port, entry, 0x478bd0, 0, vertrix_lift_edx, entry->ebx, actor);
         result = port_forward(&port, entry, 0x4ac8f0, actor, 0x456390, entry->ebx, actor);
     }
@@ -1261,16 +1144,14 @@ uint32_t vertrix_port_menu_wait_456490(PORT_SIGNATURE)
 
 /* Once the key is up, the toggle at `toggle` flipped, `call` on the dword at `source` with
  * `handler`, and 0x4ac8f0 on the edx it leaves. */
-static uint32_t menu_toggle(PORT_SIGNATURE, uint32_t toggle, uint32_t source, uint32_t call,
-                            uint32_t handler)
+static uint32_t menu_toggle(PORT_SIGNATURE, uint32_t toggle, uint32_t source, uint32_t call, uint32_t handler)
 {
     Port port;
     uint32_t actor = entry->eax;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     result = menu_wait(&port, entry, actor);
-    if (result == 0)
-    {
+    if (result == 0) {
         port_set32(&port, 0, toggle, 1 - port_u32(&port, 0, toggle));
         port_forward(&port, entry, call, port_u32(&port, 0, source), handler, entry->ebx, actor);
         result = port_forward(&port, entry, 0x4ac8f0, actor, vertrix_lift_edx, entry->ebx, actor);
@@ -1293,32 +1174,28 @@ uint32_t vertrix_port_menu_toggle_456860(PORT_SIGNATURE)
 /* Original 0x456d80: +0x5c the word 0x5b9c8e and +0x60 10, 0x4ad6e0, next 0. */
 uint32_t vertrix_port_actor_step_wait_456d80(PORT_SIGNATURE)
 {
-    static const Step step = {
-        {0}, 0, {{STORE_GLOBAL_WORD, 0x5c, 0x5b9c8e}, {4, 0x60, 10}}, 0x4ad6e0, 0, 0, NULL, 0};
+    static const Step step = {{0}, 0, {{STORE_GLOBAL_WORD, 0x5c, 0x5b9c8e}, {4, 0x60, 10}}, 0x4ad6e0, 0, 0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
 /* Original 0x456de0: the same with +0x60 4. */
 uint32_t vertrix_port_actor_step_wait_456de0(PORT_SIGNATURE)
 {
-    static const Step step = {
-        {0}, 0, {{STORE_GLOBAL_WORD, 0x5c, 0x5b9c8e}, {4, 0x60, 4}}, 0x4ad6e0, 0, 0, NULL, 0};
+    static const Step step = {{0}, 0, {{STORE_GLOBAL_WORD, 0x5c, 0x5b9c8e}, {4, 0x60, 4}}, 0x4ad6e0, 0, 0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
 /* Original 0x456e40: the same with +0x60 8. */
 uint32_t vertrix_port_actor_step_wait_456e40(PORT_SIGNATURE)
 {
-    static const Step step = {
-        {0}, 0, {{STORE_GLOBAL_WORD, 0x5c, 0x5b9c8e}, {4, 0x60, 8}}, 0x4ad6e0, 0, 0, NULL, 0};
+    static const Step step = {{0}, 0, {{STORE_GLOBAL_WORD, 0x5c, 0x5b9c8e}, {4, 0x60, 8}}, 0x4ad6e0, 0, 0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
 /* Original 0x456fa0: +0x5c the word 0x5b9c90 and +0x60 4. */
 uint32_t vertrix_port_actor_step_wait_456fa0(PORT_SIGNATURE)
 {
-    static const Step step = {
-        {0}, 0, {{STORE_GLOBAL_WORD, 0x5c, 0x5b9c90}, {4, 0x60, 4}}, 0x4ad6e0, 0, 0, NULL, 0};
+    static const Step step = {{0}, 0, {{STORE_GLOBAL_WORD, 0x5c, 0x5b9c90}, {4, 0x60, 4}}, 0x4ad6e0, 0, 0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
@@ -1334,16 +1211,14 @@ uint32_t vertrix_port_actor_step_wait_half_457000(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     port_forward(&port, entry, 0x4ac500, actor, entry->edx, entry->ebx, actor);
     result = port_forward(&port, entry, 0x4ac520, actor, vertrix_lift_edx, entry->ebx, actor);
-    if (result == 1)
-    {
+    if (result == 1) {
         value = port_forward(&port, entry, 0x4ac540, actor, vertrix_lift_edx, entry->ebx, actor);
         port_forward(&port, entry, 0x4ac5b0, actor, 0, value, actor);
         edx = (vertrix_lift_edx & 0xffff0000u) | port_u16(&port, 0, 0x5b9c90);
         port_set32(&port, actor, 0x5c, (uint32_t)((int32_t)(edx + (edx >> 31)) >> 1));
         port_set32(&port, actor, 0x60, 4);
         result = port_forward(&port, entry, 0x4ad6e0, actor, value, value, actor);
-        if (result == 0)
-        {
+        if (result == 0) {
             result = port_forward(&port, entry, 0x4ac8f0, actor, 0, value, actor);
         }
     }
@@ -1370,16 +1245,13 @@ static uint32_t actor_step_repeat(PORT_SIGNATURE, uint32_t call)
     port_open(&port, calls, services, globals, entry);
     port_forward(&port, entry, 0x4ac500, actor, entry->edx, entry->ebx, actor);
     result = port_forward(&port, entry, 0x4ac520, actor, vertrix_lift_edx, entry->ebx, actor);
-    if (result == 1)
-    {
+    if (result == 1) {
         value = port_forward(&port, entry, 0x4ac540, actor, vertrix_lift_edx, entry->ebx, actor);
         port_forward(&port, entry, 0x4ac5b0, actor, value, value, actor);
         result = port_forward(&port, entry, 0x4b5d40, actor, vertrix_lift_edx, value, actor);
-        if (result != 0 && vertrix_lift_edx != 0)
-        {
+        if (result != 0 && vertrix_lift_edx != 0) {
             count = 0;
-            do
-            {
+            do {
                 count++;
                 result = port_forward(&port, entry, call, 1, 0, value, count);
             } while (count < value);
@@ -1454,9 +1326,8 @@ uint32_t vertrix_port_actor_drop_start_458490(PORT_SIGNATURE)
     port_forward(&port, entry, 0x4ac7d0, actor, 10, entry->ebx, actor);
     port_forward(&port, entry, 0x4ac510, actor, 0x4584f0, entry->ebx, actor);
     port_forward(&port, entry, 0x4ac8f0, actor, vertrix_lift_edx, entry->ebx, actor);
-    return port_return(
-        &port, port_forward(&port, entry, 0x457890, actor, vertrix_lift_edx, entry->ebx, actor),
-        entry->edx);
+    return port_return(&port, port_forward(&port, entry, 0x457890, actor, vertrix_lift_edx, entry->ebx, actor),
+                       entry->edx);
 }
 
 /* Original 0x458560: 0x457810 first; 0x4ad530, next 0, then 0x457890. */
@@ -1475,8 +1346,7 @@ uint32_t vertrix_port_actor_wait_random_4590a0(PORT_SIGNATURE)
     uint32_t actor = entry->eax;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
-    if (port_u32(&port, actor, 0x58) == 0x20)
-    {
+    if (port_u32(&port, actor, 0x58) == 0x20) {
         result = port_forward(&port, entry, 0x4ac8f0, actor, 0, entry->ebx, actor);
         return port_return(&port, result, entry->edx);
     }
@@ -1501,8 +1371,7 @@ uint32_t vertrix_port_actor_count_step_4598a0(PORT_SIGNATURE)
     uint32_t limit;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
-    if (port_forward(&port, entry, 0x4ac2b0, actor, entry->edx, entry->ebx, actor) != 0)
-    {
+    if (port_forward(&port, entry, 0x4ac2b0, actor, entry->edx, entry->ebx, actor) != 0) {
         result = port_forward(&port, entry, 0x4ac8a0, actor, vertrix_lift_edx, entry->ebx, actor);
         return port_return(&port, result, entry->edx);
     }
@@ -1511,8 +1380,7 @@ uint32_t vertrix_port_actor_count_step_4598a0(PORT_SIGNATURE)
     port_set8(&port, actor, 0x4e, 0);
     limit = port_u32(&port, actor, 0x5c);
     port_set32(&port, actor, 0x58, count);
-    port_forward(&port, entry, 0x4ac8f0, actor, (int32_t)count < (int32_t)limit ? 0x4597e0 : 0,
-                 limit, actor);
+    port_forward(&port, entry, 0x4ac8f0, actor, (int32_t)count < (int32_t)limit ? 0x4597e0 : 0, limit, actor);
     result = port_forward(&port, entry, 0x4ac8a0, actor, vertrix_lift_edx, limit, actor);
     return port_return(&port, result, entry->edx);
 }
@@ -1542,30 +1410,26 @@ uint32_t vertrix_port_actor_step_fade_4599e0(PORT_SIGNATURE)
 
 /* A call handing the callee esi and edi as given, the caller's ebp, and `count` stack arguments
  * (the nearest to the stack pointer first). */
-static uint32_t call_esi_edi(Port *port, const LiftEntry *entry, uint32_t target, uint32_t eax,
-                             uint32_t edx, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                             const uint32_t *stack, unsigned count)
+static uint32_t call_esi_edi(Port *port, const LiftEntry *entry, uint32_t target, uint32_t eax, uint32_t edx,
+                             uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, const uint32_t *stack,
+                             unsigned count)
 {
-    return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, entry->ebp, stack,
-                               count);
+    return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, entry->ebp, stack, count);
 }
 
 /* When the step is due, 0x4ac5b0 with what 0x4ac540 gives; when `check` then gives 0, the next
  * handler `next` by 0x4ac8f0 and the count +0x58 cleared. */
-static uint32_t actor_step_counted(Port *port, const LiftEntry *entry, uint32_t check,
-                                   uint32_t next)
+static uint32_t actor_step_counted(Port *port, const LiftEntry *entry, uint32_t check, uint32_t next)
 {
     uint32_t actor = entry->eax;
     uint32_t result;
     port_forward(port, entry, 0x4ac500, actor, entry->edx, entry->ebx, actor);
     result = port_forward(port, entry, 0x4ac520, actor, vertrix_lift_edx, entry->ebx, actor);
-    if (result == 1)
-    {
+    if (result == 1) {
         result = port_forward(port, entry, 0x4ac540, actor, vertrix_lift_edx, entry->ebx, actor);
         port_forward(port, entry, 0x4ac5b0, actor, result, entry->ebx, actor);
         result = port_forward(port, entry, check, actor, vertrix_lift_edx, entry->ebx, actor);
-        if (result == 0)
-        {
+        if (result == 0) {
             result = port_forward(port, entry, 0x4ac8f0, actor, next, entry->ebx, actor);
             port_set32(port, actor, 0x58, 0);
         }
@@ -1611,17 +1475,14 @@ uint32_t vertrix_port_state_child_step_45b590(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     child = port_u32(&port, object, 0x15c);
     port_forward(&port, entry, 0x4ac500, child, entry->edx, object, child);
-    if (port_forward(&port, entry, 0x4ac520, child, vertrix_lift_edx, object, child) == 1)
-    {
+    if (port_forward(&port, entry, 0x4ac520, child, vertrix_lift_edx, object, child) == 1) {
         port_forward(&port, entry, 0x4ac5b0, child, vertrix_lift_edx, object, child);
-        if (port_forward(&port, entry, 0x439080, child, vertrix_lift_edx, object, child) == 1)
-        {
+        if (port_forward(&port, entry, 0x439080, child, vertrix_lift_edx, object, child) == 1) {
             port_forward(&port, entry, 0x4ac8f0, object, 0x45b5f0, object, child);
         }
     }
     methods = port_u32(&port, child, 0x158);
-    result = port_forward(&port, entry, port_u32(&port, methods, 4), child, vertrix_lift_edx,
-                          methods, child);
+    result = port_forward(&port, entry, port_u32(&port, methods, 4), child, vertrix_lift_edx, methods, child);
     return port_return(&port, result, entry->edx);
 }
 
@@ -1629,8 +1490,7 @@ uint32_t vertrix_port_state_child_step_45b590(PORT_SIGNATURE)
  * 0x4ac8a0. */
 uint32_t vertrix_port_actor_step_fade_45c150(PORT_SIGNATURE)
 {
-    static const Step step = {{0},  0x4ac1f0, {{1, 0x4f, 0}, {2, 0x50, 5}}, 0x4ad580, 0, 0x4ac8a0,
-                              NULL, 0};
+    static const Step step = {{0}, 0x4ac1f0, {{1, 0x4f, 0}, {2, 0x50, 5}}, 0x4ad580, 0, 0x4ac8a0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
@@ -1638,8 +1498,7 @@ uint32_t vertrix_port_actor_step_fade_45c150(PORT_SIGNATURE)
  * 0x4ac8a0. */
 uint32_t vertrix_port_actor_step_move_45c1b0(PORT_SIGNATURE)
 {
-    static const Step step = {{0},  0x4ac1f0, {{2, 0x4a, 0}, {2, 0x4c, 2}}, 0x4ad530, 0, 0x4ac8a0,
-                              NULL, 0};
+    static const Step step = {{0}, 0x4ac1f0, {{2, 0x4a, 0}, {2, 0x4c, 2}}, 0x4ad530, 0, 0x4ac8a0, NULL, 0};
     return actor_step(calls, services, globals, entry, &step);
 }
 
@@ -1654,15 +1513,12 @@ uint32_t vertrix_port_menu_key_wait_45c250(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     port_forward(&port, entry, 0x4ac500, actor, actor, entry->ebx, entry->ecx);
     actor = vertrix_lift_edx;
-    if (port_forward(&port, entry, 0x4ac520, actor, actor, entry->ebx, entry->ecx) == 1)
-    {
+    if (port_forward(&port, entry, 0x4ac520, actor, actor, entry->ebx, entry->ecx) == 1) {
         port_forward(&port, entry, 0x4ac510, vertrix_lift_edx, 1, entry->ebx, entry->ecx);
         port_set32(&port, 0, 0x532b48, vertrix_lift_edx);
     }
     key = port_forward(&port, entry, 0x476530, 0x54d640, 0, entry->ebx, entry->ecx);
-    if ((key & 0xffff) != 0 && (key & 0xffff) != port_u32(&port, 0, 0x532b94) &&
-        (key & 0xffff) != 0x3b)
-    {
+    if ((key & 0xffff) != 0 && (key & 0xffff) != port_u32(&port, 0, 0x532b94) && (key & 0xffff) != 0x3b) {
         port_set32(&port, 0, 0x532b44, 1);
     }
     return port_return(&port, key, entry->edx);
@@ -1676,14 +1532,11 @@ uint32_t vertrix_port_menu_play_45c6e0(PORT_SIGNATURE)
     uint32_t actor = entry->eax;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
-    port_forward(&port, entry, 0x482a60, 1,
-                 port_u32(&port, port_u32(&port, 0, 0x4f81ac) * 4, 0x533164),
+    port_forward(&port, entry, 0x482a60, 1, port_u32(&port, port_u32(&port, 0, 0x4f81ac) * 4, 0x533164),
                  port_u32(&port, 0, 0x532b9c), actor);
-    port_forward(&port, entry, 0x482a60, 5,
-                 port_u32(&port, port_u32(&port, 0, 0x4f81ac) * 4, 0x533164),
+    port_forward(&port, entry, 0x482a60, 5, port_u32(&port, port_u32(&port, 0, 0x4f81ac) * 4, 0x533164),
                  port_u32(&port, 0, 0x532b9c), actor);
-    result =
-        port_forward(&port, entry, 0x4ac8f0, actor, 0x45c730, port_u32(&port, 0, 0x532b9c), actor);
+    result = port_forward(&port, entry, 0x4ac8f0, actor, 0x45c730, port_u32(&port, 0, 0x532b9c), actor);
     return port_return(&port, result, entry->edx);
 }
 
@@ -1699,14 +1552,12 @@ static uint32_t partner_step(PORT_SIGNATURE, uint32_t value, uint32_t next)
     partner = port_u32(&port, actor, 0x160);
     port_forward(&port, entry, 0x4ac500, actor, entry->edx, partner, actor);
     result = port_forward(&port, entry, 0x4ac520, actor, vertrix_lift_edx, partner, actor);
-    if (result == 1)
-    {
+    if (result == 1) {
         result = port_forward(&port, entry, 0x4ac540, actor, vertrix_lift_edx, partner, actor);
         port_forward(&port, entry, 0x4ac5b0, actor, result, partner, actor);
         port_set16(&port, partner, 0x4a, value);
         result = port_forward(&port, entry, 0x4ad530, partner, vertrix_lift_edx, partner, actor);
-        if (result == 0)
-        {
+        if (result == 0) {
             result = port_forward(&port, entry, 0x4ac8f0, actor, next, partner, actor);
         }
     }
@@ -1739,19 +1590,16 @@ uint32_t vertrix_port_object_step_toggle_45d820(PORT_SIGNATURE)
     uint32_t moved;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
-    if (entry->edx == 0)
-    {
+    if (entry->edx == 0) {
         return port_return(&port, object, entry->edx);
     }
     offset = port_u32(&port, object, 0x64) == 1 ? 0 : 0xfffffff6u;
-    ebx = (uint32_t)(int16_t)call_esi_edi(&port, entry, 0x4b65a0, object, entry->edx, entry->ebx,
-                                          offset, object, offset, pushed, 1);
-    moved = call_esi_edi(&port, entry, 0x4ac980, object, vertrix_lift_edx, ebx, offset, object,
-                         offset, pushed, 1);
-    result = call_esi_edi(&port, entry, 0x4b6540, object, (uint32_t)(int16_t)moved, ebx, moved,
-                          object, offset, pushed, 1);
-    if (moved == offset)
-    {
+    ebx = (uint32_t)(int16_t)call_esi_edi(&port, entry, 0x4b65a0, object, entry->edx, entry->ebx, offset, object,
+                                          offset, pushed, 1);
+    moved = call_esi_edi(&port, entry, 0x4ac980, object, vertrix_lift_edx, ebx, offset, object, offset, pushed, 1);
+    result =
+        call_esi_edi(&port, entry, 0x4b6540, object, (uint32_t)(int16_t)moved, ebx, moved, object, offset, pushed, 1);
+    if (moved == offset) {
         result = 1 - port_u32(&port, object, 0x64);
         port_set32(&port, object, 0x64, result);
     }
@@ -1766,10 +1614,8 @@ uint32_t vertrix_port_table_build_pair_45e440(PORT_SIGNATURE)
     uint32_t pushed[10] = {0, 0, 0, 0, 0x18, 0x18, 0, 0, 1, 4};
     uint32_t result = 0;
     port_open(&port, calls, services, globals, entry);
-    for (record = 0x544ac0; record != 0x544b84; record += 0x1c)
-    {
-        result = call_esi_edi(&port, entry, 0x4875a0, record, 8, 0x18, 0x18, record + 0x1c,
-                              0x544b84, pushed, 10);
+    for (record = 0x544ac0; record != 0x544b84; record += 0x1c) {
+        result = call_esi_edi(&port, entry, 0x4875a0, record, 8, 0x18, 0x18, record + 0x1c, 0x544b84, pushed, 10);
     }
     return port_return(&port, result, entry->edx);
 }
@@ -1792,8 +1638,7 @@ uint32_t vertrix_port_table_fill_slot_45e750(PORT_SIGNATURE)
     pushed[4] = width;
     pushed[5] = height;
     call_esi_edi(&port, entry, 0x487660, 0x5464e4, slot, width, height, source, slot, pushed, 10);
-    taken =
-        call_esi_edi(&port, entry, 0x4877f0, 0x5464e4, slot, width, height, source, slot, NULL, 0);
+    taken = call_esi_edi(&port, entry, 0x4877f0, 0x5464e4, slot, width, height, source, slot, NULL, 0);
     call_esi_edi(&port, entry, 0x482e10, taken, source, 0, 0, source, taken, NULL, 0);
     result = call_esi_edi(&port, entry, 0x483ed0, taken, 0x5b9c60, 0, 0, source, taken, NULL, 0);
     return port_return(&port, result, vertrix_lift_edx);
@@ -1813,15 +1658,12 @@ uint32_t vertrix_port_actors_handler_from_ec_unlinked_471bf0(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     count = port_u32(&port, 0, 0x546724);
     result = count;
-    while (index < count)
-    {
+    while (index < count) {
         uint32_t actor = port_u32(&port, port_u32(&port, 0, 0x546720), offset);
         uint32_t link = port_u32(&port, actor, 0x14c);
         result = actor;
-        if (link != owner)
-        {
-            result = call_esi_edi(&port, entry, 0x4ac920, actor, index, link, offset, owner, count,
-                                  NULL, 0);
+        if (link != owner) {
+            result = call_esi_edi(&port, entry, 0x4ac920, actor, index, link, offset, owner, count, NULL, 0);
             index = vertrix_lift_edx;
         }
         index++;
@@ -1840,14 +1682,12 @@ uint32_t vertrix_port_scene_lookup_pair_471e10(PORT_SIGNATURE)
     uint32_t ebx = entry->ebx;
     port_open(&port, calls, services, globals, entry);
     record = port_forward(&port, entry, 0x4b5eb0, 0x54671c, 0x15, ebx, object);
-    if (record != 0)
-    {
+    if (record != 0) {
         ebx = record;
         port_forward(&port, entry, 0x4123d0, object, 0, ebx, object);
     }
     record = port_forward(&port, entry, 0x4b5eb0, 0x54671c, 0x16, ebx, object);
-    if (record != 0)
-    {
+    if (record != 0) {
         record = port_forward(&port, entry, 0x4123d0, object, 0, record, object);
     }
     return port_return(&port, record, entry->edx);

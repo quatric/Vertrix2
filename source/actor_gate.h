@@ -15,6 +15,6 @@ typedef int (*VertrixMemoryWrite)(uint32_t address, unsigned width, uint32_t val
  * routine against the globals and the actor (at least 0x15c bytes), reads original memory through
  * read and reports the original eax in *result. Division by zero, unreadable memory, out-of-range
  * global writes and short storage return zero and preserve globals and actor. */
-int vertrix_actor_gate(uint8_t *globals, void *actor, size_t actor_size, uint32_t mode,
-                       VertrixMemoryRead read, void *context, uint32_t *result);
+int vertrix_actor_gate(uint8_t *globals, void *actor, size_t actor_size, uint32_t mode, VertrixMemoryRead read,
+                       void *context, uint32_t *result);
 #endif

@@ -2,9 +2,8 @@
 
 /* The marquee's row of sixteen sprites and the keyboard device's setup. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -24,10 +23,7 @@ static uint32_t sign16(uint32_t value)
  * last list call's eax and 0x20. */
 uint32_t vertrix_port_marquee_build_46e8b0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x30
-    };
+    enum { BELOW = 0x30 };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t ebp = entry->esp - 4;
@@ -48,12 +44,10 @@ uint32_t vertrix_port_marquee_build_46e8b0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x1cu, 0x16);
     port_set32(&port, ebp, -0x18u, 0);
     port_set32(&port, ebp, -0xcu, 0);
-    for (index = 0; index < 0x10; ++index)
-    {
+    for (index = 0; index < 0x10; ++index) {
         port_set32(&port, ebp, -0x10u, 0xc + index);
         eax = port_call_with(&port, 0x4ca000, 0x15c, edx, ebx, ecx, esi, edi, ebp);
-        if (eax != 0)
-        {
+        if (eax != 0) {
             eax = port_call_with(&port, 0x4abd70, eax, vertrix_lift_edx, ebx, ecx, esi, edi, ebp);
         }
         esi = eax;
@@ -71,8 +65,7 @@ uint32_t vertrix_port_marquee_build_46e8b0(PORT_SIGNATURE)
         port_set8(&port, esi, 0x4e, 0x32);
         port_set16(&port, esi, 0x24, index * 0x16);
         port_set8(&port, esi, 0x93, 1);
-        port_call_with(&port, 0x4ad510, esi, sign16(entry->ecx), sign16(entry->edx),
-                       sign16(entry->ebx), esi, edi, ebp);
+        port_call_with(&port, 0x4ad510, esi, sign16(entry->ecx), sign16(entry->edx), sign16(entry->ebx), esi, edi, ebp);
         edi = esi;
         port_set16(&port, esi, 0x28, port_u32(&port, ebp, 8) == 1 ? 4 : 0xfffc);
         port_call_with(&port, 0x4ac860, esi, 0xc + index, index, 0xc + index, esi, esi, ebp);
@@ -99,10 +92,7 @@ uint32_t vertrix_port_marquee_build_46e8b0(PORT_SIGNATURE)
  * (+0x1c); +0x10 and the result are 1 on success, 0 on any failure. */
 uint32_t vertrix_port_keyboard_setup_477390(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x3c
-    };
+    enum { BELOW = 0x3c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t input = entry->eax;
@@ -115,21 +105,18 @@ uint32_t vertrix_port_keyboard_setup_477390(PORT_SIGNATURE)
     uint32_t args[5];
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, -0x14u, window);
-    for (index = 0; index < 4; ++index)
-    {
+    for (index = 0; index < 4; ++index) {
         port_set32(&port, ebp, -0x24u + index * 4, port_u32(&port, 0, 0x51d520 + index * 4));
     }
-    module = port_call_with(&port, 0x4ce740, input, window, input, entry->ecx, 0x51d530, ebp - 0x14,
-                            ebp);
+    module = port_call_with(&port, 0x4ce740, input, window, input, entry->ecx, 0x51d530, ebp - 0x14, ebp);
     args[0] = port_u32(&port, module, 8);
     args[1] = 0x800;
     args[2] = 0x51d690;
     args[3] = input + 8;
     args[4] = 0;
     port_set32(&port, input, 0x10, 0);
-    if ((int32_t)call_frame(&port, 0x4f080c, input + 8, args[0], input, entry->ecx, 0x51d530,
-                            ebp - 0x14, ebp, args, 5) < 0)
-    {
+    if ((int32_t)call_frame(&port, 0x4f080c, input + 8, args[0], input, entry->ecx, 0x51d530, ebp - 0x14, ebp, args,
+                            5) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     object = port_u32(&port, input, 8);
@@ -138,18 +125,16 @@ uint32_t vertrix_port_keyboard_setup_477390(PORT_SIGNATURE)
     args[1] = ebp - 0x24;
     args[2] = input + 0xc;
     args[3] = 0;
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0xc), object, methods, input,
-                            ebp - 0x24, 0x51d530, ebp - 0x14, ebp, args, 4) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0xc), object, methods, input, ebp - 0x24, 0x51d530,
+                            ebp - 0x14, ebp, args, 4) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     object = port_u32(&port, input, 0xc);
     methods = port_u32(&port, object, 0);
     args[0] = object;
     args[1] = 0x51e9e4;
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x2c), object, methods, input,
-                            ebp - 0x24, 0x51d530, ebp - 0x14, ebp, args, 2) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x2c), object, methods, input, ebp - 0x24, 0x51d530,
+                            ebp - 0x14, ebp, args, 2) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     object = port_u32(&port, input, 0xc);
@@ -159,9 +144,8 @@ uint32_t vertrix_port_keyboard_setup_477390(PORT_SIGNATURE)
     args[0] = object;
     args[1] = handle;
     args[2] = 0xa;
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x34), handle, object, input, methods,
-                            window, ebp - 0x14, ebp, args, 3) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x34), handle, object, input, methods, window, ebp - 0x14,
+                            ebp, args, 3) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     port_set32(&port, ebp, -0x38u, 0x14);
@@ -174,17 +158,15 @@ uint32_t vertrix_port_keyboard_setup_477390(PORT_SIGNATURE)
     args[0] = object;
     args[1] = 1;
     args[2] = ebp - 0x38;
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x18), object, methods, input,
-                            ebp - 0x38, 0x200, 0x14, ebp, args, 3) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x18), object, methods, input, ebp - 0x38, 0x200, 0x14, ebp,
+                            args, 3) < 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     object = port_u32(&port, input, 0xc);
     methods = port_u32(&port, object, 0);
     args[0] = object;
-    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x1c), object, methods, input,
-                            ebp - 0x38, 0x200, 0x14, ebp, args, 1) < 0)
-    {
+    if ((int32_t)call_frame(&port, port_u32(&port, methods, 0x1c), object, methods, input, ebp - 0x38, 0x200, 0x14, ebp,
+                            args, 1) < 0) {
         port_set32(&port, input, 0x10, 0);
         return port_return(&port, 0, vertrix_lift_edx);
     }

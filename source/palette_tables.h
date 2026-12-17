@@ -2,8 +2,7 @@
 #define VERTRIX_PALETTE_TABLES_H
 #include <stdint.h>
 
-typedef struct
-{
+typedef struct {
     uint32_t *lookup;
     uint8_t *hue;
     uint8_t channels[20301];
@@ -17,8 +16,8 @@ int vertrix_palette_tables_build(VertrixPaletteTables *output);
 void vertrix_palette_tables_free(VertrixPaletteTables *tables);
 /* Convert through the default pointer selection established by475495.
  * Other scene pointer-table selections remain separate. */
-int vertrix_palette_tables_pixel(const VertrixPaletteTables *tables, uint32_t source,
-                                 int fixed_channels, const uint16_t channels[3], uint32_t *output);
+int vertrix_palette_tables_pixel(const VertrixPaletteTables *tables, uint32_t source, int fixed_channels,
+                                 const uint16_t channels[3], uint32_t *output);
 /* Original 0x4754e0 applies byte cycle to default54d1d0 auxiliary pointers.
  * Index0 selects constant100 for cycles0..254; cycle255 reaches original
  * global54cdc8, supplied explicitly as constant_tail (an opaque original

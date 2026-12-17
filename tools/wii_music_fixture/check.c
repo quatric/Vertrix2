@@ -21,11 +21,10 @@ void DCFlushRange(void *data, uint32_t bytes)
     assert(data && !((uintptr_t)data & 31) && bytes == 256);
     flushed++;
 }
-s32 ASND_SetVoice(s32 voice, s32 format, s32 pitch, s32 delay, void *data, s32 bytes, s32 left,
-                  s32 right, void (*callback)(s32))
+s32 ASND_SetVoice(s32 voice, s32 format, s32 pitch, s32 delay, void *data, s32 bytes, s32 left, s32 right,
+                  void (*callback)(s32))
 {
-    assert(voice == 2 && format == 7 && pitch == 48000 && !delay && left == 255 && right == 255 &&
-           callback);
+    assert(voice == 2 && format == 7 && pitch == 48000 && !delay && left == 255 && right == 255 && callback);
     assert(!active && !queued);
     compare(data, bytes);
     active = data;
@@ -35,13 +34,11 @@ s32 ASND_SetVoice(s32 voice, s32 format, s32 pitch, s32 delay, void *data, s32 b
 s32 ASND_AddVoice(s32 voice, void *data, s32 bytes)
 {
     assert(voice == 2 && data != active && data != queued);
-    if (busy)
-    {
+    if (busy) {
         busy = 0;
         return SND_BUSY;
     }
-    if (invalid)
-        return SND_INVALID;
+    if (invalid) return SND_INVALID;
     assert(!queued);
     compare(data, bytes);
     queued = data;
@@ -88,8 +85,7 @@ int main(int argc, char **argv)
     assert(submitted == 1 && flushed == 2);
     assert(vertrix_wii_music_pump(music) == 1 && submitted == 2 && flushed == 2);
     assert(!vertrix_wii_music_start(music, 2, 255, 255));
-    for (unsigned i = 0; i < 128; i++)
-    {
+    for (unsigned i = 0; i < 128; i++) {
         assert(!vertrix_wii_music_pump(music));
         active = queued;
         queued = NULL;

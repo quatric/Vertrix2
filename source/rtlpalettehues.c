@@ -1,7 +1,6 @@
 #include "rtlpalettehues.h"
 
-enum
-{
+enum {
     /* The stdcall arguments above the return slot: where the saturation and value go. */
     ARGUMENTS = 2,
     ARGUMENT_SATURATION = 4,
@@ -51,8 +50,7 @@ enum
 
 /* The registers as the original holds them; a call takes them all (some helpers read esi, edi
  * and ebp) and leaves its eax and edx. */
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t eax;
     uint32_t edx;
@@ -65,8 +63,7 @@ typedef struct
 
 static void call(Registers *r, uint32_t target)
 {
-    r->eax =
-        port_call_with(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp);
+    r->eax = port_call_with(r->port, target, r->eax, r->edx, r->ebx, r->ecx, r->esi, r->edi, r->ebp);
     r->edx = vertrix_lift_edx;
 }
 
@@ -109,8 +106,7 @@ static void hue_part(Registers *r, uint32_t first, uint32_t second, int blue)
     r->ebx = 0;
     call(r, SINGLE_TO_DOUBLE);
     call(r, DOUBLE_MULTIPLY);
-    if (!blue)
-    {
+    if (!blue) {
         r->ecx = r->eax;
         r->eax = r->esi;
         r->ebx = r->edx;
@@ -121,9 +117,7 @@ static void hue_part(Registers *r, uint32_t first, uint32_t second, int blue)
         r->edx = r->ebx;
         r->ebx = r->esi;
         r->ecx = r->edi;
-    }
-    else
-    {
+    } else {
         r->ebx = r->eax;
         r->eax = r->esi;
         r->edi = r->edx;
@@ -166,12 +160,9 @@ static void rounded(Registers *r, uint32_t value, uint32_t fraction, uint32_t ou
     port_set32(r->port, fraction, 0, r->eax);
     call(r, SINGLE_TO_DOUBLE);
     call(r, DOUBLE_COMPARE);
-    if (greater_or_equal())
-    {
+    if (greater_or_equal()) {
         r->eax = (r->esi & COMPONENT_MASK) + 1;
-    }
-    else
-    {
+    } else {
         r->eax = r->esi;
     }
     port_set16(r->port, output, 0, r->eax);
@@ -189,8 +180,7 @@ uint32_t vertrix_port_rtl_palette_hue_474560(PORT_SIGNATURE)
     Port port;
     uint8_t stack[0x10 + 8 + 4 * ARGUMENTS];
     port_open_arguments(&port, stack, calls, services, globals, entry, 0x10, ARGUMENTS);
-    Registers r = {&port,      entry->eax, entry->edx, entry->ebx,
-                   entry->ecx, entry->ebx, entry->edx, entry->ecx};
+    Registers r = {&port, entry->eax, entry->edx, entry->ebx, entry->ecx, entry->ebx, entry->edx, entry->ecx};
     port_set32(&port, RED, 0, component(&r, entry->eax));
     port_set32(&port, GREEN, 0, component(&r, r.edi));
     const uint32_t blue = component(&r, r.esi);
@@ -204,8 +194,7 @@ uint32_t vertrix_port_rtl_palette_hue_474560(PORT_SIGNATURE)
     r.edx = global(&r, BLUE);
     r.eax = r.esi;
     call(&r, SINGLE_COMPARE);
-    if (less_or_equal())
-    {
+    if (less_or_equal()) {
         r.esi = global(&r, BLUE);
     }
     r.eax = global(&r, RED);
@@ -222,12 +211,9 @@ uint32_t vertrix_port_rtl_palette_hue_474560(PORT_SIGNATURE)
     port_set32(&port, VALUE, 0, r.eax);
 
     int has_hue = 0;
-    if (r.eax == 0)
-    {
+    if (r.eax == 0) {
         port_set32(&port, SATURATION, 0, r.eax);
-    }
-    else
-    {
+    } else {
         call(&r, SINGLE_SUBTRACT);
         r.edx = global(&r, LARGEST);
         r.esi = r.eax;
@@ -235,14 +221,11 @@ uint32_t vertrix_port_rtl_palette_hue_474560(PORT_SIGNATURE)
         port_set32(&port, SATURATION, 0, r.eax);
         has_hue = r.eax != 0;
     }
-    if (!has_hue)
-    {
+    if (!has_hue) {
         r.edx = 0;
         port_set32(&port, HUE, 0, 0);
         port_set32(&port, HAS_HUE, 0, 0);
-    }
-    else
-    {
+    } else {
         r.eax = 1;
         r.edx = global(&r, LARGEST);
         port_set32(&port, HAS_HUE, 0, r.eax);
@@ -250,32 +233,25 @@ uint32_t vertrix_port_rtl_palette_hue_474560(PORT_SIGNATURE)
         port_set32(&port, SPREAD, 0, r.esi);
         call(&r, SINGLE_COMPARE);
         int found = 1;
-        if (vertrix_lift_fl.zf != 0)
-        {
+        if (vertrix_lift_fl.zf != 0) {
             /* Red largest: (green - blue) * 60 / spread. */
             hue_part(&r, GREEN, BLUE, 0);
-        }
-        else
-        {
+        } else {
             r.eax = global(&r, GREEN);
             r.edx = global(&r, LARGEST);
             call(&r, SINGLE_COMPARE);
-            if (vertrix_lift_fl.zf != 0)
-            {
+            if (vertrix_lift_fl.zf != 0) {
                 /* Green largest: (blue - red) * 60 / spread + 120. */
                 hue_part(&r, BLUE, RED, 0);
                 r.ecx = HUNDRED_TWENTY_HIGH;
                 r.ebx = 0;
                 call(&r, DOUBLE_ADD);
-            }
-            else
-            {
+            } else {
                 r.eax = global(&r, BLUE);
                 r.edx = global(&r, LARGEST);
                 call(&r, SINGLE_COMPARE);
                 found = vertrix_lift_fl.zf != 0;
-                if (found)
-                {
+                if (found) {
                     /* Blue largest: (red - green) * 60 / spread + 240. */
                     hue_part(&r, RED, GREEN, 1);
                     r.ecx = TWO_HUNDRED_FORTY_HIGH;
@@ -284,15 +260,13 @@ uint32_t vertrix_port_rtl_palette_hue_474560(PORT_SIGNATURE)
                 }
             }
         }
-        if (found)
-        {
+        if (found) {
             call(&r, DOUBLE_TO_SINGLE);
             port_set32(&port, HUE, 0, r.eax);
         }
         r.eax = global(&r, HUE);
         call(&r, SINGLE_TO_DOUBLE);
-        if ((int32_t)r.edx < 0)
-        {
+        if ((int32_t)r.edx < 0) {
             r.edx = SINGLE_360;
             r.eax = global(&r, HUE);
             call(&r, SINGLE_ADD);

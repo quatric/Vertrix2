@@ -2,9 +2,8 @@
 
 /* Path part copies and handle slot entries. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -15,10 +14,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * (the text cleared by 0x4ca180) when there are too few. */
 uint32_t vertrix_port_rtl_path_part_4db980(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 8
-    };
+    enum { BELOW = 8 };
     Port port;
     uint8_t stack[BELOW + 8 + 16];
     uint32_t text;
@@ -37,37 +33,26 @@ uint32_t vertrix_port_rtl_path_part_4db980(PORT_SIGNATURE)
     count = port_u32(&port, entry->esp, 0xc);
     ecx = (entry->ecx & 0xffffff00u) | port_u8(&port, entry->esp, 0x10);
     separator = (uint32_t)(int32_t)(int8_t)(ecx & 0xff);
-    if (place == 0)
-    {
+    if (place == 0) {
         return port_return(&port, 0, entry->edx);
     }
-    for (;;)
-    {
+    for (;;) {
         count--;
-        if (count == 0xffffffffu || port.env.failed)
-        {
+        if (count == 0xffffffffu || port.env.failed) {
             break;
         }
-        eax = port_call_with(&port, 0x4db9fc, place, separator, count, ecx, place, entry->edi,
-                             entry->ebp);
-        if (eax == 0)
-        {
-            port_call_with(&port, 0x4ca180, text, vertrix_lift_edx, count, ecx, place, entry->edi,
-                           entry->ebp);
+        eax = port_call_with(&port, 0x4db9fc, place, separator, count, ecx, place, entry->edi, entry->ebp);
+        if (eax == 0) {
+            port_call_with(&port, 0x4ca180, text, vertrix_lift_edx, count, ecx, place, entry->edi, entry->ebp);
             return port_return(&port, 0, vertrix_lift_edx);
         }
         place = eax + 1;
     }
-    eax = port_call_with(&port, 0x4db9fc, place, separator, count, ecx, place, entry->edi,
-                         entry->ebp);
-    if (eax == 0)
-    {
+    eax = port_call_with(&port, 0x4db9fc, place, separator, count, ecx, place, entry->edi, entry->ebp);
+    if (eax == 0) {
         args[0] = place;
-        length = call_frame(&port, 0x4f1d24, 0, vertrix_lift_edx, count, ecx, place, entry->edi,
-                            entry->ebp, args, 1);
-    }
-    else
-    {
+        length = call_frame(&port, 0x4f1d24, 0, vertrix_lift_edx, count, ecx, place, entry->edi, entry->ebp, args, 1);
+    } else {
         length = eax - place;
     }
     eax = port_call_with(&port, 0x4ca6f0, text, length, length, ecx, place, entry->edi, entry->ebp);
@@ -87,35 +72,28 @@ static uint32_t handle_slot_add(PORT_SIGNATURE)
     uint32_t table;
     uint32_t index = 0;
     port_open(&port, calls, services, globals, entry);
-    port_forward_esi(&port, entry, port_u32(&port, 0, 0x507cd0), value, entry->edx, entry->ebx,
-                     entry->ecx, value);
+    port_forward_esi(&port, entry, port_u32(&port, 0, 0x507cd0), value, entry->edx, entry->ebx, entry->ecx, value);
     count = port_u32(&port, 0, 0x507c90);
     ebx = count;
-    if ((int32_t)count > 0)
-    {
+    if ((int32_t)count > 0) {
         uint32_t offset;
         ecx = count * 4;
-        for (offset = 0; (int32_t)offset < (int32_t)ecx; offset += 4, index++)
-        {
+        for (offset = 0; (int32_t)offset < (int32_t)ecx; offset += 4, index++) {
             ebx = port_u32(&port, 0, 0x507c8c) + offset;
-            if (port_u32(&port, ebx, 0) == 0)
-            {
+            if (port_u32(&port, ebx, 0) == 0) {
                 port_set32(&port, ebx, 0, value);
-                port_forward_esi(&port, entry, port_u32(&port, 0, 0x507cd4), offset, index, ebx,
-                                 ecx, value);
+                port_forward_esi(&port, entry, port_u32(&port, 0, 0x507cd4), offset, index, ebx, ecx, value);
                 return port_return(&port, vertrix_lift_edx, entry->edx);
             }
         }
     }
     count = port_u32(&port, 0, 0x507c90);
-    table = port_forward_esi(&port, entry, 0x4ec0e0, port_u32(&port, 0, 0x507c8c), (count + 1) * 4,
-                             ebx, ecx, value);
+    table = port_forward_esi(&port, entry, 0x4ec0e0, port_u32(&port, 0, 0x507c8c), (count + 1) * 4, ebx, ecx, value);
     count = port_u32(&port, 0, 0x507c90);
     port_set32(&port, 0, 0x507c8c, table);
     port_set32(&port, table + count * 4, 0, value);
     port_set32(&port, 0, 0x507c90, count + 1);
-    port_forward_esi(&port, entry, port_u32(&port, 0, 0x507cd4), table, count, ebx, count + 1,
-                     value);
+    port_forward_esi(&port, entry, port_u32(&port, 0, 0x507cd4), table, count, ebx, count + 1, value);
     return port_return(&port, port_u32(&port, 0, 0x507c90) - 1, entry->edx);
 }
 

@@ -4,8 +4,7 @@
  * player's next moves, the scoreboards, counters and lights, the two drop queues and each
  * player's end-of-round actors. Called with the screen (eax) and each board's owner (edx, ebx). */
 
-enum
-{
+enum {
     ALLOCATE = 0x4ca000,
     CONSTRUCT_BOARD = 0x43a6f0,
     CONSTRUCT_PREVIEW = 0x429880,
@@ -64,8 +63,7 @@ enum
     SCREEN_OFFSET = 0x533d70 /* x and y words added to the queues' positions */
 };
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t screen;
 } Game;
@@ -97,19 +95,17 @@ static void initialise(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint3
     port_call_stack(port, INITIALISE, actor, x, y, 0, stack, 5);
 }
 
-static void hit_area(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint32_t width,
-                     uint32_t height)
+static void hit_area(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 {
     port_call_stack(port, SET_HIT_AREA, actor, x, y, width, &height, 1);
 }
 
 /* A text actor's rectangle from the words at x_at and y_at, of the size at size_at. */
-static void text_box(Port *port, uint32_t actor, uint32_t edx, uint32_t paint, uint32_t x_at,
-                     uint32_t y_at, uint32_t size_at)
+static void text_box(Port *port, uint32_t actor, uint32_t edx, uint32_t paint, uint32_t x_at, uint32_t y_at,
+                     uint32_t size_at)
 {
     const uint32_t x = at(port, x_at), y = at(port, y_at);
-    const uint32_t stack[3] = {word(x + at(port, size_at) - 1), word(y),
-                               word(y + at(port, size_at + 4) - 1)};
+    const uint32_t stack[3] = {word(x + at(port, size_at) - 1), word(y), word(y + at(port, size_at + 4) - 1)};
     port_call_stack(port, SET_TEXT, actor, edx, paint, word(x), stack, 3);
 }
 
@@ -136,30 +132,19 @@ static uint32_t board(Game *g, uint32_t number, uint32_t owner)
      * computer's when no person plays it. */
     const int remote = port_u32(port, number == 1 ? NETWORKED : HOSTING, 0) == 1;
     uint32_t keys = 0;
-    if (!remote)
-    {
-        if (number == 1)
-        {
-            keys =
-                port_u32(port, HOSTING, 0) == 1 || port_u32(port, ONE_HUMAN, 0) != 0 ? ONE_KEYS : 0;
+    if (!remote) {
+        if (number == 1) {
+            keys = port_u32(port, HOSTING, 0) == 1 || port_u32(port, ONE_HUMAN, 0) != 0 ? ONE_KEYS : 0;
+        } else {
+            keys = port_u32(port, NETWORKED, 0) == 1 ? ONE_KEYS : port_u32(port, TWO_HUMAN, 0) != 0 ? TWO_KEYS : 0;
         }
-        else
-        {
-            keys = port_u32(port, NETWORKED, 0) == 1   ? ONE_KEYS
-                   : port_u32(port, TWO_HUMAN, 0) != 0 ? TWO_KEYS
-                                                       : 0;
-        }
-        if (keys == 0)
-        {
+        if (keys == 0) {
             port_set32(port, b, 0x454, 1);
         }
     }
     static const uint32_t COMPUTER[2][4] = {{0x6e, 0x6f, 0x6c, 0x6d}, {0xc6, 0xc7, 0xc4, 0xc5}};
-    for (unsigned i = 0; i < 4; i++)
-    {
-        const uint32_t key = remote      ? 0
-                             : keys != 0 ? at(port, keys + 2 * i)
-                                         : COMPUTER[number - 1][i];
+    for (unsigned i = 0; i < 4; i++) {
+        const uint32_t key = remote ? 0 : keys != 0 ? at(port, keys + 2 * i) : COMPUTER[number - 1][i];
         port_set16(port, b, 0x160 + 2 * i, key);
     }
     port_call(port, BOARD_READY, b, 0, 0, 0);
@@ -179,8 +164,7 @@ static void preview(Game *g, uint32_t number, uint32_t b, uint32_t rect)
     initialise(port, p, word(at(port, rect)), word(at(port, rect + 4)), 0);
     port_set32(port, p, 0x27c, port_u32(port, rect + 8, 0) - port_u32(port, 0x4f9060, 0));
     port_set32(port, p, 0x280, port_u32(port, rect + 0xc, 0) - port_u32(port, 0x4f9064, 0));
-    if (number == 2)
-    {
+    if (number == 2) {
         port_set32(port, p, 0x278, 0);
     }
     port_call(port, PREVIEW_PLAYER, p, colour(port, number == 1 ? PLAYER_ONE : PLAYER_TWO), 0, 0);
@@ -189,8 +173,7 @@ static void preview(Game *g, uint32_t number, uint32_t b, uint32_t rect)
     port_set32(port, b, 0x3b8, p);
 }
 
-typedef struct
-{
+typedef struct {
     uint32_t place; /* x and y words */
     uint32_t kind, side;
     int scored;     /* the text shows the score at 0x532bc0 */
@@ -208,32 +191,25 @@ static const Arrows ARROWS[4] = {{0x4f8a18, 0xb, 1, 0, 0x4fd608, 2, 0x44fc00, 0x
 static void arrows(Game *g, const Arrows *a)
 {
     Port *port = g->port;
-    for (uint32_t i = 0; i < 4; i++)
-    {
+    for (uint32_t i = 0; i < 4; i++) {
         const uint32_t arrow = new_actor(port, 0x194, CONSTRUCT_ARROW);
-        if (i == 0)
-        {
+        if (i == 0) {
             port_set32(port, arrow, 0, a->kind);
             port_set32(port, arrow, 4, a->side);
-        }
-        else
-        {
+        } else {
             port_set32(port, arrow, 4, a->kind);
         }
         initialise(port, arrow, 0, 0, 0);
         port_set32(port, arrow, 0x184, 0);
         port_set32(port, arrow, 0x188, 2);
-        text_box(port, arrow, a->scored ? port_u32(port, 0x532bc0, 0) : 0,
-                 colour(port, 0x546830 + i), a->place, a->place + 4, ARROW_RECT);
+        text_box(port, arrow, a->scored ? port_u32(port, 0x532bc0, 0) : 0, colour(port, 0x546830 + i), a->place,
+                 a->place + 4, ARROW_RECT);
         port_call(port, ATTACH, g->screen, port_u32(port, a->keys + 4 * i, 0), arrow, 0);
         port_set32(port, arrow, 0x124, 1);
-        if (i == 0)
-        {
-            hit_area(port, arrow, word(at(port, a->place)), word(at(port, a->place + 4)),
-                     port_u32(port, ARROW_RECT, 0), port_u32(port, ARROW_RECT + 4, 0));
-        }
-        else
-        {
+        if (i == 0) {
+            hit_area(port, arrow, word(at(port, a->place)), word(at(port, a->place + 4)), port_u32(port, ARROW_RECT, 0),
+                     port_u32(port, ARROW_RECT + 4, 0));
+        } else {
             port_set32(port, arrow, 0x138, 0);
             port_call(port, SET_UPDATE, arrow, a->update, 0, 0);
         }
@@ -303,10 +279,9 @@ static void light(Game *g, uint32_t b, uint32_t kind, uint32_t rect, const uint3
     port_set32(port, l, 0, kind);
     initialise(port, l, 0, 0, 0);
     const uint32_t stack[3] = {word(at(port, rect + 0xc)), word(at(port, rect + 0x10)), 0xc};
-    port_call_stack(port, LIGHT_PLACE, l, word(at(port, rect)), word(at(port, rect + 4)),
-                    word(at(port, rect + 8)), stack, 3);
-    for (uint32_t k = 0; k < 3; k++)
-    {
+    port_call_stack(port, LIGHT_PLACE, l, word(at(port, rect)), word(at(port, rect + 4)), word(at(port, rect + 8)),
+                    stack, 3);
+    for (uint32_t k = 0; k < 3; k++) {
         port_call(port, SET_UPDATE, port_u32(port, l, 0x15c + 4 * k), 0x44c3d0, 0x44c3d0, l + 0xc);
     }
     port_call(port, LIGHT_COLOURS, l, sbyte(first[0]), sbyte(first[1]), sbyte(first[2]));
@@ -323,8 +298,7 @@ static void light(Game *g, uint32_t b, uint32_t kind, uint32_t rect, const uint3
 static void lamps(Game *g, uint32_t rect, uint32_t handler, uint32_t first_kind)
 {
     Port *port = g->port;
-    for (uint32_t i = 0; i < 3; i++)
-    {
+    for (uint32_t i = 0; i < 3; i++) {
         const uint32_t height = port_u32(port, rect + 0xc, 0);
         const uint32_t x = word(port_u32(port, rect, 0) + (port_u32(port, rect + 8, 0) >> 1));
         const uint32_t y = word(height * i + port_u32(port, rect + 4, 0) + (height >> 1));
@@ -410,15 +384,14 @@ static void timer(Game *g, uint32_t side)
 
 /* Step `count` of a player's drop queue at the position words at (x_at, y_at): its slot,
  * placed by 0x471100, and the piece in it. */
-static void queue_step(Game *g, uint32_t kind, uint32_t x_at, uint32_t y_at, uint32_t number,
-                       uint32_t delay, uint32_t count)
+static void queue_step(Game *g, uint32_t kind, uint32_t x_at, uint32_t y_at, uint32_t number, uint32_t delay,
+                       uint32_t count)
 {
     Port *port = g->port;
     const uint32_t x = word(at(port, x_at) + at(port, SCREEN_OFFSET));
     const uint32_t y = word(at(port, y_at) + at(port, SCREEN_OFFSET + 4));
     const uint32_t stack[2] = {0xffffffff, g->screen};
-    const uint32_t slot =
-        port_call_stack(port, PLACE, x, y, port_u32(port, 0x4fbfac, 0), number, stack, 2);
+    const uint32_t slot = port_call_stack(port, PLACE, x, y, port_u32(port, 0x4fbfac, 0), number, stack, 2);
     port_set32(port, slot, 4, kind);
     port_set32(port, slot, 0x124, 0);
     hit_area(port, slot, x, y, port_u32(port, 0x4f8c48, 0), port_u32(port, 0x4f8c4c, 0));
@@ -461,15 +434,12 @@ static void finish(Game *g, uint32_t side)
     port_set32(port, actor, 4, side);
     initialise(port, actor, word(at(port, place)), word(at(port, place + 4)), 0);
     port_set8(port, actor, 0x8e, 3);
-    if (side == 1)
-    {
+    if (side == 1) {
         port_set16(port, actor, 0xa8, at(port, 0x533d68));
         port_set16(port, actor, 0xaa, at(port, 0x4f8a60));
         port_set16(port, actor, 0xae, at(port, 0x4f8a68));
         port_set16(port, actor, 0xac, at(port, 0x4f8a64));
-    }
-    else
-    {
+    } else {
         port_set16(port, actor, 0xa8, at(port, 0x4f8a80));
         port_set16(port, actor, 0xaa, at(port, 0x4f8a84));
         port_set16(port, actor, 0xac, at(port, 0x4f8a88));
@@ -479,8 +449,7 @@ static void finish(Game *g, uint32_t side)
     port_call(port, SET_KIND, actor, port_u32(port, side == 1 ? PLAYER_ONE : PLAYER_TWO, 0), 0, 0);
     port_call(port, START_ANIMATION, actor, 0, 0, 0);
     port_set8(port, actor, 0x4e, 0x64);
-    if (side == 2)
-    {
+    if (side == 2) {
         port_set16(port, actor, 0x4a, 0x64);
         port_set16(port, actor, 0x4c, 0x32);
     }
@@ -489,15 +458,12 @@ static void finish(Game *g, uint32_t side)
     port_call(port, SET_LAYER, actor, 0x46, 0, 0);
     port_call(port, SET_UPDATE, actor, 0x45abd0, 0, 0);
     port_set32(port, actor, 0x124, 1);
-    if (side == 1)
-    {
-        hit_area(port, actor, word(at(port, 0x533d6c)), word(at(port, 0x4f8a6c)),
-                 port_u32(port, 0x4f8a70, 0), port_u32(port, 0x4f8a74, 0));
-    }
-    else
-    {
-        hit_area(port, actor, word(at(port, 0x4f8a90)), word(at(port, 0x4f8a94)),
-                 port_u32(port, 0x4f8a98, 0), port_u32(port, 0x4f8a9c, 0));
+    if (side == 1) {
+        hit_area(port, actor, word(at(port, 0x533d6c)), word(at(port, 0x4f8a6c)), port_u32(port, 0x4f8a70, 0),
+                 port_u32(port, 0x4f8a74, 0));
+    } else {
+        hit_area(port, actor, word(at(port, 0x4f8a90)), word(at(port, 0x4f8a94)), port_u32(port, 0x4f8a98, 0),
+                 port_u32(port, 0x4f8a9c, 0));
     }
     port_set32(port, actor, 0x13c, 0);
     port_call(port, REGISTER, ACTORS, actor, 0, 0);
@@ -515,8 +481,7 @@ uint32_t vertrix_port_game_screen_build_actors_46c9d0(PORT_SIGNATURE)
     port_set32(&port, two, 0x3b0, one);
     preview(&g, 1, one, 0x4f8ac0);
     preview(&g, 2, two, 0x4f8ad0);
-    for (unsigned i = 0; i < 4; i++)
-    {
+    for (unsigned i = 0; i < 4; i++) {
         arrows(&g, &ARROWS[i]);
     }
     scoreboard(&g, 1, 0x4f8ae0);
@@ -525,8 +490,7 @@ uint32_t vertrix_port_game_screen_build_actors_46c9d0(PORT_SIGNATURE)
     counter(&g, 2);
 
     uint32_t shared[3];
-    for (unsigned i = 0; i < 3; i++)
-    {
+    for (unsigned i = 0; i < 3; i++) {
         shared[i] = port_call(&port, RANDOM, RANDOM_STATE, 5, 0, 0);
     }
     light(&g, one, 5, 0x4f8b00, shared);
@@ -546,18 +510,15 @@ uint32_t vertrix_port_game_screen_build_actors_46c9d0(PORT_SIGNATURE)
 
     /* The drop queues: twelve steps each, each a step later. */
     uint32_t delay = 0x1b9;
-    for (uint32_t step = 0; step < 12; step++, delay -= 0x28)
-    {
-        queue_step(&g, 0x17, 0x4f8b88 + 4 * step, 0x4f8bb8 + 4 * step, 0x40 + step, delay,
-                   step + 1);
-        queue_step(&g, 0x18, 0x4f8be8 + 4 * step, 0x4f8c18 + 4 * step, 0x40 + step, delay,
-                   step + 1);
+    for (uint32_t step = 0; step < 12; step++, delay -= 0x28) {
+        queue_step(&g, 0x17, 0x4f8b88 + 4 * step, 0x4f8bb8 + 4 * step, 0x40 + step, delay, step + 1);
+        queue_step(&g, 0x18, 0x4f8be8 + 4 * step, 0x4f8c18 + 4 * step, 0x40 + step, delay, step + 1);
     }
     const uint32_t stack[2] = {0xffffffff, g.screen};
-    port_call_stack(&port, PLACE, word(at(&port, 0x4f8c50)), word(at(&port, 0x4f8c54)),
-                    port_u32(&port, 0x4fbfa8, 0), 0x4c, stack, 2);
-    port_call_stack(&port, PLACE, word(at(&port, 0x4f8c58)), word(at(&port, 0x4f8c5c)),
-                    port_u32(&port, 0x4fbfa8, 0), 0x4d, stack, 2);
+    port_call_stack(&port, PLACE, word(at(&port, 0x4f8c50)), word(at(&port, 0x4f8c54)), port_u32(&port, 0x4fbfa8, 0),
+                    0x4c, stack, 2);
+    port_call_stack(&port, PLACE, word(at(&port, 0x4f8c58)), word(at(&port, 0x4f8c5c)), port_u32(&port, 0x4fbfa8, 0),
+                    0x4d, stack, 2);
     finish(&g, 1);
     finish(&g, 2);
 

@@ -4,9 +4,9 @@
 
 /* A call (with count stack arguments, nearest first) that leaves its eax and edx in *eax and
  * *edx; the eax. */
-static uint32_t cursor_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                            uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                            uint32_t ebp, const uint32_t *stack, unsigned count)
+static uint32_t cursor_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                            uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack,
+                            unsigned count)
 {
     *eax = port_call_registers(port, target, a, d, ebx, ecx, esi, edi, ebp, stack, count);
     *edx = vertrix_lift_edx;
@@ -26,10 +26,7 @@ static uint32_t cursor_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t t
  * 1; otherwise the timers as before and handed 0x44ab00. edx what the last call left. */
 uint32_t vertrix_port_menu_cursor_step_44a720(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x24
-    };
+    enum { BELOW = 0x24 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t cursor = entry->eax;
@@ -40,9 +37,8 @@ uint32_t vertrix_port_menu_cursor_step_44a720(PORT_SIGNATURE)
     uint32_t edi = 1;
     uint32_t arg;
     int able;
-#define CALL(target, a, d)                                                                         \
-    cursor_call(&port, &eax, &edx, target, a, d, ebx, ecx, cursor, edi, ebp, NULL, 0)
-#define TIMER(target) CALL(target, port_u32(&port, 0, 0x4f818c), edx)
+#define CALL(target, a, d) cursor_call(&port, &eax, &edx, target, a, d, ebx, ecx, cursor, edi, ebp, NULL, 0)
+#define TIMER(target)      CALL(target, port_u32(&port, 0, 0x4f818c), edx)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, 0, entry->ebp);
     port_set32(&port, ebp, -4u, entry->ebx);
@@ -52,40 +48,30 @@ uint32_t vertrix_port_menu_cursor_step_44a720(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x14u, entry->edx);
     eax = port_u32(&port, 0, 0x532a68) << 2;
     edx = port_u32(&port, 0, 0x532a80);
-    if (edx == 1)
-    {
-        if (port_u32(&port, eax, 0x5344a4) == 1)
-        {
+    if (edx == 1) {
+        if (port_u32(&port, eax, 0x5344a4) == 1) {
             edi = 0;
         }
         able = CALL(0x418110, eax, edx) != 0;
-    }
-    else
-    {
-        if (port_u32(&port, 0, 0x532a7c) != 1 && port_u32(&port, eax, 0x5344a4) == 1)
-        {
+    } else {
+        if (port_u32(&port, 0, 0x532a7c) != 1 && port_u32(&port, eax, 0x5344a4) == 1) {
             edi = 0;
         }
         eax = port_u32(&port, 0, 0x532a6c);
         able = port_u32(&port, eax * 4, 0x5344f0) != 1;
     }
-    if (able && edi != 0)
-    {
+    if (able && edi != 0) {
         port_set8(&port, cursor, 0x52, 0xd);
         port_set8(&port, cursor, 0x94, 0);
         port_set8(&port, cursor, 0x95, 1);
-    }
-    else
-    {
+    } else {
         edi = 0;
         port_set8(&port, cursor, 0x52, 1);
         port_set8(&port, cursor, 0x94, 0);
         port_set8(&port, cursor, 0x95, 0);
     }
-    if (CALL(0x4b6700, cursor, edx) != 0)
-    {
-        if (edi == 1)
-        {
+    if (CALL(0x4b6700, cursor, edx) != 0) {
+        if (edi == 1) {
             port_set8(&port, cursor, 0x93, 1);
             port_set8(&port, cursor, 0x4e, 0x64);
             port_set8(&port, cursor, 0x94, 0);
@@ -97,57 +83,46 @@ uint32_t vertrix_port_menu_cursor_step_44a720(PORT_SIGNATURE)
             port_set32(&port, 0, 0x532a9c, edi);
             return port_return(&port, eax, edx);
         }
-        if (port_u32(&port, 0, 0x532a80) == 1 && CALL(0x418110, eax, edx) == 0)
-        {
+        if (port_u32(&port, 0, 0x532a80) == 1 && CALL(0x418110, eax, edx) == 0) {
             TIMER(0x417260);
             TIMER(0x417290);
             return port_return(&port, eax, edx);
         }
         eax = port_u32(&port, 0, 0x532a68);
-        if (port_u32(&port, eax * 4, 0x5344a4) == 1)
-        {
+        if (port_u32(&port, eax * 4, 0x5344a4) == 1) {
             TIMER(0x417260);
         }
         eax = port_u32(&port, 0, 0x532a6c);
-        if (port_u32(&port, eax * 4, 0x5344f0) == 1)
-        {
+        if (port_u32(&port, eax * 4, 0x5344f0) == 1) {
             TIMER(0x417290);
         }
         return port_return(&port, eax, edx);
     }
-    if (port_u32(&port, ebp, -0x14u) != 0)
-    {
+    if (port_u32(&port, ebp, -0x14u) != 0) {
         uint32_t step;
         ecx = port_u32(&port, 0, 0x558958);
-        if (ecx != 0)
-        {
+        if (ecx != 0) {
             ebx = 0x7d00;
             edx = 0x7d00;
-        }
-        else
-        {
+        } else {
             ebx = (uint32_t)(int32_t)(int16_t)port_u16(&port, 0, 0x558946);
             edx = (uint32_t)(int32_t)(int16_t)port_u16(&port, 0, 0x558944);
         }
-        if (CALL(0x4b66c0, cursor, edx) == 1 && edi == 1)
-        {
+        if (CALL(0x4b66c0, cursor, edx) == 1 && edi == 1) {
             step = 0xa;
             ecx = 0;
-        }
-        else
-        {
+        } else {
             ecx = (uint32_t)(int32_t)(int16_t)CALL(0x4b6590, cursor, edx);
             step = 2;
         }
         arg = step;
         CALL(0x4b65a0, cursor, port_u32(&port, ebp, -0x14u));
         ebx = (uint32_t)(int32_t)(int16_t)eax;
-        edx = (uint32_t)(int32_t)(int16_t)cursor_call(&port, &eax, &edx, 0x4ac980, cursor, edx, ebx,
-                                                      ecx, cursor, edi, ebp, &arg, 1);
+        edx = (uint32_t)(int32_t)(int16_t)cursor_call(&port, &eax, &edx, 0x4ac980, cursor, edx, ebx, ecx, cursor, edi,
+                                                      ebp, &arg, 1);
         CALL(0x4b6540, cursor, edx);
     }
-    if (CALL(0x476480, 0x54d640, 0x74) != 1)
-    {
+    if (CALL(0x476480, 0x54d640, 0x74) != 1) {
         return port_return(&port, eax, edx);
     }
     ecx = ebp - 0x1c;
@@ -155,33 +130,26 @@ uint32_t vertrix_port_menu_cursor_step_44a720(PORT_SIGNATURE)
     arg = ebp - 0x18;
     cursor_call(&port, &eax, &edx, 0x4764a0, 0x54d640, 0x74, ebx, ecx, cursor, edi, ebp, &arg, 1);
     ebx = (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0x1cu);
-    if (CALL(0x4b66c0, cursor, (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0x20u)) != 1)
-    {
+    if (CALL(0x4b66c0, cursor, (uint32_t)(int32_t)(int16_t)port_u16(&port, ebp, -0x20u)) != 1) {
         return port_return(&port, eax, edx);
     }
-    if (edi == 1)
-    {
+    if (edi == 1) {
         ecx = edi;
         port_set8(&port, cursor, 0x44, 0x10);
         CALL(0x4ac8f0, cursor, 0x44ab50);
         port_set32(&port, 0, 0x532a9c, ecx);
         return port_return(&port, eax, edx);
     }
-    if (eax == port_u32(&port, 0, 0x532a80) && CALL(0x418110, eax, edx) == 0)
-    {
+    if (eax == port_u32(&port, 0, 0x532a80) && CALL(0x418110, eax, edx) == 0) {
         TIMER(0x417260);
         TIMER(0x417290);
-    }
-    else
-    {
+    } else {
         eax = port_u32(&port, 0, 0x532a68);
-        if (port_u32(&port, eax * 4, 0x5344a4) == 1)
-        {
+        if (port_u32(&port, eax * 4, 0x5344a4) == 1) {
             TIMER(0x417260);
         }
         eax = port_u32(&port, 0, 0x532a6c);
-        if (port_u32(&port, eax * 4, 0x5344f0) == 1)
-        {
+        if (port_u32(&port, eax * 4, 0x5344f0) == 1) {
             TIMER(0x417290);
         }
     }

@@ -1,8 +1,7 @@
 #include "event_stack.h"
 #include "actor_storage.h"
 
-enum
-{
+enum {
     STACK_COUNT = 0x208,
     RECORD_SIZE = 0x34,
     /* Field offsets inside one record. */
@@ -36,8 +35,7 @@ static int record_fits(size_t size, uint32_t index)
 static int write_record(void *storage, size_t size, uint32_t index, const VertrixEventRecord *r)
 {
     size_t base = (size_t)index * RECORD_SIZE;
-    if (!record_fits(size, index))
-    {
+    if (!record_fits(size, index)) {
         return 0;
     }
     vertrix_actor_storage_write(storage, size, base + F_B01, 1, r->b01);
@@ -60,13 +58,11 @@ static int write_record(void *storage, size_t size, uint32_t index, const Vertri
 int vertrix_event_stack_push(void *storage, size_t size, const VertrixEventRecord *record)
 {
     uint32_t count;
-    if (!read_count(storage, size, &count) || count >= VERTRIX_EVENT_STACK_CAPACITY)
-    {
+    if (!read_count(storage, size, &count) || count >= VERTRIX_EVENT_STACK_CAPACITY) {
         return 0;
     }
     count++;
-    if (!record_fits(size, count))
-    {
+    if (!record_fits(size, count)) {
         return 0;
     }
     vertrix_actor_storage_write(storage, size, STACK_COUNT, 1, count);
@@ -76,8 +72,7 @@ int vertrix_event_stack_push(void *storage, size_t size, const VertrixEventRecor
 static void load_byte(const void *storage, size_t size, size_t offset, uint8_t *out)
 {
     uint32_t value;
-    if (out)
-    {
+    if (out) {
         vertrix_actor_storage_read(storage, size, offset, 1, &value);
         *out = (uint8_t)value;
     }
@@ -86,8 +81,7 @@ static void load_byte(const void *storage, size_t size, size_t offset, uint8_t *
 static void load_word(const void *storage, size_t size, size_t offset, uint16_t *out)
 {
     uint32_t value;
-    if (out)
-    {
+    if (out) {
         vertrix_actor_storage_read(storage, size, offset, 2, &value);
         *out = (uint16_t)value;
     }
@@ -95,8 +89,7 @@ static void load_word(const void *storage, size_t size, size_t offset, uint16_t 
 
 static void load_dword(const void *storage, size_t size, size_t offset, uint32_t *out)
 {
-    if (out)
-    {
+    if (out) {
         vertrix_actor_storage_read(storage, size, offset, 4, out);
     }
 }
@@ -104,8 +97,7 @@ static void load_dword(const void *storage, size_t size, size_t offset, uint32_t
 int vertrix_event_stack_pop(void *storage, size_t size, const VertrixEventPopRefs *refs)
 {
     uint32_t count;
-    if (!read_count(storage, size, &count) || count == 0 || !record_fits(size, count))
-    {
+    if (!read_count(storage, size, &count) || count == 0 || !record_fits(size, count)) {
         return 0;
     }
     size_t base = (size_t)count * RECORD_SIZE;
@@ -130,65 +122,50 @@ int vertrix_event_stack_pop(void *storage, size_t size, const VertrixEventPopRef
 int vertrix_event_stack_replace_top(void *storage, size_t size, const VertrixEventTopRefs *refs)
 {
     uint32_t count;
-    if (!read_count(storage, size, &count) || !record_fits(size, count))
-    {
+    if (!read_count(storage, size, &count) || !record_fits(size, count)) {
         return 0;
     }
     size_t base = (size_t)count * RECORD_SIZE;
-    if (refs->b00)
-    {
+    if (refs->b00) {
         vertrix_actor_storage_write(storage, size, base + F_B00, 1, *refs->b00);
     }
-    if (refs->b01)
-    {
+    if (refs->b01) {
         vertrix_actor_storage_write(storage, size, base + F_B01, 1, *refs->b01);
     }
-    if (refs->d04)
-    {
+    if (refs->d04) {
         vertrix_actor_storage_write(storage, size, base + F_D04, 4, *refs->d04);
     }
-    if (refs->b08)
-    {
+    if (refs->b08) {
         vertrix_actor_storage_write(storage, size, base + F_B08, 1, *refs->b08);
     }
-    if (refs->d0c)
-    {
+    if (refs->d0c) {
         vertrix_actor_storage_write(storage, size, base + F_D0C, 4, *refs->d0c);
     }
-    if (refs->d10)
-    {
+    if (refs->d10) {
         vertrix_actor_storage_write(storage, size, base + F_D10, 4, *refs->d10);
     }
-    if (refs->b14)
-    {
+    if (refs->b14) {
         vertrix_actor_storage_write(storage, size, base + F_B14, 1, *refs->b14);
     }
-    if (refs->d2c)
-    {
+    if (refs->d2c) {
         vertrix_actor_storage_write(storage, size, base + F_D2C, 4, *refs->d2c);
     }
-    if (refs->d18)
-    {
+    if (refs->d18) {
         vertrix_actor_storage_write(storage, size, base + F_D18, 4, *refs->d18);
     }
-    if (refs->d1c)
-    {
+    if (refs->d1c) {
         vertrix_actor_storage_write(storage, size, base + F_D1C, 4, *refs->d1c);
     }
-    if (refs->w20)
-    {
+    if (refs->w20) {
         vertrix_actor_storage_write(storage, size, base + F_W20, 2, *refs->w20);
     }
-    if (refs->w22)
-    {
+    if (refs->w22) {
         vertrix_actor_storage_write(storage, size, base + F_W22, 2, *refs->w22);
     }
-    if (refs->d24)
-    {
+    if (refs->d24) {
         vertrix_actor_storage_write(storage, size, base + F_D24, 4, *refs->d24);
     }
-    if (refs->d28)
-    {
+    if (refs->d28) {
         vertrix_actor_storage_write(storage, size, base + F_D28, 4, *refs->d28);
     }
     return 1;
@@ -197,8 +174,7 @@ int vertrix_event_stack_replace_top(void *storage, size_t size, const VertrixEve
 int vertrix_event_stack_empty(const void *storage, size_t size, uint32_t *empty)
 {
     uint32_t count;
-    if (!empty || !read_count(storage, size, &count))
-    {
+    if (!empty || !read_count(storage, size, &count)) {
         return 0;
     }
     *empty = count == 0;
@@ -210,10 +186,8 @@ int vertrix_event_key_index(void *event, size_t size, uint32_t key)
     static const uint8_t codes[] = {8, 0xf, 0x10, 0x18, 0x20};
     uint32_t index;
     uint8_t code = (uint8_t)key;
-    for (index = 0; index < sizeof(codes); ++index)
-    {
-        if (code == codes[index])
-        {
+    for (index = 0; index < sizeof(codes); ++index) {
+        if (code == codes[index]) {
             return vertrix_actor_storage_write(event, size, 0xd, 1, index);
         }
     }
@@ -229,15 +203,13 @@ int vertrix_event_scale_fields(void *event, size_t size)
     uint32_t diff;
     if (!vertrix_actor_storage_read(event, size, 4, 4, &base) ||
         !vertrix_actor_storage_read(event, size, 0xc, 1, &mult) ||
-        !vertrix_actor_storage_read(event, size, 0x14, 4, &limit))
-    {
+        !vertrix_actor_storage_read(event, size, 0x14, 4, &limit)) {
         return 0;
     }
     scaled = base * mult;
     diff = limit - scaled;
     if (!vertrix_actor_storage_write(event, size, 0x18, 4, diff) ||
-        !vertrix_actor_storage_write(event, size, 0x10, 4, diff != 0))
-    {
+        !vertrix_actor_storage_write(event, size, 0x10, 4, diff != 0)) {
         return 0;
     }
     return diff != 0;

@@ -16,6 +16,6 @@ int vertrix_piece_actor_layout(void *parent, size_t parent_size, uint16_t row_he
  * penultimate callback44c370 and final callback44c2b0. Counts0..7 supported;
  * counts0/1 require no resolver. Invalid storage/count/required resolution
  * preserves parent and children. Resolver keeps handles/storage stable. */
-int vertrix_piece_actor_cycle(void *parent, size_t parent_size,
-                              VertrixActorStorageMutableResolve resolve, void *context);
+int vertrix_piece_actor_cycle(void *parent, size_t parent_size, VertrixActorStorageMutableResolve resolve,
+                              void *context);
 #endif

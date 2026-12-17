@@ -12,8 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum
-{
+enum {
     DD_OK = 0,
     DDERR_INVALIDPARAMS = 0x80070057u,
     DDERR_OUTOFMEMORY = 0x8007000eu,
@@ -62,8 +61,7 @@ enum
     MODES = 9
 };
 
-typedef struct
-{
+typedef struct {
     uint32_t guest; /* the COM object: its vtable, then its index here + 1 */
     uint32_t refs;
     uint32_t pixels, width, height, pitch, bits;
@@ -75,8 +73,7 @@ typedef struct
     uint32_t clipper;
 } Surface;
 
-typedef struct
-{
+typedef struct {
     uint32_t guest;
     uint32_t refs;
     uint32_t entries[256]; /* 0x00RRGGBB */
@@ -98,13 +95,11 @@ static const uint32_t modes[MODES][3] = {{640, 480, 8},  {640, 480, 16},  {640, 
 
 static Surface *surface_of(uint32_t guest)
 {
-    if (guest < 0x10000u)
-    {
+    if (guest < 0x10000u) {
         return NULL;
     }
     const uint32_t index = v3_r32(guest + 4u);
-    if (index == 0 || index > SURFACES || surfaces[index - 1].guest != guest)
-    {
+    if (index == 0 || index > SURFACES || surfaces[index - 1].guest != guest) {
         return NULL;
     }
     return &surfaces[index - 1];
@@ -112,10 +107,8 @@ static Surface *surface_of(uint32_t guest)
 
 static Palette *palette_of(uint32_t guest)
 {
-    for (unsigned i = 0; i < sizeof palettes / sizeof palettes[0]; ++i)
-    {
-        if (palettes[i].guest == guest && guest)
-        {
+    for (unsigned i = 0; i < sizeof palettes / sizeof palettes[0]; ++i) {
+        if (palettes[i].guest == guest && guest) {
             return &palettes[i];
         }
     }
@@ -131,33 +124,28 @@ static uint32_t bytes_of(const Surface *s)
 
 static uint32_t get_pixel(const uint8_t *p, uint32_t bytes)
 {
-    switch (bytes)
-    {
-        case 1:
-            return p[0];
-        case 2:
-            return (uint32_t)p[0] | (uint32_t)p[1] << 8;
-        case 3:
-            return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16;
-        default:
-            return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 |
-                   (uint32_t)p[3] << 24;
+    switch (bytes) {
+    case 1:
+        return p[0];
+    case 2:
+        return (uint32_t)p[0] | (uint32_t)p[1] << 8;
+    case 3:
+        return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16;
+    default:
+        return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
     }
 }
 
 static void put_pixel(uint8_t *p, uint32_t bytes, uint32_t v)
 {
     p[0] = (uint8_t)v;
-    if (bytes > 1)
-    {
+    if (bytes > 1) {
         p[1] = (uint8_t)(v >> 8);
     }
-    if (bytes > 2)
-    {
+    if (bytes > 2) {
         p[2] = (uint8_t)(v >> 16);
     }
-    if (bytes > 3)
-    {
+    if (bytes > 3) {
         p[3] = (uint8_t)(v >> 24);
     }
 }
@@ -167,16 +155,14 @@ static uint8_t *row_of(const Surface *s, uint32_t y)
     return MEM(s->pixels + y * s->pitch);
 }
 
-typedef struct
-{
+typedef struct {
     int32_t left, top, right, bottom;
 } Rect;
 
 static Rect read_rect(uint32_t address, const Surface *s)
 {
     Rect r = {0, 0, (int32_t)s->width, (int32_t)s->height};
-    if (address)
-    {
+    if (address) {
         r.left = (int32_t)v3_r32(address);
         r.top = (int32_t)v3_r32(address + 4u);
         r.right = (int32_t)v3_r32(address + 8u);
@@ -192,16 +178,13 @@ static void fill(Surface *d, Rect r, uint32_t color)
     r.top = r.top < 0 ? 0 : r.top;
     r.right = r.right > (int32_t)d->width ? (int32_t)d->width : r.right;
     r.bottom = r.bottom > (int32_t)d->height ? (int32_t)d->height : r.bottom;
-    for (int32_t y = r.top; y < r.bottom; ++y)
-    {
+    for (int32_t y = r.top; y < r.bottom; ++y) {
         uint8_t *p = row_of(d, (uint32_t)y) + (uint32_t)r.left * bytes;
-        if (bytes == 1)
-        {
+        if (bytes == 1) {
             memset(p, (int)color, (size_t)(r.right - r.left));
             continue;
         }
-        for (int32_t x = r.left; x < r.right; ++x, p += bytes)
-        {
+        for (int32_t x = r.left; x < r.right; ++x, p += bytes) {
             put_pixel(p, bytes, color);
         }
     }
@@ -209,62 +192,52 @@ static void fill(Surface *d, Rect r, uint32_t color)
 
 /* Copy `sr` of `s` onto `dr` of `d`, scaled when the sizes differ, skipping source pixels in
  * [key_low, key_high] when `keyed`, mirrored by `mirror` (DDBLTFX_MIRROR*). Clipped to both. */
-static void copy(Surface *d, Rect dr, const Surface *s, Rect sr, int keyed, uint32_t key_low,
-                 uint32_t key_high, uint32_t mirror)
+static void copy(Surface *d, Rect dr, const Surface *s, Rect sr, int keyed, uint32_t key_low, uint32_t key_high,
+                 uint32_t mirror)
 {
     const int32_t dw = dr.right - dr.left, dh = dr.bottom - dr.top;
     const int32_t sw = sr.right - sr.left, sh = sr.bottom - sr.top;
     const uint32_t bytes = bytes_of(d);
-    if (dw <= 0 || dh <= 0 || sw <= 0 || sh <= 0 || bytes != bytes_of(s))
-    {
+    if (dw <= 0 || dh <= 0 || sw <= 0 || sh <= 0 || bytes != bytes_of(s)) {
         return;
     }
     const int same = dw == sw && dh == sh && !keyed && !mirror;
-    for (int32_t y = 0; y < dh; ++y)
-    {
+    for (int32_t y = 0; y < dh; ++y) {
         const int32_t ty = dr.top + y;
         int32_t fy = (int32_t)((int64_t)y * sh / dh);
-        if (mirror & DDBLTFX_MIRRORUPDOWN)
-        {
+        if (mirror & DDBLTFX_MIRRORUPDOWN) {
             fy = sh - 1 - fy;
         }
         fy += sr.top;
-        if (ty < 0 || ty >= (int32_t)d->height || fy < 0 || fy >= (int32_t)s->height)
-        {
+        if (ty < 0 || ty >= (int32_t)d->height || fy < 0 || fy >= (int32_t)s->height) {
             continue;
         }
         uint8_t *out = row_of(d, (uint32_t)ty);
         const uint8_t *in = row_of(s, (uint32_t)fy);
-        if (same)
-        {
+        if (same) {
             int32_t from = 0, to = dw;
             from = dr.left + from < 0 ? -dr.left : from;
             from = sr.left + from < 0 ? -sr.left : from;
             to = dr.left + to > (int32_t)d->width ? (int32_t)d->width - dr.left : to;
             to = sr.left + to > (int32_t)s->width ? (int32_t)s->width - sr.left : to;
-            if (from < to)
-            {
-                memmove(out + (uint32_t)(dr.left + from) * bytes,
-                        in + (uint32_t)(sr.left + from) * bytes, (size_t)(to - from) * bytes);
+            if (from < to) {
+                memmove(out + (uint32_t)(dr.left + from) * bytes, in + (uint32_t)(sr.left + from) * bytes,
+                        (size_t)(to - from) * bytes);
             }
             continue;
         }
-        for (int32_t x = 0; x < dw; ++x)
-        {
+        for (int32_t x = 0; x < dw; ++x) {
             const int32_t tx = dr.left + x;
             int32_t fx = (int32_t)((int64_t)x * sw / dw);
-            if (mirror & DDBLTFX_MIRRORLEFTRIGHT)
-            {
+            if (mirror & DDBLTFX_MIRRORLEFTRIGHT) {
                 fx = sw - 1 - fx;
             }
             fx += sr.left;
-            if (tx < 0 || tx >= (int32_t)d->width || fx < 0 || fx >= (int32_t)s->width)
-            {
+            if (tx < 0 || tx >= (int32_t)d->width || fx < 0 || fx >= (int32_t)s->width) {
                 continue;
             }
             const uint32_t v = get_pixel(in + (uint32_t)fx * bytes, bytes);
-            if (keyed && v >= key_low && v <= key_high)
-            {
+            if (keyed && v >= key_low && v <= key_high) {
                 continue;
             }
             put_pixel(out + (uint32_t)tx * bytes, bytes, v);
@@ -276,55 +249,47 @@ static void copy(Surface *d, Rect dr, const Surface *s, Rect sr, int keyed, uint
 
 static void show(Surface *s)
 {
-    if (!v3_platform->present || !s->pixels)
-    {
+    if (!v3_platform->present || !s->pixels) {
         return;
     }
     const uint32_t n = s->width * s->height;
-    if (n > frame_size)
-    {
+    if (n > frame_size) {
         frame = v3_grow(frame, n * sizeof *frame, "the DirectDraw frame");
         frame_size = n;
     }
     const Palette *pal = palette_of(s->palette);
     const uint32_t bytes = bytes_of(s);
-    for (uint32_t y = 0; y < s->height; ++y)
-    {
+    for (uint32_t y = 0; y < s->height; ++y) {
         const uint8_t *in = row_of(s, y);
         uint32_t *out = frame + y * s->width;
-        if (s->bits == 32)
-        {
+        if (s->bits == 32) {
             /* Little-endian x86 pixels: blue, green, red, unused. */
-            for (uint32_t x = 0; x < s->width; ++x, in += 4)
-            {
+            for (uint32_t x = 0; x < s->width; ++x, in += 4) {
                 out[x] = 0xff000000u | (uint32_t)in[2] << 16 | (uint32_t)in[1] << 8 | in[0];
             }
             continue;
         }
-        for (uint32_t x = 0; x < s->width; ++x, in += bytes)
-        {
+        for (uint32_t x = 0; x < s->width; ++x, in += bytes) {
             const uint32_t v = get_pixel(in, bytes);
             uint32_t rgb;
-            switch (s->bits)
-            {
-                case 8:
-                    rgb = pal ? pal->entries[v] : v * 0x010101u;
-                    break;
-                case 16:
-                    rgb = ((v >> 11) & 31u) * 255u / 31u << 16 |
-                          ((v >> 5) & 63u) * 255u / 63u << 8 | (v & 31u) * 255u / 31u;
-                    break;
-                default:
-                    rgb = v & 0xffffffu;
-                    break;
+            switch (s->bits) {
+            case 8:
+                rgb = pal ? pal->entries[v] : v * 0x010101u;
+                break;
+            case 16:
+                rgb =
+                    ((v >> 11) & 31u) * 255u / 31u << 16 | ((v >> 5) & 63u) * 255u / 63u << 8 | (v & 31u) * 255u / 31u;
+                break;
+            default:
+                rgb = v & 0xffffffu;
+                break;
             }
             out[x] = 0xff000000u | rgb;
         }
     }
     const V3Frame f = {s->width, s->height, frame};
     v3_platform->present(&f);
-    if (++flips % 300 == 0)
-    {
+    if (++flips % 300 == 0) {
         v3_log("ddraw: frame %u, heap %u KB", flips, v3_heap_used() >> 10);
     }
 }
@@ -333,26 +298,21 @@ static void show(Surface *s)
 
 static void write_format(uint32_t at, uint32_t bits)
 {
-    for (uint32_t i = 0; i < 32; i += 4)
-    {
+    for (uint32_t i = 0; i < 32; i += 4) {
         v3_w32(at + i, 0);
     }
     v3_w32(at, 32);
     v3_w32(at + 12u, bits);
-    if (bits == 8)
-    {
+    if (bits == 8) {
         v3_w32(at + 4u, DDPF_RGB | DDPF_PALETTEINDEXED8);
         return;
     }
     v3_w32(at + 4u, DDPF_RGB);
-    if (bits == 16)
-    {
+    if (bits == 16) {
         v3_w32(at + 16u, 0xf800u);
         v3_w32(at + 20u, 0x07e0u);
         v3_w32(at + 24u, 0x001fu);
-    }
-    else
-    {
+    } else {
         v3_w32(at + 16u, 0x00ff0000u);
         v3_w32(at + 20u, 0x0000ff00u);
         v3_w32(at + 24u, 0x000000ffu);
@@ -361,8 +321,7 @@ static void write_format(uint32_t at, uint32_t bits)
 
 static void write_mode(uint32_t desc, uint32_t width, uint32_t height, uint32_t bits)
 {
-    for (uint32_t i = 0; i < DESC_SIZE; i += 4)
-    {
+    for (uint32_t i = 0; i < DESC_SIZE; i += 4) {
         v3_w32(desc + i, 0);
     }
     v3_w32(desc, DESC_SIZE);
@@ -377,9 +336,8 @@ static void write_mode(uint32_t desc, uint32_t width, uint32_t height, uint32_t 
 static void write_desc(uint32_t desc, const Surface *s)
 {
     write_mode(desc, s->width, s->height, s->bits);
-    v3_w32(desc + 4u, DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH | DDSD_PITCH | DDSD_PIXELFORMAT |
-                          DDSD_LPSURFACE | (s->back ? DDSD_BACKBUFFERCOUNT : 0) |
-                          (s->keyed ? DDSD_CKSRCBLT : 0));
+    v3_w32(desc + 4u, DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH | DDSD_PITCH | DDSD_PIXELFORMAT | DDSD_LPSURFACE |
+                          (s->back ? DDSD_BACKBUFFERCOUNT : 0) | (s->keyed ? DDSD_CKSRCBLT : 0));
     v3_w32(desc + 16u, s->pitch);
     v3_w32(desc + 20u, s->back ? 1u : 0u);
     v3_w32(desc + 24u, 0);
@@ -393,25 +351,20 @@ static void write_desc(uint32_t desc, const Surface *s)
 
 static Surface *surface_new(uint32_t width, uint32_t height, uint32_t bits, uint32_t caps)
 {
-    for (unsigned i = 0; i < SURFACES; ++i)
-    {
+    for (unsigned i = 0; i < SURFACES; ++i) {
         Surface *s = &surfaces[i];
-        if (s->guest)
-        {
+        if (s->guest) {
             continue;
         }
         const uint32_t pitch = (width * (bits == 24 ? 3u : bits / 8u) + 3u) & ~3u;
         const uint32_t pixels = v3_alloc_aligned(pitch * height, 32);
         const uint32_t guest = v3_alloc(8);
-        if (!pixels || !guest)
-        {
+        if (!pixels || !guest) {
             v3_log("ddraw: no memory for a %ux%u surface", width, height);
-            if (pixels)
-            {
+            if (pixels) {
                 v3_free(pixels);
             }
-            if (guest)
-            {
+            if (guest) {
                 v3_free(guest);
             }
             return NULL;
@@ -436,16 +389,13 @@ static Surface *surface_new(uint32_t width, uint32_t height, uint32_t bits, uint
 
 static void surface_free(Surface *s)
 {
-    if (s->back)
-    {
+    if (s->back) {
         Surface *b = surface_of(s->back);
-        if (b)
-        {
+        if (b) {
             surface_free(b);
         }
     }
-    if (s->guest == primary)
-    {
+    if (s->guest == primary) {
         primary = 0;
     }
     v3_free(s->pixels);
@@ -477,13 +427,11 @@ static void AddRef(Cpu *c)
 static void Release(Cpu *c)
 {
     Surface *s = surface_of(ARG(0));
-    if (!s)
-    {
+    if (!s) {
         STDCALL_RETURN(1, 0);
     }
     const uint32_t refs = --s->refs;
-    if (refs == 0)
-    {
+    if (refs == 0) {
         surface_free(s);
     }
     STDCALL_RETURN(1, refs);
@@ -508,8 +456,7 @@ static void Ok3(Cpu *c)
 
 static void DD_CreateClipper(Cpu *c)
 {
-    if (!vtable_clipper)
-    {
+    if (!vtable_clipper) {
         v3_fatal("no clipper vtable");
     }
     const uint32_t clipper = v3_system_alloc(8);
@@ -521,19 +468,16 @@ static void DD_CreateClipper(Cpu *c)
 static void DD_CreatePalette(Cpu *c)
 {
     const uint32_t flags = ARG(1), entries = ARG(2), out = ARG(3);
-    for (unsigned i = 0; i < sizeof palettes / sizeof palettes[0]; ++i)
-    {
+    for (unsigned i = 0; i < sizeof palettes / sizeof palettes[0]; ++i) {
         Palette *p = &palettes[i];
-        if (p->guest)
-        {
+        if (p->guest) {
             continue;
         }
         p->guest = v3_system_alloc(8);
         p->refs = 1;
         v3_w32(p->guest, vtable_palette);
         const unsigned n = (flags & 0x4u) ? 256u : 16u; /* DDPCAPS_8BIT */
-        for (unsigned k = 0; k < n && entries; ++k)
-        {
+        for (unsigned k = 0; k < n && entries; ++k) {
             const uint32_t e = v3_r32(entries + 4u * k); /* PALETTEENTRY: r, g, b, flags */
             p->entries[k] = (e & 0xffu) << 16 | (e & 0xff00u) | (e >> 16 & 0xffu);
         }
@@ -551,33 +495,27 @@ static void DD_CreateSurface(Cpu *c)
     uint32_t width = (flags & DDSD_WIDTH) ? v3_r32(desc + 12u) : display_width;
     uint32_t height = (flags & DDSD_HEIGHT) ? v3_r32(desc + 8u) : display_height;
     uint32_t bits = (flags & DDSD_PIXELFORMAT) ? v3_r32(desc + 84u) : display_bits;
-    if (caps & DDSCAPS_PRIMARYSURFACE)
-    {
+    if (caps & DDSCAPS_PRIMARYSURFACE) {
         width = display_width;
         height = display_height;
         bits = display_bits;
     }
-    if (bits != 8 && bits != 16 && bits != 24 && bits != 32)
-    {
+    if (bits != 8 && bits != 16 && bits != 24 && bits != 32) {
         bits = display_bits;
     }
     Surface *s = surface_new(width, height, bits, caps | DDSCAPS_VIDEOMEMORY | DDSCAPS_LOCALVIDMEM);
-    if (!s)
-    {
+    if (!s) {
         v3_w32(out, 0);
         STDCALL_RETURN(4, DDERR_OUTOFMEMORY);
     }
-    if (caps & DDSCAPS_PRIMARYSURFACE)
-    {
+    if (caps & DDSCAPS_PRIMARYSURFACE) {
         primary = s->guest;
         s->caps |= DDSCAPS_VISIBLE | DDSCAPS_FRONTBUFFER;
-        if ((flags & DDSD_BACKBUFFERCOUNT) && v3_r32(desc + 20u))
-        {
+        if ((flags & DDSD_BACKBUFFERCOUNT) && v3_r32(desc + 20u)) {
             Surface *b = surface_new(width, height, bits,
-                                     DDSCAPS_BACKBUFFER | DDSCAPS_FLIP | DDSCAPS_COMPLEX |
-                                         DDSCAPS_VIDEOMEMORY | DDSCAPS_LOCALVIDMEM);
-            if (!b)
-            {
+                                     DDSCAPS_BACKBUFFER | DDSCAPS_FLIP | DDSCAPS_COMPLEX | DDSCAPS_VIDEOMEMORY |
+                                         DDSCAPS_LOCALVIDMEM);
+            if (!b) {
                 surface_free(s);
                 v3_w32(out, 0);
                 STDCALL_RETURN(4, DDERR_OUTOFMEMORY);
@@ -585,8 +523,7 @@ static void DD_CreateSurface(Cpu *c)
             s->back = b->guest;
         }
     }
-    if (flags & DDSD_CKSRCBLT)
-    {
+    if (flags & DDSD_CKSRCBLT) {
         s->keyed = 1;
         s->key_low = v3_r32(desc + 64u);
         s->key_high = v3_r32(desc + 68u);
@@ -601,12 +538,10 @@ static void DD_EnumDisplayModes(Cpu *c)
 {
     const uint32_t context = ARG(3), callback = ARG(4);
     static uint32_t desc;
-    if (!desc)
-    {
+    if (!desc) {
         desc = v3_system_alloc(DESC_SIZE);
     }
-    for (unsigned i = 0; i < MODES; ++i)
-    {
+    for (unsigned i = 0; i < MODES; ++i) {
         write_mode(desc, modes[i][0], modes[i][1], modes[i][2]);
         const uint32_t arguments[2] = {desc, context};
         if (v3_call_guest(c, callback, 2, arguments, 0) == 0) /* DDENUMRET_CANCEL */
@@ -619,17 +554,14 @@ static void DD_EnumDisplayModes(Cpu *c)
 
 static void DD_GetCaps(Cpu *c)
 {
-    for (unsigned k = 0; k < 2; ++k)
-    {
+    for (unsigned k = 0; k < 2; ++k) {
         const uint32_t caps = ARG(1 + k);
-        if (!caps)
-        {
+        if (!caps) {
             continue;
         }
         uint32_t size = v3_r32(caps);
         size = size && size <= 0x200u ? size : 380u;
-        for (uint32_t i = 4; i + 4 <= size; i += 4)
-        {
+        for (uint32_t i = 4; i + 4 <= size; i += 4) {
             v3_w32(caps + i, 0);
         }
         /* DDCAPS_BLT, BLTCOLORFILL, BLTSTRETCH, COLORKEY, PALETTE */
@@ -665,12 +597,10 @@ static void DD_SetCooperativeLevel(Cpu *c)
 
 static void DD_GetAvailableVidMem(Cpu *c)
 {
-    if (ARG(2))
-    {
+    if (ARG(2)) {
         v3_w32(ARG(2), 32u << 20);
     }
-    if (ARG(3))
-    {
+    if (ARG(3)) {
         v3_w32(ARG(3), 28u << 20);
     }
     STDCALL_RETURN(4, DD_OK);
@@ -702,8 +632,7 @@ static void DD_GetFourCCCodes(Cpu *c)
 
 static void DD_GetDeviceIdentifier(Cpu *c)
 {
-    for (uint32_t i = 0; i < 1072; i += 4)
-    {
+    for (uint32_t i = 0; i < 1072; i += 4) {
         v3_w32(ARG(1) + i, 0);
     }
     v3_write_string(ARG(1), "display", 512);
@@ -729,27 +658,20 @@ static void S_Blt(Cpu *c)
     Surface *d = surface_of(ARG(0));
     Surface *s = surface_of(ARG(2));
     const uint32_t flags = ARG(4), fx = ARG(5);
-    if (!d)
-    {
+    if (!d) {
         STDCALL_RETURN(6, DDERR_INVALIDPARAMS);
     }
     const Rect dr = read_rect(ARG(1), d);
-    if (flags & DDBLT_COLORFILL)
-    {
+    if (flags & DDBLT_COLORFILL) {
         fill(d, dr, fx ? v3_r32(fx + 80u) : 0);
-    }
-    else if (s)
-    {
+    } else if (s) {
         int keyed = 0;
         uint32_t low = 0, high = 0;
-        if ((flags & DDBLT_KEYSRCOVERRIDE) && fx)
-        {
+        if ((flags & DDBLT_KEYSRCOVERRIDE) && fx) {
             keyed = 1;
             low = v3_r32(fx + 92u);
             high = v3_r32(fx + 96u);
-        }
-        else if ((flags & DDBLT_KEYSRC) && s->keyed)
-        {
+        } else if ((flags & DDBLT_KEYSRC) && s->keyed) {
             keyed = 1;
             low = s->key_low;
             high = s->key_high;
@@ -757,8 +679,7 @@ static void S_Blt(Cpu *c)
         const uint32_t mirror = (flags & DDBLT_DDFX) && fx ? v3_r32(fx + 4u) : 0;
         copy(d, dr, s, read_rect(ARG(3), s), keyed, low, high, mirror);
     }
-    if (d->guest == primary)
-    {
+    if (d->guest == primary) {
         show(d);
     }
     STDCALL_RETURN(6, DD_OK);
@@ -769,8 +690,7 @@ static void S_BltFast(Cpu *c)
     Surface *d = surface_of(ARG(0));
     Surface *s = surface_of(ARG(3));
     const uint32_t trans = ARG(5);
-    if (!d || !s)
-    {
+    if (!d || !s) {
         STDCALL_RETURN(6, DDERR_INVALIDPARAMS);
     }
     const Rect sr = read_rect(ARG(4), s);
@@ -778,8 +698,7 @@ static void S_BltFast(Cpu *c)
     const Rect dr = {x, y, x + sr.right - sr.left, y + sr.bottom - sr.top};
     const int keyed = (trans & DDBLTFAST_SRCCOLORKEY) && s->keyed;
     copy(d, dr, s, sr, keyed, s->key_low, s->key_high, 0);
-    if (d->guest == primary)
-    {
+    if (d->guest == primary) {
         show(d);
     }
     STDCALL_RETURN(6, DD_OK);
@@ -789,8 +708,7 @@ static void S_Flip(Cpu *c)
 {
     Surface *s = surface_of(ARG(0));
     Surface *b = s ? surface_of(s->back) : NULL;
-    if (s && b)
-    {
+    if (s && b) {
         /* The back buffer's pixels become the front's; the back keeps them (as a blitting flip
          * leaves them), which the game cannot tell from a swap that it redraws over. */
         memcpy(MEM(s->pixels), MEM(b->pixels), s->pitch * s->height);
@@ -802,8 +720,7 @@ static void S_Flip(Cpu *c)
 static void S_GetAttachedSurface(Cpu *c)
 {
     Surface *s = surface_of(ARG(0));
-    if (!s || !s->back)
-    {
+    if (!s || !s->back) {
         v3_w32(ARG(2), 0);
         STDCALL_RETURN(3, DDERR_NOTFOUND);
     }
@@ -815,8 +732,7 @@ static void S_GetAttachedSurface(Cpu *c)
 static void S_GetCaps(Cpu *c)
 {
     Surface *s = surface_of(ARG(0));
-    for (uint32_t i = 0; i < 16; i += 4)
-    {
+    for (uint32_t i = 0; i < 16; i += 4) {
         v3_w32(ARG(1) + i, 0);
     }
     v3_w32(ARG(1), s ? s->caps : 0);
@@ -826,8 +742,7 @@ static void S_GetCaps(Cpu *c)
 static void S_GetColorKey(Cpu *c)
 {
     Surface *s = surface_of(ARG(0));
-    if (!s || !s->keyed)
-    {
+    if (!s || !s->keyed) {
         STDCALL_RETURN(3, 0x887600d7u); /* DDERR_NOCOLORKEY */
     }
     v3_w32(ARG(2), s->key_low);
@@ -839,11 +754,9 @@ static void S_SetColorKey(Cpu *c)
 {
     Surface *s = surface_of(ARG(0));
     const uint32_t flags = ARG(1), key = ARG(2);
-    if (s && (flags & DDCKEY_SRCBLT))
-    {
+    if (s && (flags & DDCKEY_SRCBLT)) {
         s->keyed = key != 0;
-        if (key)
-        {
+        if (key) {
             s->key_low = v3_r32(key);
             s->key_high = (flags & DDCKEY_COLORSPACE) ? v3_r32(key + 4u) : s->key_low;
         }
@@ -861,8 +774,7 @@ static void S_GetPixelFormat(Cpu *c)
 static void S_GetSurfaceDesc(Cpu *c)
 {
     Surface *s = surface_of(ARG(0));
-    if (!s)
-    {
+    if (!s) {
         STDCALL_RETURN(2, DDERR_INVALIDPARAMS);
     }
     write_desc(ARG(1), s);
@@ -872,16 +784,13 @@ static void S_GetSurfaceDesc(Cpu *c)
 static void S_Lock(Cpu *c)
 {
     Surface *s = surface_of(ARG(0));
-    if (!s)
-    {
+    if (!s) {
         STDCALL_RETURN(5, DDERR_INVALIDPARAMS);
     }
     write_desc(ARG(2), s);
-    if (ARG(1))
-    {
+    if (ARG(1)) {
         const Rect r = read_rect(ARG(1), s);
-        v3_w32(ARG(2) + 36u,
-               s->pixels + (uint32_t)r.top * s->pitch + (uint32_t)r.left * bytes_of(s));
+        v3_w32(ARG(2) + 36u, s->pixels + (uint32_t)r.top * s->pitch + (uint32_t)r.left * bytes_of(s));
     }
     STDCALL_RETURN(5, DD_OK);
 }
@@ -911,8 +820,7 @@ static void S_GetFlipStatus(Cpu *c)
 static void S_SetPalette(Cpu *c)
 {
     Surface *s = surface_of(ARG(0));
-    if (s)
-    {
+    if (s) {
         s->palette = ARG(1);
     }
     STDCALL_RETURN(2, DD_OK);
@@ -928,8 +836,7 @@ static void S_GetPalette(Cpu *c)
 static void S_SetClipper(Cpu *c)
 {
     Surface *s = surface_of(ARG(0));
-    if (s)
-    {
+    if (s) {
         s->clipper = ARG(1);
     }
     STDCALL_RETURN(2, DD_OK);
@@ -976,8 +883,7 @@ static void P_GetEntries(Cpu *c)
 {
     Palette *p = palette_of(ARG(0));
     const uint32_t base = ARG(2), count = ARG(3), out = ARG(4);
-    for (uint32_t i = 0; p && i < count && base + i < 256; ++i)
-    {
+    for (uint32_t i = 0; p && i < count && base + i < 256; ++i) {
         const uint32_t e = p->entries[base + i];
         v3_w32(out + 4u * i, (e >> 16 & 0xffu) | (e & 0xff00u) | (e & 0xffu) << 16);
     }
@@ -988,8 +894,7 @@ static void P_SetEntries(Cpu *c)
 {
     Palette *p = palette_of(ARG(0));
     const uint32_t base = ARG(2), count = ARG(3), in = ARG(4);
-    for (uint32_t i = 0; p && i < count && base + i < 256; ++i)
-    {
+    for (uint32_t i = 0; p && i < count && base + i < 256; ++i) {
         const uint32_t e = v3_r32(in + 4u * i);
         p->entries[base + i] = (e & 0xffu) << 16 | (e & 0xff00u) | (e >> 16 & 0xffu);
     }
@@ -1004,8 +909,7 @@ static void P_Release(Cpu *c)
 
 /* --- creation ------------------------------------------------------------------------------- */
 
-typedef struct
-{
+typedef struct {
     unsigned slot;
     const char *name;
     V3Code code;
@@ -1014,14 +918,11 @@ typedef struct
 static uint32_t make_vtable(const char *interface, unsigned slots, const Method *methods)
 {
     const uint32_t table = v3_system_alloc(4 * slots);
-    for (unsigned i = 0; i < slots; ++i)
-    {
+    for (unsigned i = 0; i < slots; ++i) {
         V3Code code = unimplemented;
         const char *name = "?";
-        for (const Method *m = methods; m->name; ++m)
-        {
-            if (m->slot == i)
-            {
+        for (const Method *m = methods; m->name; ++m) {
+            if (m->slot == i) {
                 code = m->code;
                 name = m->name;
             }
@@ -1114,8 +1015,7 @@ static void make_vtables(void)
 /* DirectDrawCreateEx(guid, out, iid, outer) */
 static void DirectDrawCreateEx(Cpu *c)
 {
-    if (!vtable_draw)
-    {
+    if (!vtable_draw) {
         make_vtables();
         draw_object = v3_system_alloc(8);
         v3_w32(draw_object, vtable_draw);

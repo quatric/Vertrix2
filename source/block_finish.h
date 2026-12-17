@@ -2,8 +2,7 @@
 #define VERTRIX_BLOCK_FINISH_H
 #include "block_update.h"
 
-typedef struct
-{
+typedef struct {
     VertrixTimer timer;
     uint8_t amount, amount_target;
     int16_t amount_step;
@@ -17,7 +16,6 @@ typedef struct
  * 0x44d560 selects normal after both reach zero. 0x44d6d0 sets amount 80
  * each update and selects 0x44d760 when mode reaches 16.
  * Invalid input preserves outputs. */
-int vertrix_block_finish_update(VertrixAnimation *animation, const uint32_t *frames,
-                                size_t frame_storage, uint32_t elapsed, uint32_t *descriptor,
-                                VertrixBlockFinish *finish);
+int vertrix_block_finish_update(VertrixAnimation *animation, const uint32_t *frames, size_t frame_storage,
+                                uint32_t elapsed, uint32_t *descriptor, VertrixBlockFinish *finish);
 #endif

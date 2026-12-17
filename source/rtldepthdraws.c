@@ -1,7 +1,6 @@
 #include "rtldepthdraws.h"
 
-enum
-{
+enum {
     /* The list: the items (+4) and their count (+8, a word). An item's depth is the word at +0x16,
      * its method table at +0x158, and its draw method at slot +8. */
     LIST_ITEMS = 4,
@@ -43,11 +42,9 @@ uint32_t vertrix_port_depth_ordered_draw_4b6240(PORT_SIGNATURE)
     const uint32_t handed = entry->edx;
     uint32_t eax = port_u32(&port, list, LIST_COUNT);
     port_set16(&port, COUNT, 0, eax);
-    if ((uint16_t)eax != 0)
-    {
+    if ((uint16_t)eax != 0) {
         uint32_t i = 0;
-        do
-        {
+        do {
             const uint32_t item = port_u32(&port, port_u32(&port, list, LIST_ITEMS), i * 4);
             port_set32(&port, ITEMS + i * 4, 0, item);
             port_set32(&port, LAST, 0, item);
@@ -57,46 +54,38 @@ uint32_t vertrix_port_depth_ordered_draw_4b6240(PORT_SIGNATURE)
         } while (i < count_of(&port) && !port.env.failed);
     }
     uint32_t index = 0;
-    while (!port.env.failed)
-    {
+    while (!port.env.failed) {
         uint16_t minimum = DRAWN;
         index = 0;
-        if (count_of(&port) != 0)
-        {
-            do
-            {
+        if (count_of(&port) != 0) {
+            do {
                 eax = index * 2;
                 const uint16_t depth = port_u16(&port, DEPTHS + index * 2, 0);
-                if ((int16_t)depth < (int16_t)minimum)
-                {
+                if ((int16_t)depth < (int16_t)minimum) {
                     minimum = depth;
                 }
                 index = (index + 1) & 0xffff;
             } while (index < count_of(&port) && !port.env.failed);
         }
-        if (minimum == DRAWN)
-        {
+        if (minimum == DRAWN) {
             port_set16(&port, MINIMUM, 0, minimum);
             port_set16(&port, INDEX, 0, index);
             break;
         }
         index = 0;
-        if (count_of(&port) == 0)
-        {
+        if (count_of(&port) == 0) {
             continue;
         }
-        do
-        {
+        do {
             eax = index;
             const uint16_t depth = port_u16(&port, DEPTHS + index * 2, 0);
             port_set16(&port, MINIMUM, 0, minimum);
-            if (depth == minimum)
-            {
+            if (depth == minimum) {
                 const uint32_t item = port_u32(&port, ITEMS + index * 4, 0);
                 const uint32_t methods = port_u32(&port, item, ITEM_METHODS);
                 port_set16(&port, INDEX, 0, index);
-                port_call_with(&port, port_u32(&port, methods, METHOD_DRAW), item, handed, index,
-                               handed, methods, minimum, entry->ebp);
+                port_call_with(&port, port_u32(&port, methods, METHOD_DRAW), item, handed, index, handed, methods,
+                               minimum, entry->ebp);
                 index = port_u16(&port, INDEX, 0);
                 eax = index;
                 port_set16(&port, DEPTHS + index * 2, 0, DRAWN);

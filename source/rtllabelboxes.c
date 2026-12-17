@@ -2,9 +2,8 @@
 
 /* Framed text labels. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -23,10 +22,7 @@ static uint32_t sign16(uint32_t value)
  * the second value and 1). eax the box sprite. */
 uint32_t vertrix_port_label_frame_45fb00(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x34
-    };
+    enum { BELOW = 0x34 };
     Port port;
     uint8_t stack[BELOW + 8 + 5 * 4];
     uint32_t ebp = entry->esp - 4;
@@ -58,8 +54,7 @@ uint32_t vertrix_port_label_frame_45fb00(PORT_SIGNATURE)
     ecx = port_u32(&port, ebp, -0xcu) - 4;
     port_set32(&port, ebp, -0x10u, ebx);
     port_set32(&port, ebp, -0xcu, ecx);
-    if (eax != 0)
-    {
+    if (eax != 0) {
         esi = 1;
         port_set32(&port, ebp, -0x1cu, eax);
         port_set32(&port, ebp, -0x24u, 1);
@@ -80,8 +75,7 @@ uint32_t vertrix_port_label_frame_45fb00(PORT_SIGNATURE)
     port_set8(&port, box, 0x110, 0);
     port_set8(&port, box, 0x94, 1);
     eax = CALL(0x4ca000, 0x180, vertrix_lift_edx);
-    if (eax != 0)
-    {
+    if (eax != 0) {
         ecx = 3;
         port_set32(&port, ebp, -0x1cu, eax);
         ebx = 0;
@@ -94,15 +88,14 @@ uint32_t vertrix_port_label_frame_45fb00(PORT_SIGNATURE)
     call_frame(&port, 0x4adf20, sprite, 0, 0, 0, esi, edi, ebp, zeros, 5);
     ebx = (uint32_t)(int32_t)(int8_t)port_u8(&port, ebp, 0x14);
     ecx = 0;
-    call_frame(&port, 0x4b65d0, sprite, port_u32(&port, ebp, 0x10), ebx, 0, esi, edi, ebp, zeros,
-               3);
+    call_frame(&port, 0x4b65d0, sprite, port_u32(&port, ebp, 0x10), ebx, 0, esi, edi, ebp, zeros, 3);
     edi = port_u32(&port, ebp, 0xc);
     CALL(0x4ac7b0, sprite, 2);
     port_set8(&port, sprite, 0x44, port_u8(&port, ebp, 0x18));
     {
         uint32_t args[2] = {edi, 1};
-        call_frame(&port, 0x4b3210, port_u32(&port, ebp, -0x18u), sprite, port_u16(&port, ebp, 8),
-                   0, esi, edi, ebp, args, 2);
+        call_frame(&port, 0x4b3210, port_u32(&port, ebp, -0x18u), sprite, port_u16(&port, ebp, 8), 0, esi, edi, ebp,
+                   args, 2);
     }
 #undef CALL
     port.env.chain = port_u32(&port, record, 0);

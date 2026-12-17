@@ -17,8 +17,8 @@ static inline uint16_t vertrix_guest_get16(const uint8_t *base, size_t offset)
 
 static inline uint32_t vertrix_guest_get32(const uint8_t *base, size_t offset)
 {
-    return (uint32_t)base[offset] | ((uint32_t)base[offset + 1] << 8) |
-           ((uint32_t)base[offset + 2] << 16) | ((uint32_t)base[offset + 3] << 24);
+    return (uint32_t)base[offset] | ((uint32_t)base[offset + 1] << 8) | ((uint32_t)base[offset + 2] << 16) |
+           ((uint32_t)base[offset + 3] << 24);
 }
 
 static inline void vertrix_guest_set8(uint8_t *base, size_t offset, uint8_t value)

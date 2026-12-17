@@ -8,8 +8,7 @@
 
 #include <string.h>
 
-typedef struct
-{
+typedef struct {
     V3Renderer base;
     uint32_t width, height;
     uint32_t *color;
@@ -22,8 +21,7 @@ typedef struct
 static void soft_begin(V3Renderer *r, uint32_t width, uint32_t height)
 {
     Soft *s = (Soft *)r;
-    if (s->width != width || s->height != height)
-    {
+    if (s->width != width || s->height != height) {
         free(s->color);
         free(s->depth);
         free(s->stencil);
@@ -35,26 +33,19 @@ static void soft_begin(V3Renderer *r, uint32_t width, uint32_t height)
     }
 }
 
-static void soft_clear(V3Renderer *r, const V3RenderState *st, uint32_t flags, uint32_t color,
-                       float z, uint32_t stencil)
+static void soft_clear(V3Renderer *r, const V3RenderState *st, uint32_t flags, uint32_t color, float z,
+                       uint32_t stencil)
 {
     Soft *s = (Soft *)r;
     const uint32_t x0 = st->viewport.x, y0 = st->viewport.y;
     uint32_t x1 = x0 + st->viewport.width, y1 = y0 + st->viewport.height;
-    if (x1 > s->width)
-        x1 = s->width;
-    if (y1 > s->height)
-        y1 = s->height;
-    for (uint32_t y = y0; y < y1; ++y)
-    {
-        for (uint32_t x = x0; x < x1; ++x)
-        {
-            if (flags & 1)
-                s->color[y * s->width + x] = color;
-            if (flags & 2)
-                s->depth[y * s->width + x] = z;
-            if (flags & 4)
-                s->stencil[y * s->width + x] = (uint8_t)stencil;
+    if (x1 > s->width) x1 = s->width;
+    if (y1 > s->height) y1 = s->height;
+    for (uint32_t y = y0; y < y1; ++y) {
+        for (uint32_t x = x0; x < x1; ++x) {
+            if (flags & 1) s->color[y * s->width + x] = color;
+            if (flags & 2) s->depth[y * s->width + x] = z;
+            if (flags & 4) s->stencil[y * s->width + x] = (uint8_t)stencil;
         }
     }
 }
@@ -63,8 +54,7 @@ static void soft_clear(V3Renderer *r, const V3RenderState *st, uint32_t flags, u
 
 static int compare(uint32_t func, float a, float b)
 {
-    switch (func)
-    {
+    switch (func) {
     case 1:
         return 0;
     case 2:
@@ -86,22 +76,19 @@ static int compare(uint32_t func, float a, float b)
 
 static int wrap(int i, int n, uint32_t mode)
 {
-    switch (mode)
-    {
+    switch (mode) {
     case 2: /* mirror */
     {
         const int period = 2 * n;
         int m = i % period;
-        if (m < 0)
-            m += period;
+        if (m < 0) m += period;
         return m < n ? m : period - 1 - m;
     }
     case 3: /* clamp */
     case 4: /* border (as clamp) */
     case 5:
         return i < 0 ? 0 : i >= n ? n - 1 : i;
-    default:
-    {
+    default: {
         int m = i % n;
         return m < 0 ? m + n : m;
     }
@@ -113,8 +100,7 @@ static void sample(const V3Texture *t, const uint32_t *sampler, float u, float v
     const int w = (int)t->width, h = (int)t->height;
     const uint32_t au = sampler[1], av = sampler[2];
     const int linear = sampler[5] >= 2 || sampler[6] >= 2;
-    if (!linear)
-    {
+    if (!linear) {
         const int x = wrap((int)floorf(u * (float)w), w, au);
         const int y = wrap((int)floorf(v * (float)h), h, av);
         unpack(v3_texel(t, (uint32_t)x, (uint32_t)y), out);
@@ -128,8 +114,7 @@ static void sample(const V3Texture *t, const uint32_t *sampler, float u, float v
     unpack(v3_texel(t, (uint32_t)wrap(x0 + 1, w, au), (uint32_t)wrap(y0, h, av)), c10);
     unpack(v3_texel(t, (uint32_t)wrap(x0, w, au), (uint32_t)wrap(y0 + 1, h, av)), c01);
     unpack(v3_texel(t, (uint32_t)wrap(x0 + 1, w, au), (uint32_t)wrap(y0 + 1, h, av)), c11);
-    for (unsigned k = 0; k < 4; ++k)
-    {
+    for (unsigned k = 0; k < 4; ++k) {
         const float top = c00[k] + (c10[k] - c00[k]) * ax;
         const float bottom = c01[k] + (c11[k] - c01[k]) * ax;
         out[k] = top + (bottom - top) * ay;
@@ -140,8 +125,7 @@ static void argument(uint32_t arg, const float *diffuse, const float *current, c
                      const float *factor, const float *specular, const float *temp, float *out)
 {
     const float *src;
-    switch (arg & 7)
-    {
+    switch (arg & 7) {
     case 0:
         src = diffuse;
         break;
@@ -164,8 +148,7 @@ static void argument(uint32_t arg, const float *diffuse, const float *current, c
         src = factor;
         break;
     }
-    for (unsigned k = 0; k < 4; ++k)
-    {
+    for (unsigned k = 0; k < 4; ++k) {
         out[k] = src[k];
     }
     if (arg & 0x20) /* ALPHAREPLICATE */
@@ -174,18 +157,16 @@ static void argument(uint32_t arg, const float *diffuse, const float *current, c
     }
     if (arg & 0x10) /* COMPLEMENT */
     {
-        for (unsigned k = 0; k < 4; ++k)
-        {
+        for (unsigned k = 0; k < 4; ++k) {
             out[k] = 1.0f - out[k];
         }
     }
 }
 
-static float op(uint32_t operation, unsigned k, const float *a1, const float *a2, const float *a0,
-                const float *diffuse, const float *texture, const float *factor, const float *current)
+static float op(uint32_t operation, unsigned k, const float *a1, const float *a2, const float *a0, const float *diffuse,
+                const float *texture, const float *factor, const float *current)
 {
-    switch (operation)
-    {
+    switch (operation) {
     case 2:
         return a1[k];
     case 3:
@@ -224,8 +205,7 @@ static float op(uint32_t operation, unsigned k, const float *a1, const float *a2
         return k < 3 ? (1.0f - a1[3]) * a2[k] + a1[k] : a1[k];
     case 21:
         return k < 3 ? (1.0f - a1[k]) * a2[k] + a1[3] : a1[k];
-    case 24:
-    {
+    case 24: {
         const float d = 4.0f * ((a1[0] - 0.5f) * (a2[0] - 0.5f) + (a1[1] - 0.5f) * (a2[1] - 0.5f) +
                                 (a1[2] - 0.5f) * (a2[2] - 0.5f));
         return d;
@@ -241,10 +221,8 @@ static float op(uint32_t operation, unsigned k, const float *a1, const float *a2
 
 static void blend_factor(uint32_t f, const float *src, const float *dst, float *out)
 {
-    for (unsigned k = 0; k < 4; ++k)
-    {
-        switch (f)
-        {
+    for (unsigned k = 0; k < 4; ++k) {
+        switch (f) {
         case 1:
             out[k] = 0.0f;
             break;
@@ -275,8 +253,7 @@ static void blend_factor(uint32_t f, const float *src, const float *dst, float *
         case 10:
             out[k] = 1.0f - dst[k];
             break;
-        case 11:
-        {
+        case 11: {
             const float a = src[3] < 1.0f - dst[3] ? src[3] : 1.0f - dst[3];
             out[k] = k < 3 ? a : 1.0f;
             break;
@@ -291,8 +268,7 @@ static void blend_factor(uint32_t f, const float *src, const float *dst, float *
 /* The stencil operation `operation` (D3DSTENCILOP) applied to the value `value`. */
 static uint32_t stencil_op(uint32_t operation, uint32_t value, uint32_t ref)
 {
-    switch (operation)
-    {
+    switch (operation) {
     case 2: /* ZERO */
         return 0;
     case 3: /* REPLACE */
@@ -316,23 +292,21 @@ static uint32_t stencil_op(uint32_t operation, uint32_t value, uint32_t ref)
 static int stencil_on(const uint32_t *rs)
 {
     static int disabled = -1;
-    if (disabled < 0)
-    {
+    if (disabled < 0) {
         const char *e = getenv("V3_NO_STENCIL");
         disabled = e && *e == '1';
     }
     return rs[52] && !disabled;
 }
 
-static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint32_t x, uint32_t y,
-                  float z, const float *color, const float *spec, const float *u, const float *v)
+static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint32_t x, uint32_t y, float z,
+                  const float *color, const float *spec, const float *u, const float *v)
 {
     const uint32_t *rs = st->render;
     const size_t at = (size_t)y * s->width + x;
     const int depth_pass = !rs[7] || compare(rs[23], z, s->depth[at]);
     const int stencil = stencil_on(rs);
-    if (!depth_pass && !stencil)
-    {
+    if (!depth_pass && !stencil) {
         return;
     }
     float diffuse[4] = {color[0], color[1], color[2], color[3]};
@@ -340,8 +314,7 @@ static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint3
     float specular[4] = {spec[0], spec[1], spec[2], spec[3]};
     float factor[4], temp[4] = {0, 0, 0, 0};
     unpack(rs[60], factor);
-    for (unsigned stage = 0; stage < V3_MAX_STAGES; ++stage)
-    {
+    for (unsigned stage = 0; stage < V3_MAX_STAGES; ++stage) {
         const uint32_t *ts = st->stage[stage];
         if (ts[1] == 1) /* COLOROP disable ends the cascade */
         {
@@ -349,8 +322,7 @@ static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint3
         }
         float texture[4] = {1, 1, 1, 1};
         const V3Texture *t = st->texture[stage];
-        if (t)
-        {
+        if (t) {
             const unsigned set = ts[11] & 0xffff;
             const unsigned k = set < 2 && set < (texture_sets ? texture_sets : 1) ? set : 0;
             sample(t, st->sampler[stage], u[k], v[k], texture);
@@ -359,58 +331,48 @@ static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint3
         argument(ts[2], diffuse, current, texture, factor, specular, temp, a1);
         argument(ts[3], diffuse, current, texture, factor, specular, temp, a2);
         argument(ts[26], diffuse, current, texture, factor, specular, temp, a0);
-        for (unsigned k = 0; k < 3; ++k)
-        {
+        for (unsigned k = 0; k < 3; ++k) {
             result[k] = clampf(op(ts[1], k, a1, a2, a0, diffuse, texture, factor, current));
         }
-        if (ts[1] == 24)
-        {
+        if (ts[1] == 24) {
             result[3] = result[0];
         }
         float b1[4], b2[4], b0[4];
         argument(ts[5], diffuse, current, texture, factor, specular, temp, b1);
         argument(ts[6], diffuse, current, texture, factor, specular, temp, b2);
         argument(ts[27], diffuse, current, texture, factor, specular, temp, b0);
-        if (ts[4] != 1)
-        {
+        if (ts[4] != 1) {
             result[3] = clampf(op(ts[4], 3, b1, b2, b0, diffuse, texture, factor, current));
-        }
-        else
-        {
+        } else {
             result[3] = current[3];
         }
         float *destination = ts[28] == 5 ? temp : current;
-        for (unsigned k = 0; k < 4; ++k)
-        {
+        for (unsigned k = 0; k < 4; ++k) {
             destination[k] = result[k];
         }
     }
     if (rs[29]) /* SPECULARENABLE */
     {
-        for (unsigned k = 0; k < 3; ++k)
-        {
+        for (unsigned k = 0; k < 3; ++k) {
             current[k] = clampf(current[k] + specular[k]);
         }
     }
     if (rs[15]) /* alpha test */
     {
         const float a = (float)(uint32_t)(clampf(current[3]) * 255.0f + 0.5f);
-        if (!compare(rs[25], a, (float)(rs[24] & 255)))
-        {
+        if (!compare(rs[25], a, (float)(rs[24] & 255))) {
             return;
         }
     }
     /* Direct3D's order: alpha test, stencil test, depth test; the stencil operation is the one
      * for the first test that failed, written through the write mask. */
-    if (stencil)
-    {
+    if (stencil) {
         const uint32_t ref = rs[57] & 255, mask = rs[58], value = s->stencil[at];
         const int stencil_pass = compare(rs[56], (float)(ref & mask), (float)(value & mask));
         const uint32_t operation = !stencil_pass ? rs[53] : !depth_pass ? rs[54] : rs[55];
         const uint32_t write = rs[59] & 255;
         s->stencil[at] = (uint8_t)((value & ~write) | (stencil_op(operation, value, ref) & write));
-        if (!stencil_pass || !depth_pass)
-        {
+        if (!stencil_pass || !depth_pass) {
             return;
         }
     }
@@ -424,19 +386,15 @@ static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint3
         {
             src_blend = 5;
             dst_blend = 6;
-        }
-        else if (src_blend == 13)
-        {
+        } else if (src_blend == 13) {
             src_blend = 6;
             dst_blend = 5;
         }
         blend_factor(src_blend, current, dst, fs);
         blend_factor(dst_blend, current, dst, fd);
-        for (unsigned k = 0; k < 4; ++k)
-        {
+        for (unsigned k = 0; k < 4; ++k) {
             const float a = current[k] * fs[k], b = dst[k] * fd[k];
-            switch (rs[171])
-            {
+            switch (rs[171]) {
             case 2:
                 out[k] = a - b;
                 break;
@@ -454,32 +412,23 @@ static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint3
                 break;
             }
         }
-    }
-    else
-    {
-        for (unsigned k = 0; k < 4; ++k)
-        {
+    } else {
+        for (unsigned k = 0; k < 4; ++k) {
             out[k] = current[k];
         }
     }
     const uint32_t mask = rs[168];
     uint32_t pixel = pack(out);
-    if ((mask & 15) != 15)
-    {
+    if ((mask & 15) != 15) {
         uint32_t keep = 0;
-        if (!(mask & 1))
-            keep |= 0x00ff0000u;
-        if (!(mask & 2))
-            keep |= 0x0000ff00u;
-        if (!(mask & 4))
-            keep |= 0x000000ffu;
-        if (!(mask & 8))
-            keep |= 0xff000000u;
+        if (!(mask & 1)) keep |= 0x00ff0000u;
+        if (!(mask & 2)) keep |= 0x0000ff00u;
+        if (!(mask & 4)) keep |= 0x000000ffu;
+        if (!(mask & 8)) keep |= 0xff000000u;
         pixel = (pixel & ~keep) | (s->color[at] & keep);
     }
     s->color[at] = pixel;
-    if (rs[7] && rs[14])
-    {
+    if (rs[7] && rs[14]) {
         s->depth[at] = z;
     }
 }
@@ -493,16 +442,14 @@ static int top_left(float ax, float ay, float bx, float by)
     return (ay == by && bx > ax) || by < ay;
 }
 
-static void triangle(Soft *s, const V3RenderState *st, unsigned texture_sets, const Out *a,
-                     const Out *b, const Out *c, const Out *flat)
+static void triangle(Soft *s, const V3RenderState *st, unsigned texture_sets, const Out *a, const Out *b, const Out *c,
+                     const Out *flat)
 {
     float area = edge(a->x, a->y, b->x, b->y, c->x, c->y);
-    if (area == 0.0f)
-    {
+    if (area == 0.0f) {
         return;
     }
-    if (area < 0.0f)
-    {
+    if (area < 0.0f) {
         const Out *t = b;
         b = c;
         c = t;
@@ -517,44 +464,30 @@ static void triangle(Soft *s, const V3RenderState *st, unsigned texture_sets, co
     int32_t clip_y1 = (int32_t)(st->viewport.y + st->viewport.height) - 1;
     if (st->render[174]) /* scissor */
     {
-        if (st->scissor.left > clip_x0)
-            clip_x0 = st->scissor.left;
-        if (st->scissor.top > clip_y0)
-            clip_y0 = st->scissor.top;
-        if (st->scissor.right - 1 < clip_x1)
-            clip_x1 = st->scissor.right - 1;
-        if (st->scissor.bottom - 1 < clip_y1)
-            clip_y1 = st->scissor.bottom - 1;
+        if (st->scissor.left > clip_x0) clip_x0 = st->scissor.left;
+        if (st->scissor.top > clip_y0) clip_y0 = st->scissor.top;
+        if (st->scissor.right - 1 < clip_x1) clip_x1 = st->scissor.right - 1;
+        if (st->scissor.bottom - 1 < clip_y1) clip_y1 = st->scissor.bottom - 1;
     }
-    if (clip_x1 >= (int32_t)s->width)
-        clip_x1 = (int32_t)s->width - 1;
-    if (clip_y1 >= (int32_t)s->height)
-        clip_y1 = (int32_t)s->height - 1;
-    if (minx < clip_x0)
-        minx = clip_x0;
-    if (miny < clip_y0)
-        miny = clip_y0;
-    if (maxx > clip_x1)
-        maxx = clip_x1;
-    if (maxy > clip_y1)
-        maxy = clip_y1;
+    if (clip_x1 >= (int32_t)s->width) clip_x1 = (int32_t)s->width - 1;
+    if (clip_y1 >= (int32_t)s->height) clip_y1 = (int32_t)s->height - 1;
+    if (minx < clip_x0) minx = clip_x0;
+    if (miny < clip_y0) miny = clip_y0;
+    if (maxx > clip_x1) maxx = clip_x1;
+    if (maxy > clip_y1) maxy = clip_y1;
     const int tl0 = top_left(b->x, b->y, c->x, c->y);
     const int tl1 = top_left(c->x, c->y, a->x, a->y);
     const int tl2 = top_left(a->x, a->y, b->x, b->y);
     const float inv_area = 1.0f / area;
     const int flat_shade = st->render[9] == 1;
-    for (int32_t y = miny; y <= maxy; ++y)
-    {
+    for (int32_t y = miny; y <= maxy; ++y) {
         const float py = (float)y;
-        for (int32_t x = minx; x <= maxx; ++x)
-        {
+        for (int32_t x = minx; x <= maxx; ++x) {
             const float px = (float)x;
             const float w0 = edge(b->x, b->y, c->x, c->y, px, py);
             const float w1 = edge(c->x, c->y, a->x, a->y, px, py);
             const float w2 = edge(a->x, a->y, b->x, b->y, px, py);
-            if (w0 < 0 || w1 < 0 || w2 < 0 || (w0 == 0 && !tl0) || (w1 == 0 && !tl1) ||
-                (w2 == 0 && !tl2))
-            {
+            if (w0 < 0 || w1 < 0 || w2 < 0 || (w0 == 0 && !tl0) || (w1 == 0 && !tl1) || (w2 == 0 && !tl2)) {
                 continue;
             }
             const float l0 = w0 * inv_area, l1 = w1 * inv_area, l2 = w2 * inv_area;
@@ -563,15 +496,11 @@ static void triangle(Soft *s, const V3RenderState *st, unsigned texture_sets, co
             const float q = q0 + q1 + q2;
             const float iq = q != 0.0f ? 1.0f / q : 0.0f;
             float color[4], spec[4], u[2], v[2];
-            for (unsigned k = 0; k < 4; ++k)
-            {
-                color[k] = flat_shade ? flat->color[k]
-                                      : (q0 * a->color[k] + q1 * b->color[k] + q2 * c->color[k]) * iq;
-                spec[k] = flat_shade ? flat->spec[k]
-                                     : (q0 * a->spec[k] + q1 * b->spec[k] + q2 * c->spec[k]) * iq;
+            for (unsigned k = 0; k < 4; ++k) {
+                color[k] = flat_shade ? flat->color[k] : (q0 * a->color[k] + q1 * b->color[k] + q2 * c->color[k]) * iq;
+                spec[k] = flat_shade ? flat->spec[k] : (q0 * a->spec[k] + q1 * b->spec[k] + q2 * c->spec[k]) * iq;
             }
-            for (unsigned k = 0; k < 2; ++k)
-            {
+            for (unsigned k = 0; k < 2; ++k) {
                 u[k] = (q0 * a->u[k] + q1 * b->u[k] + q2 * c->u[k]) * iq;
                 v[k] = (q0 * a->v[k] + q1 * b->v[k] + q2 * c->v[k]) * iq;
             }
@@ -580,14 +509,12 @@ static void triangle(Soft *s, const V3RenderState *st, unsigned texture_sets, co
     }
 }
 
-static void clipped_triangle(Soft *s, const V3RenderState *st, const V3Draw *d, const Out *a,
-                             const Out *b, const Out *c)
+static void clipped_triangle(Soft *s, const V3RenderState *st, const V3Draw *d, const Out *a, const Out *b,
+                             const Out *c)
 {
     /* Cull on screen-space winding (clockwise is front). */
-    if (d->pretransformed)
-    {
-        if (culled(st, edge(a->x, a->y, b->x, b->y, c->x, c->y)))
-        {
+    if (d->pretransformed) {
+        if (culled(st, edge(a->x, a->y, b->x, b->y, c->x, c->y))) {
             return;
         }
         triangle(s, st, d->texture_sets, a, b, c, a);
@@ -595,17 +522,14 @@ static void clipped_triangle(Soft *s, const V3RenderState *st, const V3Draw *d, 
     }
     Out poly[4];
     const unsigned n = clip_near(st, a, b, c, poly);
-    if (n == 0)
-    {
+    if (n == 0) {
         return;
     }
     const float area = edge(poly[0].x, poly[0].y, poly[1].x, poly[1].y, poly[2].x, poly[2].y);
-    if (culled(st, area))
-    {
+    if (culled(st, area)) {
         return;
     }
-    for (unsigned i = 1; i + 1 < n; ++i)
-    {
+    for (unsigned i = 1; i + 1 < n; ++i) {
         triangle(s, st, d->texture_sets, &poly[0], &poly[i], &poly[i + 1], a);
     }
 }
@@ -613,42 +537,33 @@ static void clipped_triangle(Soft *s, const V3RenderState *st, const V3Draw *d, 
 static void soft_draw(V3Renderer *r, const V3RenderState *st, const V3Draw *d)
 {
     Soft *s = (Soft *)r;
-    if (!s->color)
-    {
+    if (!s->color) {
         return;
     }
-    if (d->vertex_count > s->out_capacity)
-    {
+    if (d->vertex_count > s->out_capacity) {
         s->out_capacity = d->vertex_count + 256;
         s->out = realloc(s->out, s->out_capacity * sizeof(Out));
     }
     process(s->out, st, d);
     const uint32_t n = d->indices ? d->index_count : d->vertex_count;
 #define V(i) (&s->out[d->indices ? d->indices[(i)] : (i)])
-    switch (d->primitive)
-    {
+    switch (d->primitive) {
     case 4:
-        for (uint32_t i = 0; i + 2 < n; i += 3)
-        {
+        for (uint32_t i = 0; i + 2 < n; i += 3) {
             clipped_triangle(s, st, d, V(i), V(i + 1), V(i + 2));
         }
         break;
     case 5:
-        for (uint32_t i = 0; i + 2 < n; ++i)
-        {
-            if (i & 1)
-            {
+        for (uint32_t i = 0; i + 2 < n; ++i) {
+            if (i & 1) {
                 clipped_triangle(s, st, d, V(i + 1), V(i), V(i + 2));
-            }
-            else
-            {
+            } else {
                 clipped_triangle(s, st, d, V(i), V(i + 1), V(i + 2));
             }
         }
         break;
     case 6:
-        for (uint32_t i = 1; i + 1 < n; ++i)
-        {
+        for (uint32_t i = 1; i + 1 < n; ++i) {
             clipped_triangle(s, st, d, V(0), V(i), V(i + 1));
         }
         break;
@@ -662,8 +577,7 @@ static void soft_draw(V3Renderer *r, const V3RenderState *st, const V3Draw *d)
 static void soft_present(V3Renderer *r)
 {
     Soft *s = (Soft *)r;
-    if (v3_platform->present && s->color)
-    {
+    if (v3_platform->present && s->color) {
         const V3Frame frame = {s->width, s->height, s->color};
         v3_platform->present(&frame);
     }
@@ -672,10 +586,8 @@ static void soft_present(V3Renderer *r)
 static void soft_read_back(V3Renderer *r, uint32_t *out, uint32_t width, uint32_t height)
 {
     Soft *s = (Soft *)r;
-    for (uint32_t y = 0; y < height; ++y)
-    {
-        for (uint32_t x = 0; x < width; ++x)
-        {
+    for (uint32_t y = 0; y < height; ++y) {
+        for (uint32_t x = 0; x < width; ++x) {
             out[y * width + x] = x < s->width && y < s->height ? s->color[y * s->width + x] : 0;
         }
     }
@@ -683,7 +595,7 @@ static void soft_read_back(V3Renderer *r, uint32_t *out, uint32_t width, uint32_
 
 V3Renderer *v3_renderer(void)
 {
-    static Soft soft = {{soft_begin, soft_clear, soft_draw, NULL, NULL, soft_present, soft_read_back},
-                        0, 0, NULL, NULL, NULL, 0};
+    static Soft soft = {
+        {soft_begin, soft_clear, soft_draw, NULL, NULL, soft_present, soft_read_back}, 0, 0, NULL, NULL, NULL, 0};
     return &soft.base;
 }

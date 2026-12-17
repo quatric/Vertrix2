@@ -23,8 +23,7 @@ uint64_t v3_microseconds(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     const uint64_t now = (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u;
-    if (!started)
-    {
+    if (!started) {
         started = now;
     }
     return now - started + 1000000u;
@@ -59,20 +58,17 @@ _Noreturn void v3_fatal(const char *format, ...)
 static void present(const V3Frame *frame)
 {
     ++frames;
-    if (frame_every == 0 || frames % frame_every != 0)
-    {
+    if (frame_every == 0 || frames % frame_every != 0) {
         return;
     }
     char path[512];
     snprintf(path, sizeof path, "%s/frame%05u.ppm", out_dir, frames);
     FILE *f = fopen(path, "wb");
-    if (!f)
-    {
+    if (!f) {
         return;
     }
     fprintf(f, "P6\n%u %u\n255\n", frame->width, frame->height);
-    for (uint32_t i = 0; i < frame->width * frame->height; ++i)
-    {
+    for (uint32_t i = 0; i < frame->width * frame->height; ++i) {
         const uint32_t p = frame->pixels[i];
         const uint8_t rgb[3] = {(uint8_t)(p >> 16), (uint8_t)(p >> 8), (uint8_t)p};
         fwrite(rgb, 1, 3, f);
@@ -86,31 +82,23 @@ static const char *script;
 
 static void run_script(double now)
 {
-    while (script && *script)
-    {
+    while (script && *script) {
         double at;
         char kind[16];
         int a = 0, b = 0, used = 0;
-        if (sscanf(script, " %lf %15s %d %d%n", &at, kind, &a, &b, &used) < 4 || at > now)
-        {
+        if (sscanf(script, " %lf %15s %d %d%n", &at, kind, &a, &b, &used) < 4 || at > now) {
             return;
         }
-        if (!strcmp(kind, "key"))
-        {
+        if (!strcmp(kind, "key")) {
             v3_input_key((unsigned)a, b);
-        }
-        else if (!strcmp(kind, "move"))
-        {
+        } else if (!strcmp(kind, "move")) {
             v3_input_mouse_move(a, b);
-        }
-        else if (!strcmp(kind, "button"))
-        {
+        } else if (!strcmp(kind, "button")) {
             v3_input_mouse_button((unsigned)a, b);
         }
         v3_log("script: %s %d %d", kind, a, b);
         script += used;
-        while (*script == ' ' || *script == ';')
-        {
+        while (*script == ' ' || *script == ';') {
             ++script;
         }
         /* One step per poll: the game adds up a poll's mouse motion before clamping. */
@@ -146,8 +134,7 @@ static uint64_t wave_played(void)
     return elapsed < wave_bytes ? elapsed : wave_bytes;
 }
 
-typedef struct
-{
+typedef struct {
     uint8_t *image;
     long size;
     const char *options;
@@ -168,12 +155,9 @@ static void on_fault(int signal, siginfo_t *info, void *context)
     (void)context;
     const uintptr_t at = (uintptr_t)info->si_addr;
     const uintptr_t base = (uintptr_t)v3_memory;
-    if (at >= base && at - base < ((uintptr_t)1 << 32))
-    {
+    if (at >= base && at - base < ((uintptr_t)1 << 32)) {
         v3_log("signal %d: guest address %08x", signal, (unsigned)(at - base));
-    }
-    else
-    {
+    } else {
         v3_log("signal %d: host address %p", signal, info->si_addr);
     }
     v3_history_dump(64);
@@ -187,16 +171,14 @@ int main(int argc, char **argv)
     action.sa_flags = SA_SIGINFO | SA_ONSTACK;
     sigaction(SIGSEGV, &action, NULL);
     sigaction(SIGBUS, &action, NULL);
-    if (argc < 4)
-    {
+    if (argc < 4) {
         fprintf(stderr, "usage: v3_host IMAGE GAME_DIRECTORY OUT_DIR [seconds] [frame_every] "
                         "[-options]\n");
         return 2;
     }
     static Run run;
     FILE *f = fopen(argv[1], "rb");
-    if (!f)
-    {
+    if (!f) {
         perror(argv[1]);
         return 1;
     }
@@ -204,33 +186,27 @@ int main(int argc, char **argv)
     run.size = ftell(f);
     fseek(f, 0, SEEK_SET);
     run.image = malloc((size_t)run.size);
-    if (fread(run.image, 1, (size_t)run.size, f) != (size_t)run.size)
-    {
+    if (fread(run.image, 1, (size_t)run.size, f) != (size_t)run.size) {
         return 1;
     }
     fclose(f);
     out_dir = argv[3];
-    if (argc > 4)
-    {
+    if (argc > 4) {
         seconds = atof(argv[4]);
     }
-    if (argc > 5)
-    {
+    if (argc > 5) {
         frame_every = (unsigned)atoi(argv[5]);
     }
     run.options = argc > 6 ? "-options" : NULL;
     script = getenv("V3_SCRIPT");
-    if (getenv("V3_TRACE"))
-    {
+    if (getenv("V3_TRACE")) {
         v3_trace_calls = 1;
     }
-    if (getenv("V3_WATCH"))
-    {
+    if (getenv("V3_WATCH")) {
         extern uint32_t v3_watch;
         v3_watch = (uint32_t)strtoul(getenv("V3_WATCH"), NULL, 16);
     }
-    if (getenv("V3_TRACE_D3D"))
-    {
+    if (getenv("V3_TRACE_D3D")) {
         extern int v3_trace_d3d;
         v3_trace_d3d = 1;
     }

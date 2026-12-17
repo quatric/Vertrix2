@@ -26,7 +26,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#define WIDTH 640
+#define WIDTH  640
 #define HEIGHT 480
 
 static uint64_t started;
@@ -34,8 +34,7 @@ static uint64_t started;
 uint64_t v3_microseconds(void)
 {
     const uint64_t now = shell_microseconds();
-    if (!started)
-    {
+    if (!started) {
         started = now;
     }
     return now - started + 1000000u;
@@ -51,8 +50,7 @@ void v3_log(const char *format, ...)
     va_list args;
     va_start(args, format);
     char line[1024];
-    const int n =
-        snprintf(line, sizeof line, "[%7.3f] ", (double)(v3_microseconds() - 1000000u) / 1e6);
+    const int n = snprintf(line, sizeof line, "[%7.3f] ", (double)(v3_microseconds() - 1000000u) / 1e6);
     vsnprintf(line + n, sizeof line - (size_t)n, format, args);
     va_end(args);
     shell_log(line);
@@ -74,8 +72,7 @@ static unsigned frames;
 
 static void present(const V3Frame *frame)
 {
-    if (frame->pixels)
-    {
+    if (frame->pixels) {
         shell_present(frame->pixels, frame->width, frame->height);
     }
     ++frames;
@@ -107,8 +104,7 @@ static unsigned direct_input(unsigned scan_code)
     return scan_code & 0x100u ? 0x80u | (scan_code & 0x7fu) : scan_code;
 }
 
-static const struct
-{
+static const struct {
     uint32_t button;
     unsigned scan_code;
 } pad_keys[] = {{SHELL_PAD_UP, 0xc8},    {SHELL_PAD_DOWN, 0xd0}, {SHELL_PAD_LEFT, 0xcb},
@@ -129,8 +125,7 @@ static int left_held;
 static void cursor_to(int x, int y)
 {
     const int dx = (x - cursor_x) / 2, dy = (y - cursor_y) / 2;
-    if (dx || dy)
-    {
+    if (dx || dy) {
         v3_input_mouse_move(dx, dy);
         cursor_x += 2 * dx;
         cursor_y += 2 * dy;
@@ -140,29 +135,24 @@ static void cursor_to(int x, int y)
 static void pointer(int pinned)
 {
     int x, y;
-    if (shell_pointer(&x, &y))
-    {
+    if (shell_pointer(&x, &y)) {
         target_x = x;
         target_y = y;
     }
-    if (click_phase == 1 && pinned)
-    {
+    if (click_phase == 1 && pinned) {
         return; /* the pin's own poll */
     }
-    if (click_phase == 1)
-    {
+    if (click_phase == 1) {
         cursor_to(target_x, target_y);
         click_phase = 2;
         return;
     }
-    if (click_phase == 2)
-    {
+    if (click_phase == 2) {
         v3_input_mouse_button(0, 1);
         click_phase = 3;
         return;
     }
-    if (click_phase == 3 && !left_held)
-    {
+    if (click_phase == 3 && !left_held) {
         v3_input_mouse_button(0, 0);
         click_phase = 0;
     }
@@ -173,25 +163,18 @@ static int poll(void)
 {
     int pinned = 0;
     ShellInput in;
-    while (shell_input(&in))
-    {
-        if (in.kind == SHELL_KEY)
-        {
+    while (shell_input(&in)) {
+        if (in.kind == SHELL_KEY) {
             v3_input_key(direct_input(in.code), in.down);
-        }
-        else if (in.code == 0)
-        {
+        } else if (in.code == 0) {
             left_held = in.down;
-            if (in.down && click_phase == 0)
-            {
+            if (in.down && click_phase == 0) {
                 click_phase = 1;
                 pinned = 1;
                 v3_input_mouse_move(-WIDTH, -HEIGHT);
                 cursor_x = cursor_y = 0;
             }
-        }
-        else
-        {
+        } else {
             v3_input_mouse_button(in.code, in.down);
         }
     }
@@ -201,15 +184,12 @@ static int poll(void)
     const uint32_t changed = held ^ before;
     before = held;
     uint8_t want[256] = {0}, touched[256] = {0};
-    for (unsigned k = 0; k < sizeof pad_keys / sizeof pad_keys[0]; ++k)
-    {
+    for (unsigned k = 0; k < sizeof pad_keys / sizeof pad_keys[0]; ++k) {
         touched[pad_keys[k].scan_code] |= changed & pad_keys[k].button ? 1 : 0;
         want[pad_keys[k].scan_code] |= held & pad_keys[k].button ? 1 : 0;
     }
-    for (unsigned code = 0; code < 256; ++code)
-    {
-        if (touched[code])
-        {
+    for (unsigned code = 0; code < 256; ++code) {
+        if (touched[code]) {
             v3_input_key(code, want[code]);
         }
     }
@@ -237,12 +217,9 @@ static void on_fault(int signal, siginfo_t *info, void *context)
     (void)context;
     const uintptr_t at = (uintptr_t)info->si_addr;
     const uintptr_t base = (uintptr_t)v3_memory;
-    if (at >= base && at - base < ((uintptr_t)1 << 32))
-    {
+    if (at >= base && at - base < ((uintptr_t)1 << 32)) {
         v3_log("signal %d: guest address %08x", signal, (unsigned)(at - base));
-    }
-    else
-    {
+    } else {
         v3_log("signal %d: host address %p", signal, info->si_addr);
     }
     v3_history_dump(64);
@@ -261,12 +238,11 @@ int main(int argc, char **argv)
     snprintf(log_name, sizeof log_name, "%s.log", v3_wii_folder);
     shell_log_open(log_name);
     image = shell_resource("v3_image.bin", &image_size);
-    if (!image)
-    {
+    if (!image) {
         shell_fatal("The app is missing its v3_image.bin.");
     }
-    v3_log("%s for %s: %u KB of image, files in %s", v3_game_title, shell_platform,
-           (unsigned)(image_size >> 10), directory);
+    v3_log("%s for %s: %u KB of image, files in %s", v3_game_title, shell_platform, (unsigned)(image_size >> 10),
+           directory);
 #if defined(__APPLE__) && !defined(V3_PAGED)
     struct sigaction action = {0};
     action.sa_sigaction = on_fault;

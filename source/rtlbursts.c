@@ -29,10 +29,7 @@ static int32_t piece_centre(Port *port, uint32_t piece, uint32_t field)
  * edx kept. */
 uint32_t vertrix_port_board_burst_marked_4375f0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x4c
-    };
+    enum { BELOW = 0x4c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -52,19 +49,14 @@ uint32_t vertrix_port_board_burst_marked_4375f0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0xcu, entry->edx);
     port_set32(&port, ebp, -0x10u, entry->esi);
     port_set32(&port, ebp, -0x14u, entry->edi);
-    count = port_call_with(&port, 0x436030, board, entry->edx, entry->ebx, entry->ecx, board,
-                           entry->edi, ebp);
+    count = port_call_with(&port, 0x436030, board, entry->edx, entry->ebx, entry->ecx, board, entry->edi, ebp);
     port_set32(&port, ebp, -0x20u, count);
-    if (count == 0)
-    {
+    if (count == 0) {
         return port_return(&port, 0, entry->edx);
     }
-    for (index = 0; index < count && !port.env.failed; index++)
-    {
+    for (index = 0; index < count && !port.env.failed; index++) {
         port_call_with(&port, 0x4360b0, board, index, ebp - 0x48, ebp - 0x44, board, index, ebp);
-        piece = port_u32(
-            &port, board + port_u32(&port, ebp, -0x48u) * 0x34 + port_u32(&port, ebp, -0x44u) * 4,
-            0x220);
+        piece = port_u32(&port, board + port_u32(&port, ebp, -0x48u) * 0x34 + port_u32(&port, ebp, -0x44u) * 4, 0x220);
         across += (uint32_t)piece_centre(&port, piece, 0xe);
         down += (uint32_t)piece_centre(&port, piece, 0x16);
     }
@@ -80,28 +72,23 @@ uint32_t vertrix_port_board_burst_marked_4375f0(PORT_SIGNATURE)
     }
     port_set32(&port, ebp, -0x1cu, across);
     port_set32(&port, ebp, -0x2cu, down);
-    for (index = 0; index < count && !port.env.failed; index++)
-    {
+    for (index = 0; index < count && !port.env.failed; index++) {
         int32_t distance;
         int32_t way;
         port_call_with(&port, 0x4360b0, board, index, ebp - 0x40, ebp - 0x3c, board, index, ebp);
-        piece = port_u32(
-            &port, board + port_u32(&port, ebp, -0x40u) * 0x34 + port_u32(&port, ebp, -0x3cu) * 4,
-            0x220);
+        piece = port_u32(&port, board + port_u32(&port, ebp, -0x40u) * 0x34 + port_u32(&port, ebp, -0x3cu) * 4, 0x220);
         way = piece_centre(&port, piece, 0xe) - (int32_t)across;
         distance = way < 0 ? -way : way;
         way = piece_centre(&port, piece, 0x16) - (int32_t)down;
         distance += way < 0 ? -way : way;
-        if (distance > farthest)
-        {
+        if (distance > farthest) {
             farthest = distance;
         }
     }
     port_set32(&port, ebp, -0x18u, (uint32_t)farthest);
     twice = quotient((uint32_t)farthest * 2, (uint32_t)farthest);
     port_set32(&port, ebp, -0x28u, twice);
-    for (index = 0; index < count && !port.env.failed; index++)
-    {
+    for (index = 0; index < count && !port.env.failed; index++) {
         uint32_t slot;
         uint32_t edi = index == 0 ? count : index;
         int32_t x;
@@ -124,40 +111,27 @@ uint32_t vertrix_port_board_burst_marked_4375f0(PORT_SIGNATURE)
 #undef CALL
         x = piece_centre(&port, piece, 0xe) - (int32_t)across;
         y = piece_centre(&port, piece, 0x16) - (int32_t)vertrix_lift_edx;
-        if (x < y)
-        {
+        if (x < y) {
             port_set16(&port, piece, 0x12, 5);
-            if (x < 0)
-            {
+            if (x < 0) {
                 port_set16(&port, piece, 0x12, 0u - port_u16(&port, piece, 0x12));
             }
-            if (x == 0)
-            {
+            if (x == 0) {
                 port_set16(&port, piece, 0x1a, 0);
-            }
-            else
-            {
+            } else {
                 port_set16(&port, piece, 0x1a,
-                           quotient((uint32_t)((int32_t)(int16_t)port_u16(&port, piece, 0x12) * y),
-                                    (uint32_t)x));
+                           quotient((uint32_t)((int32_t)(int16_t)port_u16(&port, piece, 0x12) * y), (uint32_t)x));
             }
-        }
-        else
-        {
+        } else {
             port_set16(&port, piece, 0x1a, 5);
-            if (y < 0)
-            {
+            if (y < 0) {
                 port_set16(&port, piece, 0x1a, 0u - port_u16(&port, piece, 0x1a));
             }
-            if (y == 0)
-            {
+            if (y == 0) {
                 port_set16(&port, piece, 0x12, 0);
-            }
-            else
-            {
+            } else {
                 port_set16(&port, piece, 0x12,
-                           quotient((uint32_t)((int32_t)(int16_t)port_u16(&port, piece, 0x1a) * x),
-                                    (uint32_t)y));
+                           quotient((uint32_t)((int32_t)(int16_t)port_u16(&port, piece, 0x1a) * x), (uint32_t)y));
             }
         }
         port_set32(&port, ebp, -0x24u, (uint32_t)farthest);

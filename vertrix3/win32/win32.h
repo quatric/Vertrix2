@@ -5,8 +5,7 @@
 
 /* Shared between the modules in vertrix3/win32. */
 
-typedef struct
-{
+typedef struct {
     V3Event *event;
 } V3EventObject;
 

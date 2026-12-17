@@ -1,7 +1,6 @@
 #include "rtlmixerticks.h"
 
-enum
-{
+enum {
     /* The channel: its key-on byte (0 once released) and change flags (+1: 1 pitch, 2 volume, 4
      * panning), volume (+0x14) and the volume played (+0x18), panning (+0x1c) and the panning
      * played (+0x20), period (+0x28) and the period played (+0x2c), the instrument (+0x34), the
@@ -71,27 +70,21 @@ enum
  * loops back from its loop end, takes the point's value and the step towards the next point (0
  * at the last or when the points share a tick); between points the value moves by its step,
  * kept within 0..0x4000. */
-static void envelope(Port *port, uint32_t channel, uint32_t instrument, uint32_t state,
-                     uint32_t points)
+static void envelope(Port *port, uint32_t channel, uint32_t instrument, uint32_t state, uint32_t points)
 {
     const uint32_t settings = instrument + points;
     const uint32_t flags = settings + ENVELOPE_FLAGS;
-    const uint32_t x =
-        port_u16(port, settings + 4 * port_u32(port, channel, state + STATE_POINT), 0);
+    const uint32_t x = port_u16(port, settings + 4 * port_u32(port, channel, state + STATE_POINT), 0);
     const uint32_t tick = port_u32(port, channel, state + STATE_TICK) + 1;
     port_set32(port, channel, state + STATE_TICK, tick);
-    if ((int32_t)x > (int32_t)tick)
-    {
-        const uint32_t moved = port_u32(port, channel, state + STATE_VALUE) +
-                               port_u32(port, channel, state + STATE_STEP);
+    if ((int32_t)x > (int32_t)tick) {
+        const uint32_t moved =
+            port_u32(port, channel, state + STATE_VALUE) + port_u32(port, channel, state + STATE_STEP);
         port_set32(port, channel, state + STATE_VALUE, moved);
         uint32_t value = moved;
-        if ((int32_t)moved < 0)
-        {
+        if ((int32_t)moved < 0) {
             value = 0;
-        }
-        else if ((int32_t)moved > ENVELOPE_TOP)
-        {
+        } else if ((int32_t)moved > ENVELOPE_TOP) {
             value = ENVELOPE_TOP;
         }
         port_set32(port, channel, state + STATE_VALUE, value);
@@ -99,8 +92,7 @@ static void envelope(Port *port, uint32_t channel, uint32_t instrument, uint32_t
     }
     if ((port_u8(port, flags, 0) & ENVELOPE_SUSTAIN_ON) != 0 &&
         port_u8(port, settings, ENVELOPE_SUSTAIN) == port_u32(port, channel, state + STATE_POINT) &&
-        port_u8(port, channel, CHANNEL_KEY_ON) != 0)
-    {
+        port_u8(port, channel, CHANNEL_KEY_ON) != 0) {
         const uint32_t point = port_u32(port, channel, state + STATE_POINT);
         port_set32(port, channel, state + STATE_TICK, port_u16(port, settings + 4 * point, 0));
         const uint32_t at = port_u32(port, channel, state + STATE_POINT);
@@ -108,58 +100,49 @@ static void envelope(Port *port, uint32_t channel, uint32_t instrument, uint32_t
         return;
     }
     if ((port_u8(port, flags, 0) & ENVELOPE_LOOP_ON) != 0 &&
-        port_u8(port, settings, ENVELOPE_LOOP_END) == port_u32(port, channel, state + STATE_POINT))
-    {
-        port_set32(port, channel, state + STATE_POINT,
-                   port_u8(port, settings, ENVELOPE_LOOP_START));
+        port_u8(port, settings, ENVELOPE_LOOP_END) == port_u32(port, channel, state + STATE_POINT)) {
+        port_set32(port, channel, state + STATE_POINT, port_u8(port, settings, ENVELOPE_LOOP_START));
     }
     port_set32(port, channel, state + STATE_TICK,
                port_u16(port, settings + 4 * port_u32(port, channel, state + STATE_POINT), 0));
     port_set32(port, channel, state + STATE_VALUE,
                port_u16(port, settings + 4 * port_u32(port, channel, state + STATE_POINT), 2) << 8);
     const uint32_t point = port_u32(port, channel, state + STATE_POINT);
-    if ((int32_t)(point + 1) >= (int32_t)port_u8(port, settings, ENVELOPE_COUNT))
-    {
+    if ((int32_t)(point + 1) >= (int32_t)port_u8(port, settings, ENVELOPE_COUNT)) {
         port_set32(port, channel, state + STATE_STEP, 0);
         return;
     }
     const uint32_t at = settings + 4 * port_u32(port, channel, state + STATE_POINT);
     const uint32_t span = port_u16(port, at, 4) - port_u16(port, at, 0);
-    if ((int32_t)span > 0)
-    {
+    if ((int32_t)span > 0) {
         const uint32_t rise = (port_u16(port, at, 6) - port_u16(port, at, 2)) << 8;
         port_set32(port, channel, state + STATE_STEP, (uint32_t)((int32_t)rise / (int32_t)span));
-    }
-    else
-    {
+    } else {
         port_set32(port, channel, state + STATE_STEP, 0);
     }
-    port_set32(port, channel, state + STATE_POINT,
-               port_u32(port, channel, state + STATE_POINT) + 1);
+    port_set32(port, channel, state + STATE_POINT, port_u32(port, channel, state + STATE_POINT) + 1);
 }
 
 static int envelope_on(Port *port, uint32_t instrument, uint32_t points)
 {
-    return instrument != 0 &&
-           (port_u8(port, instrument + points, ENVELOPE_FLAGS) & ENVELOPE_ON) != 0;
+    return instrument != 0 && (port_u8(port, instrument + points, ENVELOPE_FLAGS) & ENVELOPE_ON) != 0;
 }
 
 /* The vibrato waveform at a position (0x40e259's table): sine, square, ramp down, ramp up, or 0
  * for another type. */
 static uint32_t waveform(Port *port, uint32_t type, uint32_t position)
 {
-    switch (type)
-    {
-        case 0:
-            return (uint32_t)((int32_t)port_u32(port, SINE_DWORDS + position, 0) >> 24);
-        case 1:
-            return (position & 0x80) != 0 ? VIBRATO_SQUARE : 0u - VIBRATO_SQUARE;
-        case 2:
-            return (((position >> 1) + 0x40) & 0x7f) - 0x40;
-        case 3:
-            return ((0x40 - (position >> 1)) & 0x7f) - 0x40;
-        default:
-            return 0;
+    switch (type) {
+    case 0:
+        return (uint32_t)((int32_t)port_u32(port, SINE_DWORDS + position, 0) >> 24);
+    case 1:
+        return (position & 0x80) != 0 ? VIBRATO_SQUARE : 0u - VIBRATO_SQUARE;
+    case 2:
+        return (((position >> 1) + 0x40) & 0x7f) - 0x40;
+    case 3:
+        return ((0x40 - (position >> 1)) & 0x7f) - 0x40;
+    default:
+        return 0;
     }
 }
 
@@ -178,78 +161,56 @@ uint32_t vertrix_port_rtl_mixer_tick_40e030(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     const uint32_t channel = entry->eax;
     const uint32_t instrument = port_u32(&port, channel, CHANNEL_INSTRUMENT);
-    if (instrument != 0 && port_u8(&port, channel, CHANNEL_KEY_ON) == 0)
-    {
-        const uint32_t fade =
-            port_u32(&port, channel, CHANNEL_FADE) - port_u32(&port, channel, CHANNEL_FADE_STEP);
+    if (instrument != 0 && port_u8(&port, channel, CHANNEL_KEY_ON) == 0) {
+        const uint32_t fade = port_u32(&port, channel, CHANNEL_FADE) - port_u32(&port, channel, CHANNEL_FADE_STEP);
         port_set32(&port, channel, CHANNEL_FADE, fade);
-        if ((int32_t)fade < 0)
-        {
+        if ((int32_t)fade < 0) {
             port_set32(&port, channel, CHANNEL_FADE_STEP, 0);
             port_set32(&port, channel, CHANNEL_FADE, 0);
         }
-        port_set8(&port, channel, CHANNEL_FLAGS,
-                  port_u8(&port, channel, CHANNEL_FLAGS) | FLAG_VOLUME);
+        port_set8(&port, channel, CHANNEL_FLAGS, port_u8(&port, channel, CHANNEL_FLAGS) | FLAG_VOLUME);
     }
-    if (envelope_on(&port, instrument, VOLUME_POINTS))
-    {
+    if (envelope_on(&port, instrument, VOLUME_POINTS)) {
         envelope(&port, channel, instrument, VOLUME_STATE, VOLUME_POINTS);
-        const uint32_t level =
-            (uint32_t)((int32_t)port_u32(&port, channel, VOLUME_STATE + STATE_VALUE) >> 8);
-        const uint32_t played = level * port_u32(&port, channel, CHANNEL_VOLUME) *
-                                port_u32(&port, channel, CHANNEL_FADE);
+        const uint32_t level = (uint32_t)((int32_t)port_u32(&port, channel, VOLUME_STATE + STATE_VALUE) >> 8);
+        const uint32_t played =
+            level * port_u32(&port, channel, CHANNEL_VOLUME) * port_u32(&port, channel, CHANNEL_FADE);
         port_set32(&port, channel, CHANNEL_VOLUME_OUT, (uint32_t)((int32_t)played >> 21));
-        port_set8(&port, channel, CHANNEL_FLAGS,
-                  port_u8(&port, channel, CHANNEL_FLAGS) | FLAG_VOLUME);
-    }
-    else
-    {
+        port_set8(&port, channel, CHANNEL_FLAGS, port_u8(&port, channel, CHANNEL_FLAGS) | FLAG_VOLUME);
+    } else {
         const uint32_t volume = port_u32(&port, channel, CHANNEL_VOLUME);
         port_set32(&port, channel, CHANNEL_VOLUME_OUT, volume);
         const uint32_t fade = port_u32(&port, channel, CHANNEL_FADE);
-        if (fade != FADE_FULL)
-        {
-            port_set32(&port, channel, CHANNEL_VOLUME_OUT,
-                       (uint32_t)((int32_t)(volume * fade) >> 15));
+        if (fade != FADE_FULL) {
+            port_set32(&port, channel, CHANNEL_VOLUME_OUT, (uint32_t)((int32_t)(volume * fade) >> 15));
         }
     }
-    if (envelope_on(&port, instrument, PANNING_POINTS))
-    {
+    if (envelope_on(&port, instrument, PANNING_POINTS)) {
         envelope(&port, channel, instrument, PANNING_STATE, PANNING_POINTS);
         uint32_t room = port_u32(&port, channel, CHANNEL_PANNING) - CENTRE;
-        if ((int32_t)room <= 0)
-        {
+        if ((int32_t)room <= 0) {
             room = 0u - room;
         }
         const uint32_t scale = (CENTRE - room) << 3;
-        const uint32_t offset =
-            port_u32(&port, channel, PANNING_STATE + STATE_VALUE) - PANNING_CENTRE;
+        const uint32_t offset = port_u32(&port, channel, PANNING_STATE + STATE_VALUE) - PANNING_CENTRE;
         port_set32(&port, channel, CHANNEL_PANNING_OUT,
-                   port_u32(&port, channel, CHANNEL_PANNING) +
-                       (uint32_t)((int32_t)(scale * offset) >> 16));
-        port_set8(&port, channel, CHANNEL_FLAGS,
-                  port_u8(&port, channel, CHANNEL_FLAGS) | FLAG_PANNING);
-    }
-    else
-    {
+                   port_u32(&port, channel, CHANNEL_PANNING) + (uint32_t)((int32_t)(scale * offset) >> 16));
+        port_set8(&port, channel, CHANNEL_FLAGS, port_u8(&port, channel, CHANNEL_FLAGS) | FLAG_PANNING);
+    } else {
         port_set32(&port, channel, CHANNEL_PANNING_OUT, port_u32(&port, channel, CHANNEL_PANNING));
     }
-    if (instrument == 0 || port_u8(&port, instrument, INSTRUMENT_VIBRATO_DEPTH) == 0)
-    {
+    if (instrument == 0 || port_u8(&port, instrument, INSTRUMENT_VIBRATO_DEPTH) == 0) {
         const uint32_t period = port_u32(&port, channel, CHANNEL_PERIOD);
         port_set32(&port, channel, CHANNEL_PERIOD_OUT, period);
         return port_return(&port, period, entry->edx);
     }
-    if (port_u8(&port, channel, CHANNEL_KEY_ON) != 0)
-    {
+    if (port_u8(&port, channel, CHANNEL_KEY_ON) != 0) {
         const uint32_t sweep = port_u32(&port, channel, CHANNEL_VIBRATO_SWEEP);
-        if (sweep != 0)
-        {
+        if (sweep != 0) {
             const uint32_t depth = port_u32(&port, channel, CHANNEL_VIBRATO_DEPTH) + sweep;
             port_set32(&port, channel, CHANNEL_VIBRATO_DEPTH, depth);
             const uint32_t full = port_u8(&port, instrument, INSTRUMENT_VIBRATO_DEPTH) << 8;
-            if ((int32_t)full < (int32_t)depth)
-            {
+            if ((int32_t)full < (int32_t)depth) {
                 port_set32(&port, channel, CHANNEL_VIBRATO_DEPTH, full);
                 port_set32(&port, channel, CHANNEL_VIBRATO_SWEEP, 0);
             }
@@ -261,16 +222,12 @@ uint32_t vertrix_port_rtl_mixer_tick_40e030(PORT_SIGNATURE)
     const uint32_t position = port_u8(&port, channel, CHANNEL_VIBRATO_POSITION);
     const uint32_t type = port_u8(&port, instrument, INSTRUMENT_VIBRATO_TYPE);
     const uint32_t wave = waveform(&port, type, position);
-    const uint32_t swing =
-        (uint32_t)((int32_t)(wave * 4 * port_u32(&port, channel, CHANNEL_VIBRATO_DEPTH)) >> 16);
+    const uint32_t swing = (uint32_t)((int32_t)(wave * 4 * port_u32(&port, channel, CHANNEL_VIBRATO_DEPTH)) >> 16);
     uint32_t period = port_u32(&port, channel, CHANNEL_PERIOD) + swing;
     port_set32(&port, channel, CHANNEL_PERIOD_OUT, period);
-    if ((int32_t)period < PERIOD_LOWEST)
-    {
+    if ((int32_t)period < PERIOD_LOWEST) {
         period = PERIOD_LOWEST;
-    }
-    else if ((int32_t)period > PERIOD_HIGHEST)
-    {
+    } else if ((int32_t)period > PERIOD_HIGHEST) {
         period = PERIOD_HIGHEST;
     }
     port_set32(&port, channel, CHANNEL_PERIOD_OUT, period);

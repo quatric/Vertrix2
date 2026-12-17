@@ -38,7 +38,7 @@
 
 #include "v1_image_bin.h"
 
-#define EFB_WIDTH 640
+#define EFB_WIDTH  640
 #define EFB_HEIGHT 400
 
 static const char *directory = "sd:/apps/vertrix1";
@@ -61,8 +61,7 @@ void v3_sleep_ms(uint32_t ms)
 
 void v3_log(const char *format, ...)
 {
-    if (log_lock != LWP_MUTEX_NULL)
-    {
+    if (log_lock != LWP_MUTEX_NULL) {
         LWP_MutexLock(log_lock);
     }
     va_list args;
@@ -71,8 +70,7 @@ void v3_log(const char *format, ...)
     int n = snprintf(line, sizeof line, "[%7.3f] ", game_started ? (double)v1_clock() / 1e6 : 0.0);
     vsnprintf(line + n, sizeof line - (size_t)n, format, args);
     va_end(args);
-    if (log_file)
-    {
+    if (log_file) {
         fputs(line, log_file);
         fputc('\n', log_file);
         fflush(log_file);
@@ -80,8 +78,7 @@ void v3_log(const char *format, ...)
         fsync(fileno(log_file));
     }
     printf("%s\n", line); /* Dolphin's log shows OSReport/stdout */
-    if (log_lock != LWP_MUTEX_NULL)
-    {
+    if (log_lock != LWP_MUTEX_NULL) {
         LWP_MutexUnlock(log_lock);
     }
 }
@@ -94,8 +91,7 @@ _Noreturn void v3_fatal(const char *format, ...)
     vsnprintf(line, sizeof line, format, args);
     va_end(args);
     v3_log("FATAL: %s", line);
-    if (log_file)
-    {
+    if (log_file) {
         fclose(log_file);
     }
     exit(2);
@@ -114,8 +110,7 @@ static void video_init(void)
     VIDEO_Init();
     mode = VIDEO_GetPreferredMode(NULL);
     widescreen = CONF_GetAspectRatio() == CONF_ASPECT_16_9;
-    for (int i = 0; i < 2; ++i)
-    {
+    for (int i = 0; i < 2; ++i) {
         xfb[i] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(mode));
         VIDEO_ClearFrameBuffer(mode, xfb[i], COLOR_BLACK);
     }
@@ -124,8 +119,7 @@ static void video_init(void)
     VIDEO_SetBlack(FALSE);
     VIDEO_Flush();
     VIDEO_WaitVSync();
-    if (mode->viTVMode & VI_NON_INTERLACE)
-    {
+    if (mode->viTVMode & VI_NON_INTERLACE) {
         VIDEO_WaitVSync();
     }
     void *fifo = memalign(32, 256 * 1024);
@@ -140,8 +134,7 @@ static void video_init(void)
     const u32 lines = GX_SetDispCopyYScale(scale);
     GX_SetDispCopyDst(mode->fbWidth, (u16)lines);
     GX_SetCopyFilter(mode->aa, mode->sample_pattern, GX_TRUE, mode->vfilter);
-    GX_SetFieldMode(mode->field_rendering,
-                    mode->viHeight == 2 * mode->xfbHeight ? GX_ENABLE : GX_DISABLE);
+    GX_SetFieldMode(mode->field_rendering, mode->viHeight == 2 * mode->xfbHeight ? GX_ENABLE : GX_DISABLE);
     GX_SetPixelFmt(GX_PF_RGB8_Z24, GX_ZC_LINEAR);
     GX_SetDispCopyGamma(GX_GM_1_0);
     GX_SetCullMode(GX_CULL_NONE);
@@ -159,37 +152,29 @@ static void draw_vga(void)
     uint32_t w, h;
     GX_SetViewport(0, 0, EFB_WIDTH, EFB_HEIGHT, 0, 1);
     GX_SetScissor(0, 0, EFB_WIDTH, EFB_HEIGHT);
-    if (!v1_vga_render_indexed(indices, palette, &w, &h) || w < 4 || h < 4)
-    {
+    if (!v1_vga_render_indexed(indices, palette, &w, &h) || w < 4 || h < 4) {
         return;
     }
     w &= ~3u;
     h &= ~3u;
-    if (!tiles)
-    {
+    if (!tiles) {
         tiles = memalign(32, 640 * 480 * 4);
-        if (!tiles)
-        {
+        if (!tiles) {
             return;
         }
     }
     uint32_t colours[256][2];
-    for (unsigned i = 0; i < 256; ++i)
-    {
+    for (unsigned i = 0; i < 256; ++i) {
         colours[i][0] = 0xff00u | palette[i][0];
         colours[i][1] = (uint32_t)palette[i][1] << 8 | palette[i][2];
     }
     GX_DrawDone(); /* the last frame's draw has read the texture */
     uint16_t *out = (uint16_t *)tiles;
-    for (uint32_t ty = 0; ty < h; ty += 4)
-    {
-        for (uint32_t tx = 0; tx < w; tx += 4)
-        {
-            for (uint32_t y = 0; y < 4; ++y)
-            {
+    for (uint32_t ty = 0; ty < h; ty += 4) {
+        for (uint32_t tx = 0; tx < w; tx += 4) {
+            for (uint32_t y = 0; y < 4; ++y) {
                 const uint8_t *in = indices + (ty + y) * w + tx;
-                for (uint32_t x = 0; x < 4; ++x)
-                {
+                for (uint32_t x = 0; x < 4; ++x) {
                     out[4 * y + x] = (uint16_t)colours[in[x]][0];
                     out[16 + 4 * y + x] = (uint16_t)colours[in[x]][1];
                 }
@@ -200,8 +185,7 @@ static void draw_vga(void)
     DCFlushRange(tiles, w * h * 4);
     GX_InvalidateTexAll();
     GX_InitTexObj(&texture, tiles, (u16)w, (u16)h, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
-    GX_InitTexObjFilterMode(&texture, widescreen ? GX_LINEAR : GX_NEAR,
-                            widescreen ? GX_LINEAR : GX_NEAR);
+    GX_InitTexObjFilterMode(&texture, widescreen ? GX_LINEAR : GX_NEAR, widescreen ? GX_LINEAR : GX_NEAR);
     GX_LoadTexObj(&texture, GX_TEXMAP0);
 
     Mtx44 projection;
@@ -250,24 +234,20 @@ static void shot(void)
     static uint32_t pixels[640 * 480];
     uint32_t w, h;
     char path[128];
-    if (!v1_vga_render(pixels, &w, &h))
-    {
+    if (!v1_vga_render(pixels, &w, &h)) {
         return;
     }
     snprintf(path, sizeof path, "%s/shots", directory);
     mkdir(path, 0777);
     snprintf(path, sizeof path, "%s/shots/frame%05u.ppm", directory, frames);
     FILE *f = fopen(path, "wb");
-    if (!f)
-    {
+    if (!f) {
         return;
     }
     fprintf(f, "P6\n%u %u\n255\n", w, h);
     static uint8_t row[640 * 3];
-    for (uint32_t y = 0; y < h; ++y)
-    {
-        for (uint32_t x = 0; x < w; ++x)
-        {
+    for (uint32_t y = 0; y < h; ++y) {
+        for (uint32_t x = 0; x < w; ++x) {
             const uint32_t c = pixels[y * w + x];
             row[3 * x] = (uint8_t)(c >> 16);
             row[3 * x + 1] = (uint8_t)(c >> 8);
@@ -283,8 +263,7 @@ static void show_frame(void)
 {
     draw_vga();
 #ifdef V1_WII_SHOTS
-    if (frames % V1_WII_SHOTS == 0)
-    {
+    if (frames % V1_WII_SHOTS == 0) {
         shot();
     }
 #endif
@@ -295,12 +274,11 @@ static void show_frame(void)
     VIDEO_Flush();
     VIDEO_WaitVSync();
     xfb_next ^= 1;
-    if (++frames % 3000 == 0)
-    {
+    if (++frames % 3000 == 0) {
         const struct mallinfo m = mallinfo();
         v3_log("host memory: %u KB in use, %u KB free in the heap, MEM1 %u KB and MEM2 %u KB left",
-               (unsigned)(m.uordblks >> 10), (unsigned)(m.fordblks >> 10),
-               (unsigned)(SYS_GetArena1Size() >> 10), (unsigned)(SYS_GetArena2Size() >> 10));
+               (unsigned)(m.uordblks >> 10), (unsigned)(m.fordblks >> 10), (unsigned)(SYS_GetArena1Size() >> 10),
+               (unsigned)(SYS_GetArena2Size() >> 10));
     }
 }
 
@@ -312,18 +290,15 @@ static void audio(const uint8_t *samples, uint32_t count, uint32_t rate)
     /* Debug builds: how much sound reached the voice, and its loudest sample, every 5 s. */
     static uint32_t total, loudest;
     static uint64_t next;
-    if (!next)
-    {
+    if (!next) {
         next = v1_clock() + 5000000;
     }
-    for (uint32_t i = 0; i < count; ++i)
-    {
+    for (uint32_t i = 0; i < count; ++i) {
         const uint32_t level = samples[i] >= 0x80 ? samples[i] - 0x80u : 0x80u - samples[i];
         loudest = level > loudest ? level : loudest;
     }
     total += count;
-    if (v1_clock() >= next)
-    {
+    if (v1_clock() >= next) {
         v3_log("sound: %u samples at %u Hz, loudest %u of 128", total, rate, loudest);
         next += 5000000;
         total = loudest = 0;
@@ -335,8 +310,7 @@ static void audio(const uint8_t *samples, uint32_t count, uint32_t rate)
 /* --- input -------------------------------------------------------------------------------- */
 
 /* Set 1 scan codes (0x100: the E0 prefix of the arrow keys). */
-enum
-{
+enum {
     KEY_ESCAPE = 0x01,
     KEY_ENTER = 0x1c,
     KEY_P = 0x19,
@@ -350,50 +324,43 @@ enum
     KEY_DOWN = 0x150
 };
 
-static const struct
-{
+static const struct {
     uint32_t button;
     unsigned key;
-} pad_keys[] = {{WPAD_BUTTON_UP, KEY_UP},        {WPAD_BUTTON_DOWN, KEY_DOWN},
-                {WPAD_BUTTON_LEFT, KEY_LEFT},    {WPAD_BUTTON_RIGHT, KEY_RIGHT},
-                {WPAD_BUTTON_B, KEY_UP},         {WPAD_BUTTON_A, KEY_ENTER},
-                {WPAD_BUTTON_2, KEY_ENTER},      {WPAD_BUTTON_1, KEY_ESCAPE},
-                {WPAD_BUTTON_MINUS, KEY_ESCAPE}, {WPAD_BUTTON_PLUS, KEY_P}};
+} pad_keys[] = {{WPAD_BUTTON_UP, KEY_UP},       {WPAD_BUTTON_DOWN, KEY_DOWN}, {WPAD_BUTTON_LEFT, KEY_LEFT},
+                {WPAD_BUTTON_RIGHT, KEY_RIGHT}, {WPAD_BUTTON_B, KEY_UP},      {WPAD_BUTTON_A, KEY_ENTER},
+                {WPAD_BUTTON_2, KEY_ENTER},     {WPAD_BUTTON_1, KEY_ESCAPE},  {WPAD_BUTTON_MINUS, KEY_ESCAPE},
+                {WPAD_BUTTON_PLUS, KEY_P}};
 
 /* The second Wii Remote: player 1's default keys in a two-player game. */
-static const struct
-{
+static const struct {
     uint32_t button;
     unsigned key;
-} second_keys[] = {{WPAD_BUTTON_UP, KEY_F},    {WPAD_BUTTON_B, KEY_F},
-                   {WPAD_BUTTON_DOWN, KEY_C},  {WPAD_BUTTON_LEFT, KEY_W},
-                   {WPAD_BUTTON_RIGHT, KEY_X}, {WPAD_BUTTON_A, KEY_ENTER},
+} second_keys[] = {{WPAD_BUTTON_UP, KEY_F},   {WPAD_BUTTON_B, KEY_F},     {WPAD_BUTTON_DOWN, KEY_C},
+                   {WPAD_BUTTON_LEFT, KEY_W}, {WPAD_BUTTON_RIGHT, KEY_X}, {WPAD_BUTTON_A, KEY_ENTER},
                    {WPAD_BUTTON_PLUS, KEY_P}};
 
 /* A USB keyboard: USB HID usage codes to set 1 scan codes. */
 static const uint16_t usb_scan_codes[0xe8] = {
-    [0x04] = 0x1e,  [0x05] = 0x30,  [0x06] = 0x2e,  [0x07] = 0x20,  [0x08] = 0x12,  [0x09] = 0x21,
-    [0x0a] = 0x22,  [0x0b] = 0x23,  [0x0c] = 0x17,  [0x0d] = 0x24,  [0x0e] = 0x25,  [0x0f] = 0x26,
-    [0x10] = 0x32,  [0x11] = 0x31,  [0x12] = 0x18,  [0x13] = 0x19,  [0x14] = 0x10,  [0x15] = 0x13,
-    [0x16] = 0x1f,  [0x17] = 0x14,  [0x18] = 0x16,  [0x19] = 0x2f,  [0x1a] = 0x11,  [0x1b] = 0x2d,
-    [0x1c] = 0x15,  [0x1d] = 0x2c,  [0x1e] = 0x02,  [0x1f] = 0x03,  [0x20] = 0x04,  [0x21] = 0x05,
-    [0x22] = 0x06,  [0x23] = 0x07,  [0x24] = 0x08,  [0x25] = 0x09,  [0x26] = 0x0a,  [0x27] = 0x0b,
-    [0x28] = 0x1c,  [0x29] = 0x01,  [0x2a] = 0x0e,  [0x2b] = 0x0f,  [0x2c] = 0x39,  [0x2d] = 0x0c,
-    [0x2e] = 0x0d,  [0x2f] = 0x1a,  [0x30] = 0x1b,  [0x31] = 0x2b,  [0x33] = 0x27,  [0x34] = 0x28,
-    [0x35] = 0x29,  [0x36] = 0x33,  [0x37] = 0x34,  [0x38] = 0x35,  [0x39] = 0x3a,  [0x3a] = 0x3b,
-    [0x3b] = 0x3c,  [0x3c] = 0x3d,  [0x3d] = 0x3e,  [0x3e] = 0x3f,  [0x3f] = 0x40,  [0x40] = 0x41,
-    [0x41] = 0x42,  [0x42] = 0x43,  [0x43] = 0x44,  [0x44] = 0x57,  [0x45] = 0x58,  [0x48] = 0x45,
-    [0x49] = 0x152, [0x4a] = 0x147, [0x4b] = 0x149, [0x4c] = 0x153, [0x4d] = 0x14f, [0x4e] = 0x151,
-    [0x4f] = 0x14d, [0x50] = 0x14b, [0x51] = 0x150, [0x52] = 0x148, [0x58] = 0x11c, [0xe0] = 0x1d,
-    [0xe1] = 0x2a,  [0xe2] = 0x38,  [0xe4] = 0x11d, [0xe5] = 0x36,  [0xe6] = 0x138};
+    [0x04] = 0x1e,  [0x05] = 0x30,  [0x06] = 0x2e,  [0x07] = 0x20,  [0x08] = 0x12,  [0x09] = 0x21,  [0x0a] = 0x22,
+    [0x0b] = 0x23,  [0x0c] = 0x17,  [0x0d] = 0x24,  [0x0e] = 0x25,  [0x0f] = 0x26,  [0x10] = 0x32,  [0x11] = 0x31,
+    [0x12] = 0x18,  [0x13] = 0x19,  [0x14] = 0x10,  [0x15] = 0x13,  [0x16] = 0x1f,  [0x17] = 0x14,  [0x18] = 0x16,
+    [0x19] = 0x2f,  [0x1a] = 0x11,  [0x1b] = 0x2d,  [0x1c] = 0x15,  [0x1d] = 0x2c,  [0x1e] = 0x02,  [0x1f] = 0x03,
+    [0x20] = 0x04,  [0x21] = 0x05,  [0x22] = 0x06,  [0x23] = 0x07,  [0x24] = 0x08,  [0x25] = 0x09,  [0x26] = 0x0a,
+    [0x27] = 0x0b,  [0x28] = 0x1c,  [0x29] = 0x01,  [0x2a] = 0x0e,  [0x2b] = 0x0f,  [0x2c] = 0x39,  [0x2d] = 0x0c,
+    [0x2e] = 0x0d,  [0x2f] = 0x1a,  [0x30] = 0x1b,  [0x31] = 0x2b,  [0x33] = 0x27,  [0x34] = 0x28,  [0x35] = 0x29,
+    [0x36] = 0x33,  [0x37] = 0x34,  [0x38] = 0x35,  [0x39] = 0x3a,  [0x3a] = 0x3b,  [0x3b] = 0x3c,  [0x3c] = 0x3d,
+    [0x3d] = 0x3e,  [0x3e] = 0x3f,  [0x3f] = 0x40,  [0x40] = 0x41,  [0x41] = 0x42,  [0x42] = 0x43,  [0x43] = 0x44,
+    [0x44] = 0x57,  [0x45] = 0x58,  [0x48] = 0x45,  [0x49] = 0x152, [0x4a] = 0x147, [0x4b] = 0x149, [0x4c] = 0x153,
+    [0x4d] = 0x14f, [0x4e] = 0x151, [0x4f] = 0x14d, [0x50] = 0x14b, [0x51] = 0x150, [0x52] = 0x148, [0x58] = 0x11c,
+    [0xe0] = 0x1d,  [0xe1] = 0x2a,  [0xe2] = 0x38,  [0xe4] = 0x11d, [0xe5] = 0x36,  [0xe6] = 0x138};
 
 /* The strongest stick past half way acts as the D-pad. */
 static uint32_t stick_directions(void)
 {
     float x, y;
     uint32_t held = 0;
-    if (INPUT_Stick(INPUT_STICK_LEFT, &x, &y, NULL) > 0.5f)
-    {
+    if (INPUT_Stick(INPUT_STICK_LEFT, &x, &y, NULL) > 0.5f) {
         held |= x < -0.5f ? WPAD_BUTTON_LEFT : x > 0.5f ? WPAD_BUTTON_RIGHT : 0;
         held |= y < -0.5f ? WPAD_BUTTON_DOWN : y > 0.5f ? WPAD_BUTTON_UP : 0;
     }
@@ -407,27 +374,21 @@ static int run_script(void)
 {
     static const char *script = V1_WII_SCRIPT;
     const double now = (double)v1_clock() / 1e6;
-    while (*script)
-    {
+    while (*script) {
         double at;
         char kind[16];
         unsigned a = 0;
         int b = 0, used = 0;
-        if (sscanf(script, " %lf %15s %x %d%n", &at, kind, &a, &b, &used) < 4 || at > now)
-        {
+        if (sscanf(script, " %lf %15s %x %d%n", &at, kind, &a, &b, &used) < 4 || at > now) {
             return 0;
         }
-        if (!strcmp(kind, "key"))
-        {
+        if (!strcmp(kind, "key")) {
             v1_key(a, b);
-        }
-        else if (!strcmp(kind, "quit"))
-        {
+        } else if (!strcmp(kind, "quit")) {
             return 1;
         }
         script += used;
-        while (*script == ' ' || *script == ';')
-        {
+        while (*script == ' ' || *script == ';') {
             ++script;
         }
     }
@@ -437,8 +398,7 @@ static int run_script(void)
 
 /* Keys go from the video thread, which reads the controllers once a frame, to the game thread,
  * which hands them to the keyboard controller when it polls. */
-static struct
-{
+static struct {
     uint16_t key;
     uint8_t down;
 } key_queue[256];
@@ -449,8 +409,7 @@ static volatile int quit;
 static void queue_key(unsigned key, int down)
 {
     LWP_MutexLock(key_lock);
-    if (key_tail - key_head < sizeof key_queue / sizeof key_queue[0])
-    {
+    if (key_tail - key_head < sizeof key_queue / sizeof key_queue[0]) {
         key_queue[key_tail % 256].key = (uint16_t)key;
         key_queue[key_tail % 256].down = (uint8_t)down;
         ++key_tail;
@@ -466,8 +425,7 @@ static void read_controllers(void)
     const uint32_t held = INPUT_PadsHeld() | stick_directions();
     const uint32_t held2 = WPAD_ButtonsHeld(1);
     const uint32_t changed = held ^ before, changed2 = held2 ^ before2;
-    if (held & ~before & WPAD_BUTTON_HOME)
-    {
+    if (held & ~before & WPAD_BUTTON_HOME) {
         quit = 1;
     }
     before = held;
@@ -475,32 +433,25 @@ static void read_controllers(void)
     static uint8_t down_now[0x200];
     uint8_t want[0x200] = {0};
     uint8_t touched[0x200] = {0};
-    for (unsigned k = 0; k < sizeof pad_keys / sizeof pad_keys[0]; ++k)
-    {
+    for (unsigned k = 0; k < sizeof pad_keys / sizeof pad_keys[0]; ++k) {
         touched[pad_keys[k].key] |= (changed & pad_keys[k].button) != 0;
         want[pad_keys[k].key] |= (held & pad_keys[k].button) != 0;
     }
-    for (unsigned k = 0; k < sizeof second_keys / sizeof second_keys[0]; ++k)
-    {
+    for (unsigned k = 0; k < sizeof second_keys / sizeof second_keys[0]; ++k) {
         touched[second_keys[k].key] |= (changed2 & second_keys[k].button) != 0;
         want[second_keys[k].key] |= (held2 & second_keys[k].button) != 0;
     }
-    for (unsigned key = 0; key < 0x200; ++key)
-    {
-        if (touched[key] && want[key] != down_now[key])
-        {
+    for (unsigned key = 0; key < 0x200; ++key) {
+        if (touched[key] && want[key] != down_now[key]) {
             down_now[key] = want[key];
             queue_key(key, want[key]);
         }
     }
-    for (unsigned code = 0; code < sizeof usb_scan_codes / sizeof usb_scan_codes[0]; ++code)
-    {
-        if (usb_scan_codes[code] && INPUT_KeyPressed((u8)code))
-        {
+    for (unsigned code = 0; code < sizeof usb_scan_codes / sizeof usb_scan_codes[0]; ++code) {
+        if (usb_scan_codes[code] && INPUT_KeyPressed((u8)code)) {
             queue_key(usb_scan_codes[code], 1);
         }
-        if (usb_scan_codes[code] && INPUT_KeyReleased((u8)code))
-        {
+        if (usb_scan_codes[code] && INPUT_KeyReleased((u8)code)) {
             queue_key(usb_scan_codes[code], 0);
         }
     }
@@ -510,16 +461,13 @@ static void read_controllers(void)
 static int poll(void)
 {
 #ifdef V1_WII_SCRIPT
-    if (run_script())
-    {
+    if (run_script()) {
         return 1;
     }
 #endif
-    if (key_head != key_tail)
-    {
+    if (key_head != key_tail) {
         LWP_MutexLock(key_lock);
-        while (key_head != key_tail)
-        {
+        while (key_head != key_tail) {
             v1_key(key_queue[key_head % 256].key, key_queue[key_head % 256].down);
             ++key_head;
         }
@@ -537,10 +485,7 @@ static void console(const char *text, size_t length)
 
 static V1Platform platform = {NULL, NULL, NULL, poll, audio, console};
 
-enum
-{
-    GAME_STACK = 4 * 1024 * 1024
-};
+enum { GAME_STACK = 4 * 1024 * 1024 };
 
 static volatile int game_done;
 static int game_code;
@@ -564,8 +509,7 @@ int main(int argc, char **argv)
     video_init();
     LWP_MutexInit(&log_lock, false);
     LWP_MutexInit(&key_lock, false);
-    if (fatInitDefault())
-    {
+    if (fatInitDefault()) {
         char path[96];
         snprintf(path, sizeof path, "%s/vertrix.log", directory);
         log_file = fopen(path, "w");
@@ -577,24 +521,20 @@ int main(int argc, char **argv)
     INPUT_IgnoreWiimoteButtons(1, 0xffffffffu);
     ASND_Init();
     ASND_Pause(0);
-    v3_log("Vertrix for the Wii: %u-line TV mode%s, %u KB of image", mode->xfbHeight,
-           widescreen ? ", 16:9" : "", (unsigned)(v1_image_bin_size >> 10));
+    v3_log("Vertrix for the Wii: %u-line TV mode%s, %u KB of image", mode->xfbHeight, widescreen ? ", 16:9" : "",
+           (unsigned)(v1_image_bin_size >> 10));
     char path[96];
     snprintf(path, sizeof path, "%s/BIN1.BIN", directory);
     FILE *archive = fopen(path, "rb");
-    if (!archive)
-    {
+    if (!archive) {
         v3_log("no %s: copy the original release's files there", path);
-    }
-    else
-    {
+    } else {
         fclose(archive);
     }
     lwp_t thread;
     void *stack = memalign(32, GAME_STACK);
     LWP_CreateThread(&thread, game, NULL, stack, GAME_STACK, 48);
-    while (!game_done)
-    {
+    while (!game_done) {
         read_controllers();
         show_frame();
     }
@@ -604,11 +544,11 @@ int main(int argc, char **argv)
     /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
      * still deliver events for it, which crashes in libogc's __wpad_eventCB.
      * Disconnect the remotes first and let their events drain. */
-    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++)
+        WPAD_Disconnect(ch);
     usleep(300000);
     INPUT_Shutdown();
-    if (log_file)
-    {
+    if (log_file) {
         FILE *f = log_file;
         log_file = NULL;
         fclose(f);

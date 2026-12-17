@@ -2,8 +2,7 @@
 
 #include "softfloats.h"
 
-enum
-{
+enum {
     SYNTH_WINDOW = 0x404730,
     SYNTH_FILTER = 0x405720,
     SYNTH_TRANSFORM = 0x405680,
@@ -72,8 +71,7 @@ enum
 };
 
 /* 0x404730's state: the work buffers, which its helpers also see in ebx and ecx. */
-typedef struct Dct
-{
+typedef struct Dct {
     Port port;
     uint32_t first;
     uint32_t second;
@@ -96,11 +94,9 @@ static PortWindow dct_window(Port *port, uint32_t address, uint32_t size)
 static uint8_t *dct_bytes(Dct *dct, uint32_t address)
 {
     unsigned i;
-    for (i = 0; i < sizeof dct->windows / sizeof dct->windows[0]; i++)
-    {
+    for (i = 0; i < sizeof dct->windows / sizeof dct->windows[0]; i++) {
         uint8_t *at = port_window_at(&dct->windows[i], address, 4);
-        if (at != NULL)
-        {
+        if (at != NULL) {
             return at;
         }
     }
@@ -116,12 +112,9 @@ static uint32_t dct_load(Dct *dct, uint32_t base, uint32_t offset)
 static void dct_store(Dct *dct, uint32_t base, uint32_t offset, uint32_t value)
 {
     uint8_t *at = dct_bytes(dct, base + offset);
-    if (at != NULL)
-    {
+    if (at != NULL) {
         lift_put(at, 4, value);
-    }
-    else
-    {
+    } else {
         port_set32(&dct->port, base, offset, value);
     }
 }
@@ -146,27 +139,21 @@ static void dct_set(Dct *dct, uint32_t buffer, unsigned index, uint32_t value)
 /* to[low] = from[low] + from[high]; to[high] = (from[low] - from[high]) * cosine, the difference
  * the other way round when `reversed`. The cosine is read from `table` (at `index`) after the
  * difference, or given in `cosine` when `table` is 0. */
-static uint32_t dct_pair(Dct *dct, uint32_t from, uint32_t to, unsigned low, unsigned high,
-                         int reversed, uint32_t table, unsigned index, uint32_t cosine)
+static uint32_t dct_pair(Dct *dct, uint32_t from, uint32_t to, unsigned low, unsigned high, int reversed,
+                         uint32_t table, unsigned index, uint32_t cosine)
 {
     uint32_t difference;
-    dct_set(dct, to, low,
-            dct_call(dct, SINGLE_ADD, dct_at(dct, from, low), dct_at(dct, from, high)));
-    difference =
-        reversed ? dct_call(dct, SINGLE_SUBTRACT, dct_at(dct, from, high), dct_at(dct, from, low))
-                 : dct_call(dct, SINGLE_SUBTRACT, dct_at(dct, from, low), dct_at(dct, from, high));
-    if (table == DCT_TABLE_SLOT)
-    {
+    dct_set(dct, to, low, dct_call(dct, SINGLE_ADD, dct_at(dct, from, low), dct_at(dct, from, high)));
+    difference = reversed ? dct_call(dct, SINGLE_SUBTRACT, dct_at(dct, from, high), dct_at(dct, from, low))
+                          : dct_call(dct, SINGLE_SUBTRACT, dct_at(dct, from, low), dct_at(dct, from, high));
+    if (table == DCT_TABLE_SLOT) {
         /* The first pass's table is kept in the frame and read back for each cosine; but for the
          * first and last pair, the difference is parked in the frame meanwhile. */
-        if (index != 0 && index != DCT_POINTS / 2 - 1)
-        {
+        if (index != 0 && index != DCT_POINTS / 2 - 1) {
             port_set32(&dct->port, dct->frame, 4, difference);
         }
         cosine = port_u32(&dct->port, port_u32(&dct->port, dct->frame, 0), index * 4);
-    }
-    else if (table != 0)
-    {
+    } else if (table != 0) {
         cosine = port_u32(&dct->port, table, index * 4);
     }
     dct_set(dct, to, high, dct_call(dct, SINGLE_MULTIPLY, difference, cosine));
@@ -178,11 +165,9 @@ static void dct_pass(Dct *dct, uint32_t from, uint32_t to, unsigned size, uint32
 {
     unsigned base;
     unsigned i;
-    for (base = 0; base < DCT_POINTS; base += size)
-    {
+    for (base = 0; base < DCT_POINTS; base += size) {
         int reversed = size < DCT_POINTS && (base / size) & 1;
-        for (i = 0; i < size / 2; i++)
-        {
+        for (i = 0; i < size / 2; i++) {
             dct_pair(dct, from, to, base + i, base + size - 1 - i, reversed, table, i, 0);
         }
     }
@@ -191,14 +176,12 @@ static void dct_pass(Dct *dct, uint32_t from, uint32_t to, unsigned size, uint32
 /* out[offset] = first[a] + first[b]. */
 static void dct_sum(Dct *dct, uint32_t out, uint32_t offset, unsigned a, unsigned b)
 {
-    dct_store(dct, out, offset,
-              dct_call(dct, SINGLE_ADD, dct_at(dct, dct->first, a), dct_at(dct, dct->first, b)));
+    dct_store(dct, out, offset, dct_call(dct, SINGLE_ADD, dct_at(dct, dct->first, a), dct_at(dct, dct->first, b)));
 }
 
 static void dct_accumulate(Dct *dct, unsigned a, unsigned b)
 {
-    dct_set(dct, dct->first, a,
-            dct_call(dct, SINGLE_ADD, dct_at(dct, dct->first, a), dct_at(dct, dct->first, b)));
+    dct_set(dct, dct->first, a, dct_call(dct, SINGLE_ADD, dct_at(dct, dct->first, a), dct_at(dct, dct->first, b)));
 }
 
 static uint32_t dct_copy(Dct *dct, uint32_t out, uint32_t offset, unsigned index)
@@ -235,8 +218,7 @@ uint32_t vertrix_port_synth_dct(PORT_SIGNATURE)
     dct.windows[4] = dct_window(&dct.port, high, 0x384);
     /* Pass 1, samples into the first buffer: 16 pairs from the ends inwards. */
     port_set32(&dct.port, dct.frame, 0, port_u32(&dct.port, 0, DCT_COSINES));
-    for (i = 0; i < DCT_POINTS / 2; i++)
-    {
+    for (i = 0; i < DCT_POINTS / 2; i++) {
         dct_pair(&dct, samples, dct.first, i, DCT_POINTS - 1 - i, 0, DCT_TABLE_SLOT, i, 0);
     }
     /* Passes 2 and 3: halves of 16 and quarters of 8, the odd ones reversed. */
@@ -246,28 +228,22 @@ uint32_t vertrix_port_synth_dct(PORT_SIGNATURE)
     table = port_u32(&dct.port, 0, DCT_COSINES + 12);
     port_set32(&dct.port, dct.frame, 8, port_u32(&dct.port, table, 0));
     cosine_b = port_u32(&dct.port, table, 4);
-    for (base = 0; base < DCT_POINTS; base += 4)
-    {
+    for (base = 0; base < DCT_POINTS; base += 4) {
         int reversed = (base / 4) & 1;
-        dct_pair(&dct, dct.first, dct.second, base, base + 3, reversed, 0, 0,
-                 port_u32(&dct.port, dct.frame, 8));
+        dct_pair(&dct, dct.first, dct.second, base, base + 3, reversed, 0, 0, port_u32(&dct.port, dct.frame, 8));
         dct_pair(&dct, dct.first, dct.second, base + 1, base + 2, reversed, 0, 0, cosine_b);
     }
     /* Pass 5, pairs with one cosine, each group of 8 then folded. */
     cosine_a = port_u32(&dct.port, port_u32(&dct.port, 0, DCT_COSINES + 16), 0);
-    for (base = 0; base < DCT_POINTS; base += 8)
-    {
+    for (base = 0; base < DCT_POINTS; base += 8) {
         uint32_t product;
         dct_pair(&dct, dct.second, dct.first, base, base + 1, 0, 0, 0, cosine_a);
         product = dct_pair(&dct, dct.second, dct.first, base + 2, base + 3, 1, 0, 0, cosine_a);
-        dct_set(&dct, dct.first, base + 2,
-                dct_call(&dct, SINGLE_ADD, dct_at(&dct, dct.first, base + 2), product));
+        dct_set(&dct, dct.first, base + 2, dct_call(&dct, SINGLE_ADD, dct_at(&dct, dct.first, base + 2), product));
         dct_pair(&dct, dct.second, dct.first, base + 4, base + 5, 0, 0, 0, cosine_a);
         product = dct_pair(&dct, dct.second, dct.first, base + 6, base + 7, 1, 0, 0, cosine_a);
-        dct_set(&dct, dct.first, base + 6,
-                dct_call(&dct, SINGLE_ADD, dct_at(&dct, dct.first, base + 6), product));
-        dct_set(&dct, dct.first, base + 4,
-                dct_call(&dct, SINGLE_ADD, dct_at(&dct, dct.first, base + 4), dct.result));
+        dct_set(&dct, dct.first, base + 6, dct_call(&dct, SINGLE_ADD, dct_at(&dct, dct.first, base + 6), product));
+        dct_set(&dct, dct.first, base + 4, dct_call(&dct, SINGLE_ADD, dct_at(&dct, dct.first, base + 4), dct.result));
         dct_accumulate(&dct, base + 6, base + 5);
         dct_accumulate(&dct, base + 5, base + 7);
     }
@@ -282,14 +258,12 @@ uint32_t vertrix_port_synth_dct(PORT_SIGNATURE)
     dct_copy(&dct, high, 0x300, 7);
     /* the next 8 summed in place, */
     {
-        static const struct
-        {
+        static const struct {
             uint8_t a, b, high;
             uint16_t offset;
         } middle[] = {{8, 12, 0, 0x380}, {12, 10, 0, 0x280}, {10, 14, 0, 0x180}, {14, 9, 0, 0x80},
                       {9, 13, 1, 0x80},  {13, 11, 1, 0x180}, {11, 15, 1, 0x280}};
-        for (i = 0; i < sizeof middle / sizeof middle[0]; i++)
-        {
+        for (i = 0; i < sizeof middle / sizeof middle[0]; i++) {
             dct_accumulate(&dct, middle[i].a, middle[i].b);
             port_set32(&dct.port, middle[i].high ? high : low, middle[i].offset, dct.result);
         }
@@ -297,8 +271,7 @@ uint32_t vertrix_port_synth_dct(PORT_SIGNATURE)
     }
     /* and the last 16 from pairwise sums. */
     {
-        static const struct
-        {
+        static const struct {
             uint8_t a, b, first, second;
             uint16_t first_offset, second_offset;
         } last[] = {{24, 28, 16, 20, 0x3c0, 0x340},
@@ -308,8 +281,7 @@ uint32_t vertrix_port_synth_dct(PORT_SIGNATURE)
                     {25, 29, 17, 21, 0x40 | 0x8000, 0xc0 | 0x8000},
                     {29, 27, 21, 19, 0x140 | 0x8000, 0x1c0 | 0x8000},
                     {27, 31, 19, 23, 0x240 | 0x8000, 0x2c0 | 0x8000}};
-        for (i = 0; i < sizeof last / sizeof last[0]; i++)
-        {
+        for (i = 0; i < sizeof last / sizeof last[0]; i++) {
             uint32_t out = last[i].first_offset & 0x8000 ? high : low;
             dct_accumulate(&dct, last[i].a, last[i].b);
             dct_sum(&dct, out, last[i].first_offset & 0x7fff, last[i].first, last[i].a);
@@ -323,10 +295,7 @@ uint32_t vertrix_port_synth_dct(PORT_SIGNATURE)
 uint32_t vertrix_port_synth_window(PORT_SIGNATURE)
 {
     /* push ebp, push ecx, 0x100 bytes of buffers, push ebx. */
-    enum
-    {
-        BELOW = 0x10c
-    };
+    enum { BELOW = 0x10c };
     uint8_t stack[BELOW + 8];
     Port port;
     uint32_t ebp = entry->esp - 4;
@@ -334,18 +303,14 @@ uint32_t vertrix_port_synth_window(PORT_SIGNATURE)
     uint32_t result;
     port_open_stack(&port, stack, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, -0x108u, entry->ebx);
-    result = port_call_stack(&port, SYNTH_WINDOW, entry->eax, entry->edx, ebp - 0x104, ebp - 0x84,
-                             &argument, 1);
+    result = port_call_stack(&port, SYNTH_WINDOW, entry->eax, entry->edx, ebp - 0x104, ebp - 0x84, &argument, 1);
     return port_return(&port, result, vertrix_lift_edx);
 }
 
 uint32_t vertrix_port_synth_samples(PORT_SIGNATURE)
 {
     /* push ebp, ecx, esi and edi, then 0x88 bytes of locals. */
-    enum
-    {
-        BELOW = 0x98
-    };
+    enum { BELOW = 0x98 };
     uint8_t stack[BELOW + 8];
     Port port;
     uint32_t ebp = entry->esp - 4;
@@ -362,8 +327,7 @@ uint32_t vertrix_port_synth_samples(PORT_SIGNATURE)
     edx = vertrix_lift_edx;
     offset_address = port_u32(&port, ebp, -0x10u);
     output = entry->edx + port_u32(&port, offset_address, 0);
-    for (i = 0; i < SAMPLES; i++)
-    {
+    for (i = 0; i < SAMPLES; i++) {
         edx = (edx & 0xffff0000u) | port_u16(&port, buffer, i * 4);
         port_set16(&port, output, i * SAMPLE_BYTES, edx);
     }
@@ -374,8 +338,7 @@ uint32_t vertrix_port_synth_samples(PORT_SIGNATURE)
 
 /* The state of 0x405720 across its calls: the registers its helpers see (ebx and ecx carry over
  * from one call to the next, edx is the last call's) and the output. */
-typedef struct Synth
-{
+typedef struct Synth {
     Port port;
     uint32_t ebx;
     uint32_t ecx;
@@ -394,26 +357,19 @@ typedef struct Synth
  * negative single, each a level deeper. */
 static int synth_direct(const Port *port)
 {
-    static const struct
-    {
+    static const struct {
         uint32_t target;
         LiftRoutine routine;
-    } ports[] = {{SINGLE_TO_DOUBLE, vertrix_port_single_to_double},
-                 {DOUBLE_COMPARE, vertrix_port_double_compare},
-                 {SINGLE_TO_INT32, vertrix_port_float_to_int32},
-                 {FLOAT_TO_SIGNED, vertrix_port_float_to_signed},
-                 {FLOAT_TO_INTEGER, vertrix_port_float_to_integer},
-                 {SINGLE_NEGATE, vertrix_port_single_negate}};
+    } ports[] = {{SINGLE_TO_DOUBLE, vertrix_port_single_to_double}, {DOUBLE_COMPARE, vertrix_port_double_compare},
+                 {SINGLE_TO_INT32, vertrix_port_float_to_int32},    {FLOAT_TO_SIGNED, vertrix_port_float_to_signed},
+                 {FLOAT_TO_INTEGER, vertrix_port_float_to_integer}, {SINGLE_NEGATE, vertrix_port_single_negate}};
     unsigned index = 0;
     unsigned i;
-    if (vertrix_lift_routine_hook == NULL)
-    {
+    if (vertrix_lift_routine_hook == NULL) {
         return -1;
     }
-    for (i = 0; i < sizeof ports / sizeof ports[0]; i++)
-    {
-        if (vertrix_lift_routine_hook(port->env.calls, ports[i].target, &index) != ports[i].routine)
-        {
+    for (i = 0; i < sizeof ports / sizeof ports[0]; i++) {
+        if (vertrix_lift_routine_hook(port->env.calls, ports[i].target, &index) != ports[i].routine) {
             return -1;
         }
     }
@@ -421,34 +377,30 @@ static int synth_direct(const Port *port)
     return index + 2 < LIFT_DISPATCH_DEPTH ? (int)index : -1;
 }
 
-static int synth_converted(Synth *synth, uint32_t target, uint32_t eax, uint32_t edx,
-                           uint32_t *result)
+static int synth_converted(Synth *synth, uint32_t target, uint32_t eax, uint32_t edx, uint32_t *result)
 {
     unsigned index = (unsigned)synth->direct;
-    switch (target)
-    {
-        case SINGLE_TO_DOUBLE:
-            *result = vertrix_soft_single_to_double(eax, &edx);
-            break;
-        case DOUBLE_COMPARE:
-            *result = vertrix_soft_double_compare(eax, edx, synth->ebx, synth->ecx, &edx,
-                                                  &vertrix_lift_fl);
-            break;
-        case SINGLE_TO_INT32:
-            /* 0x4d67e4 with cl = 0x9e, at the next level; a negative single goes on to 0x4d67f0. */
-            *result = vertrix_soft_float_to_integer(eax, (synth->ecx & 0xffffff00u) | 0x9e);
-            if ((int32_t)eax < 0)
-            {
-                *result = 0u - *result;
-                index++;
-            }
+    switch (target) {
+    case SINGLE_TO_DOUBLE:
+        *result = vertrix_soft_single_to_double(eax, &edx);
+        break;
+    case DOUBLE_COMPARE:
+        *result = vertrix_soft_double_compare(eax, edx, synth->ebx, synth->ecx, &edx, &vertrix_lift_fl);
+        break;
+    case SINGLE_TO_INT32:
+        /* 0x4d67e4 with cl = 0x9e, at the next level; a negative single goes on to 0x4d67f0. */
+        *result = vertrix_soft_float_to_integer(eax, (synth->ecx & 0xffffff00u) | 0x9e);
+        if ((int32_t)eax < 0) {
+            *result = 0u - *result;
             index++;
-            break;
-        case SINGLE_NEGATE:
-            *result = vertrix_soft_single_negate(eax);
-            break;
-        default:
-            return 0;
+        }
+        index++;
+        break;
+    case SINGLE_NEGATE:
+        *result = vertrix_soft_single_negate(eax);
+        break;
+    default:
+        return 0;
     }
     vertrix_lift_frame_index = index;
     vertrix_lift_edx = edx;
@@ -458,13 +410,11 @@ static int synth_converted(Synth *synth, uint32_t target, uint32_t eax, uint32_t
 static uint32_t synth_call(Synth *synth, uint32_t target, uint32_t eax, uint32_t edx)
 {
     uint32_t converted;
-    if (synth->direct >= 0 && synth_converted(synth, target, eax, edx, &converted))
-    {
+    if (synth->direct >= 0 && synth_converted(synth, target, eax, edx, &converted)) {
         synth->edx = vertrix_lift_edx;
         return converted;
     }
-    uint32_t result =
-        port_single(&synth->port, &synth->globals, target, eax, edx, synth->ebx, synth->ecx);
+    uint32_t result = port_single(&synth->port, &synth->globals, target, eax, edx, synth->ebx, synth->ecx);
     synth->edx = vertrix_lift_edx;
     return result;
 }
@@ -481,8 +431,7 @@ static void synth_sample(Synth *synth, uint32_t sum)
     synth->ecx = SAMPLE_MAX_HIGH;
     synth_call(synth, DOUBLE_COMPARE, low, high);
     flags = vertrix_lift_fl;
-    if (!flags.zf && flags.sf == flags.of)
-    {
+    if (!flags.zf && flags.sf == flags.of) {
         port_set16(&synth->port, synth->output, 0, SAMPLE_MAX);
         synth->clipped++;
         return;
@@ -490,8 +439,7 @@ static void synth_sample(Synth *synth, uint32_t sum)
     synth->ecx = SAMPLE_MIN_HIGH;
     synth_call(synth, DOUBLE_COMPARE, low, high);
     flags = vertrix_lift_fl;
-    if (flags.sf != flags.of)
-    {
+    if (flags.sf != flags.of) {
         port_set16(&synth->port, synth->output, 0, SAMPLE_MIN);
         synth->clipped++;
         return;
@@ -527,14 +475,11 @@ uint32_t vertrix_port_synth_filter(PORT_SIGNATURE)
     synth.clipped = 0;
     decoder = port_u32(&synth.port, 0, DECODER);
     phase = port_u32(&synth.port, decoder, DECODER_PHASE);
-    if (entry->edx != 0)
-    {
+    if (entry->edx != 0) {
         /* The right channel: the second sample of each pair, at the phase the left one set. */
         synth.output += SAMPLE_BYTES;
         channel = decoder + DECODER_RIGHT;
-    }
-    else
-    {
+    } else {
         phase = (phase - 1) & (PHASES - 1);
         channel = decoder + DECODER_LEFT;
     }
@@ -542,20 +487,16 @@ uint32_t vertrix_port_synth_filter(PORT_SIGNATURE)
      * one it writes depending on the phase. */
     synth.ebx = entry->eax;
     synth.ecx = phase;
-    if (phase & 1)
-    {
+    if (phase & 1) {
         buffer = channel;
         start = phase;
-        port_call(&synth.port, SYNTH_TRANSFORM,
-                  channel + BUFFER_SECOND + ((phase + 1) & (PHASES - 1)) * 4, channel + phase * 4,
-                  synth.ebx, synth.ecx);
-    }
-    else
-    {
+        port_call(&synth.port, SYNTH_TRANSFORM, channel + BUFFER_SECOND + ((phase + 1) & (PHASES - 1)) * 4,
+                  channel + phase * 4, synth.ebx, synth.ecx);
+    } else {
         buffer = channel + BUFFER_SECOND;
         start = phase + 1;
-        port_call(&synth.port, SYNTH_TRANSFORM, channel + phase * 4,
-                  channel + BUFFER_SECOND + phase * 4 + 4, synth.ebx, synth.ecx);
+        port_call(&synth.port, SYNTH_TRANSFORM, channel + phase * 4, channel + BUFFER_SECOND + phase * 4 + 4, synth.ebx,
+                  synth.ecx);
     }
     port_set32(&synth.port, port_u32(&synth.port, 0, DECODER), DECODER_PHASE, phase);
     /* Both halves of the channel's buffer, in the decoder the caller keeps in its frame, and the
@@ -566,15 +507,12 @@ uint32_t vertrix_port_synth_filter(PORT_SIGNATURE)
     step = port_u32(&synth.port, 0, OUTPUT_STEP) * 2;
     /* The first 16 samples: the window's taps against the buffer's, alternately subtracted and
      * added. */
-    for (row = TAPS; row != 0;)
-    {
+    for (row = TAPS; row != 0;) {
         uint32_t sum = synth_product(&synth, port_window_u32(&synth.port, &table, window, 0),
                                      port_window_u32(&synth.port, &buffers, buffer, 0));
-        for (tap = 1; tap < TAPS; tap++)
-        {
-            uint32_t product =
-                synth_product(&synth, port_window_u32(&synth.port, &table, window, tap * 4),
-                              port_window_u32(&synth.port, &buffers, buffer, tap * 4));
+        for (tap = 1; tap < TAPS; tap++) {
+            uint32_t product = synth_product(&synth, port_window_u32(&synth.port, &table, window, tap * 4),
+                                             port_window_u32(&synth.port, &buffers, buffer, tap * 4));
             sum = synth_call(&synth, (tap & 1) ? SINGLE_SUBTRACT : SINGLE_ADD, sum, product);
         }
         synth_sample(&synth, sum);
@@ -589,11 +527,9 @@ uint32_t vertrix_port_synth_filter(PORT_SIGNATURE)
         uint32_t sum = synth_product(&synth, port_window_u32(&synth.port, &table, window, 0),
                                      port_window_u32(&synth.port, &buffers, buffer, 0));
         synth.ecx = sum;
-        for (tap = 2; tap < TAPS; tap += 2)
-        {
-            uint32_t product =
-                synth_product(&synth, port_window_u32(&synth.port, &table, window, tap * 4),
-                              port_window_u32(&synth.port, &buffers, buffer, tap * 4));
+        for (tap = 2; tap < TAPS; tap += 2) {
+            uint32_t product = synth_product(&synth, port_window_u32(&synth.port, &table, window, tap * 4),
+                                             port_window_u32(&synth.port, &buffers, buffer, tap * 4));
             sum = synth_call(&synth, SINGLE_ADD, sum, product);
         }
         synth_sample(&synth, sum);
@@ -606,17 +542,13 @@ uint32_t vertrix_port_synth_filter(PORT_SIGNATURE)
     window += synth.edx;
     /* The last 15 samples: the window read backwards from its row's end, its first tap negated,
      * every product subtracted. */
-    for (row = TAPS - 1; row != 0;)
-    {
-        uint32_t sum = synth_call(&synth, SINGLE_NEGATE,
-                                  port_window_u32(&synth.port, &table, window, -4u), synth.edx);
+    for (row = TAPS - 1; row != 0;) {
+        uint32_t sum = synth_call(&synth, SINGLE_NEGATE, port_window_u32(&synth.port, &table, window, -4u), synth.edx);
         sum = synth_product(&synth, sum, port_window_u32(&synth.port, &buffers, buffer, 0));
-        for (tap = 1; tap < TAPS; tap++)
-        {
+        for (tap = 1; tap < TAPS; tap++) {
             uint32_t at = tap == TAPS - 1 ? 0 : -4u - tap * 4;
-            uint32_t product =
-                synth_product(&synth, port_window_u32(&synth.port, &table, window, at),
-                              port_window_u32(&synth.port, &buffers, buffer, tap * 4));
+            uint32_t product = synth_product(&synth, port_window_u32(&synth.port, &table, window, at),
+                                             port_window_u32(&synth.port, &buffers, buffer, tap * 4));
             sum = synth_call(&synth, SINGLE_SUBTRACT, sum, product);
         }
         synth_sample(&synth, sum);
@@ -626,8 +558,7 @@ uint32_t vertrix_port_synth_filter(PORT_SIGNATURE)
         window -= WINDOW_ROW;
         synth.output += step;
     }
-    port_set32(&synth.port, offset_address, 0,
-               port_u32(&synth.port, offset_address, 0) + OUTPUT_ADVANCE);
+    port_set32(&synth.port, offset_address, 0, port_u32(&synth.port, offset_address, 0) + OUTPUT_ADVANCE);
     return port_return(&synth.port, synth.clipped, synth.edx);
 }
 
@@ -689,39 +620,31 @@ uint32_t vertrix_port_mixer_channel(PORT_SIGNATURE)
     uint32_t ecx = entry->ecx;
     LiftFlags flags = {0, 0, 0, 0, 0, 0};
     port_open(&port, calls, services, globals, entry);
-    if (port_u8(&port, 0, MIXER_FLAGS) & MIXER_STEREO)
-    {
+    if (port_u8(&port, 0, MIXER_FLAGS) & MIXER_STEREO) {
         left >>= 1;
     }
-    while (left != 0)
-    {
+    while (left != 0) {
         uint32_t state = channel_state(&port, channel);
         uint32_t run;
         edx = (edx & 0xffffff00u) | state;
-        if (state & CHANNEL_STOPPED)
-        {
+        if (state & CHANNEL_STOPPED) {
             break;
         }
-        if (state & CHANNEL_BACKWARD)
-        {
+        if (state & CHANNEL_BACKWARD) {
             eax = port_u32(&port, channel, CHANNEL_POSITION);
             edx = port_u32(&port, channel, CHANNEL_LOOP_START);
-            if ((int32_t)eax < (int32_t)edx)
-            {
+            if ((int32_t)eax < (int32_t)edx) {
                 /* Before the loop start: turn, wrap or stop. */
                 state = channel_state(&port, channel);
                 eax = (eax & 0xffff00ffu) | (state << 8);
-                if (state & CHANNEL_PING_PONG)
-                {
+                if (state & CHANNEL_PING_PONG) {
                     eax = edx - port_u32(&port, channel, CHANNEL_POSITION);
                     edx += eax;
                     port_set32(&port, channel, CHANNEL_POSITION, edx);
-                    port_set8(&port, channel, CHANNEL_STATE,
-                              channel_state(&port, channel) ^ CHANNEL_BACKWARD);
+                    port_set8(&port, channel, CHANNEL_STATE, channel_state(&port, channel) ^ CHANNEL_BACKWARD);
                     continue;
                 }
-                if (state & CHANNEL_LOOP)
-                {
+                if (state & CHANNEL_LOOP) {
                     eax = edx - port_u32(&port, channel, CHANNEL_POSITION);
                     edx = port_u32(&port, channel, CHANNEL_LOOP_END) - eax;
                     port_set32(&port, channel, CHANNEL_POSITION, edx);
@@ -731,27 +654,21 @@ uint32_t vertrix_port_mixer_channel(PORT_SIGNATURE)
                 port_set8(&port, channel, CHANNEL_STATE, state | CHANNEL_STOPPED);
                 break;
             }
-        }
-        else
-        {
+        } else {
             eax = port_u32(&port, channel, CHANNEL_POSITION);
             edx = port_u32(&port, channel, CHANNEL_LOOP_END);
-            if ((int32_t)eax > (int32_t)edx)
-            {
+            if ((int32_t)eax > (int32_t)edx) {
                 /* Past the loop end. */
                 state = channel_state(&port, channel);
                 ecx = (ecx & 0xffffff00u) | state;
-                if (state & CHANNEL_PING_PONG)
-                {
+                if (state & CHANNEL_PING_PONG) {
                     eax -= edx;
                     edx -= eax;
                     port_set32(&port, channel, CHANNEL_POSITION, edx);
-                    port_set8(&port, channel, CHANNEL_STATE,
-                              channel_state(&port, channel) ^ CHANNEL_BACKWARD);
+                    port_set8(&port, channel, CHANNEL_STATE, channel_state(&port, channel) ^ CHANNEL_BACKWARD);
                     continue;
                 }
-                if (state & CHANNEL_LOOP)
-                {
+                if (state & CHANNEL_LOOP) {
                     eax -= edx;
                     edx = port_u32(&port, channel, CHANNEL_LOOP_START) + eax;
                     port_set32(&port, channel, CHANNEL_POSITION, edx);
@@ -765,13 +682,10 @@ uint32_t vertrix_port_mixer_channel(PORT_SIGNATURE)
         /* The samples to render: all that are left, or as many as reach the loop bound (rounded
          * up by the step, when the step passes it). */
         run = left;
-        if (channel_state(&port, channel) & CHANNEL_BACKWARD)
-        {
-            edx = port_u32(&port, channel, CHANNEL_POSITION) -
-                  port_u32(&port, channel, CHANNEL_LOOP_START);
+        if (channel_state(&port, channel) & CHANNEL_BACKWARD) {
+            edx = port_u32(&port, channel, CHANNEL_POSITION) - port_u32(&port, channel, CHANNEL_LOOP_START);
             eax = port_u32(&port, channel, CHANNEL_STEP) * left;
-            if (eax > edx)
-            {
+            if (eax > edx) {
                 ecx = port_u32(&port, channel, CHANNEL_STEP);
                 edx += ecx;
                 eax = edx;
@@ -779,14 +693,10 @@ uint32_t vertrix_port_mixer_channel(PORT_SIGNATURE)
                 lift_idiv1(32, ecx, &eax, &edx, &flags);
                 run = eax;
             }
-        }
-        else
-        {
-            edx = port_u32(&port, channel, CHANNEL_LOOP_END) -
-                  port_u32(&port, channel, CHANNEL_POSITION);
+        } else {
+            edx = port_u32(&port, channel, CHANNEL_LOOP_END) - port_u32(&port, channel, CHANNEL_POSITION);
             eax = port_u32(&port, channel, CHANNEL_STEP) * left;
-            if (eax > edx)
-            {
+            if (eax > edx) {
                 uint32_t step = port_u32(&port, channel, CHANNEL_STEP);
                 edx += step;
                 eax = edx;
@@ -797,36 +707,28 @@ uint32_t vertrix_port_mixer_channel(PORT_SIGNATURE)
         }
         /* The render routines take (buffer, samples, channel) and step forward only: a backward
          * channel's step is negated around the call. */
-        if (channel_state(&port, channel) & CHANNEL_BACKWARD)
-        {
+        if (channel_state(&port, channel) & CHANNEL_BACKWARD) {
             negate_step(&port, channel);
         }
         {
             uint32_t stack[3] = {buffer, run, channel};
-            if (channel_state(&port, channel) & CHANNEL_RAMP)
-            {
+            if (channel_state(&port, channel) & CHANNEL_RAMP) {
                 ecx = buffer;
-                eax = port_call_stack(&port, port_u32(&port, 0, MIXER_RENDER_RAMP), eax, edx,
-                                      channel, ecx, stack, 3);
-            }
-            else
-            {
+                eax = port_call_stack(&port, port_u32(&port, 0, MIXER_RENDER_RAMP), eax, edx, channel, ecx, stack, 3);
+            } else {
                 edx = buffer;
-                eax = port_call_stack(&port, port_u32(&port, 0, MIXER_RENDER), eax, edx, channel,
-                                      ecx, stack, 3);
+                eax = port_call_stack(&port, port_u32(&port, 0, MIXER_RENDER), eax, edx, channel, ecx, stack, 3);
             }
             edx = vertrix_lift_edx;
         }
-        if (channel_state(&port, channel) & CHANNEL_BACKWARD)
-        {
+        if (channel_state(&port, channel) & CHANNEL_BACKWARD) {
             negate_step(&port, channel);
         }
         /* Four bytes a sample, both channels' samples for stereo. */
         edx = run * 4;
         ecx = buffer + edx;
         buffer = ecx;
-        if (port_u8(&port, 0, MIXER_FLAGS) & MIXER_STEREO)
-        {
+        if (port_u8(&port, 0, MIXER_FLAGS) & MIXER_STEREO) {
             eax = ecx + edx;
             buffer = eax;
         }
@@ -843,13 +745,11 @@ uint32_t vertrix_port_bits_get24(PORT_SIGNATURE)
     uint32_t value;
     uint32_t offset;
     port_open(&port, calls, services, globals, entry);
-    if (count == 0)
-    {
+    if (count == 0) {
         return port_return(&port, 0, entry->edx);
     }
     position = port_u32(&port, 0, BIT_POSITION);
-    value = (port_u8(&port, position, 0) << 16) | (port_u8(&port, position, 1) << 8) |
-            port_u8(&port, position, 2);
+    value = (port_u8(&port, position, 0) << 16) | (port_u8(&port, position, 1) << 8) | port_u8(&port, position, 2);
     value = port_shl(value, port_u8(&port, 0, BIT_OFFSET)) & 0xffffff;
     port_set32(&port, 0, BIT_OFFSET, port_u32(&port, 0, BIT_OFFSET) + count);
     value = port_shr(value, BITS_WINDOW24 - count);
@@ -867,8 +767,7 @@ uint32_t vertrix_port_mixer_effect(PORT_SIGNATURE)
     uint32_t result = row;
     port_open(&port, calls, services, globals, entry);
     effect = port_u8(&port, row, ROW_EFFECT);
-    if ((effect != 0 || port_u8(&port, row, ROW_PARAMETER) != 0) && effect < EFFECTS)
-    {
+    if ((effect != 0 || port_u8(&port, row, ROW_PARAMETER) != 0) && effect < EFFECTS) {
         result = port_call(&port, port_u32(&port, 0, EFFECT_TABLE + effect * 4), row, effect,
                            (entry->ebx & 0xffffff00u) | effect, entry->ecx);
     }
@@ -883,8 +782,7 @@ uint32_t vertrix_port_mixer_output(PORT_SIGNATURE)
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
     output = (port_u8(&port, 0, MIXER_MODE) & MIXER_STEREO) ? OUTPUT_STEREO : OUTPUT_MONO;
-    result = port_call_stack(&port, output, entry->eax, entry->edx, entry->ebx, entry->ecx,
-                             arguments, 3);
+    result = port_call_stack(&port, output, entry->eax, entry->edx, entry->ebx, entry->ecx, arguments, 3);
     return port_return(&port, result, vertrix_lift_edx);
 }
 
@@ -901,15 +799,11 @@ uint32_t vertrix_port_mix_clamp(PORT_SIGNATURE)
      * count at the end). */
     from = port_window(&port, in, (uint64_t)(count > 0 ? count : 1) * 4);
     to = port_window(&port, out, (uint64_t)(count > 0 ? count : 1) * 2);
-    do
-    {
+    do {
         int32_t value = (int32_t)port_window_u32(&port, &from, in, 0);
-        if (value < -0x8000)
-        {
+        if (value < -0x8000) {
             value = -0x8000;
-        }
-        else if (value > 0x7fff)
-        {
+        } else if (value > 0x7fff) {
             value = 0x7fff;
         }
         port_window_set16(&port, &to, out, 0, (uint32_t)value);
@@ -919,8 +813,7 @@ uint32_t vertrix_port_mix_clamp(PORT_SIGNATURE)
     return port_return(&port, entry->eax, entry->edx);
 }
 
-enum
-{
+enum {
     READER = 0x51f01c,
     READER_LEFT = 0x51f014,
     READER_PENDING = 0x51f018,
@@ -938,18 +831,14 @@ uint32_t vertrix_port_reader_consume(PORT_SIGNATURE)
     uint32_t reader;
     uint32_t left;
     port_open(&port, calls, services, globals, entry);
-    if ((int32_t)port_u32(&port, port_u32(&port, 0, READER), READER_OFFSET) < 0 &&
-        (int32_t)used > 0)
-    {
+    if ((int32_t)port_u32(&port, port_u32(&port, 0, READER), READER_OFFSET) < 0 && (int32_t)used > 0) {
         return port_return(&port, 0xffffffffu, entry->edx);
     }
     reader = port_u32(&port, 0, READER);
     left = port_u32(&port, 0, READER_LEFT) - used;
     port_set32(&port, 0, READER_LEFT, left);
-    if (used != 0)
-    {
-        uint32_t from = reader + READER_FRAMES +
-                        port_u32(&port, reader, READER_FRAME) * READER_FRAME_SIZE +
+    if (used != 0) {
+        uint32_t from = reader + READER_FRAMES + port_u32(&port, reader, READER_FRAME) * READER_FRAME_SIZE +
                         port_u32(&port, reader, READER_OFFSET) - used;
         port_call(&port, COPY_BYTES, left, from, used, left);
     }
@@ -957,8 +846,7 @@ uint32_t vertrix_port_reader_consume(PORT_SIGNATURE)
     return port_return(&port, 0, entry->edx);
 }
 
-enum
-{
+enum {
     WAVE_DEVICE = 0x532500,
     WAVE_HEADERS = 0x532510,
     WAVE_CURRENT = 0x532570,
@@ -981,28 +869,24 @@ uint32_t vertrix_port_wave_pump(PORT_SIGNATURE)
     uint32_t current;
     port_open(&port, calls, services, globals, entry);
     header = WAVE_HEADERS + port_u32(&port, 0, WAVE_CURRENT) * WAVE_HEADER_SIZE;
-    if (!(port_u8(&port, header, WAVE_DONE) & 1) || port_u32(&port, 0, WAVE_FILL) == 0)
-    {
+    if (!(port_u8(&port, header, WAVE_DONE) & 1) || port_u32(&port, 0, WAVE_FILL) == 0) {
         return port_return(&port, 0, entry->edx);
     }
     arguments[1] = header;
     arguments[2] = WAVE_HEADER_SIZE;
-    if (port_u32(&port, header, WAVE_PREPARED) != 0)
-    {
+    if (port_u32(&port, header, WAVE_PREPARED) != 0) {
         arguments[0] = port_u32(&port, 0, WAVE_DEVICE);
         eax = port_call_stack(&port, WAVE_UNPREPARE, eax, edx, header, entry->ecx, arguments, 3);
         edx = vertrix_lift_edx;
         port_set32(&port, header, WAVE_PREPARED, 0);
     }
-    if (port_u32(&port, header, 0) != 0)
-    {
+    if (port_u32(&port, header, 0) != 0) {
         port_set32(&port, header, WAVE_DONE, 0);
         port_set32(&port, header, WAVE_PREPARED, 1);
-        port_call(&port, port_u32(&port, 0, WAVE_FILL), port_u32(&port, header, 0),
-                  port_u32(&port, header, 4), header, entry->ecx);
+        port_call(&port, port_u32(&port, 0, WAVE_FILL), port_u32(&port, header, 0), port_u32(&port, header, 4), header,
+                  entry->ecx);
         arguments[0] = port_u32(&port, 0, WAVE_DEVICE);
-        eax = port_call_stack(&port, WAVE_PREPARE, arguments[0], vertrix_lift_edx, header,
-                              entry->ecx, arguments, 3);
+        eax = port_call_stack(&port, WAVE_PREPARE, arguments[0], vertrix_lift_edx, header, entry->ecx, arguments, 3);
         arguments[0] = port_u32(&port, 0, WAVE_DEVICE);
         port_call_stack(&port, WAVE_WRITE, eax, arguments[0], header, entry->ecx, arguments, 3);
     }
@@ -1011,8 +895,7 @@ uint32_t vertrix_port_wave_pump(PORT_SIGNATURE)
     return port_return(&port, 0, entry->edx);
 }
 
-enum
-{
+enum {
     CHANNEL_COUNT = 0x52fc18,
     CHANNEL_RECORDS = 0x52f918,
     CHANNEL_RECORD_SIZE = 0x18,
@@ -1027,16 +910,13 @@ uint32_t vertrix_port_channel_volume(PORT_SIGNATURE)
     uint32_t channel = entry->eax;
     uint32_t volume = entry->edx;
     port_open(&port, calls, services, globals, entry);
-    if (channel >= port_u32(&port, 0, CHANNEL_COUNT))
-    {
+    if (channel >= port_u32(&port, 0, CHANNEL_COUNT)) {
         return port_return(&port, 1, entry->edx);
     }
-    if (volume > 0x40)
-    {
+    if (volume > 0x40) {
         return port_return(&port, 2, entry->edx);
     }
-    port_set8(&port, 0, CHANNEL_RECORDS + CHANNEL_VOLUME + channel * CHANNEL_RECORD_SIZE,
-              volume >> 1);
+    port_set8(&port, 0, CHANNEL_RECORDS + CHANNEL_VOLUME + channel * CHANNEL_RECORD_SIZE, volume >> 1);
     return port_return(&port, 0, (entry->edx & 0xffffff00u) | ((volume >> 1) & 0xff));
 }
 
@@ -1046,8 +926,7 @@ uint32_t vertrix_port_channel_stop(PORT_SIGNATURE)
     uint32_t channel = entry->eax;
     uint32_t flags;
     port_open(&port, calls, services, globals, entry);
-    if (channel >= port_u32(&port, 0, CHANNEL_COUNT))
-    {
+    if (channel >= port_u32(&port, 0, CHANNEL_COUNT)) {
         return port_return(&port, 1, entry->edx);
     }
     flags = CHANNEL_RECORDS + CHANNEL_FLAGS + channel * CHANNEL_RECORD_SIZE;
@@ -1061,8 +940,7 @@ static uint32_t driver_call(PORT_SIGNATURE, uint32_t slot)
     Port port;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
-    result = port_call(&port, port_u32(&port, 0, slot), entry->eax - 1, entry->edx, entry->ebx,
-                       entry->ecx);
+    result = port_call(&port, port_u32(&port, 0, slot), entry->eax - 1, entry->edx, entry->ebx, entry->ecx);
     return port_return(&port, result, vertrix_lift_edx);
 }
 
@@ -1090,8 +968,7 @@ uint32_t vertrix_port_sample_rewind(PORT_SIGNATURE)
 {
     Port port;
     port_open(&port, calls, services, globals, entry);
-    if (entry->eax == 0)
-    {
+    if (entry->eax == 0) {
         return port_return(&port, 1, entry->edx);
     }
     port_set32(&port, entry->eax, 4, port_u32(&port, entry->eax, 0));
@@ -1103,21 +980,17 @@ uint32_t vertrix_port_driver_write(PORT_SIGNATURE)
     Port port;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
-    if (entry->eax == 0 || port_u32(&port, entry->eax, 0) == 0)
-    {
+    if (entry->eax == 0 || port_u32(&port, entry->eax, 0) == 0) {
         return port_return(&port, 1, entry->edx);
     }
-    if (entry->ebx == 0)
-    {
+    if (entry->ebx == 0) {
         return port_return(&port, 2, entry->edx);
     }
-    result = port_call(&port, port_u32(&port, 0, DRIVER_WRITE), entry->eax, entry->edx, entry->ebx,
-                       entry->ecx);
+    result = port_call(&port, port_u32(&port, 0, DRIVER_WRITE), entry->eax, entry->edx, entry->ebx, entry->ecx);
     return port_return(&port, result, vertrix_lift_edx);
 }
 
-enum
-{
+enum {
     QUEUE_FREE = 0x4ea190,
     READER_CLEAR = 0x4eb5c0,
     READER_SIZE = 0x4770,
@@ -1137,12 +1010,9 @@ uint32_t vertrix_port_queue_drop(PORT_SIGNATURE)
     node = port_u32(&port, queue, 4);
     next = port_u32(&port, node, 0xc);
     port_set32(&port, queue, 4, next);
-    if (next != 0)
-    {
+    if (next != 0) {
         port_set32(&port, next, 0x10, 0);
-    }
-    else
-    {
+    } else {
         port_set32(&port, queue, 0, 0);
     }
     port_call(&port, QUEUE_FREE, port_u32(&port, node, 0), node, entry->ebx, next);
@@ -1181,12 +1051,10 @@ uint32_t vertrix_port_channel_pan(PORT_SIGNATURE)
     Port port;
     uint32_t channel = entry->eax;
     port_open(&port, calls, services, globals, entry);
-    if (channel >= port_u32(&port, 0, CHANNEL_COUNT))
-    {
+    if (channel >= port_u32(&port, 0, CHANNEL_COUNT)) {
         return port_return(&port, 1, entry->edx);
     }
-    if (entry->edx > 0xff)
-    {
+    if (entry->edx > 0xff) {
         return port_return(&port, 2, entry->edx);
     }
     port_set8(&port, 0, CHANNEL_RECORDS + CHANNEL_PAN + channel * CHANNEL_RECORD_SIZE, entry->edx);
@@ -1200,13 +1068,7 @@ uint32_t vertrix_port_driver_call_78(PORT_SIGNATURE)
 
 /* The noninterpolated stereo kernels 0x401328 (PCM8) and 0x402c18 (PCM16, which reads each
  * sample's high byte) share this code. */
-enum
-{
-    KERNEL_BLOCKS = 0x4f4010,
-    KERNEL_STEP_FRACTION = 0x4f4014,
-    KERNEL_STEP = 0x4f4018,
-    KERNEL_VOLUMES = 0x52f910
-};
+enum { KERNEL_BLOCKS = 0x4f4010, KERNEL_STEP_FRACTION = 0x4f4014, KERNEL_STEP = 0x4f4018, KERNEL_VOLUMES = 0x52f910 };
 
 static uint32_t kernel_sample(Port *port, uint32_t index, int sixteen)
 {
@@ -1216,8 +1078,7 @@ static uint32_t kernel_sample(Port *port, uint32_t index, int sixteen)
 /* The same through a window (port_window) of the samples. */
 static uint32_t kernel_sample_in(Port *port, const PortWindow *samples, uint32_t index, int sixteen)
 {
-    return sixteen ? port_window_u8(port, samples, 0, index * 2 + 1)
-                   : port_window_u8(port, samples, index, 0);
+    return sixteen ? port_window_u8(port, samples, 0, index * 2 + 1) : port_window_u8(port, samples, index, 0);
 }
 
 /* A volume table entry, through a window of the table: the table's address over four with its low
@@ -1235,15 +1096,13 @@ static PortWindow kernel_gains(Port *port, uint32_t table)
 
 /* The window over the samples the mix may read: the index moves by the whole step, or one more,
  * for each of `frames` frames. */
-static PortWindow kernel_samples(Port *port, uint32_t index, uint32_t frames, uint32_t step_whole,
-                                 int sixteen)
+static PortWindow kernel_samples(Port *port, uint32_t index, uint32_t frames, uint32_t step_whole, int sixteen)
 {
     int64_t step = (int32_t)step_whole;
     int64_t low = (int64_t)index + (step < 0 ? (int64_t)frames * step : 0);
     int64_t high = (int64_t)index + (step + 1 > 0 ? (int64_t)frames * (step + 1) : 0);
     PortWindow none = {0, 0, NULL};
-    if (low < 0 || high >= 0x7fffffff)
-    {
+    if (low < 0 || high >= 0x7fffffff) {
         return none;
     }
     return sixteen ? port_window(port, (uint32_t)low * 2 + 1, (uint64_t)(high - low) * 2 + 1)
@@ -1272,23 +1131,17 @@ static uint32_t mix_stereo_kernel(Port *port, const LiftEntry *entry, int sixtee
     uint32_t blocks;
     int both = 0;
     int center = 0;
-    if (pan < 0x10 || pan >= 0xf0)
-    {
+    if (pan < 0x10 || pan >= 0xf0) {
         /* Hard left or right: one channel at the full volume. */
-        if (pan >= 0xf0)
-        {
+        if (pan >= 0xf0) {
             output += 4;
         }
         left = (volume << 10) + port_u32(port, 0, KERNEL_VOLUMES);
-    }
-    else if (pan >= 0x78 && pan < 0x88)
-    {
+    } else if (pan >= 0x78 && pan < 0x88) {
         /* Centre: half the volume to both. */
         center = 1;
         left = ((volume >> 1) << 10) + port_u32(port, 0, KERNEL_VOLUMES);
-    }
-    else
-    {
+    } else {
         uint32_t share = (pan * volume) >> 8;
         both = 1;
         left = ((volume - share) << 10) + port_u32(port, 0, KERNEL_VOLUMES);
@@ -1299,12 +1152,11 @@ static uint32_t mix_stereo_kernel(Port *port, const LiftEntry *entry, int sixtee
     port_set32(port, 0, KERNEL_STEP, step_whole);
     sample = kernel_sample(port, index, sixteen);
     /* The position advances one sample ahead of the mix. */
-#define KERNEL_ADVANCE()                                                                           \
-    do                                                                                             \
-    {                                                                                              \
-        uint32_t sum = fraction + step_fraction;                                                   \
-        index += step_whole + (sum < fraction);                                                    \
-        fraction = sum;                                                                            \
+#define KERNEL_ADVANCE()                                                                                               \
+    do {                                                                                                               \
+        uint32_t sum = fraction + step_fraction;                                                                       \
+        index += step_whole + (sum < fraction);                                                                        \
+        fraction = sum;                                                                                                \
     } while (0)
     KERNEL_ADVANCE();
     blocks = count >> 4;
@@ -1316,31 +1168,22 @@ static uint32_t mix_stereo_kernel(Port *port, const LiftEntry *entry, int sixtee
         PortWindow left_gains = kernel_gains(port, left);
         PortWindow right_gains = both ? kernel_gains(port, right) : left_gains;
         PortWindow samples = kernel_samples(port, index, frames, step_whole, sixteen);
-        while (frames-- != 0)
-        {
-            if (both)
-            {
+        while (frames-- != 0) {
+            if (both) {
                 uint32_t value = kernel_gain_in(port, &left_gains, left, sample);
                 uint32_t next = port_window_u32(port, &out, output, 4);
-                port_window_set32(port, &out, output, 0,
-                                  value + port_window_u32(port, &out, output, 0));
+                port_window_set32(port, &out, output, 0, value + port_window_u32(port, &out, output, 0));
                 value = kernel_gain_in(port, &right_gains, right, sample);
                 sample = kernel_sample_in(port, &samples, index, sixteen);
                 port_window_set32(port, &out, output, 4, value + next);
-            }
-            else if (center)
-            {
+            } else if (center) {
                 uint32_t value = kernel_gain_in(port, &left_gains, left, sample);
                 uint32_t sum = port_window_u32(port, &out, output, 0) + value;
                 sample = kernel_sample_in(port, &samples, index, sixteen);
                 port_window_set32(port, &out, output, 0, sum);
-                port_window_set32(port, &out, output, 4,
-                                  port_window_u32(port, &out, output, 4) + value);
-            }
-            else
-            {
-                uint32_t sum = port_window_u32(port, &out, output, 0) +
-                               kernel_gain_in(port, &left_gains, left, sample);
+                port_window_set32(port, &out, output, 4, port_window_u32(port, &out, output, 4) + value);
+            } else {
+                uint32_t sum = port_window_u32(port, &out, output, 0) + kernel_gain_in(port, &left_gains, left, sample);
                 sample = kernel_sample_in(port, &samples, index, sixteen);
                 port_window_set32(port, &out, output, 0, sum);
             }
@@ -1377,11 +1220,7 @@ uint32_t vertrix_port_mix_pcm16_stereo(PORT_SIGNATURE)
 
 uint32_t vertrix_port_mix_render(PORT_SIGNATURE)
 {
-    enum
-    {
-        FLAGS = 0x52fc1c,
-        MIX = 0x52fc3c
-    };
+    enum { FLAGS = 0x52fc1c, MIX = 0x52fc3c };
     Port port;
     uint32_t output = entry->eax;
     uint32_t count = entry->edx;
@@ -1390,12 +1229,10 @@ uint32_t vertrix_port_mix_render(PORT_SIGNATURE)
     uint32_t ecx = entry->ecx;
     port_open(&port, calls, services, globals, entry);
     /* Stereo (flag bit 0) counts frames of two values. */
-    if (port_u8(&port, 0, FLAGS) & 1)
-    {
+    if (port_u8(&port, 0, FLAGS) & 1) {
         count >>= 1;
     }
-    while (count != 0)
-    {
+    while (count != 0) {
         uint32_t part = count > 0x200 ? 0x200 : count;
         uint32_t stereo;
         port_call(&port, 0x4eb5c0, MIX, 0, part * 4, ecx);
@@ -1416,22 +1253,18 @@ uint32_t vertrix_port_audio_sample_guard(PORT_SIGNATURE)
     uint32_t sample = entry->eax;
     uint32_t edx;
     port_open(&port, calls, services, globals, entry);
-    if (sample == 0 || port_u32(&port, sample, 4) == 0)
-    {
+    if (sample == 0 || port_u32(&port, sample, 4) == 0) {
         return port_return(&port, 1, entry->edx);
     }
-    if (port_u8(&port, sample, 0x16) & 0x10)
-    {
+    if (port_u8(&port, sample, 0x16) & 0x10) {
         /* A looped sample: the dword after the loop end repeats the loop start's. */
         edx = port_u32(&port, sample, 4) + port_u32(&port, sample, 0x10);
-        port_set32(&port, edx, 0,
-                   port_u32(&port, port_u32(&port, sample, 4) + port_u32(&port, sample, 0xc), 0));
+        port_set32(&port, edx, 0, port_u32(&port, port_u32(&port, sample, 4) + port_u32(&port, sample, 0xc), 0));
         return port_return(&port, 0, edx);
     }
     /* Otherwise a silent dword after the data, once the read reaches its length (+8). */
     edx = entry->edx + entry->ebx;
-    if (edx >= port_u32(&port, sample, 8))
-    {
+    if (edx >= port_u32(&port, sample, 8)) {
         edx = port_u32(&port, sample, 4) + port_u32(&port, sample, 8);
         port_set32(&port, edx, 0, 0);
     }
@@ -1447,18 +1280,15 @@ uint32_t vertrix_port_mixer_note_period(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     /* 64 steps a note, the fine tune (ebx) halved; 0x1e00 steps in all. */
     position = (int32_t)(((entry->eax + entry->edx) << 6) - 0x40) + ((int32_t)entry->ebx >> 1);
-    if (position < 0 || position >= 0x1e00)
-    {
+    if (position < 0 || position >= 0x1e00) {
         return port_return(&port, 0, entry->edx);
     }
-    if (port_u8(&port, 0, 0x531b46) & 1)
-    {
+    if (port_u8(&port, 0, 0x531b46) & 1) {
         /* Linear periods. */
         return port_return(&port, 0x1e00 - (uint32_t)position, entry->edx);
     }
     /* Amiga periods: the octave's table entry (0x4f7184, 0x300 steps an octave) shifted down. */
     octave = (uint32_t)(position / 0x300);
     step = (uint32_t)(position % 0x300);
-    return port_return(&port, port_u16(&port, (step >> 2) * 2, 0x4f7184) >> ((octave & 0xff) & 31),
-                       step);
+    return port_return(&port, port_u16(&port, (step >> 2) * 2, 0x4f7184) >> ((octave & 0xff) & 31), step);
 }

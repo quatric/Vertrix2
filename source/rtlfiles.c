@@ -2,9 +2,8 @@
 
 /* The runtime library's file opens. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -18,10 +17,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * (0x4d9ae0) and name +0x10; success keeps the handle, marks it open and gives 1. */
 uint32_t vertrix_port_rtl_file_open_4d77d0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x12c
-    };
+    enum { BELOW = 0x12c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t esp = entry->esp - 0x12c;
@@ -45,49 +41,32 @@ uint32_t vertrix_port_rtl_file_open_4d77d0(PORT_SIGNATURE)
     port_set8(&port, esp, 0x11d, port_u8(&port, esp, 0x11d) & 0x7f);
     args[0] = esp;
     args[1] = vertrix_lift_edx;
-    call_frame(&port, 0x4d7c40, esp, vertrix_lift_edx, error, entry->ecx, file, path, flags, args,
-               2);
+    call_frame(&port, 0x4d7c40, esp, vertrix_lift_edx, error, entry->ecx, file, path, flags, args, 2);
     mode = flags & 3;
-    port_call_with(&port, 0x4ca370, port_u32(&port, esp, 0x110), esp, error, entry->ecx, file, path,
-                   mode);
-    if (mode == 0)
-    {
+    port_call_with(&port, 0x4ca370, port_u32(&port, esp, 0x110), esp, error, entry->ecx, file, path, mode);
+    if (mode == 0) {
         port_set32(&port, esp, 0x114, 0x80000000u);
-    }
-    else if (mode == 1)
-    {
+    } else if (mode == 1) {
         port_set32(&port, esp, 0x114, 0x40000000u);
-    }
-    else if (mode == 2)
-    {
+    } else if (mode == 2) {
         port_set32(&port, esp, 0x114, 0xc0000000u);
     }
     share = port_u32(&port, esp, 0x11c) & 0x70;
-    if (share == 0 || share == 0x10)
-    {
+    if (share == 0 || share == 0x10) {
         port_set32(&port, esp, 0x118, 0);
-    }
-    else if (share == 0x20)
-    {
+    } else if (share == 0x20) {
         port_set32(&port, esp, 0x118, 1);
-    }
-    else if (share == 0x30)
-    {
+    } else if (share == 0x30) {
         port_set32(&port, esp, 0x118, 2);
-    }
-    else if (share == 0x40)
-    {
+    } else if (share == 0x40) {
         port_set32(&port, esp, 0x118, 3);
     }
     port_set32(&port, esp, 0x104, 0xc);
     port_set32(&port, esp, 0x108, 0);
     port_set32(&port, esp, 0x10c, (port_u8(&port, esp, 0x11c) & 0x80) == 0);
-    if (port_u8(&port, esp, 0x11d) & 0x10)
-    {
+    if (port_u8(&port, esp, 0x11d) & 0x10) {
         creation = port_u8(&port, esp, 0x11d) & 0x20 ? 4 : 2;
-    }
-    else
-    {
+    } else {
         creation = 3;
     }
     args[0] = path;
@@ -97,22 +76,17 @@ uint32_t vertrix_port_rtl_file_open_4d77d0(PORT_SIGNATURE)
     args[4] = creation;
     args[5] = 0x80;
     args[6] = 0;
-    handle = call_frame(&port, 0x4f1b34, esp + 0x104, vertrix_lift_edx, error, entry->ecx, file,
-                        path, mode, args, 7);
-    if (handle != 0xffffffffu)
-    {
+    handle = call_frame(&port, 0x4f1b34, esp + 0x104, vertrix_lift_edx, error, entry->ecx, file, path, mode, args, 7);
+    if (handle != 0xffffffffu) {
         port_set32(&port, file, 8, 1);
         port_set32(&port, file, 4, handle);
         return port_return(&port, 1, vertrix_lift_edx);
     }
-    if (error != 0)
-    {
-        eax = call_frame(&port, 0x4f1bbc, handle, vertrix_lift_edx, error, entry->ecx, file, path,
-                         mode, args, 0);
+    if (error != 0) {
+        eax = call_frame(&port, 0x4f1bbc, handle, vertrix_lift_edx, error, entry->ecx, file, path, mode, args, 0);
         port_set32(&port, error, 0xc, eax);
         args[0] = eax;
-        eax = call_frame(&port, 0x4d9ae0, eax, vertrix_lift_edx, error, entry->ecx, file, path,
-                         mode, args, 1);
+        eax = call_frame(&port, 0x4d9ae0, eax, vertrix_lift_edx, error, entry->ecx, file, path, mode, args, 1);
         port_set32(&port, error, 8, eax);
         port_call_with(&port, 0x4ca370, error + 0x10, path, error, entry->ecx, file, path, mode);
     }

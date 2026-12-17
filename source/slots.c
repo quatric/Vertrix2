@@ -2,9 +2,8 @@
 
 /* The computer player's column scores and the board's slot objects. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -16,10 +15,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * score, else 0; edx is left at that mark (or past the last). */
 uint32_t vertrix_port_ai_choice_scores_428e70(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x2c
-    };
+    enum { BELOW = 0x2c };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t ebp = entry->esp - 4;
@@ -42,51 +38,36 @@ uint32_t vertrix_port_ai_choice_scores_428e70(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x20u, 0);
     port_set32(&port, ebp, -0x1cu, 0);
     port_set32(&port, ebp, -0x28u, 0);
-    for (column = 0; column < 7; ++column)
-    {
-        for (first = 0; first < 4; ++first)
-        {
-            if (port_u32(&port, marks, (column * 4 + first) * 4) != 0)
-            {
+    for (column = 0; column < 7; ++column) {
+        for (first = 0; first < 4; ++first) {
+            if (port_u32(&port, marks, (column * 4 + first) * 4) != 0) {
                 break;
             }
         }
-        if (first == 4)
-        {
+        if (first == 4) {
             port_set8(&port, out, column, 0);
-        }
-        else if (mode > 2 || port_u8(&port, 0, 0x4fb6c0 + column) == 0)
-        {
+        } else if (mode > 2 || port_u8(&port, 0, 0x4fb6c0 + column) == 0) {
             best = port_u8(&port, scores, column * 4 + first);
-            for (index = first + 1; index < 4; ++index)
-            {
+            for (index = first + 1; index < 4; ++index) {
                 value = port_u8(&port, scores, column * 4 + index);
-                if (port_u32(&port, marks, (column * 4 + index) * 4) == 1 &&
-                    (int32_t)value > (int32_t)best)
-                {
+                if (port_u32(&port, marks, (column * 4 + index) * 4) == 1 && (int32_t)value > (int32_t)best) {
                     best = value;
                 }
             }
             port_set8(&port, out, column, best);
-        }
-        else
-        {
+        } else {
             sum = port_u8(&port, out, column);
             count = 0;
-            for (index = 0; index < 4; ++index)
-            {
-                if (port_u32(&port, marks, (column * 4 + index) * 4) == 1)
-                {
+            for (index = 0; index < 4; ++index) {
+                if (port_u32(&port, marks, (column * 4 + index) * 4) == 1) {
                     sum = (sum + port_u8(&port, scores, column * 4 + index)) & 0xff;
                     port_set8(&port, out, column, sum);
                     ++count;
                 }
             }
-            if (count != 0)
-            {
-                port_set8(
-                    &port, out, column,
-                    (uint32_t)((int32_t)(int8_t)port_u8(&port, out, column) / (int32_t)count));
+            if (count != 0) {
+                port_set8(&port, out, column,
+                          (uint32_t)((int32_t)(int8_t)port_u8(&port, out, column) / (int32_t)count));
             }
         }
         port_set32(&port, ebp, -0x20u, column + 1);
@@ -94,10 +75,8 @@ uint32_t vertrix_port_ai_choice_scores_428e70(PORT_SIGNATURE)
         port_set32(&port, ebp, -0x28u, (column + 1) * 4);
         port_set32(&port, ebp, -0x14u, out + column + 1);
     }
-    for (index = 0; index < 0x1c; ++index)
-    {
-        if (port_u32(&port, marks, index * 4) == 1 && port_u8(&port, scores, index) != 0)
-        {
+    for (index = 0; index < 0x1c; ++index) {
+        if (port_u32(&port, marks, index * 4) == 1 && port_u8(&port, scores, index) != 0) {
             return port_return(&port, 1, marks + index * 4);
         }
     }
@@ -112,10 +91,7 @@ uint32_t vertrix_port_ai_choice_scores_428e70(PORT_SIGNATURE)
  * board's +0x15c (16 bytes a row). */
 uint32_t vertrix_port_slot_objects_make_429bf0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x34
-    };
+    enum { BELOW = 0x34 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t board = entry->eax;
@@ -129,34 +105,29 @@ uint32_t vertrix_port_slot_objects_make_429bf0(PORT_SIGNATURE)
     uint32_t args[5];
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set8(&port, board, 0x274, entry->edx);
-    for (slot = 0; slot < 0x1c; ++slot)
-    {
+    for (slot = 0; slot < 0x1c; ++slot) {
         port_set8(&port, ebp, -0x14u, slot);
         row = slot / 4;
         column = slot - row * 4;
         port_set32(&port, ebp, -0x28u, row);
         port_set32(&port, ebp, -0x30u, row * 4);
         port_set32(&port, ebp, -0x20u, column);
-        kind = port_call_with(&port, 0x4178d0, port_u8(&port, board, 0x274), slot, ebp - 0x1c,
-                              ebp - 0x18, slot, board, ebp);
+        kind = port_call_with(&port, 0x4178d0, port_u8(&port, board, 0x274), slot, ebp - 0x1c, ebp - 0x18, slot, board,
+                              ebp);
         port_set32(&port, ebp, -0x2cu, kind);
         port_set32(&port, ebp, -0x24u, kind);
-        eax = port_call_with(&port, 0x417930, port_u8(&port, board, 0x274), slot, ebp - 0x1c,
-                             ebp - 0x18, slot, board, ebp);
+        eax = port_call_with(&port, 0x417930, port_u8(&port, board, 0x274), slot, ebp - 0x1c, ebp - 0x18, slot, board,
+                             ebp);
         edx = vertrix_lift_edx;
         port_set8(&port, board + slot, 0x23c, port_u8(&port, ebp, -0x1cu));
         port_set8(&port, board + slot, 0x258, port_u8(&port, ebp, -0x18u));
         eax = (eax & 0xffffff00u) | port_u8(&port, ebp, -0x18u);
-        if (kind == 0xffffffffu)
-        {
+        if (kind == 0xffffffffu) {
             continue;
         }
-        object =
-            port_call_with(&port, 0x4ca000, 0x160, edx, column, board + slot, kind, board, ebp);
-        if (object != 0)
-        {
-            object = port_call_with(&port, 0x43a080, object, vertrix_lift_edx, column, board + slot,
-                                    kind, board, ebp);
+        object = port_call_with(&port, 0x4ca000, 0x160, edx, column, board + slot, kind, board, ebp);
+        if (object != 0) {
+            object = port_call_with(&port, 0x43a080, object, vertrix_lift_edx, column, board + slot, kind, board, ebp);
         }
         args[0] = 0x544a88;
         args[1] = kind;

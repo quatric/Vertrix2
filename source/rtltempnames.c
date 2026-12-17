@@ -1,7 +1,6 @@
 #include "rtltempnames.h"
 
-enum
-{
+enum {
     PROCESS_ID = 0x4e9d10, /* GetCurrentProcessId through its import */
     TEMP_DIRECTORY = 0x4e9e30
 };
@@ -26,19 +25,16 @@ uint32_t vertrix_port_rtl_temp_name_4e7f18(PORT_SIGNATURE)
     uint32_t mixed = id | id >> 16;
     const uint32_t directory = port_call(&port, TEMP_DIRECTORY, name, number, mixed, 0);
     uint32_t length = 0;
-    for (;; length++)
-    {
+    for (;; length++) {
         const uint32_t byte = port_u8(&port, directory, length);
         port_set8(&port, name, length, byte);
-        if (byte == 0 || port.env.failed)
-        {
+        if (byte == 0 || port.env.failed) {
             break;
         }
     }
     const uint32_t at = name + length;
     port_set8(&port, at, 0, 't');
-    for (uint32_t i = 4; i >= 1; i--)
-    {
+    for (uint32_t i = 4; i >= 1; i--) {
         port_set8(&port, at, i, hex_digit(mixed & 0xf));
         mixed >>= 4;
     }

@@ -5,8 +5,7 @@
 /* Small queries over the game's static and session tables. Table contents are supplied by the
  * caller as the original table bytes; the original reads them from fixed global addresses. */
 
-enum
-{
+enum {
     VERTRIX_NO_MATCH = -1,
     VERTRIX_PAIR_ROW_SIZE = 28,
     VERTRIX_GRID_ROW_SIZE = 22,
@@ -19,8 +18,8 @@ enum
 
 /* Original0x417930: the entries at row * 28 + column of two byte tables (0x4f9320, 0x4f9538).
  * Row and column are bytes. */
-void vertrix_table_byte_pair(const uint8_t *first, const uint8_t *second, uint8_t row,
-                             uint8_t column, uint8_t *first_out, uint8_t *second_out);
+void vertrix_table_byte_pair(const uint8_t *first, const uint8_t *second, uint8_t row, uint8_t column,
+                             uint8_t *first_out, uint8_t *second_out);
 
 /* Original variants 0x417cf0, 0x417d10, 0x417d40, 0x417d70: dword at row * 22 + column of
  * the table at 0x533e1c. The last three supply the dword at 0x4f8ce0, 0x4f8ce4 and 0x4f8ce8,
@@ -34,17 +33,16 @@ uint32_t vertrix_table_row_used(const uint8_t *flags, uint32_t row);
  * (dword 0x532b34), else limit - value; multiplied by the dword 0x4f80d8[level] (level is the
  * dword 0x532bbc), added to base, increased by half (rounded down) and capped at 99999999. All
  * arithmetic is 32-bit. */
-uint32_t vertrix_table_bonus(uint32_t base, uint32_t value, uint32_t limit,
-                             const uint32_t *multipliers, uint32_t level);
+uint32_t vertrix_table_bonus(uint32_t base, uint32_t value, uint32_t limit, const uint32_t *multipliers,
+                             uint32_t level);
 
 /* Original0x417fc0: number of the first count[column] rows whose dword in the column equals
  * value. The grid (0x534c18) has 19 dwords per row; counts are at 0x534f10. */
-uint32_t vertrix_table_column_count(const uint32_t *grid, const uint32_t *counts, uint32_t column,
-                                    uint32_t value);
+uint32_t vertrix_table_column_count(const uint32_t *grid, const uint32_t *counts, uint32_t column, uint32_t value);
 
 /* Original0x418000: row index of the n-th (from zero) of those matching rows, or 0. */
-uint32_t vertrix_table_column_nth(const uint32_t *grid, const uint32_t *counts, uint32_t column,
-                                  uint32_t value, uint32_t n);
+uint32_t vertrix_table_column_nth(const uint32_t *grid, const uint32_t *counts, uint32_t column, uint32_t value,
+                                  uint32_t n);
 
 /* Original0x417840: with n at most 254 (larger values never terminate in the original), the
  * result is 1 plus the highest index in 1..n whose dword differs from the one before it in the
@@ -64,22 +62,20 @@ typedef int (*VertrixCompare)(uint32_t item, uint32_t key, void *context);
 
 /* Original0x415e40: index of the last item for which compare(item, key) is zero, or -1. Every
  * item is compared, in order. */
-int32_t vertrix_table_find_matching(const uint32_t *items, uint32_t count, uint32_t key,
-                                    VertrixCompare compare, void *context);
+int32_t vertrix_table_find_matching(const uint32_t *items, uint32_t count, uint32_t key, VertrixCompare compare,
+                                    void *context);
 
 /* Original0x415e80: index of the last item equal to key, or -1. */
 int32_t vertrix_table_find_equal(const uint32_t *items, uint32_t count, uint32_t key);
 
 /* Original0x415eb0: values[index] for the index found by vertrix_table_find_matching, or 0. */
-uint32_t vertrix_table_value_matching(const uint32_t *items, const uint32_t *values, uint32_t count,
-                                      uint32_t key, VertrixCompare compare, void *context);
+uint32_t vertrix_table_value_matching(const uint32_t *items, const uint32_t *values, uint32_t count, uint32_t key,
+                                      VertrixCompare compare, void *context);
 
 /* Original0x415ed0: values[index] for the index found by vertrix_table_find_equal, or 0. */
-uint32_t vertrix_table_value_equal(const uint32_t *items, const uint32_t *values, uint32_t count,
-                                   uint32_t key);
+uint32_t vertrix_table_value_equal(const uint32_t *items, const uint32_t *values, uint32_t count, uint32_t key);
 
-enum
-{
+enum {
     VERTRIX_PAIR_TABLE_ROW = 20,
     VERTRIX_PAIR_MODE_LAST = 5,
     VERTRIX_LINK_ROW_SIZE = 8,
@@ -92,13 +88,12 @@ enum
 /* Original0x4153e0: copy a pair of dwords of the 14 row, 20 column table at 0x5336ac. The
  * pair is rows 2m and 2m+1 of the column for modes m below 5, rows 10 and 11 for mode 6 and rows
  * 12 and 13 for mode 5. Returns 0 and leaves the outputs for other modes. */
-int vertrix_table_pair_select(const uint32_t *table, uint32_t column, uint32_t mode,
-                              uint32_t *first, uint32_t *second);
+int vertrix_table_pair_select(const uint32_t *table, uint32_t column, uint32_t mode, uint32_t *first, uint32_t *second);
 
 /* Original0x417970: with the byte tables of 0x417930, 0xffffffff when either entry at
  * row * 28 + column is zero, else the byte of the table at 0x4f90f7 indexed first * 8 + second. */
-uint32_t vertrix_table_pair_link(const uint8_t *first, const uint8_t *second, const uint8_t *links,
-                                 uint8_t row, uint8_t column);
+uint32_t vertrix_table_pair_link(const uint8_t *first, const uint8_t *second, const uint8_t *links, uint8_t row,
+                                 uint8_t column);
 
 /* Original0x417da0: of the six groups of five bytes in the row (30 bytes, table 0x4f9800), the
  * number holding any nonzero byte. */
@@ -118,6 +113,5 @@ uint32_t vertrix_table_random_empty(const uint32_t *slots, VertrixDraw draw, voi
 uint32_t vertrix_table_column_open(const uint32_t *grid, const uint32_t *counts, uint32_t column);
 
 /* Original0x4180a0: row index of the n-th (from zero) such row, or 0. */
-uint32_t vertrix_table_column_open_nth(const uint32_t *grid, const uint32_t *counts,
-                                       uint32_t column, uint32_t n);
+uint32_t vertrix_table_column_open_nth(const uint32_t *grid, const uint32_t *counts, uint32_t column, uint32_t n);
 #endif

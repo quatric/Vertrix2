@@ -2,8 +2,7 @@
 
 /* Takes the next message off the network session's incoming queue. */
 
-enum
-{
+enum {
     SESSION_QUEUE = 0x200,
     LOCK = 0x5328f0,
     /* The event set while messages wait, reset when the queue runs empty. */
@@ -39,24 +38,19 @@ uint32_t vertrix_port_message_queue_take_48be70(PORT_SIGNATURE)
     const uint32_t lock = LOCK;
 
     port_call_stack(&port, ENTER_CRITICAL_SECTION, 0, 0, 0, 0, &lock, 1);
-    if (!queue_empty(&port, queue))
-    {
+    if (!queue_empty(&port, queue)) {
         const uint32_t message = port_call(&port, QUEUE_FRONT, queue, 0, 0, 0);
-        if (message != 0)
-        {
-            for (uint32_t offset = 0; offset < MESSAGE_HEADER_BYTES; offset++)
-            {
+        if (message != 0) {
+            for (uint32_t offset = 0; offset < MESSAGE_HEADER_BYTES; offset++) {
                 port_set8(&port, out, offset, port_u8(&port, message, offset));
             }
-            for (unsigned index = 0; index < 4; index++)
-            {
+            for (unsigned index = 0; index < 4; index++) {
                 port_set32(&port, out, DWORDS[index], port_u32(&port, message, DWORDS[index]));
             }
             port_call(&port, QUEUE_REMOVE, queue, 0, 1, 0);
         }
     }
-    if (queue_empty(&port, queue))
-    {
+    if (queue_empty(&port, queue)) {
         const uint32_t event = port_u32(&port, WAITING_EVENT, 0);
         port_call_stack(&port, RESET_EVENT, 0, 0, 0, 0, &event, 1);
     }

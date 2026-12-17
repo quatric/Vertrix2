@@ -22,10 +22,7 @@ static void guard_record(Port *port, uint32_t record, uint32_t guard)
  * (0x457890) in the end; the registers but eax kept, eax the guard's link. */
 uint32_t vertrix_port_title_letter_count_call_459be0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x34
-    };
+    enum { BELOW = 0x34 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t letter = entry->eax;
@@ -47,8 +44,7 @@ uint32_t vertrix_port_title_letter_count_call_459be0(PORT_SIGNATURE)
     edi = port_u32(&port, letter, 0x2e);
     port_call_with(&port, 0x4ac500, letter, 0x4ec1ec, ebx, letter, esi, edi, ebp);
     edi = (uint32_t)((int32_t)edi >> 16);
-    if (port_call_with(&port, 0x4ac520, letter, vertrix_lift_edx, ebx, letter, esi, edi, ebp) == 1)
-    {
+    if (port_call_with(&port, 0x4ac520, letter, vertrix_lift_edx, ebx, letter, esi, edi, ebp) == 1) {
         esi = port_call_with(&port, 0x4ac540, letter, vertrix_lift_edx, ebx, letter, esi, edi, ebp);
         port_call_with(&port, 0x4ac5b0, letter, esi, ebx, letter, esi, edi, ebp);
         ebx = ebp - 0x1c;
@@ -56,35 +52,28 @@ uint32_t vertrix_port_title_letter_count_call_459be0(PORT_SIGNATURE)
         port_call_with(&port, 0x4ad260, letter, ebp - 0x18, ebx, letter, esi, edi, ebp);
         height = (uint32_t)((int32_t)port_u32(&port, letter, 0x28) >> 16);
         ebx = height;
-        if (height > edi)
-        {
+        if (height > edi) {
             port_set8(&port, letter, 0x44, 0);
             port_set16(&port, letter, 0x48, 0);
-        }
-        else
-        {
+        } else {
             /* The original's div leaves the dividend for a zero fall (and the height is 0 then). */
             depth = 0x10 - (edi != 0 ? (height << 4) / edi : height << 4);
             port_set8(&port, letter, 0x44, (int32_t)depth >= 0x10 ? 0x10 : depth);
         }
-        port_set16(&port, letter, 0x2a,
-                   port_u16(&port, letter, 0x2a) - port_u16(&port, letter, 0x32) * esi);
-        if ((int32_t)port_u32(&port, letter, 0x28) < 0)
-        {
+        port_set16(&port, letter, 0x2a, port_u16(&port, letter, 0x2a) - port_u16(&port, letter, 0x32) * esi);
+        if ((int32_t)port_u32(&port, letter, 0x28) < 0) {
             port_set16(&port, letter, 0x2a, 0);
         }
         port_call_with(&port, 0x4ad530, letter, esi, ebx, letter, esi, edi, ebp);
         port_set16(&port, letter, 8, port_u32(&port, ebp, -0x18u));
         port_set16(&port, letter, 0xa, port_u32(&port, ebp, -0x1cu));
-        if (height == 0)
-        {
+        if (height == 0) {
             port_set8(&port, letter, 0x44, 0x10);
             port_set16(&port, letter, 8, port_u16(&port, letter, 0x2c));
             edi = port_u32(&port, letter, 4);
             port_set16(&port, letter, 0xa, port_u16(&port, letter, 0x2e));
             channel = port_u32(&port, 0, 0x4f81b8) + port_u32(&port, letter, 0x58);
-            port_call_with(&port, edi == 1 ? 0x417290 : 0x417260, channel - 1, channel, ebx, letter,
-                           esi, edi, ebp);
+            port_call_with(&port, edi == 1 ? 0x417290 : 0x417260, channel - 1, channel, ebx, letter, esi, edi, ebp);
             port_call_with(&port, 0x4ac8f0, letter, 0x459ec0, ebx, letter, esi, edi, ebp);
         }
     }
@@ -92,9 +81,8 @@ uint32_t vertrix_port_title_letter_count_call_459be0(PORT_SIGNATURE)
     return port_return(&port, port_u32(&port, ebp, -0x30u), entry->edx);
 }
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -115,10 +103,7 @@ static uint32_t sign16(uint32_t value)
  * and takes the state that leaves. The registers but eax kept, eax the guard's link. */
 uint32_t vertrix_port_title_letter_digit_call_459ec0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x40
-    };
+    enum { BELOW = 0x40 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t letter = entry->eax;
@@ -141,8 +126,7 @@ uint32_t vertrix_port_title_letter_digit_call_459ec0(PORT_SIGNATURE)
     edi = port_u32(&port, letter, 0x2e);
     port_call_with(&port, 0x4ac500, letter, 0x4ec1ec, ebx, letter, esi, edi, ebp);
     edi = (uint32_t)((int32_t)edi >> 16);
-    if (port_call_with(&port, 0x4ac520, letter, vertrix_lift_edx, ebx, letter, esi, edi, ebp) != 1)
-    {
+    if (port_call_with(&port, 0x4ac520, letter, vertrix_lift_edx, ebx, letter, esi, edi, ebp) != 1) {
         return port_return(&port, port_u32(&port, ebp, -0x3cu), entry->edx);
     }
     esi = port_call_with(&port, 0x4ac540, letter, vertrix_lift_edx, ebx, letter, esi, edi, ebp);
@@ -151,13 +135,10 @@ uint32_t vertrix_port_title_letter_digit_call_459ec0(PORT_SIGNATURE)
     port_call_with(&port, 0x4ad060, letter, vertrix_lift_edx, ebx, letter, esi, edi, ebp);
     port_call_with(&port, 0x4ad260, letter, ebp - 0x18, ebx, letter, esi, edi, ebp);
     height = (uint32_t)((int32_t)port_u32(&port, letter, 0x28) >> 16);
-    if (height > edi)
-    {
+    if (height > edi) {
         port_set8(&port, letter, 0x44, 0);
         port_set16(&port, letter, 0x48, 0);
-    }
-    else
-    {
+    } else {
         /* The original's div leaves the dividend for a zero fall (and the height is 0 then). */
         depth = 0x10 - (edi != 0 ? (height << 4) / edi : height << 4);
         port_set8(&port, letter, 0x44, (int32_t)depth >= 0x10 ? 0x10 : depth);
@@ -167,23 +148,17 @@ uint32_t vertrix_port_title_letter_digit_call_459ec0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x28u, 0);
     port_set32(&port, ebp, -0x24u, 0);
     port_call_with(&port, 0x4b14c0, letter, ebp - 0x28, ebx, letter, esi, edi, ebp);
-    port_set16(&port, letter, 0xe,
-               sign16(port_u16(&port, ebp, -0x18u)) - (port_u32(&port, ebp, -0x28u) >> 1));
+    port_set16(&port, letter, 0xe, sign16(port_u16(&port, ebp, -0x18u)) - (port_u32(&port, ebp, -0x28u) >> 1));
     edx = sign16(port_u16(&port, ebp, -0x1cu)) - (port_u32(&port, ebp, -0x24u) >> 1);
     port_set16(&port, letter, 0x16, edx);
-    port_set16(&port, letter, 0x2a,
-               port_u16(&port, letter, 0x2a) + port_u16(&port, letter, 0x32) * esi);
+    port_set16(&port, letter, 0x2a, port_u16(&port, letter, 0x2a) + port_u16(&port, letter, 0x32) * esi);
     port_call_with(&port, 0x4ad530, letter, esi, ebx, letter, esi, edi, ebp);
-    if (port_u8(&port, letter, 0x44) != 0)
-    {
+    if (port_u8(&port, letter, 0x44) != 0) {
         return port_return(&port, port_u32(&port, ebp, -0x3cu), entry->edx);
     }
-    if (port_call_with(&port, 0x4ad6e0, letter, 1, ebx, letter, esi, edi, ebp) == 0)
-    {
-        if (port_call_with(&port, 0x450f80,
-                           port_u32(&port, port_u32(&port, letter, 4) * 4, 0x540f88),
-                           vertrix_lift_edx, ebx, letter, esi, edi, ebp) == 0)
-        {
+    if (port_call_with(&port, 0x4ad6e0, letter, 1, ebx, letter, esi, edi, ebp) == 0) {
+        if (port_call_with(&port, 0x450f80, port_u32(&port, port_u32(&port, letter, 4) * 4, 0x540f88), vertrix_lift_edx,
+                           ebx, letter, esi, edi, ebp) == 0) {
             port_set32(&port, 0, 0x532a3c, 1);
         }
         port_call_with(&port, 0x4ac8f0, letter, 0, ebx, letter, esi, edi, ebp);
@@ -196,9 +171,8 @@ uint32_t vertrix_port_title_letter_digit_call_459ec0(PORT_SIGNATURE)
     args[1] = 0x50e21d;
     args[2] = ebx;
     call_frame(&port, 0x4cdfb0, ebp - 0x20, vertrix_lift_edx, ebx, letter, esi, edi, ebp, args, 3);
-    edx =
-        port_call_with(&port, 0x43f420, (uint32_t)((int32_t)port_u32(&port, 0, 0x4f9c02) >> 24),
-                       port_u8(&port, port_u32(&port, ebp, -0x20u), 0), ebx, letter, esi, edi, ebp);
+    edx = port_call_with(&port, 0x43f420, (uint32_t)((int32_t)port_u32(&port, 0, 0x4f9c02) >> 24),
+                         port_u8(&port, port_u32(&port, ebp, -0x20u), 0), ebx, letter, esi, edi, ebp);
     port_call_with(&port, 0x4ac950, letter, edx, ebx, letter, esi, edi, ebp);
     port_call_with(&port, 0x4ac8a0, letter, 0x459be0, ebx, letter, esi, edi, ebp);
     port_call_with(&port, 0x4ac8f0, letter, vertrix_lift_edx, ebx, letter, esi, edi, ebp);

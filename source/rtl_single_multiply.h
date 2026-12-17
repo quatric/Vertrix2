@@ -10,8 +10,7 @@
  * unmasked traps are outside the proven API scope. No host floating arithmetic is used.
  * Return one with original register/cache outputs in state. Unsupported helpers/modes
  * or missing required error boundary return zero and preserve state. */
-int vertrix_rtl_single_multiply_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call,
-                                     void *context);
+int vertrix_rtl_single_multiply_full(VertrixRtlFloatState *state, VertrixRtlFloatCall call, void *context);
 /* The same once the helper cache holds the software helper 0x4d8198: the original's register
  * outputs in state. Returns zero, the state unchanged, where the result overflows and needs the
  * error boundary. */
@@ -20,8 +19,7 @@ int vertrix_rtl_single_multiply_software(VertrixRtlFloatState *state);
 /* The arithmetic of the software helper 0x4d8198 on the nonzero singles a and b, with the sign
  * flags it keeps in ecx: 1 with the product in *eax and the edx it leaves in *edx; 0 where the
  * product overflows, with the eax and edx its error tail starts from. */
-static inline int vertrix_rtl_single_multiply_values(uint32_t a, uint32_t b, uint32_t ecx,
-                                                     uint32_t *eax, uint32_t *edx)
+static inline int vertrix_rtl_single_multiply_values(uint32_t a, uint32_t b, uint32_t ecx, uint32_t *eax, uint32_t *edx)
 {
     uint32_t flags = vertrix_rtl_rotate(ecx * 2u + (a >> 31) + (b >> 31), 31);
     a = vertrix_rtl_rotate(a << 1, 8);
@@ -32,10 +30,8 @@ static inline int vertrix_rtl_single_multiply_values(uint32_t a, uint32_t b, uin
     a = (a & 0xffffff00u) | ea;
     b = (b & 0xffffff00u) | sum;
     int signed_sum = (int8_t)ea + (int8_t)eb;
-    if (signed_sum < -128 || signed_sum > 127)
-    {
-        if (!(sum & 128))
-        {
+    if (signed_sum < -128 || signed_sum > 127) {
+        if (!(sum & 128)) {
             *eax = 0;
             *edx = b;
             return 1;
@@ -44,8 +40,7 @@ static inline int vertrix_rtl_single_multiply_values(uint32_t a, uint32_t b, uin
         *edx = b;
         return 0;
     }
-    if ((int8_t)sum <= -127)
-    {
+    if ((int8_t)sum <= -127) {
         *eax = 0;
         *edx = b;
         return 1;
@@ -56,8 +51,7 @@ static inline int vertrix_rtl_single_multiply_values(uint32_t a, uint32_t b, uin
     b = 0x80000000u | ((b & 0xffffff00u) >> 1);
     uint64_t product = (uint64_t)a * b;
     b = (uint32_t)(product >> 32);
-    if (!(b & 0x80000000u))
-    {
+    if (!(b & 0x80000000u)) {
         b <<= 1;
         exponent--;
     }
@@ -68,8 +62,7 @@ static inline int vertrix_rtl_single_multiply_values(uint32_t a, uint32_t b, uin
     b = rounded;
     exponent = (uint8_t)(exponent + carry);
     flags = (flags & 0xffffff00u) | exponent;
-    if (!exponent)
-    {
+    if (!exponent) {
         *eax = flags;
         *edx = b;
         return 0;
@@ -83,18 +76,16 @@ static inline int vertrix_rtl_single_multiply_values(uint32_t a, uint32_t b, uin
 
 /* vertrix_rtl_single_multiply_software on registers: the zero early return, then 0x4d8198. Returns
  * zero, *eax and *edx unchanged, where the product overflows. */
-static inline int vertrix_rtl_single_multiply_quick(uint32_t eax, uint32_t edx, uint32_t ecx,
-                                                    uint32_t *out_eax, uint32_t *out_edx)
+static inline int vertrix_rtl_single_multiply_quick(uint32_t eax, uint32_t edx, uint32_t ecx, uint32_t *out_eax,
+                                                    uint32_t *out_edx)
 {
     uint32_t a, b;
-    if (!eax || !edx)
-    {
+    if (!eax || !edx) {
         *out_eax = 0;
         *out_edx = edx;
         return 1;
     }
-    if (!vertrix_rtl_single_multiply_values(eax, edx, ecx, &a, &b))
-    {
+    if (!vertrix_rtl_single_multiply_values(eax, edx, ecx, &a, &b)) {
         return 0;
     }
     *out_eax = a;

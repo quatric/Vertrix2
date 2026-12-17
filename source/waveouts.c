@@ -2,9 +2,8 @@
 
 /* The sound output device's opening. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -19,10 +18,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * headers 0x532510 (32 bytes each, marked done). 0. */
 uint32_t vertrix_port_sound_output_open_410fa0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x5c
-    };
+    enum { BELOW = 0x5c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -45,19 +41,14 @@ uint32_t vertrix_port_sound_output_open_410fa0(PORT_SIGNATURE)
     args[0] = 0xffffffffu;
     args[1] = ebp - 0x58;
     args[2] = 0x34;
-    if (call_frame(&port, 0x4f173c, ebp - 0x58, vertrix_lift_edx, 0x78, ecx, settings, entry->edi,
-                   ebp, args, 3) != 0)
-    {
-        if ((port_u16(&port, ebp, -0x30u) & 0xaaa) == 0)
-        {
+    if (call_frame(&port, 0x4f173c, ebp - 0x58, vertrix_lift_edx, 0x78, ecx, settings, entry->edi, ebp, args, 3) != 0) {
+        if ((port_u16(&port, ebp, -0x30u) & 0xaaa) == 0) {
             port_set8(&port, settings, 5, port_u8(&port, settings, 5) & 0xfe);
         }
-        if ((port_u16(&port, ebp, -0x30u) & 0xccc) == 0)
-        {
+        if ((port_u16(&port, ebp, -0x30u) & 0xccc) == 0) {
             port_set8(&port, settings, 4, port_u8(&port, settings, 4) & 0xfe);
         }
-        if ((port_u8(&port, ebp, -0x2fu) & 0xf) == 0 && port_u16(&port, settings, 6) > 0x5622)
-        {
+        if ((port_u8(&port, ebp, -0x2fu) & 0xf) == 0 && port_u16(&port, settings, 6) > 0x5622) {
             port_set16(&port, settings, 6, 0x5622);
         }
     }
@@ -68,14 +59,12 @@ uint32_t vertrix_port_sound_output_open_410fa0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x20u, port_u16(&port, settings, 6));
     port_set32(&port, ebp, -0x1cu, port_u16(&port, settings, 6));
     port_set16(&port, ebp, -0x18u, 1);
-    if ((port_u8(&port, settings, 5) & 1) != 0)
-    {
+    if ((port_u8(&port, settings, 5) & 1) != 0) {
         edx = port_u32(&port, ebp, -0x1cu) * 2;
         port_set32(&port, ebp, -0x1cu, edx);
         port_set16(&port, ebp, -0x18u, 2);
     }
-    if ((port_u8(&port, settings, 4) & 1) != 0)
-    {
+    if ((port_u8(&port, settings, 4) & 1) != 0) {
         ecx = port_u32(&port, ebp, -0x1cu) * 2;
         port_set32(&port, ebp, -0x1cu, ecx);
         ebx = port_u32(&port, ebp, -0x18u) * 2;
@@ -87,35 +76,28 @@ uint32_t vertrix_port_sound_output_open_410fa0(PORT_SIGNATURE)
     args[3] = 0;
     args[4] = 0;
     args[5] = 0;
-    if (call_frame(&port, 0x4f1744, ebp - 0x24, edx, ebx, ecx, settings, entry->edi, ebp, args,
-                   6) != 0)
-    {
+    if (call_frame(&port, 0x4f1744, ebp - 0x24, edx, ebx, ecx, settings, entry->edi, ebp, args, 6) != 0) {
         return port_return(&port, 5, entry->edx);
     }
     rate = port_u16(&port, settings, 6);
     eax = rate / 0x14;
     edx = rate % 0x14;
     size = rate / 0x14;
-    if ((port_u8(&port, settings, 4) & 1) != 0)
-    {
+    if ((port_u8(&port, settings, 4) & 1) != 0) {
         size += size;
     }
-    if ((port_u8(&port, settings, 5) & 1) != 0)
-    {
+    if ((port_u8(&port, settings, 5) & 1) != 0) {
         size += size;
     }
     size += 0xf;
     size = (size & 0xffff0000u) | (size & 0xfff0);
-    for (index = 0; index < 3; ++index)
-    {
+    for (index = 0; index < 3; ++index) {
         args[0] = 0x2002;
         args[1] = size;
-        eax =
-            call_frame(&port, 0x4f1c0c, eax, edx, index * 0x20, ecx, index * 4, size, ebp, args, 2);
+        eax = call_frame(&port, 0x4f1c0c, eax, edx, index * 0x20, ecx, index * 4, size, ebp, args, 2);
         port_set32(&port, 0, 0x532504 + index * 4, eax);
         args[0] = eax;
-        eax = call_frame(&port, 0x4f1c24, eax, vertrix_lift_edx, index * 0x20, ecx, index * 4, size,
-                         ebp, args, 1);
+        eax = call_frame(&port, 0x4f1c24, eax, vertrix_lift_edx, index * 0x20, ecx, index * 4, size, ebp, args, 1);
         edx = vertrix_lift_edx;
         port_set32(&port, 0, 0x532510 + index * 0x20, eax);
         port_set32(&port, 0, 0x532514 + index * 0x20, size);

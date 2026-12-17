@@ -1,7 +1,6 @@
 #include "stream.h"
 
-enum
-{
+enum {
     STREAM_POSITION = 0x04,
     STREAM_END = 0x08,
     WANTED = 0x5bb234,
@@ -11,8 +10,7 @@ enum
     SKIPPED = 0x5bb24c
 };
 
-uint32_t vertrix_stream_read_exact_on(Port *port, uint32_t stream, uint32_t to, uint32_t size,
-                                      uint32_t count)
+uint32_t vertrix_stream_read_exact_on(Port *port, uint32_t stream, uint32_t to, uint32_t size, uint32_t count)
 {
     uint32_t wanted = size * count;
     uint32_t left;
@@ -29,18 +27,15 @@ uint32_t vertrix_stream_read_exact_on(Port *port, uint32_t stream, uint32_t to, 
     count = complete ? wanted : left;
     port_set32(port, 0, COMPLETE, complete);
     port_set32(port, 0, COPIED, count);
-    if (count == 0)
-    {
+    if (count == 0) {
         return port_u32(port, 0, COMPLETE);
     }
     from = port_u32(port, stream, STREAM_POSITION);
     /* rep movsd and rep movsb: each element addressed through the moving pointers. */
-    for (i = 0; i < count / 4; i++, from += 4, to += 4)
-    {
+    for (i = 0; i < count / 4; i++, from += 4, to += 4) {
         port_set32(port, to, 0, port_u32(port, from, 0));
     }
-    for (i = 0; i < (count & 3); i++, from++, to++)
-    {
+    for (i = 0; i < (count & 3); i++, from++, to++) {
         port_set8(port, to, 0, port_u8(port, from, 0));
     }
     count = port_u32(port, 0, COPIED);
@@ -68,16 +63,11 @@ uint32_t vertrix_port_stream_skip(PORT_SIGNATURE)
     uint32_t count = entry->edx;
     uint32_t step;
     port_open(&port, calls, services, globals, entry);
-    if ((int32_t)count < 0)
-    {
+    if ((int32_t)count < 0) {
         step = 0u - count;
-    }
-    else
-    {
-        uint32_t left =
-            port_u32(&port, stream, STREAM_END) - port_u32(&port, stream, STREAM_POSITION);
-        if (count >= left)
-        {
+    } else {
+        uint32_t left = port_u32(&port, stream, STREAM_END) - port_u32(&port, stream, STREAM_POSITION);
+        if (count >= left) {
             count = left;
         }
         step = count;
@@ -125,13 +115,11 @@ uint32_t vertrix_port_stream_read_token(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     port_call(&port, 0x4ca370, text, 0x510a59, ebx, stream);
     edx = vertrix_lift_edx;
-    for (;;)
-    {
+    for (;;) {
         uint32_t byte;
         eax = port_call(&port, 0x48a910, stream, edx, ebx, stream);
         edx = vertrix_lift_edx;
-        if (eax != 0)
-        {
+        if (eax != 0) {
             break;
         }
         eax = port_call(&port, 0x48aa80, stream, 1, ebx, stream);
@@ -139,8 +127,7 @@ uint32_t vertrix_port_stream_read_token(PORT_SIGNATURE)
         ebx = (ebx & 0xffffff00u) | byte;
         port_call(&port, 0x48aa90, stream, vertrix_lift_edx, ebx, stream);
         edx = vertrix_lift_edx;
-        if (byte == '\\' || byte == '\n' || byte == '\r')
-        {
+        if (byte == '\\' || byte == '\n' || byte == '\r') {
             break;
         }
         port_call(&port, 0x4ca630, text, byte, ebx, stream);

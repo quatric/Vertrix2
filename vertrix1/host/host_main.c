@@ -25,8 +25,7 @@ static FILE *wav;
 static uint32_t wav_bytes, wav_rate;
 static FILE *log_file;
 
-typedef struct
-{
+typedef struct {
     double at;
     unsigned scan;
     int down;
@@ -55,8 +54,7 @@ void v3_log(const char *format, ...)
     vsnprintf(text, sizeof text, format, args);
     va_end(args);
     fprintf(stderr, "[%8.3f] %s\n", v1_clock() / 1e6, text);
-    if (log_file)
-    {
+    if (log_file) {
         fprintf(log_file, "[%8.3f] %s\n", v1_clock() / 1e6, text);
         fflush(log_file);
     }
@@ -77,22 +75,18 @@ static void write_frame(void)
 {
     static uint32_t pixels[640 * 480];
     uint32_t w, h;
-    if (!v1_vga_render(pixels, &w, &h))
-    {
+    if (!v1_vga_render(pixels, &w, &h)) {
         return;
     }
     char path[512];
     snprintf(path, sizeof path, "%s/frame_%06lu.ppm", out_dir, retraces);
     FILE *f = fopen(path, "wb");
-    if (!f)
-    {
+    if (!f) {
         return;
     }
     fprintf(f, "P6\n%u %u\n255\n", w, h);
-    for (uint32_t i = 0; i < w * h; ++i)
-    {
-        const uint8_t rgb[3] = {(uint8_t)(pixels[i] >> 16), (uint8_t)(pixels[i] >> 8),
-                                (uint8_t)pixels[i]};
+    for (uint32_t i = 0; i < w * h; ++i) {
+        const uint8_t rgb[3] = {(uint8_t)(pixels[i] >> 16), (uint8_t)(pixels[i] >> 8), (uint8_t)pixels[i]};
         fwrite(rgb, 1, 3, f);
     }
     fclose(f);
@@ -101,8 +95,7 @@ static void write_frame(void)
 static void retrace(void)
 {
     ++retraces;
-    if (frame_every && retraces % frame_every == 0)
-    {
+    if (frame_every && retraces % frame_every == 0) {
         write_frame();
     }
 }
@@ -114,18 +107,15 @@ static void log_peek(void)
 {
     char text[512] = "";
     size_t n = 0;
-    for (const char *p = peek; p && *p && n < sizeof text - 32;)
-    {
+    for (const char *p = peek; p && *p && n < sizeof text - 32;) {
         char *end;
         const uint32_t address = (uint32_t)strtoul(p, &end, 16);
         unsigned bytes = 4;
-        if (*end == ':')
-        {
+        if (*end == ':') {
             bytes = (unsigned)strtoul(end + 1, &end, 10);
         }
         uint32_t value = 0;
-        for (unsigned i = 0; i < bytes && i < 4; ++i)
-        {
+        for (unsigned i = 0; i < bytes && i < 4; ++i) {
             value |= v3_r8(address + i) << (8 * i);
         }
         n += (size_t)snprintf(text + n, sizeof text - n, " %x=%x", address, value);
@@ -137,13 +127,11 @@ static void log_peek(void)
 static int poll_host(void)
 {
     const double now = v1_clock() / 1e6;
-    if (peek && now >= peek_next)
-    {
+    if (peek && now >= peek_next) {
         peek_next += 1.0;
         log_peek();
     }
-    while (script_next < script_count && script[script_next].at <= now)
-    {
+    while (script_next < script_count && script[script_next].at <= now) {
         v1_key(script[script_next].scan, script[script_next].down);
         ++script_next;
     }
@@ -175,20 +163,17 @@ static void wav_header(void)
 
 static void audio(const uint8_t *samples, uint32_t count, uint32_t rate)
 {
-    if (!wav)
-    {
+    if (!wav) {
         char path[512];
         snprintf(path, sizeof path, "%s/sound.wav", out_dir);
         wav = fopen(path, "wb");
-        if (!wav)
-        {
+        if (!wav) {
             return;
         }
         wav_rate = rate;
         wav_header();
     }
-    if (rate != wav_rate)
-    {
+    if (rate != wav_rate) {
         v1_log_once("sound rate %u Hz (the WAV file is at %u Hz)", rate, wav_rate);
     }
     fwrite(samples, 1, count, wav);
@@ -202,14 +187,12 @@ static void console(const char *text, size_t length)
 
 static void read_script(const char *text)
 {
-    while (text && *text && script_count < 256)
-    {
+    while (text && *text && script_count < 256) {
         double at;
         unsigned scan;
         int down;
         int used = 0;
-        if (sscanf(text, " %lf key %x %d%n", &at, &scan, &down, &used) == 3)
-        {
+        if (sscanf(text, " %lf key %x %d%n", &at, &scan, &down, &used) == 3) {
             script[script_count++] = (Step){at, scan, down};
         }
         const char *semi = strchr(text, ';');
@@ -219,39 +202,31 @@ static void read_script(const char *text)
 
 int main(int argc, char **argv)
 {
-    if (argc < 4)
-    {
-        fprintf(stderr, "usage: %s IMAGE GAME_DIR OUT_DIR [seconds] [frame_every] [args...]\n",
-                argv[0]);
+    if (argc < 4) {
+        fprintf(stderr, "usage: %s IMAGE GAME_DIR OUT_DIR [seconds] [frame_every] [args...]\n", argv[0]);
         return 1;
     }
     FILE *f = fopen(argv[1], "rb");
-    if (!f)
-    {
+    if (!f) {
         perror(argv[1]);
         return 1;
     }
     static uint8_t image[0x100000];
     const size_t size = fread(image, 1, sizeof image, f);
     fclose(f);
-    if (size != v1_image.size)
-    {
-        fprintf(stderr, "%s: %zu bytes, the generated code expects %u\n", argv[1], size,
-                v1_image.size);
+    if (size != v1_image.size) {
+        fprintf(stderr, "%s: %zu bytes, the generated code expects %u\n", argv[1], size, v1_image.size);
         return 1;
     }
     out_dir = argv[3];
-    if (argc > 4)
-    {
+    if (argc > 4) {
         run_seconds = atof(argv[4]);
     }
-    if (argc > 5)
-    {
+    if (argc > 5) {
         frame_every = (unsigned)atoi(argv[5]);
     }
     char arguments[256] = "";
-    for (int i = 6; i < argc; ++i)
-    {
+    for (int i = 6; i < argc; ++i) {
         const size_t n = strlen(arguments);
         snprintf(arguments + n, sizeof arguments - n, "%s%s", n ? " " : "", argv[i]);
     }
@@ -260,24 +235,20 @@ int main(int argc, char **argv)
     log_file = fopen(log_path, "w");
     read_script(getenv("V1_SCRIPT"));
     peek = getenv("V1_PEEK");
-    if (getenv("V1_TRACE"))
-    {
+    if (getenv("V1_TRACE")) {
         v3_trace_calls = 1;
     }
-    if (getenv("V1_WATCH"))
-    {
+    if (getenv("V1_WATCH")) {
         extern uint32_t v3_watch;
         v3_watch = (uint32_t)strtoul(getenv("V1_WATCH"), NULL, 16);
     }
-    static const V1Platform platform = {
-        .retrace = retrace, .poll = poll_host, .audio = audio, .console = console};
+    static const V1Platform platform = {.retrace = retrace, .poll = poll_host, .audio = audio, .console = console};
     V1Platform p = platform;
     p.directory = argv[2];
     p.arguments = arguments;
     const int code = v1_run(image, &p);
     v3_log("exit code %d after %lu retraces", code, retraces);
-    if (wav)
-    {
+    if (wav) {
         wav_header();
         fclose(wav);
     }

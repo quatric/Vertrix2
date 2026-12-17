@@ -31,21 +31,16 @@ uint32_t vertrix_port_rtl_extended_to_double_4e543c(PORT_SIGNATURE)
     ecx = (entry->ecx & 0xffff0000u) | port_u16(&port, source, 8);
     high = port_u32(&port, source, 4);
     low = port_u32(&port, source, 0);
-    if (low & 0x400)
-    {
-        if ((low & 0x3ff) == 0)
-        {
+    if (low & 0x400) {
+        if ((low & 0x3ff) == 0) {
             mask += mask;
         }
         carry = low + 0x800 < low;
         low += 0x800;
-        if (high + carry < high || (carry && high == 0xffffffffu))
-        {
+        if (high + carry < high || (carry && high == 0xffffffffu)) {
             high = 0x80000000u;
             ecx = (ecx & 0xffff0000u) | ((ecx + 1) & 0xffff);
-        }
-        else
-        {
+        } else {
             high += carry;
         }
     }
@@ -54,42 +49,30 @@ uint32_t vertrix_port_rtl_extended_to_double_4e543c(PORT_SIGNATURE)
     sign = (ebx >> 15) & 1;
     exponent = ((ecx & 0x7fff) + 0xc400) & 0xffff;
     ecx = (ecx & 0xffff0000u) | exponent;
-    if (exponent < 0x7ff)
-    {
-        if (exponent == 0)
-        {
+    if (exponent < 0x7ff) {
+        if (exponent == 0) {
             low = shrd(low, high, 12);
             high = (high + high) >> 12;
-        }
-        else
-        {
+        } else {
             low = shrd(low, high, 11);
             high = shrd(high + high, ecx, 11);
         }
         high = (sign << 31) | (high >> 1);
-    }
-    else if (exponent < 0xc400)
-    {
+    } else if (exponent < 0xc400) {
         low = shrd(low, high, 11);
         high = (high + high) >> 11;
         high = (sign << 31) | (high >> 1);
         high |= 0x7ff00000u;
-        if (exponent != 0x43ff)
-        {
+        if (exponent != 0x43ff) {
             ebx = (ebx & 0xffff0000u) | ((ebx << 1) & 0xffff);
             port_call_with(&port, 0x4e2389, low, high, ebx, ecx, mask, entry->edi, entry->ebp);
         }
-    }
-    else if ((int16_t)exponent < -0x34)
-    {
+    } else if ((int16_t)exponent < -0x34) {
         low = 0;
         high = sign << 31;
-    }
-    else
-    {
+    } else {
         shift = ((uint32_t)-(int32_t)((exponent - 0xc) & 0xffff)) & 0xff;
-        if (shift >= 0x20)
-        {
+        if (shift >= 0x20) {
             shift -= 0x20;
             mask = low;
             low = high;

@@ -2,9 +2,8 @@
 
 /* Shadowed text placed by its layout. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -17,10 +16,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * eax the restored chain. */
 uint32_t vertrix_port_text_shadow_place_440fc0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x38
-    };
+    enum { BELOW = 0x38 };
     Port port;
     uint8_t stack[BELOW + 8 + 6 * 4];
     uint32_t ebp = entry->esp - 4;
@@ -51,17 +47,14 @@ uint32_t vertrix_port_text_shadow_place_440fc0(PORT_SIGNATURE)
                             ebp - 0x1c,
                             ebp - 0x14,
                             ebp - 0x10};
-        call_frame(
-            &port, 0x4408e0, font, align, (uint32_t)(int32_t)(int16_t)port_u32(&port, ebp, 8),
-            (uint32_t)(int32_t)(int16_t)port_u32(&port, ebp, 0xc), font, owner, ebp, args, 7);
+        call_frame(&port, 0x4408e0, font, align, (uint32_t)(int32_t)(int16_t)port_u32(&port, ebp, 8),
+                   (uint32_t)(int32_t)(int16_t)port_u32(&port, ebp, 0xc), font, owner, ebp, args, 7);
     }
     {
-        uint32_t args[4] = {(uint32_t)(int32_t)(int16_t)port_u32(&port, ebp, -0x10u),
-                            port_u32(&port, ebp, 0x14), port_u32(&port, ebp, 0x18),
-                            (uint32_t)(int32_t)(int16_t)port_u32(&port, ebp, 0x1c)};
-        call_frame(
-            &port, 0x440d50, owner, font, (uint32_t)(int32_t)(int8_t)port_u8(&port, ebp, -0xcu),
-            (uint32_t)(int32_t)(int16_t)port_u32(&port, ebp, -0x14u), font, owner, ebp, args, 4);
+        uint32_t args[4] = {(uint32_t)(int32_t)(int16_t)port_u32(&port, ebp, -0x10u), port_u32(&port, ebp, 0x14),
+                            port_u32(&port, ebp, 0x18), (uint32_t)(int32_t)(int16_t)port_u32(&port, ebp, 0x1c)};
+        call_frame(&port, 0x440d50, owner, font, (uint32_t)(int32_t)(int8_t)port_u8(&port, ebp, -0xcu),
+                   (uint32_t)(int32_t)(int16_t)port_u32(&port, ebp, -0x14u), font, owner, ebp, args, 4);
     }
     port.env.chain = port_u32(&port, record, 0);
     return port_return(&port, port_u32(&port, record, 0), vertrix_lift_edx);

@@ -1,7 +1,6 @@
 #include "rtlhighscoremenus.h"
 
-enum
-{
+enum {
     /* The frame below the return slot, and the string local the callees reach by address (at
      * 0x90 below the original's ebp, entry->esp - 4). */
     BELOW = 0xc4,
@@ -85,8 +84,8 @@ static void style_item(Port *port, uint32_t item, uint32_t colour)
 }
 
 /* A text item (0x460df0) at x, y in the panel, its text the string local's. */
-static uint32_t text_item(Port *port, uint32_t text, uint32_t x, uint32_t y, uint32_t ebx,
-                          uint32_t panel_x, uint32_t panel_y, uint32_t alternate)
+static uint32_t text_item(Port *port, uint32_t text, uint32_t x, uint32_t y, uint32_t ebx, uint32_t panel_x,
+                          uint32_t panel_y, uint32_t alternate)
 {
     const uint32_t stack[12] = {port_u32(port, text, 0),
                                 0,
@@ -134,29 +133,25 @@ uint32_t vertrix_port_high_scores_menu_build_4651b0(PORT_SIGNATURE)
 
     const uint32_t box[5] = {PANEL_WIDTH, PANEL_HEIGHT, x, y, 1};
     port_call_stack(&port, LABEL_BOX, PANEL_WIDTH, 0x11, x, word(y + 9), box, 5);
-    const uint32_t title[11] = {
-        y, PANEL_WIDTH, PANEL_HEIGHT, x, y, 0, 1, 1, font(&port, FONT_TITLE), 0x10, 1};
+    const uint32_t title[11] = {y, PANEL_WIDTH, PANEL_HEIGHT, x, y, 0, 1, 1, font(&port, FONT_TITLE), 0x10, 1};
     port_call_stack(&port, TITLE_ITEM, TITLE_TEXT, PANEL_WIDTH, 0x1a, x, title, 11);
 
     uint32_t colours[ROWS];
-    for (unsigned i = 0; i < ROWS; i++)
-    {
+    for (unsigned i = 0; i < ROWS; i++) {
         colours[i] = port_u32(&port, ROW_COLOURS + i * 4, 0);
     }
     const uint32_t name_x = word(x + 0x25);
     const uint32_t name_width = 0x4c;
     uint32_t alternate = 0;
     uint32_t print_ecx = x;
-    for (uint32_t row = 0; row < ROWS && !port.env.failed; row++)
-    {
+    for (uint32_t row = 0; row < ROWS && !port.env.failed; row++) {
         const uint32_t rank = port_call(&port, RANK_OF, row, 0, 0, 0) & 0xff;
         const uint32_t format[3] = {text, RANK_FORMAT, rank};
         port_call_stack(&port, PRINT, rank, 0, 0, print_ecx, format, 3);
         const uint32_t rank_item = text_item(&port, text, x, word(row_y), 0x26, x, y, alternate);
         style_item(&port, rank_item, colours[row]);
 
-        if (row == entry_row)
-        {
+        if (row == entry_row) {
             const uint32_t keys = ENTRY_KEYS + row * ENTRY_KEY_STEP;
             const uint32_t entry_stack[15] = {port_u32(&port, NAMES + row * 4, 0),
                                               keys,
@@ -173,21 +168,18 @@ uint32_t vertrix_port_high_scores_menu_build_4651b0(PORT_SIGNATURE)
                                               x,
                                               y,
                                               alternate};
-            const uint32_t name_item = port_call_stack(&port, ENTRY_ITEM, name_x, word(row_y),
-                                                       word(name_width), 0x1a, entry_stack, 15);
-            style_item(&port, name_item, colours[row]);
-        }
-        else
-        {
-            port_call(&port, STRING_ASSIGN, text, NAMES + row * 4, 0, 0);
             const uint32_t name_item =
-                text_item(&port, text, name_x, word(row_y), 0x4c, x, y, alternate);
+                port_call_stack(&port, ENTRY_ITEM, name_x, word(row_y), word(name_width), 0x1a, entry_stack, 15);
+            style_item(&port, name_item, colours[row]);
+        } else {
+            port_call(&port, STRING_ASSIGN, text, NAMES + row * 4, 0, 0);
+            const uint32_t name_item = text_item(&port, text, name_x, word(row_y), 0x4c, x, y, alternate);
             style_item(&port, name_item, colours[row]);
         }
 
         port_call(&port, SCORE_TEXT, port_u32(&port, SCORES + row * 4, 0), text, alternate, 0x1a);
-        const uint32_t score_item = text_item(&port, text, word(name_x + name_width - 1),
-                                              word(row_y), 0xab, x, y, alternate);
+        const uint32_t score_item =
+            text_item(&port, text, word(name_x + name_width - 1), word(row_y), 0xab, x, y, alternate);
         style_item(&port, score_item, colours[row]);
         print_ecx = ((row + 1) << 8) | 0x1a;
         row_y += ROW_STEP;
@@ -208,14 +200,12 @@ uint32_t vertrix_port_high_scores_menu_build_4651b0(PORT_SIGNATURE)
                                  0x10,
                                  0,
                                  1};
-    port_call_stack(&port, BUTTON_ITEM, RETURN_TEXT, word(port_u32(&port, RETURN_X, 0) >> 16), 1,
-                    0x7f, button, 12);
+    port_call_stack(&port, BUTTON_ITEM, RETURN_TEXT, word(port_u32(&port, RETURN_X, 0) >> 16), 1, 0x7f, button, 12);
     const uint32_t last_box[5] = {PANEL_WIDTH, PANEL_HEIGHT, x, y, alternate};
     port_call_stack(&port, LABEL_BOX, 0x4d, 0x11, word(x + 0xce), word(buttons_y), last_box, 5);
 
     uint32_t actor = port_call(&port, GET_MEM, MENU_ACTOR_BYTES, 0, 0, 0);
-    if (actor != 0)
-    {
+    if (actor != 0) {
         actor = port_call(&port, ACTOR_RESET, actor, 0, 1, 2);
     }
     port_call(&port, ACTOR_SET_UPDATE, actor, MENU_UPDATE, 0, 0);

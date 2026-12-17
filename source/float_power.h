@@ -9,11 +9,7 @@
  * -0x24, the split or working double at -0x1c, y at -0x14 and the integer exponent at -0xc), which
  * its callees also read and write through pointers: the services resolve
  * frame - VERTRIX_FLOAT_POWER_FRAME to their storage. */
-enum
-{
-    VERTRIX_FLOAT_POWER_FRAME = 0x24,
-    VERTRIX_FLOAT_POWER_FRAME_SIZE = 0x1c
-};
+enum { VERTRIX_FLOAT_POWER_FRAME = 0x24, VERTRIX_FLOAT_POWER_FRAME_SIZE = 0x1c };
 
 /* Original 0x4c9921 (edx:eax = x, ecx:ebx = y; `frame` is the token for ebp): x to the power y
  * through the float helpers 0x4dad19 (classification of the arguments, no register arguments),
@@ -29,8 +25,7 @@ enum
  * exponent is computed by repeated squaring (a negative one inverts x first); an odd exponent
  * with a negative x negates the result. *result is edx:eax. Returns zero when memory cannot be
  * accessed. */
-int vertrix_float_power(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                        uint32_t frame, uint32_t x_low, uint32_t x_high, uint32_t y_low,
-                        uint32_t y_high, uint64_t *result);
+int vertrix_float_power(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                        uint32_t x_low, uint32_t x_high, uint32_t y_low, uint32_t y_high, uint64_t *result);
 
 #endif

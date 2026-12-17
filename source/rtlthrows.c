@@ -1,7 +1,6 @@
 #include "rtlthrows.h"
 
-enum
-{
+enum {
     /* The frame: ebp sits 0x82 under the saved ecx, esi and ebp, the locals around it; 0x10 more
      * are taken when the stack check asks for them. */
     BELOW = 0xb8,
@@ -118,27 +117,23 @@ uint32_t vertrix_port_rtl_throw_4da3ba(PORT_SIGNATURE)
     }
     eax = port_call(&port, STACK_LEFT, eax, edx, ebx, ecx);
     edx = vertrix_lift_edx;
-    if (eax > STACK_NEEDED)
-    {
+    if (eax > STACK_NEEDED) {
         const uint32_t needed = STACK_NEEDED;
         port_call_stack(&port, STACK_PROBE, eax, edx, ebx, ecx, &needed, 1);
         edx = vertrix_lift_edx;
         eax = STACK_NEEDED;
     }
     port_set32(&port, AT(CAUGHT), 0, 0);
-    if (port_u32(&port, AT(RAISED), 0) != 0)
-    {
+    if (port_u32(&port, AT(RAISED), 0) != 0) {
         goto raise;
     }
     port_set8(&port, AT(ACTION), 0, ACTION_UNHANDLED);
 
 unhandled:
-    if (port.env.failed)
-    {
+    if (port.env.failed) {
         goto done;
     }
-    if ((port_u8(&port, AT(OPTIONS), 0) & OPTION_TRACED) == 0)
-    {
+    if ((port_u8(&port, AT(OPTIONS), 0) & OPTION_TRACED) == 0) {
         goto terminate_scope;
     }
     eax = port_call(&port, ERROR_REPORT, UNCAUGHT_TEXT, 1, ebx, ecx);
@@ -152,46 +147,41 @@ done:
     return port_return(&port, eax, edx);
 
 rethrow_state:
-    if (port_u32(&port, AT(CURRENT_PENDING), 0) == 0)
-    {
+    if (port_u32(&port, AT(CURRENT_PENDING), 0) == 0) {
         eax = port_call(&port, TERMINATE, eax, edx, ebx, ecx);
         edx = vertrix_lift_edx;
     }
     {
         const uint32_t pending = port_u32(&port, AT(CURRENT_PENDING), 0);
         const uint32_t state = port_u8(&port, pending, OBJECT_STATE);
-        switch (state)
-        {
-            case 0:
-                eax = state;
-                goto during;
-            case 3:
-                eax = state;
-                goto first;
-            case 5:
-                eax = state;
-                goto second;
-            case 6:
-                eax = state;
-                goto third;
-            case 1:
-            case 2:
-            case 4:
-                eax = state;
-                goto terminate;
-            default:
-                eax = (pending & 0xffffff00u) | state;
-                goto terminate;
+        switch (state) {
+        case 0:
+            eax = state;
+            goto during;
+        case 3:
+            eax = state;
+            goto first;
+        case 5:
+            eax = state;
+            goto second;
+        case 6:
+            eax = state;
+            goto third;
+        case 1:
+        case 2:
+        case 4:
+            eax = state;
+            goto terminate;
+        default:
+            eax = (pending & 0xffffff00u) | state;
+            goto terminate;
         }
     }
 
 during:
-    if ((port_u8(&port, AT(OPTIONS), 0) & OPTION_TRACED) == 0)
-    {
+    if ((port_u8(&port, AT(OPTIONS), 0) & OPTION_TRACED) == 0) {
         eax = port_u32(&port, port_u32(&port, AT(CURRENT), 0), CURRENT_OBJECT);
-    }
-    else
-    {
+    } else {
         eax = 0;
     }
     {
@@ -218,8 +208,7 @@ terminate:
     eax = port_call(&port, TERMINATE, eax, edx, ebx, ecx);
     edx = vertrix_lift_edx;
 next:
-    if (port_u32(&port, AT(CAUGHT), 0) == 0)
-    {
+    if (port_u32(&port, AT(CAUGHT), 0) == 0) {
         goto catch_found;
     }
 copy:
@@ -227,23 +216,19 @@ copy:
     eax = port_call(&port, COPY_OBJECT, port_u32(&port, AT(TARGET), 0), edx, ebx, ecx);
     edx = vertrix_lift_edx;
 act:
-    if (port.env.failed)
-    {
+    if (port.env.failed) {
         goto done;
     }
     action = port_u8(&port, AT(ACTION), 0);
-    if (action == ACTION_CAUGHT)
-    {
+    if (action == ACTION_CAUGHT) {
         eax = port_call(&port, CATCH_ENTER, AT(THROW), edx, ebx, ecx);
         edx = vertrix_lift_edx;
         goto rethrow;
     }
-    if (action == ACTION_UNHANDLED)
-    {
+    if (action == ACTION_UNHANDLED) {
         goto unhandled;
     }
-    if (action != ACTION_RETHROWN)
-    {
+    if (action != ACTION_RETHROWN) {
         goto done;
     }
 rethrow:
@@ -253,8 +238,7 @@ rethrow:
 
 catch_found:
     port_set32(&port, AT(CAUGHT), 0, 1);
-    if ((port_u8(&port, AT(OPTIONS), 0) & OPTION_TRACED) == 0)
-    {
+    if ((port_u8(&port, AT(OPTIONS), 0) & OPTION_TRACED) == 0) {
         ebx = AT(CURRENT);
         edx = port_u32(&port, AT(HANDLER_RECORD), 0);
         eax = port_call(&port, FIND_CATCH, thrown, edx, ebx, ecx);
@@ -263,15 +247,12 @@ catch_found:
         port_set32(&port, edx, OBJECT_OFFSET, port_u32(&port, AT(CATCH_OFFSET), 0));
         eax = port_u32(&port, AT(THROW), 0);
         port_set32(&port, edx, OBJECT_FRAME, eax);
-    }
-    else
-    {
+    } else {
         eax = port_u32(&port, AT(CATCH), 0);
         const uint32_t state = port_u8(&port, eax, OBJECT_STATE);
         edx = (edx & 0xffffff00u) | state;
         port_set8(&port, eax, OBJECT_KEPT, state);
-        if (port_u8(&port, AT(OPTIONS), 0) & OPTION_KEEP)
-        {
+        if (port_u8(&port, AT(OPTIONS), 0) & OPTION_KEEP) {
             ebx = port_u32(&port, AT(CATCH), 0);
             eax = port_u32(&port, AT(CATCH_OFFSET), 0);
             port_set32(&port, ebx, OBJECT_OFFSET, eax);
@@ -279,18 +260,16 @@ catch_found:
             port_set32(&port, ebx, OBJECT_FRAME, eax);
         }
     }
-    if (port_u8(&port, AT(ACTION), 0) != ACTION_CAUGHT)
-    {
+    if (port_u8(&port, AT(ACTION), 0) != ACTION_CAUGHT) {
         eax = port_u32(&port, AT(CATCH), 0);
         port_set8(&port, eax, OBJECT_STATE, 0);
-        const uint32_t arguments[4] = {port_u32(&port, AT(THROW), 0),
-                                       port_u32(&port, AT(UNWIND_TO), 0), AT(EXCEPTION), 0};
+        const uint32_t arguments[4] = {port_u32(&port, AT(THROW), 0), port_u32(&port, AT(UNWIND_TO), 0), AT(EXCEPTION),
+                                       0};
         eax = port_call_stack(&port, UNWIND, AT(EXCEPTION), edx, ebx, ecx, arguments, 4);
         edx = vertrix_lift_edx;
         goto copy;
     }
-    if ((port_u8(&port, AT(OPTIONS), 0) & OPTION_TRACED) == 0)
-    {
+    if ((port_u8(&port, AT(OPTIONS), 0) & OPTION_TRACED) == 0) {
         goto act;
     }
     eax = port_u32(&port, AT(CATCH), 0);
@@ -303,20 +282,16 @@ catch_found:
 
 raise:
     {
-        const uint32_t arguments[4] = {port_u32(&port, AT(EXCEPTION), 0),
-                                       port_u32(&port, AT(EXCEPTION_FLAGS), 0),
+        const uint32_t arguments[4] = {port_u32(&port, AT(EXCEPTION), 0), port_u32(&port, AT(EXCEPTION_FLAGS), 0),
                                        port_u32(&port, AT(ARGUMENT_COUNT), 0), AT(ARGUMENTS)};
-        eax = port_call_stack(&port, port_u32(&port, RAISE_EXCEPTION, 0), AT(ARGUMENTS), edx, ebx,
-                              ecx, arguments, 4);
+        eax = port_call_stack(&port, port_u32(&port, RAISE_EXCEPTION, 0), AT(ARGUMENTS), edx, ebx, ecx, arguments, 4);
         edx = vertrix_lift_edx;
     }
     action = port_u8(&port, AT(ACTION), 0);
-    if (action == ACTION_RETHROWN || action == ACTION_CAUGHT)
-    {
+    if (action == ACTION_RETHROWN || action == ACTION_CAUGHT) {
         goto next;
     }
-    if (action == ACTION_RETHROW)
-    {
+    if (action == ACTION_RETHROW) {
         goto rethrow_state;
     }
     goto act;

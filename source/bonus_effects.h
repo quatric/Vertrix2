@@ -11,8 +11,7 @@
  * through calls with the registers it receives in the original (the entry ebp is the token frame,
  * as in vertrix_board_view_setup); virtual calls name a slot (vtable offset / 4) of an object
  * handle; draw is the original random draw 0x4826c0. */
-typedef struct
-{
+typedef struct {
     const VertrixCalls *calls;
     VertrixObjectStorage resolve;
     void *resolve_context;
@@ -35,8 +34,7 @@ typedef struct
  * opponent's board set to one. Without a cell only 0x43ac00 runs on the player. Both paths then
  * call slot 1 of the player's board and end with 0x43bbf0 on the player. Returns the result of
  * 0x43bbf0, zero when an object does not resolve (nothing is done after that point). */
-uint32_t vertrix_effect_forced_choice(const VertrixEffectServices *services, uint32_t player,
-                                      uint32_t frame);
+uint32_t vertrix_effect_forced_choice(const VertrixEffectServices *services, uint32_t player, uint32_t frame);
 
 /* Original 0x453150 (eax = player, the effect behind dispatcher ids 4 and 5; the player's +0x3dc
  * is the wanted block kind, 5 or 6): marks the blocks of that kind on the player's board and on
@@ -49,8 +47,7 @@ uint32_t vertrix_effect_forced_choice(const VertrixEffectServices *services, uin
  * and +0xb88 become one and 0x4ac8f0 takes 0x452050 for the opponent. Slot 1 of the player's
  * board is then called. With equal counts the result is 0x43bbf0 on the player, otherwise the
  * result of that slot. Zero when an object does not resolve. frame is the entry ebp token. */
-uint32_t vertrix_effect_convert_blocks(const VertrixEffectServices *services, uint32_t player,
-                                       uint32_t frame);
+uint32_t vertrix_effect_convert_blocks(const VertrixEffectServices *services, uint32_t player, uint32_t frame);
 
 /* Original 0x452e00 (eax = player, the effect behind dispatcher id 1). Everything not recovered
  * here, and the recovered board routines whose results steer the flow, are boundary calls with the
@@ -66,24 +63,21 @@ uint32_t vertrix_effect_convert_blocks(const VertrixEffectServices *services, ui
  * its board's +0xb80, +0xb84 and +0xb88 are set to one, and 0x4ac8f0 takes 0x452050 for the
  * opponent and 0x452fc0 for the player. Slot 1 of the player's board is called last and its result
  * returned. Zero when an object does not resolve. */
-uint32_t vertrix_effect_board_match(const VertrixEffectServices *services, uint32_t player,
-                                    uint32_t entry_ebx);
+uint32_t vertrix_effect_board_match(const VertrixEffectServices *services, uint32_t player, uint32_t entry_ebx);
 
 /* Original 0x453b90 (eax = player): 0x43d3b0 decides. Result 1 only calls 0x43acd0 on the player;
  * otherwise sound 3 (the dword at 0x4f818c) goes to the player (0x43c0e0) and 0x43ccf0 runs on the
  * player and on the opponent (+0x3b0) with the player's +0x3f8. Slot 1 of the player's board
  * (+0x15c) is then called and 0x43bbf0 on the player returned. entry_edx is the caller's edx,
  * which 0x43d3b0 and 0x43acd0 receive. Zero when an object does not resolve. */
-uint32_t vertrix_effect_pair_sound(const VertrixEffectServices *services, uint32_t player,
-                                   uint32_t entry_edx);
+uint32_t vertrix_effect_pair_sound(const VertrixEffectServices *services, uint32_t player, uint32_t entry_edx);
 
 /* Original 0x453c00 (eax = player): 0x43ac00 on the player (edx = entry_edx), then 0x43bb60 and
  * 0x43bae0 with edx 4 and 0x4ac8f0 with the handler token 0x453c90 on the opponent, the opponent's
  * +0x428 cleared and its +0x424 set to the player's +0x3cc, the opponent board's +0xb80, +0xb84
  * and +0xb88 set to one, slot 1 of the player's board and 0x43bbf0 on the player. Zero when an
  * object does not resolve. */
-uint32_t vertrix_effect_copy_speed(const VertrixEffectServices *services, uint32_t player,
-                                   uint32_t entry_edx);
+uint32_t vertrix_effect_copy_speed(const VertrixEffectServices *services, uint32_t player, uint32_t entry_edx);
 
 /* The sixteen small handlers 0x4535d0..0x453a80. Each reads a state dword (+0x4c8) of the opponent
  * (VERTRIX_GATE_OPPONENT) or of the player. When it equals state, 0x43acd0 runs on the player;
@@ -93,15 +87,9 @@ uint32_t vertrix_effect_copy_speed(const VertrixEffectServices *services, uint32
  * board) and self-sound kind (0x43c0e0 plays sound 6 instead of 0x43ac00; callee receives it in
  * edx). Every handler ends with slot 1 of the player's board and 0x43bbf0 on the player, whose
  * result is returned. Zero when an object does not resolve. */
-typedef enum
-{
-    VERTRIX_GATE_OPPONENT,
-    VERTRIX_GATE_SELF_BOARD,
-    VERTRIX_GATE_SELF_SOUND
-} VertrixGateKind;
+typedef enum { VERTRIX_GATE_OPPONENT, VERTRIX_GATE_SELF_BOARD, VERTRIX_GATE_SELF_SOUND } VertrixGateKind;
 
-typedef struct
-{
+typedef struct {
     uint32_t handler;
     VertrixGateKind kind;
     uint32_t state;
@@ -146,8 +134,8 @@ uint32_t vertrix_effect_progress_gate(const VertrixEffectServices *services, uin
 /* Original variants 0x452a30, 0x452b00, 0x452bb0, 0x452c60:
  * Complete callable handlers verified by tools/verify_bonus_effects.py;
  * the recovered table or selector supplies the parameters for each entry point. */
-uint32_t vertrix_effect_arm_handler(const VertrixEffectServices *services, uint32_t player,
-                                    uint32_t entry_ebx, unsigned index);
+uint32_t vertrix_effect_arm_handler(const VertrixEffectServices *services, uint32_t player, uint32_t entry_ebx,
+                                    unsigned index);
 
 /* The handlers 0x452a50, 0x452b20, 0x452bd0 and 0x452c80 (which 0 to 3; eax = player) armed by the
  * step above. With +0x4d0, +0x4d4 and +0x4d8 all zero and +0x3c4 equal to one, 0x43a5f0 runs with
@@ -159,14 +147,13 @@ uint32_t vertrix_effect_arm_handler(const VertrixEffectServices *services, uint3
 /* Original variants 0x452a50, 0x452b20, 0x452bd0, 0x452c80:
  * Complete callable handlers verified by tools/verify_bonus_effects.py;
  * the recovered table or selector supplies the parameters for each entry point. */
-uint32_t vertrix_effect_armed_handler(const VertrixEffectServices *services, uint32_t player,
-                                      uint32_t entry_ebx, unsigned which);
+uint32_t vertrix_effect_armed_handler(const VertrixEffectServices *services, uint32_t player, uint32_t entry_ebx,
+                                      unsigned which);
 
 /* Original 0x452d10 (eax = player): 0x43b720 on the opponent with the negated +0x3c8 of the player.
  * Result 1 plays sound 5 and calls 0x43ac00, anything else calls 0x43acd0; then slot 1 and
  * 0x43bbf0. */
-uint32_t vertrix_effect_progress_update_gate(const VertrixEffectServices *services,
-                                             uint32_t player);
+uint32_t vertrix_effect_progress_update_gate(const VertrixEffectServices *services, uint32_t player);
 
 /* Original 0x452d70 (eax = player): compares the player's +0x17c (a) with the opponent's (b), both
  * unsigned. Equal: 0x43acd0 only. Otherwise 0x43acd0 (a < b) or 0x43ac00 (a > b), then 0x43b810 on
@@ -178,8 +165,7 @@ uint32_t vertrix_effect_progress_compare(const VertrixEffectServices *services, 
  * with the player's +0x3e0. Result 1 plays sound 11 (0x4f81ac) and binds 0x4534e0 (0x4ac8f0);
  * anything else calls 0x43acd0 and makes the handler end with 0x43bbf0. Slot 1 of the board comes
  * between. Returns 0x43bbf0 in the second case, else the result of the slot. */
-uint32_t vertrix_effect_stone_arm(const VertrixEffectServices *services, uint32_t player,
-                                  uint32_t entry_edx);
+uint32_t vertrix_effect_stone_arm(const VertrixEffectServices *services, uint32_t player, uint32_t entry_edx);
 
 /* Original 0x4534e0 (eax = player): when 0x42eca0 and 0x42ecc0 (board, 0x44c860) are both non-zero,
  * 0x4371b0 runs with the player's +0x3e0. Result 1 binds 0x453570 (0x4ac8f0) and plays sound 5
@@ -200,16 +186,14 @@ uint32_t vertrix_effect_stone_clear(const VertrixEffectServices *services, uint3
  * another), sets the dwords +0xb80, +0xb84 and +0xb88 (and +0xb90 to zero when clear_b90) of the
  * opponent board, calls slot 1 of the player's board and returns 0x43bbf0 on the player (edx the
  * carried edx, ecx the vtable). Zero when an object does not resolve. */
-typedef struct
-{
+typedef struct {
     uint32_t target;
     int on_opponent;
     int set_edx;
     uint32_t edx;
 } VertrixAttackCall;
 
-typedef struct
-{
+typedef struct {
     uint32_t routine;
     uint32_t handler;
     uint32_t source;
@@ -227,8 +211,8 @@ extern const VertrixAttack vertrix_attacks[VERTRIX_ATTACK_COUNT];
  * 0x455b20, 0x455ca0, 0x45b9c0: Complete callable handlers verified by
  * tools/verify_bonus_effects.py; the recovered table or selector supplies each entry points
  * parameters. */
-uint32_t vertrix_effect_attack(const VertrixEffectServices *services, uint32_t player,
-                               uint32_t entry_edx, const VertrixAttack *attack);
+uint32_t vertrix_effect_attack(const VertrixEffectServices *services, uint32_t player, uint32_t entry_edx,
+                               const VertrixAttack *attack);
 
 /* The check-and-bind handlers 0x4554a0, 0x455600, 0x455670, 0x455790, 0x4558e0 and 0x455a00
  * (eax = player). The two checks run on the player's board with the entry edx (first, second);
@@ -239,15 +223,9 @@ uint32_t vertrix_effect_attack(const VertrixEffectServices *services, uint32_t p
  * VERTRIX_CHECK_SLIDE does the same with the register roles of the board and the player swapped,
  * and calls 0x4ac7b0 with the table entry 0x4f7c78[dword 0x532bbc] and 0x4ac510 on the board
  * before +0xb8c. Returns 0x43bbf0 when it ended with it, else the result of slot 1. */
-typedef enum
-{
-    VERTRIX_CHECK_FIELD,
-    VERTRIX_CHECK_BOARD,
-    VERTRIX_CHECK_SLIDE
-} VertrixCheckKind;
+typedef enum { VERTRIX_CHECK_FIELD, VERTRIX_CHECK_BOARD, VERTRIX_CHECK_SLIDE } VertrixCheckKind;
 
-typedef struct
-{
+typedef struct {
     uint32_t routine;
     uint32_t first;
     uint32_t second;
@@ -261,8 +239,8 @@ extern const VertrixCheckBind vertrix_check_binds[VERTRIX_CHECK_BIND_COUNT];
 /* Original variants 0x4554a0, 0x455600, 0x455670, 0x455790, 0x4558e0, 0x455a00:
  * Complete callable handlers verified by tools/verify_bonus_effects.py;
  * the recovered table or selector supplies the parameters for each entry point. */
-uint32_t vertrix_effect_check_bind(const VertrixEffectServices *services, uint32_t player,
-                                   uint32_t entry_edx, const VertrixCheckBind *check);
+uint32_t vertrix_effect_check_bind(const VertrixEffectServices *services, uint32_t player, uint32_t entry_edx,
+                                   const VertrixCheckBind *check);
 
 /* Original 0x455510 (eax = player): when 0x42eca0 and 0x42ecc0 (board, 0x44c860) are both
  * non-zero, plays sound 1, calls 0x437460 on the board with the token 0x455580 and binds the same
@@ -280,8 +258,7 @@ uint32_t vertrix_effect_slide_begin(const VertrixEffectServices *services, uint3
 /* Original 0x455f10 (eax = player; edx the caller's): 0x4ac500, 0x4ac520 on the board (result 1
  * adds 0x4ac5b0), then 0x430090. Result 1 plays sound 2 (0x4f8188) and binds 0x455f80. Returns the
  * result of slot 1 of the board. */
-uint32_t vertrix_effect_slide_wait(const VertrixEffectServices *services, uint32_t player,
-                                   uint32_t entry_edx);
+uint32_t vertrix_effect_slide_wait(const VertrixEffectServices *services, uint32_t player, uint32_t entry_edx);
 
 /* Original 0x455f80 (eax = player; edx and ebx the caller's): the board's +0x58 advances by
  * 0x4ac540 times the high half of its +0x18 when 0x4ac520 reports one. Below 24 (signed)
@@ -289,14 +266,13 @@ uint32_t vertrix_effect_slide_wait(const VertrixEffectServices *services, uint32
  * reduced below 24 by repeated 24s, and 0x438910 with +0x3e4 and the count decides: non-zero
  * plays sound 2, zero calls 0x430100 with 0x456060 and binds 0x456060. Returns the result of slot
  * 1 of the board. */
-uint32_t vertrix_effect_slide_advance(const VertrixEffectServices *services, uint32_t player,
-                                      uint32_t entry_ebx, uint32_t entry_edx);
+uint32_t vertrix_effect_slide_advance(const VertrixEffectServices *services, uint32_t player, uint32_t entry_ebx,
+                                      uint32_t entry_edx);
 
 /* Original 0x456060 (eax = player; ebx the caller's): 0x4ac500, 0x4ac520 (result 1 adds 0x4ac5b0)
  * and 0x430090 on the board; a 0x430090 result of 1 makes the handler end with 0x43bbf0 on the
  * player after slot 1 of the board, otherwise the slot's result is returned. */
-uint32_t vertrix_effect_slide_end(const VertrixEffectServices *services, uint32_t player,
-                                  uint32_t entry_ebx);
+uint32_t vertrix_effect_slide_end(const VertrixEffectServices *services, uint32_t player, uint32_t entry_ebx);
 
 /* The follow-up handlers 0x453c90, 0x453fd0 and 0x4542e0 (eax = player). The check callee runs on
  * the player's board with edx the player's dword at first_offset and ebx the one at second_offset.
@@ -304,8 +280,7 @@ uint32_t vertrix_effect_slide_end(const VertrixEffectServices *services, uint32_
  * word_table[dword 0x532bbc] at the board's word_offset, clears the board's +0x58, calls 0x4ac510
  * with the token, binds the token to the player (0x4ac8f0) and plays sound 2 (0x43c0e0). Anything
  * else makes the handler end with 0x43bbf0 on the player. Slot 1 of the board comes between. */
-typedef struct
-{
+typedef struct {
     uint32_t routine;
     uint32_t check;
     uint32_t first_offset;

@@ -3,8 +3,7 @@
 /* The runtime library's environment settings. */
 
 /* The registers the parse carries between its calls. */
-typedef struct
-{
+typedef struct {
     uint32_t edx;
     uint32_t ebx;
     uint32_t ecx;
@@ -15,8 +14,7 @@ typedef struct
 
 static uint32_t environ_call(Port *port, EnvironRegs *regs, uint32_t target, uint32_t eax)
 {
-    eax = port_call_with(port, target, eax, regs->edx, regs->ebx, regs->ecx, regs->esi, regs->edi,
-                         regs->ebp);
+    eax = port_call_with(port, target, eax, regs->edx, regs->ebx, regs->ecx, regs->esi, regs->edi, regs->ebp);
     regs->edx = vertrix_lift_edx;
     return eax;
 }
@@ -27,10 +25,8 @@ static uint32_t hex_field(Port *port, EnvironRegs *regs, uint32_t buffer, uint32
 {
     uint32_t place = regs->ecx;
     uint32_t length;
-    while (port_u8(port, place, 0) != mark && !port->env.failed)
-    {
-        if (port_u8(port, place, 0) == 0)
-        {
+    while (port_u8(port, place, 0) != mark && !port->env.failed) {
+        if (port_u8(port, place, 0) == 0) {
             place = 0;
             break;
         }
@@ -53,10 +49,7 @@ static uint32_t hex_field(Port *port, EnvironRegs *regs, uint32_t buffer, uint32
  * 0x4ea710 of 0x5130b4 (its eax; else 0). edx as restored from the frame. */
 uint32_t vertrix_port_rtl_environ_parse_4e9f10(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t esp = entry->esp - 0x28;
@@ -79,10 +72,8 @@ uint32_t vertrix_port_rtl_environ_parse_4e9f10(PORT_SIGNATURE)
     regs.ebp = entry->ebp;
     eax = environ_call(&port, &regs, 0x4dac40, 0x5130a8);
     regs.ecx = eax;
-    if (eax != 0)
-    {
-        while (port_u8(&port, regs.ecx, 0) != 0 && !port.env.failed)
-        {
+    if (eax != 0) {
+        while (port_u8(&port, regs.ecx, 0) != 0 && !port.env.failed) {
             first = hex_field(&port, &regs, esp, 0x3a);
             regs.edi = first;
             regs.ecx = regs.ebp + 1;

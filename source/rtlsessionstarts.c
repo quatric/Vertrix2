@@ -1,7 +1,6 @@
 #include "rtlsessionstarts.h"
 
-enum
-{
+enum {
     /* The frame below the return slot, and its locals the callees reach by address (offsets from
      * the original's ebp, entry->esp - 4). */
     BELOW = 0x8c,
@@ -93,8 +92,7 @@ enum
     WAIT_FOR_SINGLE_OBJECT = 0x4f1cfc
 };
 
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t frame;
     uint32_t self;
@@ -115,11 +113,10 @@ static uint32_t log_text(Session *s, uint32_t local, uint32_t text)
 }
 
 /* The method at `slot` of the interface `object`: an unknown call, handed all four registers. */
-static uint32_t method(Port *port, uint32_t object, uint32_t slot, uint32_t eax, uint32_t edx,
-                       uint32_t ebx, uint32_t ecx, const uint32_t *stack, unsigned count)
+static uint32_t method(Port *port, uint32_t object, uint32_t slot, uint32_t eax, uint32_t edx, uint32_t ebx,
+                       uint32_t ecx, const uint32_t *stack, unsigned count)
 {
-    return port_call_stack(port, port_u32(port, port_u32(port, object, 0), slot), eax, edx, ebx,
-                           ecx, stack, count);
+    return port_call_stack(port, port_u32(port, port_u32(port, object, 0), slot), eax, edx, ebx, ecx, stack, count);
 }
 
 /* The end of every path past the descriptor's allocation: releases the descriptor's address and
@@ -128,24 +125,17 @@ static uint32_t method(Port *port, uint32_t object, uint32_t slot, uint32_t eax,
 static uint32_t finish(Session *s, uint32_t desc, uint32_t hr, uint32_t eax, uint32_t ecx)
 {
     Port *port = s->port;
-    if (desc != 0)
-    {
+    if (desc != 0) {
         const uint32_t address = port_u32(port, desc, DESC_ADDRESS);
-        if (address != 0)
-        {
-            method(port, address, RELEASE, eax, port_u32(port, address, 0), address, ecx, &address,
-                   1);
+        if (address != 0) {
+            method(port, address, RELEASE, eax, port_u32(port, address, 0), address, ecx, &address, 1);
             port_set32(port, desc, DESC_ADDRESS, 0);
         }
-        for (uint32_t index = 0; index < port_u32(port, desc, DESC_COUNT) && !port->env.failed;
-             index++)
-        {
+        for (uint32_t index = 0; index < port_u32(port, desc, DESC_COUNT) && !port->env.failed; index++) {
             const uint32_t at = port_u32(port, desc, DESC_PLAYERS) + index * 4;
             const uint32_t player = port_u32(port, at, 0);
-            if (player != 0)
-            {
-                method(port, player, RELEASE, at, port_u32(port, player, 0), index * 4, player,
-                       &player, 1);
+            if (player != 0) {
+                method(port, player, RELEASE, at, port_u32(port, player, 0), index * 4, player, &player, 1);
                 port_set32(port, port_u32(port, desc, DESC_PLAYERS) + index * 4, 0, 0);
             }
         }
@@ -162,24 +152,19 @@ static uint32_t host(Session *s, uint32_t desc)
 {
     Port *port = s->port;
     log_text(s, 0x70, TEXT_HOST);
-    if (port_call(port, HOST_OPEN, NETWORK, 0, 0, 0) != 1)
-    {
+    if (port_call(port, HOST_OPEN, NETWORK, 0, 0, 0) != 1) {
         return finish(s, desc, FAIL, log_text(s, 0x60, TEXT_HOST_CANT_SESSION), 0);
     }
     port_set32(port, s->self, SELF_JOINED, desc);
     const uint32_t connection = port_u32(port, s->self, SELF_CONNECTION);
-    if (port_call(port, port_u32(port, connection, CONNECTION_HOST), s->self, connection, desc,
-                  1) != 1)
-    {
+    if (port_call(port, port_u32(port, connection, CONNECTION_HOST), s->self, connection, desc, 1) != 1) {
         return finish(s, desc, FAIL, log_text(s, 0x64, TEXT_HOST_CANT_PLAYER), 0);
     }
-    if (port_call(port, EVENTS_SETUP, NETWORK, 0, 0, 0) != 1)
-    {
+    if (port_call(port, EVENTS_SETUP, NETWORK, 0, 0, 0) != 1) {
         return finish(s, desc, FAIL, log_text(s, 0x68, TEXT_HOST_CANT_EVENTS), 0);
     }
     const uint32_t unpacked = port_call(port, OPTIONS_UNPACK, NETWORK, 0, desc, 1);
-    if (unpacked != 1)
-    {
+    if (unpacked != 1) {
         log_text(s, 0x6c, TEXT_HOST_CANT_CREATE);
         return finish(s, desc, FAIL, port_call(port, HANDLES_CLOSE, 0, 0, 0, 0), 0);
     }
@@ -196,21 +181,10 @@ static uint32_t join(Session *s, uint32_t desc, uint32_t *ebx, uint32_t *ecx)
     Port *port = s->port;
     const uint32_t play = port_u32(port, s->self, SELF_PLAY);
     const uint32_t first_player = port_u32(port, port_u32(port, desc, DESC_PLAYERS), 0);
-    const uint32_t join_stack[12] = {play,
-                                     desc + DESC_SESSION,
-                                     port_u32(port, s->frame - PLAYER, 0),
-                                     first_player,
-                                     0,
-                                     0,
-                                     0,
-                                     0,
-                                     0,
-                                     0,
-                                     0,
-                                     JOIN_FLAGS};
-    if ((int32_t)method(port, play, PLAY_JOIN, play, desc + DESC_SESSION, first_player,
-                        port_u32(port, play, 0), join_stack, 12) < 0)
-    {
+    const uint32_t join_stack[12] = {
+        play, desc + DESC_SESSION, port_u32(port, s->frame - PLAYER, 0), first_player, 0, 0, 0, 0, 0, 0, 0, JOIN_FLAGS};
+    if ((int32_t)method(port, play, PLAY_JOIN, play, desc + DESC_SESSION, first_player, port_u32(port, play, 0),
+                        join_stack, 12) < 0) {
         port_set32(port, s->self, SELF_JOIN_FAILED, 1);
         log_text(s, 0x38, TEXT_CANT_JOIN);
         *ebx = 0;
@@ -220,13 +194,11 @@ static uint32_t join(Session *s, uint32_t desc, uint32_t *ebx, uint32_t *ecx)
     port_set32(port, s->self, SELF_JOIN_FAILED, 0);
     *ebx = first_player;
     *ecx = 0;
-    if (port_call(port, EVENTS_SETUP, NETWORK, 0, 0, 0) != 1)
-    {
+    if (port_call(port, EVENTS_SETUP, NETWORK, 0, 0, 0) != 1) {
         log_text(s, 0x3c, TEXT_CANT_EVENTS);
         return FAIL;
     }
-    if (port_call(port, OPTIONS_UNPACK, NETWORK, 0, first_player, port_u32(port, play, 0)) != 1)
-    {
+    if (port_call(port, OPTIONS_UNPACK, NETWORK, 0, first_player, port_u32(port, play, 0)) != 1) {
         log_text(s, 0x40, TEXT_CANT_OPTIONS);
         port_call(port, HANDLES_CLOSE, 0, 0, 0, 0);
         return FAIL;
@@ -235,8 +207,7 @@ static uint32_t join(Session *s, uint32_t desc, uint32_t *ebx, uint32_t *ecx)
     const uint32_t server = port_u32(port, s->self, SELF_VERSION);
     *ebx = server;
     *ecx = client;
-    if (port_call(port, VERSION_COMPARE, server, client, 0, 0) == 0)
-    {
+    if (port_call(port, VERSION_COMPARE, server, client, 0, 0) == 0) {
         port_set32(port, s->self, SELF_HOST_READY, 0);
         return 0;
     }
@@ -244,12 +215,10 @@ static uint32_t join(Session *s, uint32_t desc, uint32_t *ebx, uint32_t *ecx)
     port_call(port, STRING_INIT, frame - VERSIONS_TEXT, 0, 0, 0);
     port_call(port, VERSION_TEXT, frame - SERVER_VERSION, server, 0, 0);
     port_call(port, VERSION_TEXT, frame - CLIENT_VERSION, client, 0, 0);
-    const uint32_t format[4] = {frame - VERSIONS_TEXT, TEXT_VERSIONS,
-                                port_u32(port, frame - SERVER_VERSION, 0),
+    const uint32_t format[4] = {frame - VERSIONS_TEXT, TEXT_VERSIONS, port_u32(port, frame - SERVER_VERSION, 0),
                                 port_u32(port, frame - CLIENT_VERSION, 0)};
     port_call_stack(port, PRINT, frame - VERSIONS_TEXT, 0, 0, 0x11, format, 4);
-    const uint32_t line =
-        port_call(port, STRING_FROM_SHORT, frame - VERSIONS_LINE, frame - VERSIONS_TEXT, 0, 0);
+    const uint32_t line = port_call(port, STRING_FROM_SHORT, frame - VERSIONS_LINE, frame - VERSIONS_TEXT, 0, 0);
     port_call(port, LOG_LINE, LOG, line, 0, 0);
     port_call(port, STRING_RELEASE, frame - VERSIONS_LINE, 0, 0, 0);
     port_call(port, HANDLES_CLOSE, 0, 0, 0, 0);
@@ -268,8 +237,7 @@ static uint32_t client(Session *s, uint32_t desc)
     Port *port = s->port;
     const uint32_t self = s->self;
     log_text(s, 0x5c, TEXT_CLIENT);
-    if (port_call(port, CLIENT_OPEN, NETWORK, 0, 0, 0) != 1)
-    {
+    if (port_call(port, CLIENT_OPEN, NETWORK, 0, 0, 0) != 1) {
         return finish(s, desc, FAIL, log_text(s, 0x30, TEXT_CANT_CLIENT), 0);
     }
     uint32_t before_join = 1;
@@ -292,49 +260,40 @@ static uint32_t client(Session *s, uint32_t desc)
                                      0,
                                      self + SELF_PLAYERS,
                                      0};
-    if ((int32_t)method(port, play, PLAY_ENUM, play, address, desc + DESC_SESSION,
-                        port_u32(port, play, 0), enum_stack, 12) >= 0)
-    {
+    if ((int32_t)method(port, play, PLAY_ENUM, play, address, desc + DESC_SESSION, port_u32(port, play, 0), enum_stack,
+                        12) >= 0) {
         const uint32_t event_arguments[4] = {0, 1, 0, 0};
         const uint32_t event = port_call_stack(port, CREATE_EVENT, 0, 0, 0, 0, event_arguments, 4);
         const uint32_t started = port_call(port, TIME_GET_TIME, 0, 0, 0, 0);
         uint32_t found;
-        for (;;)
-        {
+        for (;;) {
             import(port, ENTER_CRITICAL_SECTION, LOCK);
             found = port_call(port, SESSION_FIND, self, 0, 0, 0);
             import(port, LEAVE_CRITICAL_SECTION, LOCK);
             if (found != 0 || port->env.failed ||
-                port_call(port, TIME_GET_TIME, 0, 0, 0, 0) - started >= SESSION_WAIT)
-            {
+                port_call(port, TIME_GET_TIME, 0, 0, 0, 0) - started >= SESSION_WAIT) {
                 break;
             }
             const uint32_t wait[2] = {event, SESSION_POLL};
             port_call_stack(port, WAIT_FOR_SINGLE_OBJECT, 0, 0, 0, 0, wait, 2);
         }
         import(port, CLOSE_HANDLE, event);
-        if (found != 0)
-        {
+        if (found != 0) {
             import(port, ENTER_CRITICAL_SECTION, LOCK);
             const uint32_t session = port_call(port, SESSION_FIND, self, 0, 0, 0);
-            if (session != 0)
-            {
+            if (session != 0) {
                 const uint32_t player_at = s->frame - PLAYER;
                 port_set32(port, player_at, 0, 0);
                 const uint32_t named = port_u32(port, session, 0x48);
                 const uint32_t name_stack[2] = {named, player_at};
                 ecx = port_u32(port, named, 0);
-                if ((int32_t)method(port, named, PLAYER_NAME, named, player_at, event, ecx,
-                                    name_stack, 2) >= 0)
-                {
+                if ((int32_t)method(port, named, PLAYER_NAME, named, player_at, event, ecx, name_stack, 2) >= 0) {
                     before_join = 0;
                     uint32_t ebx;
                     hr = join(s, desc, &ebx, &ecx);
                     const uint32_t player = port_u32(port, player_at, 0);
-                    if (player != 0)
-                    {
-                        method(port, player, RELEASE, port_u32(port, player, 0), player, ebx, ecx,
-                               &player, 1);
+                    if (player != 0) {
+                        method(port, player, RELEASE, port_u32(port, player, 0), player, ebx, ecx, &player, 1);
                         ecx = 0;
                         port_set32(port, player_at, 0, 0);
                     }
@@ -343,13 +302,11 @@ static uint32_t client(Session *s, uint32_t desc)
             import(port, LEAVE_CRITICAL_SECTION, LOCK);
         }
     }
-    if (before_join == 1)
-    {
+    if (before_join == 1) {
         log_text(s, 0x34, TEXT_CANT_ENUM);
         ecx = 0;
     }
-    if (hr == 0)
-    {
+    if (hr == 0) {
         return finish(s, desc, 0, port_call(port, CLIENT_STARTED, self, 0, 0, 0), 0);
     }
     return finish(s, desc, hr, port_call(port, CLIENT_FAILED, NETWORK, 0, 0, ecx), 0);
@@ -370,8 +327,7 @@ uint32_t vertrix_port_network_session_start_48cc30(PORT_SIGNATURE)
     port_set32(&port, frame, 0, entry->ebp);
     Session s = {&port, frame, entry->eax};
     const uint32_t self = entry->eax;
-    if (port_u32(&port, self, SELF_LOBBY) == 0)
-    {
+    if (port_u32(&port, self, SELF_LOBBY) == 0) {
         return port_return(&port, 0, entry->edx);
     }
 
@@ -380,15 +336,12 @@ uint32_t vertrix_port_network_session_start_48cc30(PORT_SIGNATURE)
     uint32_t lobby = port_u32(&port, self, SELF_LOBBY);
     uint32_t lobby_id = port_u32(&port, self, SELF_LOBBY_ID);
     const uint32_t ask[5] = {lobby, lobby_id, 0, size_at, 0};
-    uint32_t hr = method(&port, lobby, LOBBY_CONNECTION, lobby, lobby_id, 0,
-                         port_u32(&port, lobby, 0), ask, 5);
-    if (hr != BUFFER_TOO_SMALL)
-    {
+    uint32_t hr = method(&port, lobby, LOBBY_CONNECTION, lobby, lobby_id, 0, port_u32(&port, lobby, 0), ask, 5);
+    if (hr != BUFFER_TOO_SMALL) {
         return port_return(&port, finish(&s, 0, hr, 0, 0), entry->edx);
     }
     const uint32_t desc = port_call(&port, GET_MEM, port_u32(&port, size_at, 0), 0, 0, 0);
-    if (desc == 0)
-    {
+    if (desc == 0) {
         return port_return(&port, finish(&s, 0, FAIL, 0, 0), entry->edx);
     }
     lobby = port_u32(&port, self, SELF_LOBBY);
@@ -396,12 +349,10 @@ uint32_t vertrix_port_network_session_start_48cc30(PORT_SIGNATURE)
     const uint32_t get[5] = {lobby, lobby_id, desc, size_at, 0};
     const uint32_t lobby_vtable = port_u32(&port, lobby, 0);
     hr = method(&port, lobby, LOBBY_CONNECTION, lobby, lobby_id, desc, lobby_vtable, get, 5);
-    if ((int32_t)hr < 0)
-    {
+    if ((int32_t)hr < 0) {
         return port_return(&port, finish(&s, desc, hr, hr, lobby_vtable), entry->edx);
     }
-    if ((port_u8(&port, desc, DESC_FLAGS) & 1) != 0)
-    {
+    if ((port_u8(&port, desc, DESC_FLAGS) & 1) != 0) {
         return port_return(&port, host(&s, desc), entry->edx);
     }
     return port_return(&port, client(&s, desc), entry->edx);

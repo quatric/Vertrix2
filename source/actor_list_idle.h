@@ -10,8 +10,8 @@
 
 /* Original variants 0x471c90, 0x471cd0, 0x471d10, 0x471d50, 0x472360: result 1 when every actor's
  * handler token (+0x154) is zero, else 0. Scanning stops at the first busy actor. */
-int vertrix_actor_list_all_idle(const uint32_t *handles, uint32_t count,
-                                VertrixObjectStorage resolve, void *context, uint32_t *idle);
+int vertrix_actor_list_all_idle(const uint32_t *handles, uint32_t count, VertrixObjectStorage resolve, void *context,
+                                uint32_t *idle);
 
 /* Original 0x471c40: result 1 when every actor either has owner token +0x14c equal to owner or
  * a zero handler token (+0x154), else 0. */

@@ -16,7 +16,7 @@
  * bytes +0x15c one and +0x15d zero, and finished with 0x4ac8a0 (0x16), 0x4ac7d0 and 0x4ac8f0
  * (0x456ca0); the actor is stored at owner + 0x15c + 0x10 * row + 4 * column. Returns zero when
  * memory cannot be accessed. */
-int vertrix_slot_objects_make(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                              uint32_t frame, uint32_t owner, uint32_t kind);
+int vertrix_slot_objects_make(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                              uint32_t owner, uint32_t kind);
 
 #endif

@@ -1,7 +1,6 @@
 #include "rtlscreenshots.h"
 
-enum
-{
+enum {
     /* The frame under the return slot, and the file name string in it. */
     BELOW = 0x30,
     NAME = 0x1c,
@@ -42,23 +41,19 @@ uint32_t vertrix_port_screenshot_save_4193b0(PORT_SIGNATURE)
 {
     Port port;
     port_open_frame(&port, calls, services, globals, entry, BELOW);
-    if (port_u16(&port, KEY, 0) != KEY_SHOT)
-    {
+    if (port_u16(&port, KEY, 0) != KEY_SHOT) {
         return port_return(&port, entry->chain, 0);
     }
     const uint32_t name = entry->esp - NAME;
     port_call(&port, STRING_EMPTY, name, 0, 0, FRAME_DESCRIPTOR);
     format(&port, name, 0, FIRST_FORMAT, 0);
-    while (port_call(&port, FILE_EXISTS, port_u32(&port, name, 0), vertrix_lift_edx, 0,
-                     FRAME_DESCRIPTOR) == FOUND &&
-           !port.env.failed)
-    {
+    while (port_call(&port, FILE_EXISTS, port_u32(&port, name, 0), vertrix_lift_edx, 0, FRAME_DESCRIPTOR) == FOUND &&
+           !port.env.failed) {
         const uint32_t number = vertrix_lift_edx + FOUND;
         format(&port, name, number, NEXT_FORMAT, number);
     }
     port_call(&port, VIDEO_LOCK, VIDEO, vertrix_lift_edx, 0, FRAME_DESCRIPTOR);
-    port_call(&port, IMAGE_SAVE, port_u32(&port, name, 0), port_u32(&port, PALETTE, 0), 0,
-              FRAME_DESCRIPTOR);
+    port_call(&port, IMAGE_SAVE, port_u32(&port, name, 0), port_u32(&port, PALETTE, 0), 0, FRAME_DESCRIPTOR);
     port_call(&port, VIDEO_UNLOCK, VIDEO, vertrix_lift_edx, 0, FRAME_DESCRIPTOR);
     port_call(&port, STRING_RELEASE, name, 0, 0, FRAME_DESCRIPTOR);
     return port_return(&port, entry->chain, 0);

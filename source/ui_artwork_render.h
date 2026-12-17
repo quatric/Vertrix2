@@ -3,8 +3,7 @@
 #include "frame_resource.h"
 #include "sprite_actor_draw.h"
 #include "ui_artwork.h"
-typedef struct
-{
+typedef struct {
     VertrixSpriteFrame frames[2];
     VertrixUiSpriteBank banks[2];
     VertrixSpriteBankBinding bindings[2];
@@ -25,7 +24,6 @@ int vertrix_ui_artwork_render_view(const VertrixUiArtwork *artwork, uint32_t des
 /* Original24 interface actor placements/setup, bound to the render view's
  * solid resource descriptor. Actor allocation and scene registration remain
  * caller-owned. Invalid view or actor parameters preserve storage. */
-int vertrix_ui_artwork_actor_construct(void *storage, size_t size, size_t pair, unsigned side,
-                                       int16_t offset_x, int16_t offset_y,
-                                       const VertrixUiArtworkRenderView *view);
+int vertrix_ui_artwork_actor_construct(void *storage, size_t size, size_t pair, unsigned side, int16_t offset_x,
+                                       int16_t offset_y, const VertrixUiArtworkRenderView *view);
 #endif

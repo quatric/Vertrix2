@@ -2,8 +2,7 @@
 
 /* libjpeg's build_ycc_rgb_table (jdcolor.c): the YCbCr to RGB lookups of the colour deconverter. */
 
-enum
-{
+enum {
     /* The decompressor: its memory manager and its colour deconverter. */
     CINFO_MEM = 4,
     CINFO_CCONVERT = 0x1c8,
@@ -33,8 +32,7 @@ enum
 static uint32_t alloc_table(Port *port, uint32_t cinfo, uint32_t cconvert)
 {
     const uint32_t mem = port_u32(port, cinfo, CINFO_MEM);
-    return port_call(port, port_u32(port, mem, ALLOC_SMALL), cinfo, JPOOL_IMAGE, TABLE_BYTES,
-                     cconvert);
+    return port_call(port, port_u32(port, mem, ALLOC_SMALL), cinfo, JPOOL_IMAGE, TABLE_BYTES, cconvert);
 }
 
 /* Original 0x4bb170 (eax = cinfo): allocate the deconverter's four tables and fill them for every
@@ -51,17 +49,14 @@ uint32_t vertrix_port_jpeg_build_ycc_rgb_table_4bb170(PORT_SIGNATURE)
     port_set32(&port, cconvert, CB_B_TAB, alloc_table(&port, cinfo, cconvert));
     port_set32(&port, cconvert, CR_G_TAB, alloc_table(&port, cinfo, cconvert));
     port_set32(&port, cconvert, CB_G_TAB, alloc_table(&port, cinfo, cconvert));
-    for (uint32_t i = 0; i <= MAXJSAMPLE && !port.env.failed; i++)
-    {
+    for (uint32_t i = 0; i <= MAXJSAMPLE && !port.env.failed; i++) {
         const int32_t x = (int32_t)i - CENTERJSAMPLE;
         port_set32(&port, port_u32(&port, cconvert, CR_R_TAB) + i * 4, 0,
                    (uint32_t)((FIX_1_40200 * x + ONE_HALF) >> SCALEBITS));
         port_set32(&port, port_u32(&port, cconvert, CB_B_TAB) + i * 4, 0,
                    (uint32_t)((FIX_1_77200 * x + ONE_HALF) >> SCALEBITS));
-        port_set32(&port, port_u32(&port, cconvert, CR_G_TAB) + i * 4, 0,
-                   (uint32_t)(-FIX_0_71414 * x));
-        port_set32(&port, port_u32(&port, cconvert, CB_G_TAB) + i * 4, 0,
-                   (uint32_t)(-FIX_0_34414 * x + ONE_HALF));
+        port_set32(&port, port_u32(&port, cconvert, CR_G_TAB) + i * 4, 0, (uint32_t)(-FIX_0_71414 * x));
+        port_set32(&port, port_u32(&port, cconvert, CB_G_TAB) + i * 4, 0, (uint32_t)(-FIX_0_34414 * x + ONE_HALF));
     }
     return port_return(&port, 0, 0);
 }

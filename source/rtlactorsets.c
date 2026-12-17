@@ -1,7 +1,6 @@
 #include "rtlactorsets.h"
 
-enum
-{
+enum {
     /* Seven-entry dword tables: the piece kinds, the x offsets (their low words), the values for
      * +0x68, the frames of the first set, the values for +0x70 in the third set and the mode bytes
      * of the fourth. */
@@ -70,8 +69,7 @@ enum
     GET_MEM = 0x4ca000
 };
 
-typedef struct
-{
+typedef struct {
     uint32_t kinds[COUNT];
     uint32_t offsets[COUNT];
     uint32_t values[COUNT];
@@ -83,8 +81,7 @@ typedef struct
 
 static void read_table(Port *port, uint32_t table, uint32_t *values)
 {
-    for (uint32_t i = 0; i < COUNT; i++)
-    {
+    for (uint32_t i = 0; i < COUNT; i++) {
         values[i] = port_u32(port, table + i * 4, 0);
     }
 }
@@ -104,8 +101,7 @@ static uint32_t coordinate(uint32_t value)
 
 /* Place the actor at (x, y) with its paint routine (0x4adf20), give it the step drawn for its
  * slot, rate 3 and its image. */
-static void start(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint32_t paint, uint32_t step,
-                  uint32_t image)
+static void start(Port *port, uint32_t actor, uint32_t x, uint32_t y, uint32_t paint, uint32_t step, uint32_t image)
 {
     const uint32_t place[5] = {0, 0, 0, paint, 0};
     port_call_stack(port, ACTOR_PLACE, actor, coordinate(x), coordinate(y), 0, place, 5);
@@ -144,14 +140,12 @@ uint32_t vertrix_port_spawn_random_actor_set_46a410(PORT_SIGNATURE)
     read_table(&port, MODES, t.modes);
     const uint32_t left = LEFT;
     const uint32_t top = port_u32(&port, NETWORK_MODE, 0) == 1 ? NETWORK_TOP : TOP;
-    for (uint32_t i = 0; i < COUNT; i++)
-    {
+    for (uint32_t i = 0; i < COUNT; i++) {
         t.steps[i] = port_call(&port, RANDOM_IN_RANGE, t.kinds[i], 0, 0, 0);
     }
 
     /* The glows and halos, 12 in from the corner. */
-    for (uint32_t i = 0; i < COUNT && !port.env.failed; i++)
-    {
+    for (uint32_t i = 0; i < COUNT && !port.env.failed; i++) {
         const uint32_t x = left + INSET + t.offsets[i];
         const uint32_t y = top + INSET;
 
@@ -184,8 +178,7 @@ uint32_t vertrix_port_spawn_random_actor_set_46a410(PORT_SIGNATURE)
     }
 
     /* The pieces, at the corner itself. */
-    for (uint32_t i = 0; i < COUNT && !port.env.failed; i++)
-    {
+    for (uint32_t i = 0; i < COUNT && !port.env.failed; i++) {
         const uint32_t piece = create(&port, PIECE_SIZE, BLOCK_CONSTRUCT);
         start(&port, piece, left + t.offsets[i] + NUDGE, top + NUDGE, PIECE_PAINT, t.steps[i],
               PIECE_IMAGES + t.kinds[i] * IMAGE_SIZE);
@@ -201,11 +194,9 @@ uint32_t vertrix_port_spawn_random_actor_set_46a410(PORT_SIGNATURE)
         port_set32(&port, piece, ACTOR_TARGET, 0xffffffff);
         append(&port, piece);
     }
-    for (uint32_t i = 0; i < COUNT && !port.env.failed; i++)
-    {
+    for (uint32_t i = 0; i < COUNT && !port.env.failed; i++) {
         const uint32_t piece = create(&port, PIECE_SIZE, BLOCK_CONSTRUCT);
-        start(&port, piece, left + t.offsets[i], top, PIECE_PAINT, t.steps[i],
-              PIECE_IMAGES + t.kinds[i] * IMAGE_SIZE);
+        start(&port, piece, left + t.offsets[i], top, PIECE_PAINT, t.steps[i], PIECE_IMAGES + t.kinds[i] * IMAGE_SIZE);
         port_set8(&port, piece, ACTOR_FLAG_95, 1);
         port_set8(&port, piece, ACTOR_FLAG_93, 1);
         port_set8(&port, piece, ACTOR_LAYER, 0);
@@ -217,11 +208,9 @@ uint32_t vertrix_port_spawn_random_actor_set_46a410(PORT_SIGNATURE)
         port_set32(&port, piece, ACTOR_TARGET, t.targets[i]);
         append(&port, piece);
     }
-    for (uint32_t i = 0; i < COUNT && !port.env.failed; i++)
-    {
+    for (uint32_t i = 0; i < COUNT && !port.env.failed; i++) {
         const uint32_t piece = create(&port, PIECE_SIZE, BLOCK_CONSTRUCT);
-        start(&port, piece, left + t.offsets[i], top, PIECE_PAINT, t.steps[i],
-              SHADE_IMAGES + t.kinds[i] * IMAGE_SIZE);
+        start(&port, piece, left + t.offsets[i], top, PIECE_PAINT, t.steps[i], SHADE_IMAGES + t.kinds[i] * IMAGE_SIZE);
         set_routine(&port, piece, FOURTH_ROUTINE);
         port_set32(&port, piece, ACTOR_LIFE, 0);
         port_set32(&port, piece, ACTOR_FLAG_6C, 1);

@@ -3,9 +3,8 @@
 /* Board view setup and the timed motion states of the menu and effect actors. */
 
 /* A call handing the callee esi, edi and ebp as given and `count` stack dwords. */
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -24,10 +23,7 @@ static void guard_record(Port *port, uint32_t record, uint32_t guard)
  * it gives, the board's +0xb90 1, then 0x4726d0 and 0x43ad50. */
 uint32_t vertrix_port_board_view_setup_43bbf0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t player = entry->eax;
@@ -47,16 +43,13 @@ uint32_t vertrix_port_board_view_setup_43bbf0(PORT_SIGNATURE)
     pushed[8] = 0;
     pushed[9] = board + 0xb84;
     pushed[10] = board + 0xb88;
-    call_frame(&port, 0x482110, player + 0x19c, player + 0x4c4, player + 0x4c5, 0, player,
-               entry->edi, ebp, pushed, 11);
-    call_frame(&port, 0x4ac8f0, player, port_u32(&port, ebp, -0x14u), player + 0x4c5, 0, player,
-               entry->edi, ebp, NULL, 0);
+    call_frame(&port, 0x482110, player + 0x19c, player + 0x4c4, player + 0x4c5, 0, player, entry->edi, ebp, pushed, 11);
+    call_frame(&port, 0x4ac8f0, player, port_u32(&port, ebp, -0x14u), player + 0x4c5, 0, player, entry->edi, ebp, NULL,
+               0);
     board = port_u32(&port, player, 0x15c);
     port_set32(&port, board, 0xb90, 1);
-    call_frame(&port, 0x4726d0, board, vertrix_lift_edx, player + 0x4c5, 0, player, entry->edi, ebp,
-               NULL, 0);
-    result = call_frame(&port, 0x43ad50, player, vertrix_lift_edx, player + 0x4c5, 0, player,
-                        entry->edi, ebp, NULL, 0);
+    call_frame(&port, 0x4726d0, board, vertrix_lift_edx, player + 0x4c5, 0, player, entry->edi, ebp, NULL, 0);
+    result = call_frame(&port, 0x43ad50, player, vertrix_lift_edx, player + 0x4c5, 0, player, entry->edi, ebp, NULL, 0);
     return port_return(&port, result, entry->edx);
 }
 
@@ -70,19 +63,15 @@ static uint32_t actor_follow_pointer(PORT_SIGNATURE, uint32_t frame, uint32_t ne
     uint32_t actor = entry->eax;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
-    port_set16(&port, actor, 0xe,
-               port_u32(&port, 0, 0x558958) == 0 ? port_u16(&port, 0, 0x558944) : 0x7d00);
-    port_set16(&port, actor, 0x16,
-               port_u32(&port, 0, 0x558958) == 0 ? port_u16(&port, 0, 0x558946) : 0x7d00);
+    port_set16(&port, actor, 0xe, port_u32(&port, 0, 0x558958) == 0 ? port_u16(&port, 0, 0x558944) : 0x7d00);
+    port_set16(&port, actor, 0x16, port_u32(&port, 0, 0x558958) == 0 ? port_u16(&port, 0, 0x558946) : 0x7d00);
     port_forward(&port, entry, 0x4ac500, actor, entry->edx, entry->ebx, actor);
-    if (port_forward(&port, entry, 0x4ac520, actor, vertrix_lift_edx, entry->ebx, actor) == 1)
-    {
+    if (port_forward(&port, entry, 0x4ac520, actor, vertrix_lift_edx, entry->ebx, actor) == 1) {
         result = port_forward(&port, entry, 0x4ac540, actor, vertrix_lift_edx, entry->ebx, actor);
         port_forward(&port, entry, 0x4ac5b0, actor, result, entry->ebx, actor);
         port_set8(&port, actor, 0x45, frame);
         port_set16(&port, actor, 0x46, 1);
-        if (port_forward(&port, entry, 0x4acc10, actor, vertrix_lift_edx, entry->ebx, actor) == 0)
-        {
+        if (port_forward(&port, entry, 0x4acc10, actor, vertrix_lift_edx, entry->ebx, actor) == 0) {
             port_forward(&port, entry, 0x4ac8f0, actor, next, entry->ebx, actor);
         }
     }
@@ -108,10 +97,7 @@ uint32_t vertrix_port_actor_follow_pointer_4433c0(PORT_SIGNATURE)
  * the step 5 (+0x4c), and once 0x4ad530 gives 0 its state is cleared (0x4ac8f0 with 0). */
 uint32_t vertrix_port_actor_rise_start_444b50(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t actor = entry->eax;
@@ -120,8 +106,7 @@ uint32_t vertrix_port_actor_rise_start_444b50(PORT_SIGNATURE)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_forward(&port, entry, 0x4ac500, actor, entry->edx, entry->ebx, actor);
     result = port_forward(&port, entry, 0x4ac520, actor, vertrix_lift_edx, entry->ebx, actor);
-    if (result != 1)
-    {
+    if (result != 1) {
         return port_return(&port, result, entry->edx);
     }
     time = port_forward(&port, entry, 0x4ac540, actor, vertrix_lift_edx, entry->ebx, actor);
@@ -133,8 +118,7 @@ uint32_t vertrix_port_actor_rise_start_444b50(PORT_SIGNATURE)
     port_set16(&port, actor, 0x16, port_u16(&port, ebp, -0x14u));
     port_set16(&port, actor, 0x4c, 5);
     result = port_forward_esi(&port, entry, 0x4ad530, actor, time, ebp - 0x14, actor, time);
-    if (result != 0)
-    {
+    if (result != 0) {
         return port_return(&port, result, entry->edx);
     }
     result = port_forward_esi(&port, entry, 0x4ac8f0, actor, 0, ebp - 0x14, actor, time);
@@ -146,10 +130,7 @@ uint32_t vertrix_port_actor_rise_start_444b50(PORT_SIGNATURE)
  * 0x4ac500, 0x4ac520, 0x4ac540, 0x4ac5b0). */
 uint32_t vertrix_port_actor_shake_444be0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x38
-    };
+    enum { BELOW = 0x38 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t actor = entry->eax;
@@ -166,20 +147,16 @@ uint32_t vertrix_port_actor_shake_444be0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0xcu, entry->edx);
     port_set32(&port, ebp, -0x10u, entry->esi);
     port_set32(&port, ebp, -0x14u, entry->edi);
-    for (k = 0; k < 0x10; k += 4)
-    {
+    for (k = 0; k < 0x10; k += 4) {
         port_set32(&port, ebp - 0x34 + k, 0, port_u32(&port, 0x4fbbf0 + k, 0));
         port_set32(&port, ebp - 0x24 + k, 0, port_u32(&port, 0x4fbc00 + k, 0));
     }
     port_call_with(&port, 0x4ac7b0, actor, 4, entry->ebx, actor, esi, edi, ebp);
     port_call_with(&port, 0x4ac500, actor, vertrix_lift_edx, entry->ebx, actor, esi, edi, ebp);
-    eax =
-        port_call_with(&port, 0x4ac520, actor, vertrix_lift_edx, entry->ebx, actor, esi, edi, ebp);
-    if (eax == 1)
-    {
+    eax = port_call_with(&port, 0x4ac520, actor, vertrix_lift_edx, entry->ebx, actor, esi, edi, ebp);
+    if (eax == 1) {
         port_call_with(&port, 0x4ac540, actor, vertrix_lift_edx, entry->ebx, actor, esi, edi, ebp);
-        eax = port_call_with(&port, 0x4ac5b0, actor, vertrix_lift_edx, entry->ebx, actor, esi, edi,
-                             ebp);
+        eax = port_call_with(&port, 0x4ac5b0, actor, vertrix_lift_edx, entry->ebx, actor, esi, edi, ebp);
         phase = port_u32(&port, actor, 0x64) + 1;
         port_set32(&port, actor, 0x64, phase == 4 ? 0 : phase);
     }
@@ -198,30 +175,21 @@ uint32_t vertrix_port_actor_shake_444be0(PORT_SIGNATURE)
  * the actor's timer (0x4ac500, 0x4ac520) it restarts it (0x4ac540, 0x4ac5b0), takes the speed
  * `speed` (+0x4a) and the step 1 (+0x4c) and, once 0x4ad530 gives 0, moves to `next`; then
  * `draw`. */
-static uint32_t actor_swing_state(PORT_SIGNATURE, uint32_t guard, uint32_t speed, uint32_t next,
-                                  uint32_t draw)
+static uint32_t actor_swing_state(PORT_SIGNATURE, uint32_t guard, uint32_t speed, uint32_t next, uint32_t draw)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t actor = entry->eax;
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     guard_record(&port, ebp - 0x24, guard);
     port_call_with(&port, 0x4ac500, actor, 0x4ec1ec, guard, actor, 0, entry->edi, ebp);
-    if (port_call_with(&port, 0x4ac520, actor, vertrix_lift_edx, guard, actor, 0, entry->edi,
-                       ebp) == 1)
-    {
-        uint32_t time = port_call_with(&port, 0x4ac540, actor, vertrix_lift_edx, guard, actor, 0,
-                                       entry->edi, ebp);
+    if (port_call_with(&port, 0x4ac520, actor, vertrix_lift_edx, guard, actor, 0, entry->edi, ebp) == 1) {
+        uint32_t time = port_call_with(&port, 0x4ac540, actor, vertrix_lift_edx, guard, actor, 0, entry->edi, ebp);
         port_call_with(&port, 0x4ac5b0, actor, time, guard, actor, 0, entry->edi, ebp);
         port_set16(&port, actor, 0x4a, speed);
         port_set16(&port, actor, 0x4c, 1);
-        if (port_call_with(&port, 0x4ad530, actor, vertrix_lift_edx, guard, actor, 0, entry->edi,
-                           ebp) == 0)
-        {
+        if (port_call_with(&port, 0x4ad530, actor, vertrix_lift_edx, guard, actor, 0, entry->edi, ebp) == 0) {
             port_call_with(&port, 0x4ac8f0, actor, next, guard, actor, 0, entry->edi, ebp);
         }
     }
@@ -262,15 +230,13 @@ uint32_t vertrix_port_actor_sound_wait_445a00(PORT_SIGNATURE)
     uint32_t actor = entry->eax;
     uint32_t result;
     port_open(&port, calls, services, globals, entry);
-    if (port_forward(&port, entry, 0x47e990, 0x5bb254, entry->edx, actor, actor) == 0)
-    {
+    if (port_forward(&port, entry, 0x47e990, 0x5bb254, entry->edx, actor, actor) == 0) {
         result = port_forward(&port, entry, 0x4ac8f0, actor, 0, actor, actor);
         port_set8(&port, actor, 0x52, 0);
         return port_return(&port, result, entry->edx);
     }
     port_forward(&port, entry, 0x4ac500, actor, vertrix_lift_edx, actor, actor);
-    if (port_forward(&port, entry, 0x4ac520, actor, vertrix_lift_edx, actor, actor) == 1)
-    {
+    if (port_forward(&port, entry, 0x4ac520, actor, vertrix_lift_edx, actor, actor) == 1) {
         result = port_forward(&port, entry, 0x4ac540, actor, vertrix_lift_edx, actor, actor);
         port_forward(&port, entry, 0x4ac5b0, actor, result, actor, actor);
         port_set16(&port, actor, 0x4a, 0);
@@ -279,8 +245,7 @@ uint32_t vertrix_port_actor_sound_wait_445a00(PORT_SIGNATURE)
     }
     port_forward(&port, entry, 0x445900, actor, vertrix_lift_edx, actor, actor);
     result = port_forward(&port, entry, 0x47f410, 0x5bb254, vertrix_lift_edx, actor, actor);
-    if (result != 1)
-    {
+    if (result != 1) {
         return port_return(&port, result, entry->edx);
     }
     result = port_forward(&port, entry, 0x4ac8f0, actor, 0x445a90, actor, actor);
@@ -292,10 +257,7 @@ uint32_t vertrix_port_actor_sound_wait_445a00(PORT_SIGNATURE)
  * The count is the time 0x532c2c past 0x4f9c10 plus the actor's +0x70, or +0x70 alone. */
 uint32_t vertrix_port_actor_count_text_446500(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x30
-    };
+    enum { BELOW = 0x30 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t actor = entry->eax;
@@ -309,19 +271,15 @@ uint32_t vertrix_port_actor_count_text_446500(PORT_SIGNATURE)
     guard_record(&port, ebp - 0x2c, 0x51521c);
     ebx = port_u32(&port, 0, 0x532c2c);
     object = port_u32(&port, actor, 0x160);
-    if (ebx > start)
-    {
+    if (ebx > start) {
         esi = port_u32(&port, actor, 0x70);
         ebx = ebx - start + esi;
-    }
-    else
-    {
+    } else {
         ebx = port_u32(&port, actor, 0x70);
     }
     text = port_call_with(&port, 0x4b7710, 0x532c24, ebp - 0x18, ebx, object, esi, 1, ebp);
     port_set32(&port, ebp, -0x20u, 1);
-    port_call_with(&port, 0x4ca370, object + 0x15c, port_u32(&port, text, 0), ebx, object, esi, 1,
-                   ebp);
+    port_call_with(&port, 0x4ca370, object + 0x15c, port_u32(&port, text, 0), ebx, object, esi, 1, ebp);
     port_set32(&port, ebp, -0x20u, 0);
     port_call_with(&port, 0x4ca210, ebp - 0x18, 0, ebx, object, esi, 1, ebp);
     port_set32(&port, ebp, -0x20u, 0);
@@ -342,27 +300,21 @@ static uint32_t actor_count_state(PORT_SIGNATURE, uint32_t speed, uint32_t next)
     port_open(&port, calls, services, globals, entry);
     ebx = port_u32(&port, 0, 0x532bfc);
     port_set8(&port, actor, 0x52, 0xa);
-    port_forward_esi(&port, entry, 0x4ac500, actor, port_u32(&port, actor, 0x70), ebx, actor,
-                     actor);
+    port_forward_esi(&port, entry, 0x4ac500, actor, port_u32(&port, actor, 0x70), ebx, actor, actor);
     result = port_forward_esi(&port, entry, 0x4ac520, actor, vertrix_lift_edx, ebx, actor, actor);
     ebx += vertrix_lift_edx;
-    if (result == 1)
-    {
-        result =
-            port_forward_esi(&port, entry, 0x4ac540, actor, vertrix_lift_edx, ebx, actor, actor);
+    if (result == 1) {
+        result = port_forward_esi(&port, entry, 0x4ac540, actor, vertrix_lift_edx, ebx, actor, actor);
         port_forward_esi(&port, entry, 0x4ac5b0, actor, result, ebx, actor, actor);
         port_set16(&port, actor, 0x4a, speed);
         port_set16(&port, actor, 0x4c, 5);
-        result =
-            port_forward_esi(&port, entry, 0x4ad530, actor, vertrix_lift_edx, ebx, actor, actor);
-        if (result == 0)
-        {
+        result = port_forward_esi(&port, entry, 0x4ad530, actor, vertrix_lift_edx, ebx, actor, actor);
+        if (result == 0) {
             result = port_forward_esi(&port, entry, 0x4ac8f0, actor, next, ebx, actor, actor);
         }
     }
     ecx = port_u32(&port, 0, 0x532c00);
-    if (ebx == ecx && ecx < port_u32(&port, 0, 0x532c18))
-    {
+    if (ebx == ecx && ecx < port_u32(&port, 0, 0x532c18)) {
         return port_return(&port, result, entry->edx);
     }
     result = port_forward_esi(&port, entry, 0x4ac8f0, actor, 0x4465a0, ebx, ecx, actor);
@@ -395,8 +347,7 @@ uint32_t vertrix_port_actor_pointer_hover_446a80(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     port_forward(&port, entry, 0x4ac510, actor, 0x74, entry->ebx, actor);
     result = port_forward(&port, entry, 0x476480, 0x54d640, vertrix_lift_edx, entry->ebx, actor);
-    if (result != 0)
-    {
+    if (result != 0) {
         return port_return(&port, result, entry->edx);
     }
     y = port_u32(&port, 0, 0x558958) == 0 ? port_u16(&port, 0, 0x558946) : 0x7d00;
@@ -424,8 +375,7 @@ uint32_t vertrix_port_actor_burst_start_447560(PORT_SIGNATURE)
     port_open(&port, calls, services, globals, entry);
     port_forward(&port, entry, 0x4ac500, actor, actor, entry->ebx, actor);
     edx = vertrix_lift_edx;
-    if (port_forward(&port, entry, 0x4ac520, edx, edx, entry->ebx, actor) == 1)
-    {
+    if (port_forward(&port, entry, 0x4ac520, edx, edx, entry->ebx, actor) == 1) {
         edx = vertrix_lift_edx;
         port_forward(&port, entry, 0x4ac510, edx, edx, entry->ebx, actor);
     }
@@ -436,13 +386,10 @@ uint32_t vertrix_port_actor_burst_start_447560(PORT_SIGNATURE)
     port_set8(&port, actor, 0x95, 3);
     port_set8(&port, actor, 0x44, 0x10);
     port_forward(&port, entry, 0x4ac8f0, actor, 0x447600, entry->ebx, actor);
-    port_forward(&port, entry, 0x471bf0, port_u32(&port, actor, 0x14c), vertrix_lift_edx,
-                 entry->ebx, actor);
-    port_forward(&port, entry, 0x482a60, 0,
-                 port_u32(&port, port_u32(&port, 0, 0x4f819c) * 4, 0x533164),
+    port_forward(&port, entry, 0x471bf0, port_u32(&port, actor, 0x14c), vertrix_lift_edx, entry->ebx, actor);
+    port_forward(&port, entry, 0x482a60, 0, port_u32(&port, port_u32(&port, 0, 0x4f819c) * 4, 0x533164),
                  port_u32(&port, 0, 0x532b9c), actor);
-    result = port_forward(&port, entry, 0x482a60, 4,
-                          port_u32(&port, port_u32(&port, 0, 0x4f819c) * 4, 0x533164),
+    result = port_forward(&port, entry, 0x482a60, 4, port_u32(&port, port_u32(&port, 0, 0x4f819c) * 4, 0x533164),
                           port_u32(&port, 0, 0x532b9c), actor);
     return port_return(&port, result, entry->edx);
 }

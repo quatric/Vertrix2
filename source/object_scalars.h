@@ -50,8 +50,8 @@ int vertrix_player_c4_is_one(const void *storage, size_t size, uint32_t *flag);
 int vertrix_player_enter_state(void *storage, size_t size);
 
 /* Original fragment 0x43cc90: byte +0x4cc of the object whose handle is at +0x3b0 is not 1. */
-int vertrix_player_partner_not_cc_one(const void *storage, size_t size,
-                                      VertrixObjectStorage resolve, void *context, uint32_t *flag);
+int vertrix_player_partner_not_cc_one(const void *storage, size_t size, VertrixObjectStorage resolve, void *context,
+                                      uint32_t *flag);
 
 /* Original fragment 0x415b30 / 0x415b40 (array cell = 1 for index) and 0x415d90 (the same for the
  * index held in the global at 0x53bb10), 0x415d60 (read that cell): the arrays are caller storage
@@ -88,60 +88,57 @@ uint32_t vertrix_table_used_count(const uint32_t table[7]);
 
 /* Original fragment 0x43bd60: 0 when byte +0x4cc of the object whose handle is at +0x3b0 is 1 or 4.
  */
-int vertrix_player_partner_free(const void *storage, size_t size, VertrixObjectStorage resolve,
-                                void *context, uint32_t *flag);
+int vertrix_player_partner_free(const void *storage, size_t size, VertrixObjectStorage resolve, void *context,
+                                uint32_t *flag);
 /* Full global APIs use 32-bit wrapping indexed addresses, with no native array bounds
  * projection. Read/write boundaries report availability; late failure retains earlier writes
  * and leaves result untouched. Null required boundaries/result fail before effects. */
 /* Original 0x415b30: Set indexed 0x5344a4 to one; return caller EAX. */
-int vertrix_global_set_first_cell_full(uint32_t eax, VertrixMemoryRead read,
-                                       VertrixMemoryWrite write, void *context, uint32_t *result);
+int vertrix_global_set_first_cell_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                       uint32_t *result);
 
 /* Original 0x415b40: Set indexed 0x5344f0 to one; return caller EAX. */
-int vertrix_global_set_second_cell_full(uint32_t eax, VertrixMemoryRead read,
-                                        VertrixMemoryWrite write, void *context, uint32_t *result);
+int vertrix_global_set_second_cell_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                        uint32_t *result);
 
 /* Original 0x415d90: Read index 0x53bb10, set indexed 0x53baf4 to one and return index. */
-int vertrix_global_set_current_cell_full(uint32_t eax, VertrixMemoryRead read,
-                                         VertrixMemoryWrite write, void *context, uint32_t *result);
+int vertrix_global_set_current_cell_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                         uint32_t *result);
 
 /* Original 0x415d60: Read index 0x53bb10 and return indexed 0x53bad8. */
-int vertrix_global_read_current_cell_full(uint32_t eax, VertrixMemoryRead read,
-                                          VertrixMemoryWrite write, void *context,
+int vertrix_global_read_current_cell_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
                                           uint32_t *result);
 
 /* Original 0x41a930: Clear 0x54004c and preserve caller EAX. */
-int vertrix_global_clear_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write,
-                              void *context, uint32_t *result);
+int vertrix_global_clear_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                              uint32_t *result);
 
 /* Original 0x41d660: Increment 0x5329f8 with dword wrapping; preserve caller EAX. */
-int vertrix_global_increment_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write,
-                                  void *context, uint32_t *result);
+int vertrix_global_increment_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                  uint32_t *result);
 
 /* Original 0x415b10: Clear 19 pairs at 0x5344a4/0x5344f0, interleaved in ascending order; return
  * 0x4c. */
-int vertrix_global_clear_tables_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write,
-                                     void *context, uint32_t *result);
+int vertrix_global_clear_tables_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                     uint32_t *result);
 
 /* Original 0x415d40: Increment 0x53bb10; return one unless the new value equals seven. */
-int vertrix_global_next_index_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write,
-                                   void *context, uint32_t *result);
+int vertrix_global_next_index_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                   uint32_t *result);
 
 /* Original 0x415530: When 0x532b40 equals one, clear 0x532b48 then 0x532b44; preserve caller EAX.
  */
-int vertrix_global_reset_pair_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write,
-                                   void *context, uint32_t *result);
+int vertrix_global_reset_pair_full(uint32_t eax, VertrixMemoryRead read, VertrixMemoryWrite write, void *context,
+                                   uint32_t *result);
 
 /* Complete object APIs below preserve original normal-return values. Bounded storage APIs
  * return zero for short/null storage without writes. */
 
 /* Original 0x418820: write dword to +0xc0; return the original object token. */
-uint32_t vertrix_object_set_period_full(void *storage, size_t size, uint32_t object,
-                                        uint32_t value);
+uint32_t vertrix_object_set_period_full(void *storage, size_t size, uint32_t object, uint32_t value);
 
 /* Original 0x418840: write dword to +0xbc; return the original object token. */
-uint32_t vertrix_object_set_counter_full(void *storage, size_t size, uint32_t object,
-                                         uint32_t value);
+uint32_t vertrix_object_set_counter_full(void *storage, size_t size, uint32_t object, uint32_t value);
 
 /* Original 0x418870: clear +0xbc; return the original object token. */
 uint32_t vertrix_object_clear_counter_full(void *storage, size_t size, uint32_t object);
@@ -175,17 +172,14 @@ uint32_t vertrix_player_enter_state_full(void *storage, size_t size, uint32_t ob
  * earlier writes and leaves result untouched. All guest address arithmetic wraps in 32 bits. */
 /* Original 0x4126d0: read indexed +0x5cc, write zero if it was one, otherwise one;
  * return object + index*4, excluding the +0x5cc field displacement. */
-int vertrix_object_toggle_flag_full(uint32_t object, uint32_t index, VertrixMemoryRead read,
-                                    VertrixMemoryWrite write, void *context, uint32_t *result);
+int vertrix_object_toggle_flag_full(uint32_t object, uint32_t index, VertrixMemoryRead read, VertrixMemoryWrite write,
+                                    void *context, uint32_t *result);
 /* Original 0x4126f0: return the indexed dword at object + index*4 +0x5cc. */
-int vertrix_object_flag_full(uint32_t object, uint32_t index, VertrixMemoryRead read, void *context,
-                             uint32_t *result);
+int vertrix_object_flag_full(uint32_t object, uint32_t index, VertrixMemoryRead read, void *context, uint32_t *result);
 /* Original 0x43cc90: read partner handle at object+0x3b0, then its byte +0x4cc;
  * return one unless that byte equals one. */
-int vertrix_player_partner_not_cc_one_full(uint32_t object, VertrixMemoryRead read, void *context,
-                                           uint32_t *result);
+int vertrix_player_partner_not_cc_one_full(uint32_t object, VertrixMemoryRead read, void *context, uint32_t *result);
 /* Original 0x43bd60: read partner handle at object+0x3b0, then its byte +0x4cc;
  * return zero when that byte is one or four, otherwise one. */
-int vertrix_player_partner_free_full(uint32_t object, VertrixMemoryRead read, void *context,
-                                     uint32_t *result);
+int vertrix_player_partner_free_full(uint32_t object, VertrixMemoryRead read, void *context, uint32_t *result);
 #endif

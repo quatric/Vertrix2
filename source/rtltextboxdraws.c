@@ -1,7 +1,6 @@
 #include "rtltextboxdraws.h"
 
-enum
-{
+enum {
     /* The frame under the return slot and the measures in it (offsets below the return slot):
      * each pass's call to 0x4408e0 gets four, at its own places (A: the widest line, B: drawing,
      * C: the total height). */
@@ -47,8 +46,7 @@ enum
     FREE = 0x4ea190
 };
 
-typedef struct Box
-{
+typedef struct Box {
     Port *port;
     const LiftEntry *entry;
     uint32_t self;
@@ -77,13 +75,12 @@ static void copy_line(const Box *b, uint32_t index)
 
 /* 0x4408e0 on the line buffer (stdcall, seven arguments) with its four measures at the frame
  * places given; returns nothing the caller uses. */
-static void measure(const Box *b, uint32_t edx, uint32_t ebx, uint32_t ecx, uint32_t first,
-                    uint32_t width, uint32_t height, uint32_t third, uint32_t fourth)
+static void measure(const Box *b, uint32_t edx, uint32_t ebx, uint32_t ecx, uint32_t first, uint32_t width,
+                    uint32_t height, uint32_t third, uint32_t fourth)
 {
     const uint32_t esp = b->entry->esp;
-    const uint32_t pushed[7] = {first,       b->line,      port_u8(b->port, b->self, BOX_FONT),
-                                esp - width, esp - height, esp - third,
-                                esp - fourth};
+    const uint32_t pushed[7] = {
+        first, b->line, port_u8(b->port, b->self, BOX_FONT), esp - width, esp - height, esp - third, esp - fourth};
     port_call_stack(b->port, MEASURE, style_of(b), edx, ebx, ecx, pushed, 7);
 }
 
@@ -107,23 +104,19 @@ uint32_t vertrix_port_text_box_draw_4b2a00(PORT_SIGNATURE)
     const uint32_t surface = entry->edx;
     b.text = port_u32(&port, b.self, BOX_TEXT);
     uint32_t length = 0;
-    while (port_u8(&port, b.text + length, 0) != 0 && !port.env.failed)
-    {
+    while (port_u8(&port, b.text + length, 0) != 0 && !port.env.failed) {
         length++;
     }
     b.line = port_call(&port, CLEAR_ALLOCATE, length + 1, 1, entry->ebx, length);
 
     uint32_t widest = 0;
-    if (port_u32(&port, b.self, ALIGN_CENTRE) == 1 && port_u32(&port, b.self, ALIGN_LEFT) == 1)
-    {
+    if (port_u32(&port, b.self, ALIGN_CENTRE) == 1 && port_u32(&port, b.self, ALIGN_LEFT) == 1) {
         const uint32_t lines = lines_of(&b);
-        for (uint32_t i = 0; i < lines && !port.env.failed; i++)
-        {
+        for (uint32_t i = 0; i < lines && !port.env.failed; i++) {
             copy_line(&b, i);
             measure(&b, 0, 0, 0, 0, WIDTH_A, HEIGHT_A, OUT_A3, OUT_A4);
             const uint32_t width = port_u32(&port, esp - WIDTH_A, 0);
-            if (width > widest)
-            {
+            if (width > widest) {
                 widest = width;
             }
         }
@@ -131,72 +124,54 @@ uint32_t vertrix_port_text_box_draw_4b2a00(PORT_SIGNATURE)
 
     uint16_t top;
     const int vertical = port_u32(&port, b.self, ALIGN_MIDDLE) == 1;
-    if (vertical)
-    {
+    if (vertical) {
         uint32_t total = 0;
         const uint32_t lines = lines_of(&b);
-        for (uint32_t i = 0; i < lines && !port.env.failed; i++)
-        {
+        for (uint32_t i = 0; i < lines && !port.env.failed; i++) {
             copy_line(&b, i);
             measure(&b, 0, 0, 0, 0, WIDTH_C, HEIGHT_C, OUT_C3, OUT_C4);
             total = (total + port_u32(&port, esp - HEIGHT_C, 0) + 1) & 0xffff;
         }
-        int32_t room = (int32_t)(int16_t)port_u16(&port, b.self, BOX_HEIGHT) -
-                       (int32_t)(int16_t)total - (int32_t)port_u16(&port, b.self, PAD_TOP) -
-                       (int32_t)port_u16(&port, b.self, PAD_BOTTOM);
+        int32_t room = (int32_t)(int16_t)port_u16(&port, b.self, BOX_HEIGHT) - (int32_t)(int16_t)total -
+                       (int32_t)port_u16(&port, b.self, PAD_TOP) - (int32_t)port_u16(&port, b.self, PAD_BOTTOM);
         const int32_t half = (room - (room >> 31)) >> 1;
         top = (uint16_t)(port_u16(&port, b.self, BOX_TOP) + port_u16(&port, b.self, PAD_TOP));
-        if ((int16_t)half > 0)
-        {
+        if ((int16_t)half > 0) {
             top = (uint16_t)(top + half);
         }
-    }
-    else
-    {
+    } else {
         top = (uint16_t)(port_u16(&port, b.self, BOX_TOP) + port_u16(&port, b.self, PAD_TOP));
     }
 
-    uint16_t start =
-        (uint16_t)(port_u16(&port, b.self, BOX_LEFT) + port_u16(&port, b.self, PAD_LEFT));
+    uint16_t start = (uint16_t)(port_u16(&port, b.self, BOX_LEFT) + port_u16(&port, b.self, PAD_LEFT));
     uint16_t left = start;
-    if (port_u32(&port, b.self, ALIGN_LEFT) == 1)
-    {
-        if (port_u32(&port, b.self, ALIGN_CENTRE) == 1)
-        {
+    if (port_u32(&port, b.self, ALIGN_LEFT) == 1) {
+        if (port_u32(&port, b.self, ALIGN_CENTRE) == 1) {
             const uint32_t room =
                 (uint32_t)((int32_t)(int16_t)port_u16(&port, b.self, BOX_WIDTH) - (int32_t)widest -
-                           (int32_t)port_u16(&port, b.self, PAD_LEFT) -
-                           (int32_t)port_u16(&port, b.self, PAD_RIGHT));
+                           (int32_t)port_u16(&port, b.self, PAD_LEFT) - (int32_t)port_u16(&port, b.self, PAD_RIGHT));
             const uint16_t half = (uint16_t)(room >> 1);
-            if ((int16_t)half > 0)
-            {
+            if ((int16_t)half > 0) {
                 start = (uint16_t)(start + half);
             }
             left = start;
-        }
-        else
-        {
-            left =
-                (uint16_t)(port_u16(&port, b.self, BOX_LEFT) + port_u16(&port, b.self, BOX_WIDTH) -
-                           port_u16(&port, b.self, PAD_RIGHT) - 1);
+        } else {
+            left = (uint16_t)(port_u16(&port, b.self, BOX_LEFT) + port_u16(&port, b.self, BOX_WIDTH) -
+                              port_u16(&port, b.self, PAD_RIGHT) - 1);
         }
     }
 
     const uint32_t lines = lines_of(&b);
-    for (uint32_t i = 0; i < lines && !port.env.failed; i++)
-    {
+    for (uint32_t i = 0; i < lines && !port.env.failed; i++) {
         copy_line(&b, i);
         const uint32_t y = (uint32_t)(int32_t)(int16_t)top;
         const uint32_t x0 = (uint32_t)(int32_t)(int16_t)start;
         const uint32_t x = (uint32_t)(int32_t)(int16_t)left;
         measure(&b, x0, x, y, y, WIDTH_B, HEIGHT_B, OUT_B3, OUT_B4);
-        if (port_u32(&port, b.self, ALIGN_CENTRE) == 1 && port_u32(&port, b.self, ALIGN_LEFT) == 1)
-        {
+        if (port_u32(&port, b.self, ALIGN_CENTRE) == 1 && port_u32(&port, b.self, ALIGN_LEFT) == 1) {
             const uint32_t pushed[2] = {b.line, b.self};
             port_call_stack(&port, DRAW_GLYPHS, surface, style_of(&b), x0, y, pushed, 2);
-        }
-        else
-        {
+        } else {
             const uint32_t pushed[4] = {y, y, b.line, b.self};
             port_call_stack(&port, DRAW, surface, style_of(&b), x0, x, pushed, 4);
         }
@@ -206,8 +181,7 @@ uint32_t vertrix_port_text_box_draw_4b2a00(PORT_SIGNATURE)
     return port_return(&port, result, 0);
 }
 
-enum
-{
+enum {
     /* 0x4b2d90's measure places: D for the widest line, E for the total height, F for the lines. */
     WIDTH_D = 0x78,
     HEIGHT_D = 0x74,
@@ -237,86 +211,68 @@ uint32_t vertrix_port_text_box_fits_4b2d90(PORT_SIGNATURE)
     const uint32_t esp = entry->esp;
     b.text = port_u32(&port, b.self, BOX_TEXT);
     uint32_t length = 0;
-    while (port_u8(&port, b.text + length, 0) != 0 && !port.env.failed)
-    {
+    while (port_u8(&port, b.text + length, 0) != 0 && !port.env.failed) {
         length++;
     }
     b.line = port_call(&port, CLEAR_ALLOCATE, length + 1, 1, entry->ebx, length);
 
     uint32_t widest = 0;
-    if (port_u32(&port, b.self, ALIGN_CENTRE) == 1 && port_u32(&port, b.self, ALIGN_LEFT) == 1)
-    {
+    if (port_u32(&port, b.self, ALIGN_CENTRE) == 1 && port_u32(&port, b.self, ALIGN_LEFT) == 1) {
         const uint32_t lines = lines_of(&b);
-        for (uint32_t i = 0; i < lines && !port.env.failed; i++)
-        {
+        for (uint32_t i = 0; i < lines && !port.env.failed; i++) {
             copy_line(&b, i);
             measure(&b, 0, 0, 0, 0, WIDTH_D, HEIGHT_D, OUT_D3, OUT_D4);
             const uint32_t width = port_u32(&port, esp - WIDTH_D, 0);
-            if (width > widest)
-            {
+            if (width > widest) {
                 widest = width;
             }
         }
     }
 
     uint16_t y = (uint16_t)(port_u16(&port, b.self, BOX_TOP) + port_u16(&port, b.self, PAD_TOP));
-    if (port_u32(&port, b.self, ALIGN_MIDDLE) == 1)
-    {
+    if (port_u32(&port, b.self, ALIGN_MIDDLE) == 1) {
         uint32_t total = 0;
         const uint32_t lines = lines_of(&b);
-        for (uint32_t i = 0; i < lines && !port.env.failed; i++)
-        {
+        for (uint32_t i = 0; i < lines && !port.env.failed; i++) {
             copy_line(&b, i);
             measure(&b, 0, 0, 0, 0, WIDTH_E, HEIGHT_E, OUT_E3, OUT_E4);
             total += port_u32(&port, esp - HEIGHT_E, 0) + 1;
         }
-        const int32_t room = (int32_t)(int16_t)port_u16(&port, b.self, BOX_HEIGHT) -
-                             (int32_t)(int16_t)total - (int32_t)port_u16(&port, b.self, PAD_TOP) -
-                             (int32_t)port_u16(&port, b.self, PAD_BOTTOM);
+        const int32_t room = (int32_t)(int16_t)port_u16(&port, b.self, BOX_HEIGHT) - (int32_t)(int16_t)total -
+                             (int32_t)port_u16(&port, b.self, PAD_TOP) - (int32_t)port_u16(&port, b.self, PAD_BOTTOM);
         const int32_t half = (room - (room >> 31)) >> 1;
-        if ((int16_t)half > 0)
-        {
+        if ((int16_t)half > 0) {
             y = (uint16_t)(y + half);
         }
     }
 
-    uint16_t start =
-        (uint16_t)(port_u16(&port, b.self, BOX_LEFT) + port_u16(&port, b.self, PAD_LEFT));
+    uint16_t start = (uint16_t)(port_u16(&port, b.self, BOX_LEFT) + port_u16(&port, b.self, PAD_LEFT));
     uint16_t left = start;
-    if (port_u32(&port, b.self, ALIGN_LEFT) == 1)
-    {
-        if (port_u32(&port, b.self, ALIGN_CENTRE) == 1)
-        {
+    if (port_u32(&port, b.self, ALIGN_LEFT) == 1) {
+        if (port_u32(&port, b.self, ALIGN_CENTRE) == 1) {
             const uint32_t room =
                 (uint32_t)((int32_t)(int16_t)port_u16(&port, b.self, BOX_WIDTH) - (int32_t)widest -
-                           (int32_t)port_u16(&port, b.self, PAD_LEFT) -
-                           (int32_t)port_u16(&port, b.self, PAD_RIGHT));
+                           (int32_t)port_u16(&port, b.self, PAD_LEFT) - (int32_t)port_u16(&port, b.self, PAD_RIGHT));
             const uint16_t half = (uint16_t)(room >> 1);
-            if ((int16_t)half > 0)
-            {
+            if ((int16_t)half > 0) {
                 start = (uint16_t)(start + half);
             }
             left = start;
-        }
-        else
-        {
-            left =
-                (uint16_t)(port_u16(&port, b.self, BOX_LEFT) + port_u16(&port, b.self, BOX_WIDTH) -
-                           port_u16(&port, b.self, PAD_RIGHT) - 1);
+        } else {
+            left = (uint16_t)(port_u16(&port, b.self, BOX_LEFT) + port_u16(&port, b.self, BOX_WIDTH) -
+                              port_u16(&port, b.self, PAD_RIGHT) - 1);
         }
     }
 
     const uint32_t lines = lines_of(&b);
-    for (uint32_t i = 0; i < lines && !port.env.failed; i++)
-    {
+    for (uint32_t i = 0; i < lines && !port.env.failed; i++) {
         copy_line(&b, i);
         const uint32_t row = (uint32_t)(int32_t)(int16_t)y;
-        measure(&b, (uint32_t)(int32_t)(int16_t)start, (uint32_t)(int32_t)(int16_t)left, row, row,
-                WIDTH_F, HEIGHT_F, OUT_F3, OUT_F4);
+        measure(&b, (uint32_t)(int32_t)(int16_t)start, (uint32_t)(int32_t)(int16_t)left, row, row, WIDTH_F, HEIGHT_F,
+                OUT_F3, OUT_F4);
         y = (uint16_t)(y + port_u32(&port, esp - HEIGHT_F, 0) + 1);
     }
     port_call(&port, FREE, b.line, 0, 0, 0);
-    const uint32_t used =
-        (uint32_t)((int32_t)(int16_t)y - (int32_t)(int16_t)port_u16(&port, b.self, BOX_TOP));
+    const uint32_t used = (uint32_t)((int32_t)(int16_t)y - (int32_t)(int16_t)port_u16(&port, b.self, BOX_TOP));
     return port_return(&port, used <= port_u32(&port, b.self, BOX_HEIGHT) ? 1 : 0, 0);
 }

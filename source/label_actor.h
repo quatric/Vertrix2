@@ -19,9 +19,8 @@
  * arguments[3], offset = arguments[0], flag = arguments[1], style = arguments[4]; variant 1 uses
  * text = arguments[0], glyph = arguments[1], offset = arguments[3], flag = arguments[4], style =
  * arguments[2]. Returns the frame actor, zero when an actor does not resolve. */
-uint32_t vertrix_label_frame(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                             unsigned variant, uint32_t p, uint32_t dw, uint32_t bx, uint32_t cx,
-                             const uint32_t arguments[5]);
+uint32_t vertrix_label_frame(const VertrixCalls *calls, const VertrixFactoryServices *services, unsigned variant,
+                             uint32_t p, uint32_t dw, uint32_t bx, uint32_t cx, const uint32_t arguments[5]);
 
 /* Originals 0x45fe10 (variant 0) and 0x45fee0 (variant 1; the registers as above, no stack
  * arguments). 0x4ca000(0x160) allocates the actor, a non-zero result going through 0x4b5400;
@@ -30,7 +29,6 @@ uint32_t vertrix_label_frame(const VertrixCalls *calls, const VertrixFactoryServ
  * word dw + 2), 0x4ac7b0 set the box, the bytes +0x94, +0x95 and +0x110 are set and 0x4ac4f0 and
  * 0x4ac4e0 receive 0x450080 and 0x3003e (variant 0) or 0x7f and 0x3f (variant 1). Returns the
  * actor, zero when it does not resolve. */
-uint32_t vertrix_label_box(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                           unsigned variant, uint32_t p, uint32_t dw, uint32_t bx, uint32_t cx,
-                           uint32_t stale);
+uint32_t vertrix_label_box(const VertrixCalls *calls, const VertrixFactoryServices *services, unsigned variant,
+                           uint32_t p, uint32_t dw, uint32_t bx, uint32_t cx, uint32_t stale);
 #endif

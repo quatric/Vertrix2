@@ -8,8 +8,7 @@
  * 0x43ad70 / 0x43ae20 that plans once per piece, waits the reaction time (0x43b5b0) and steers one
  * key tick at a time. skill is the player's +0x488, the character index the select screen leaves
  * in 0x532a6c. */
-typedef struct
-{
+typedef struct {
     uint32_t skill;
     uint32_t level;     /* object +0x160, from the skill by 0x425ef0 */
     uint32_t previous;  /* object +0x180, the column chosen last */
@@ -25,7 +24,6 @@ typedef struct
 void vertrix_ai_controller_init(VertrixAiController *ai, uint32_t skill);
 
 /* Advance by elapsed milliseconds and press the keys of the computer player on the session. */
-void vertrix_ai_controller_update(VertrixAiController *ai, VertrixSession *session,
-                                  uint32_t elapsed);
+void vertrix_ai_controller_update(VertrixAiController *ai, VertrixSession *session, uint32_t elapsed);
 
 #endif

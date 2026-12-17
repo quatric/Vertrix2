@@ -2,8 +2,7 @@
 
 #include "actor_storage.h"
 
-enum
-{
+enum {
     DWORD_WIDTH = 4,
     WORD_WIDTH = 2,
     BYTE_WIDTH = 1,
@@ -36,8 +35,7 @@ enum
     PIXEL_BYTES = 4
 };
 
-typedef struct Frame
-{
+typedef struct Frame {
     const VertrixFactoryServices *services;
     uint32_t base;
     int ok;
@@ -49,17 +47,14 @@ static uint32_t local(Frame *f, uint32_t depth, unsigned width)
     size_t size;
     uint32_t value = 0;
     if (!f->services->resolve(f->base, &storage, &size, f->services->context) ||
-        !vertrix_actor_storage_read(storage, size, VERTRIX_BITMAP_FRAME_SIZE - depth, width,
-                                    &value))
-    {
+        !vertrix_actor_storage_read(storage, size, VERTRIX_BITMAP_FRAME_SIZE - depth, width, &value)) {
         f->ok = 0;
     }
     return value;
 }
 
-int vertrix_bitmap_load(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                        uint32_t frame, uint32_t stream, uint32_t edx, uint32_t ebx, uint32_t ecx,
-                        uint32_t *result)
+int vertrix_bitmap_load(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                        uint32_t stream, uint32_t edx, uint32_t ebx, uint32_t ecx, uint32_t *result)
 {
     Frame f = {services, frame - VERTRIX_BITMAP_FRAME_SIZE, 1};
     uint32_t file_header = frame - FILE_HEADER, info = frame - INFO_HEADER;
@@ -71,15 +66,12 @@ int vertrix_bitmap_load(const VertrixCalls *calls, const VertrixFactoryServices 
     vertrix_call(calls, READ, stream, file_header, ONE, FILE_HEADER_SIZE, 0);
     data_offset = local(&f, FILE_HEADER - FILE_DATA_OFFSET, DWORD_WIDTH) + position;
     vertrix_call(calls, READ, stream, info, ONE, INFO_HEADER_SIZE, 0);
-    if (!f.ok)
-    {
+    if (!f.ok) {
         return 0;
     }
     if (local(&f, INFO_SIZE, DWORD_WIDTH) != EXPECTED_SIZE ||
         (local(&f, INFO_PLANES, WORD_WIDTH) & 0xffff) != EXPECTED_PLANES ||
-        (local(&f, INFO_BITS, WORD_WIDTH) & 0xffff) != EXPECTED_BITS ||
-        local(&f, INFO_COMPRESSION, DWORD_WIDTH) != 0)
-    {
+        (local(&f, INFO_BITS, WORD_WIDTH) & 0xffff) != EXPECTED_BITS || local(&f, INFO_COMPRESSION, DWORD_WIDTH) != 0) {
         *result = 0;
         return f.ok;
     }
@@ -88,24 +80,19 @@ int vertrix_bitmap_load(const VertrixCalls *calls, const VertrixFactoryServices 
     rows = (int32_t)height < 0 ? 0u - height : height;
     surface = vertrix_call(calls, CREATE, width, rows, CREATE_EBX, 0, 0);
     padding = PIXEL_BYTES - ((3 * width) & 3);
-    if (padding == PIXEL_BYTES)
-    {
+    if (padding == PIXEL_BYTES) {
         padding = 0;
     }
     if (!services->resolve(surface, &surface_storage, &surface_size, services->context) ||
         !vertrix_actor_storage_read(surface_storage, surface_size, 0, DWORD_WIDTH, &pixels) ||
-        !services->resolve(pixels, &pixel_storage, &pixel_size, services->context))
-    {
+        !services->resolve(pixels, &pixel_storage, &pixel_size, services->context)) {
         return 0;
     }
     out = 0;
     vertrix_call(calls, SEEK, stream, data_offset, CREATE_EBX, rows, 0);
-    if (rows != 0)
-    {
-        for (uint32_t row = 0; row < rows; row++)
-        {
-            for (uint32_t column = 0; column < width; column++)
-            {
+    if (rows != 0) {
+        for (uint32_t row = 0; row < rows; row++) {
+            for (uint32_t column = 0; column < width; column++) {
                 uint32_t blue, green, red;
                 vertrix_call(calls, READ, stream, frame - CHANNEL_B, ONE, ONE, 0);
                 vertrix_call(calls, READ, stream, frame - CHANNEL_G, ONE, ONE, 0);
@@ -113,15 +100,10 @@ int vertrix_bitmap_load(const VertrixCalls *calls, const VertrixFactoryServices 
                 blue = local(&f, CHANNEL_B, BYTE_WIDTH);
                 green = local(&f, CHANNEL_G, BYTE_WIDTH);
                 red = local(&f, CHANNEL_R, BYTE_WIDTH);
-                if (!f.ok ||
-                    !vertrix_actor_storage_write(pixel_storage, pixel_size, out, BYTE_WIDTH,
-                                                 blue) ||
-                    !vertrix_actor_storage_write(pixel_storage, pixel_size, out + 1, BYTE_WIDTH,
-                                                 green) ||
-                    !vertrix_actor_storage_write(pixel_storage, pixel_size, out + 2, BYTE_WIDTH,
-                                                 red) ||
-                    !vertrix_actor_storage_write(pixel_storage, pixel_size, out + 3, BYTE_WIDTH, 0))
-                {
+                if (!f.ok || !vertrix_actor_storage_write(pixel_storage, pixel_size, out, BYTE_WIDTH, blue) ||
+                    !vertrix_actor_storage_write(pixel_storage, pixel_size, out + 1, BYTE_WIDTH, green) ||
+                    !vertrix_actor_storage_write(pixel_storage, pixel_size, out + 2, BYTE_WIDTH, red) ||
+                    !vertrix_actor_storage_write(pixel_storage, pixel_size, out + 3, BYTE_WIDTH, 0)) {
                     return 0;
                 }
                 out += PIXEL_BYTES;
@@ -129,9 +111,7 @@ int vertrix_bitmap_load(const VertrixCalls *calls, const VertrixFactoryServices 
             vertrix_call(calls, SKIP, stream, padding & 0xff, row, width != 0 ? ONE : 0, 0);
         }
         vertrix_call(calls, FINISH, surface, rows, rows, width != 0 ? ONE : 0, 0);
-    }
-    else
-    {
+    } else {
         vertrix_call(calls, FINISH, surface, data_offset, CREATE_EBX, 0, 0);
     }
     *result = surface;

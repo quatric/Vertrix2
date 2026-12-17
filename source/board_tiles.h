@@ -3,8 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum
-{
+enum {
     VERTRIX_TILE_COLUMNS = 5,
     VERTRIX_TILE_ROWS = 13,
     VERTRIX_TILE_TABLE_SIZE = 8,
@@ -17,8 +16,7 @@ enum
  * neighbour flags starting at the upper left and going clockwise (up left, up, up right, right,
  * down right, down, down left, left; a flag is 1 outside the grid and for a nonzero cell), then
  * the four table results. */
-typedef struct
-{
+typedef struct {
     uint8_t scratch[VERTRIX_TILE_SCRATCH];
 } VertrixTileScratch;
 
@@ -28,8 +26,7 @@ typedef struct
  * 0x4fb7a0 and 0x4fb7a8). The four results are stored at +0x734 + 52 * column + 4 * row of the
  * output storage, in table order, and the scratch globals are written. column must be below 5 and
  * row below 13. Returns zero when a storage is too small. */
-int vertrix_board_tile_cell(void *output, size_t output_size, const uint8_t *grid, size_t grid_size,
-                            uint8_t column, uint8_t row,
-                            const uint8_t tables[VERTRIX_TILE_TABLES][VERTRIX_TILE_TABLE_SIZE],
+int vertrix_board_tile_cell(void *output, size_t output_size, const uint8_t *grid, size_t grid_size, uint8_t column,
+                            uint8_t row, const uint8_t tables[VERTRIX_TILE_TABLES][VERTRIX_TILE_TABLE_SIZE],
                             VertrixTileScratch *scratch);
 #endif

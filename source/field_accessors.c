@@ -1,8 +1,7 @@
 #include "field_accessors.h"
 #include "actor_storage.h"
 
-enum
-{
+enum {
     FLIP = 0x454,
     VALUE_464 = 0x464,
     VALUE_174 = 0x174,
@@ -67,8 +66,7 @@ int vertrix_object_get_178(const void *storage, size_t size, uint32_t *value)
 
 void vertrix_global_index_bytes(uint8_t bytes[7])
 {
-    for (int i = 0; i < CLEAR_COUNT; ++i)
-    {
+    for (int i = 0; i < CLEAR_COUNT; ++i) {
         bytes[i] = (uint8_t)i;
     }
 }
@@ -96,8 +94,7 @@ int vertrix_flags_dword(const void *storage, size_t size, unsigned index, uint32
 int vertrix_flags_idle(const void *storage, size_t size, uint32_t *idle)
 {
     uint32_t value;
-    if (!read(storage, size, IDLE_BYTE, 1, &value))
-    {
+    if (!read(storage, size, IDLE_BYTE, 1, &value)) {
         return 0;
     }
     *idle = value == 0;
@@ -117,9 +114,7 @@ int vertrix_progress_set_3c(void *storage, size_t size, uint32_t value)
 int vertrix_progress_done(const void *storage, size_t size, uint32_t *done)
 {
     uint32_t progress, total;
-    if (!read(storage, size, PROGRESS_DONE, 4, &progress) ||
-        !read(storage, size, PROGRESS_TOTAL, 4, &total))
-    {
+    if (!read(storage, size, PROGRESS_DONE, 4, &progress) || !read(storage, size, PROGRESS_TOTAL, 4, &total)) {
         return 0;
     }
     *done = progress >= total;
@@ -129,9 +124,7 @@ int vertrix_progress_done(const void *storage, size_t size, uint32_t *done)
 int vertrix_progress_quotient(const void *storage, size_t size, uint32_t *quotient)
 {
     uint32_t progress, total;
-    if (!read(storage, size, PROGRESS_DONE, 4, &progress) ||
-        !read(storage, size, PROGRESS_TOTAL, 4, &total))
-    {
+    if (!read(storage, size, PROGRESS_DONE, 4, &progress) || !read(storage, size, PROGRESS_TOTAL, 4, &total)) {
         return 0;
     }
     *quotient = progress / (total ? total : 1);
@@ -141,8 +134,7 @@ int vertrix_progress_quotient(const void *storage, size_t size, uint32_t *quotie
 int vertrix_stream_init(void *storage, size_t size)
 {
     uint32_t probe;
-    return read(storage, size, STREAM_CLASS, 4, &probe) &&
-           write(storage, size, STREAM_CLASS, 4, STREAM_CLASS_TOKEN) &&
+    return read(storage, size, STREAM_CLASS, 4, &probe) && write(storage, size, STREAM_CLASS, 4, STREAM_CLASS_TOKEN) &&
            write(storage, size, STREAM_FLAG, 1, 0) && write(storage, size, STREAM_VALUE, 4, 0);
 }
 
@@ -162,18 +154,14 @@ int vertrix_rect_set(void *storage, size_t size, uint16_t a, uint16_t b, uint16_
 int vertrix_rect_commit(void *storage, size_t size)
 {
     uint32_t first, second;
-    return read(storage, size, COMMIT_FROM, 2, &first) &&
-           read(storage, size, COMMIT_FROM + 2, 2, &second) &&
-           write(storage, size, COMMIT_TO, 2, first) &&
-           write(storage, size, COMMIT_TO + 2, 2, second);
+    return read(storage, size, COMMIT_FROM, 2, &first) && read(storage, size, COMMIT_FROM + 2, 2, &second) &&
+           write(storage, size, COMMIT_TO, 2, first) && write(storage, size, COMMIT_TO + 2, 2, second);
 }
 
-int vertrix_surface_cell_address(const void *storage, size_t size, uint32_t row, uint32_t column,
-                                 uint32_t *address)
+int vertrix_surface_cell_address(const void *storage, size_t size, uint32_t row, uint32_t column, uint32_t *address)
 {
     uint32_t base, pitch;
-    if (!read(storage, size, 0, 4, &base) || !read(storage, size, SURFACE_PITCH, 4, &pitch))
-    {
+    if (!read(storage, size, 0, 4, &base) || !read(storage, size, SURFACE_PITCH, 4, &pitch)) {
         return 0;
     }
     *address = row * pitch + base + column * 4;
@@ -183,8 +171,7 @@ int vertrix_surface_cell_address(const void *storage, size_t size, uint32_t row,
 int vertrix_dword_set(const void *storage, size_t size, uint32_t *set)
 {
     uint32_t value;
-    if (!read(storage, size, 0, 4, &value))
-    {
+    if (!read(storage, size, 0, 4, &value)) {
         return 0;
     }
     *set = value != 0;

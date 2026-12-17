@@ -21,51 +21,37 @@ uint32_t vertrix_port_actor_turn_toward_4ace40(PORT_SIGNATURE)
     target = (uint32_t)((int32_t)port_u32(&port, actor, 0x24) >> 16);
     step = (uint32_t)((int32_t)port_u32(&port, actor, 0x26) >> 16) * edx;
     port_set32(&port, 0, 0x5bb5e4, step);
-    if (angle != target && step != 0)
-    {
-        if ((int32_t)step > 0)
-        {
-            if ((int32_t)target < (int32_t)angle)
-            {
+    if (angle != target && step != 0) {
+        if ((int32_t)step > 0) {
+            if ((int32_t)target < (int32_t)angle) {
                 target += 0x168;
             }
             edx = target - angle;
-            if ((int32_t)edx <= (int32_t)step)
-            {
+            if ((int32_t)edx <= (int32_t)step) {
                 port_set16(&port, actor, 0x24, port_u16(&port, actor, 0x26));
-            }
-            else
-            {
+            } else {
                 value = (step & 0xffff0000u) | port_u16(&port, actor, 0x24);
                 value += step;
                 port_set16(&port, actor, 0x24, value);
-                if ((int32_t)port_u32(&port, actor, 0x22) >> 16 >= 0x168)
-                {
+                if ((int32_t)port_u32(&port, actor, 0x22) >> 16 >= 0x168) {
                     edx = (value & 0xffff) % 0x168;
                     port_set16(&port, actor, 0x24, edx);
                 }
             }
-        }
-        else
-        {
+        } else {
             step = 0u - step;
             port_set32(&port, 0, 0x5bb5e4, step);
-            if ((int32_t)angle < (int32_t)target)
-            {
+            if ((int32_t)angle < (int32_t)target) {
                 angle += 0x168;
             }
             edx = angle - target;
-            if ((int32_t)edx <= (int32_t)step)
-            {
+            if ((int32_t)edx <= (int32_t)step) {
                 port_set16(&port, actor, 0x24, port_u16(&port, actor, 0x26));
-            }
-            else
-            {
+            } else {
                 edx = (edx & 0xffff0000u) | port_u16(&port, actor, 0x24);
                 edx -= step;
                 port_set16(&port, actor, 0x24, edx);
-                if ((int32_t)port_u32(&port, actor, 0x22) >> 16 < 0)
-                {
+                if ((int32_t)port_u32(&port, actor, 0x22) >> 16 < 0) {
                     edx = ((edx + 0x168) & 0xffff) % 0x168;
                     port_set16(&port, actor, 0x24, edx);
                 }

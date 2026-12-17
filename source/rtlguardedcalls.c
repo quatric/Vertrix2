@@ -1,7 +1,6 @@
 #include "rtlguardedcalls.h"
 
-enum
-{
+enum {
     /* The frame below the return slot, and the locals the callees reach by address (offsets from
      * the original's ebp, entry->esp - 4). */
     BELOW = 0x78,
@@ -47,32 +46,26 @@ uint32_t vertrix_port_guarded_method38_call_489a10(PORT_SIGNATURE)
     const uint32_t frame = entry->esp - 4;
     port_set32(&port, frame, 0, entry->ebp);
 
-    port_call_with(&port, CHAIN_PUSH, frame - CHAIN_RECORD, entry->eax, HANDLER_TABLE, HANDLER_CODE,
-                   0, STATE, frame);
+    port_call_with(&port, CHAIN_PUSH, frame - CHAIN_RECORD, entry->eax, HANDLER_TABLE, HANDLER_CODE, 0, STATE, frame);
     const uint32_t chain_edx = vertrix_lift_edx;
-    const uint32_t jumped = port_call_with(&port, JUMP_CAPTURE, frame - JUMP_BUFFER, chain_edx,
-                                           HANDLER_TABLE, HANDLER_CODE, 0, STATE, frame);
+    const uint32_t jumped = port_call_with(&port, JUMP_CAPTURE, frame - JUMP_BUFFER, chain_edx, HANDLER_TABLE,
+                                           HANDLER_CODE, 0, STATE, frame);
     const uint32_t object = vertrix_lift_edx;
-    if (jumped == CAUGHT_JUMP)
-    {
+    if (jumped == CAUGHT_JUMP) {
         const uint32_t caught = port_u32(&port, frame - CAUGHT, 0);
         uint32_t step_eax = caught;
         uint32_t step_ecx = HANDLER_CODE;
-        if (port_u32(&port, caught, EXCEPTION_DETAIL) != 0)
-        {
+        if (port_u32(&port, caught, EXCEPTION_DETAIL) != 0) {
             port_call(&port, ERROR_TEXT_BUILD, frame - ERROR_TEXT, caught, 0, ERROR_KIND);
             step_eax = port_call(&port, STRING_RELEASE, frame - ERROR_TEXT, 0, 0, 0);
             step_ecx = ERROR_KIND;
             port_set32(&port, frame - RESULT, 0, 0);
         }
         port_call(&port, CHAIN_STEP, step_eax, 0, 0, step_ecx);
-    }
-    else
-    {
+    } else {
         const uint32_t vtable = port_u32(&port, object, 0);
         const uint32_t method = port_u32(&port, vtable, METHOD);
-        const uint32_t result =
-            port_call_with(&port, method, object, object, HANDLER_TABLE, vtable, 0, STATE, frame);
+        const uint32_t result = port_call_with(&port, method, object, object, HANDLER_TABLE, vtable, 0, STATE, frame);
         port_set32(&port, frame - RESULT, 0, result);
     }
     port_call_with(&port, CHAIN_POP, 0, 0, 0, 0, 0, STATE, frame);

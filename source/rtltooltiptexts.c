@@ -1,7 +1,6 @@
 #include "rtltooltiptexts.h"
 
-enum
-{
+enum {
     /* The frame: three saved registers, then (from ebp = entry esp - 0xc) the result pointer, the
      * hint string (-8), the exception record and the window text (-0x11c). */
     BELOW = 0x128,
@@ -57,26 +56,18 @@ uint32_t vertrix_port_rtl_tooltip_text_4d5ab0(PORT_SIGNATURE)
     const uint32_t hint = frame - HINT;
     const uint32_t text = frame - TEXT;
     uint32_t args[7];
-    if (port_call_with(&port, HANDLED, control, entry->edx, notify, entry->ecx, notify, control,
-                       frame) != 0)
-    {
+    if (port_call_with(&port, HANDLED, control, entry->edx, notify, entry->ecx, notify, control, frame) != 0) {
         return port_return(&port, 0, vertrix_lift_edx);
     }
     port_call(&port, STRING_INIT, hint, vertrix_lift_edx, notify, entry->ecx);
     const uint32_t code = port_u32(&port, notify, NOTIFY_CODE);
     uint32_t id = port_u32(&port, notify, NOTIFY_ID);
-    if ((code == TTN_GETDISPINFOA &&
-         (port_u8(&port, notify, NOTIFY_FLAGS_ANSI) & ID_IS_WINDOW) != 0) ||
-        (code == TTN_GETDISPINFOW &&
-         (port_u8(&port, notify, NOTIFY_FLAGS_WIDE) & ID_IS_WINDOW) != 0))
-    {
+    if ((code == TTN_GETDISPINFOA && (port_u8(&port, notify, NOTIFY_FLAGS_ANSI) & ID_IS_WINDOW) != 0) ||
+        (code == TTN_GETDISPINFOW && (port_u8(&port, notify, NOTIFY_FLAGS_WIDE) & ID_IS_WINDOW) != 0)) {
         args[0] = id;
-        id = port_call_stack(&port, GET_DLG_CTRL_ID, id, vertrix_lift_edx, notify, entry->ecx, args,
-                             1) &
-             0xffff;
+        id = port_call_stack(&port, GET_DLG_CTRL_ID, id, vertrix_lift_edx, notify, entry->ecx, args, 1) & 0xffff;
     }
-    if (id != 0)
-    {
+    if (id != 0) {
         args[0] = id;
         args[1] = text;
         args[2] = TEXT_SIZE;
@@ -87,18 +78,13 @@ uint32_t vertrix_port_rtl_tooltip_text_4d5ab0(PORT_SIGNATURE)
         args[3] = HINT_SEPARATOR;
         port_call_stack(&port, TEXT_PART, hint, vertrix_lift_edx, notify, entry->ecx, args, 4);
     }
-    if (port_u32(&port, notify, NOTIFY_CODE) == TTN_GETDISPINFOA)
-    {
+    if (port_u32(&port, notify, NOTIFY_CODE) == TTN_GETDISPINFOA) {
         args[0] = notify + NOTIFY_TEXT;
         args[1] = port_u32(&port, hint, 0);
         args[2] = TEXT_LENGTH;
-        port_call_stack(&port, COPY_ANSI, hint, vertrix_lift_edx, notify + NOTIFY_TEXT, entry->ecx,
-                        args, 3);
-    }
-    else
-    {
-        port_call(&port, TO_WIDE, notify + NOTIFY_TEXT, port_u32(&port, hint, 0), TEXT_LENGTH,
-                  entry->ecx);
+        port_call_stack(&port, COPY_ANSI, hint, vertrix_lift_edx, notify + NOTIFY_TEXT, entry->ecx, args, 3);
+    } else {
+        port_call(&port, TO_WIDE, notify + NOTIFY_TEXT, port_u32(&port, hint, 0), TEXT_LENGTH, entry->ecx);
     }
     port_set32(&port, entry->ecx, 0, 0);
     args[0] = port_u32(&port, notify, NOTIFY_WINDOW);
@@ -108,8 +94,7 @@ uint32_t vertrix_port_rtl_tooltip_text_4d5ab0(PORT_SIGNATURE)
     args[4] = 0;
     args[5] = 0;
     args[6] = POSITION_FLAGS;
-    port_call_stack(&port, SET_WINDOW_POS, entry->ecx, vertrix_lift_edx, notify, entry->ecx, args,
-                    7);
+    port_call_stack(&port, SET_WINDOW_POS, entry->ecx, vertrix_lift_edx, notify, entry->ecx, args, 7);
     port_call(&port, STRING_RELEASE, hint, 0, notify, entry->ecx);
     return port_return(&port, 1, vertrix_lift_edx);
 }

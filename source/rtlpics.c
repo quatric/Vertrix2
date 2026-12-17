@@ -8,10 +8,7 @@
  */
 uint32_t vertrix_port_rle_decode_bitmap_481580(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x20
-    };
+    enum { BELOW = 0x20 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t picture;
@@ -26,31 +23,22 @@ uint32_t vertrix_port_rle_decode_bitmap_481580(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x18u, entry->eax);
     esi = entry->edx * entry->ebx;
     port_set32(&port, ebp, -0x14u, esi);
-    picture = port_call_with(&port, 0x478d10, entry->edx, entry->ebx, 1, entry->ecx, esi,
-                             entry->edi, ebp);
+    picture = port_call_with(&port, 0x478d10, entry->edx, entry->ebx, 1, entry->ecx, esi, entry->edi, ebp);
     edx = vertrix_lift_edx;
     port_set32(&port, ebp, -0x1cu, picture);
     edi = port_u32(&port, picture, 0);
-    if (esi != 0)
-    {
-        do
-        {
-            port_call_with(&port, 0x48a930, port_u32(&port, ebp, -0x18u), ebp - 0x10, 1, 1, esi,
-                           edi, ebp);
+    if (esi != 0) {
+        do {
+            port_call_with(&port, 0x48a930, port_u32(&port, ebp, -0x18u), ebp - 0x10, 1, 1, esi, edi, ebp);
             esi = port_u8(&port, ebp, -0x10u);
-            if ((int32_t)esi > 0xbf)
-            {
+            if ((int32_t)esi > 0xbf) {
                 esi -= 0xc0;
-                port_call_with(&port, 0x48a930, port_u32(&port, ebp, -0x18u), ebp - 0x10, 1, 1, esi,
-                               edi, ebp);
-            }
-            else
-            {
+                port_call_with(&port, 0x48a930, port_u32(&port, ebp, -0x18u), ebp - 0x10, 1, 1, esi, edi, ebp);
+            } else {
                 esi = 1;
             }
             edx = 0xffffffffu;
-            while (esi != 0 && !port.env.failed)
-            {
+            while (esi != 0 && !port.env.failed) {
                 edi++;
                 esi--;
                 port_set8(&port, edi, -1u, port_u8(&port, ebp, -0x10u));

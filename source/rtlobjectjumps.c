@@ -1,7 +1,6 @@
 #include "rtlobjectjumps.h"
 
-enum
-{
+enum {
     /* The frame under the return slot: the buffer the object's method fills. */
     BELOW = 0xd8,
     BUFFER = 0xd4,
@@ -21,8 +20,7 @@ uint32_t vertrix_port_object_jump_48ac10(PORT_SIGNATURE)
     uint8_t stack[BELOW + 8];
     port_open_stack(&port, stack, calls, services, globals, entry, BELOW);
     const uint32_t object = port_u32(&port, entry->eax, OBJECT_METHODS);
-    port_call(&port, port_u32(&port, object, METHOD_FILL), entry->eax, entry->esp - 4 - BUFFER,
-              object, object);
+    port_call(&port, port_u32(&port, object, METHOD_FILL), entry->eax, entry->esp - 4 - BUFFER, object, object);
     const uint32_t result = port_call(&port, LONG_JUMP, object + OBJECT_JUMP, 1, 0, 0);
     return port_return(&port, result, entry->edx);
 }

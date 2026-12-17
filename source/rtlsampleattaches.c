@@ -10,10 +10,7 @@
  * turned from signed to unsigned and finished (0x40acd0). eax 0. */
 uint32_t vertrix_port_instrument_sample_attach_40f910(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x10
-    };
+    enum { BELOW = 0x10 };
     Port port;
     uint32_t object = entry->eax;
     uint32_t record = entry->edx;
@@ -26,18 +23,15 @@ uint32_t vertrix_port_instrument_sample_attach_40f910(PORT_SIGNATURE)
     port_set32(&port, entry->esp, -8u, entry->ecx);
     port_set32(&port, entry->esp, -0xcu, entry->esi);
     port_set32(&port, entry->esp, -0x10u, entry->edi);
-#define CALL(target, a, d, b, s)                                                                   \
-    port_call_with(&port, target, a, d, b, record, s, object, entry->ebp)
+#define CALL(target, a, d, b, s) port_call_with(&port, target, a, d, b, record, s, object, entry->ebp)
     CALL(0x4eb860, object, record, 0x16, entry->esi);
     edx = vertrix_lift_edx;
-    if (port_u32(&port, record, 0x18) == 0)
-    {
+    if (port_u32(&port, record, 0x18) == 0) {
         return port_return(&port, 0, edx);
     }
     sample = CALL(0x4ec160, 1, 0x3c, 0x16, entry->esi);
     edx = vertrix_lift_edx;
-    if (sample == 0)
-    {
+    if (sample == 0) {
         return port_return(&port, 8, edx);
     }
     port_set16(&port, object, 0x80, 1);
@@ -49,8 +43,7 @@ uint32_t vertrix_port_instrument_sample_attach_40f910(PORT_SIGNATURE)
     port_set8(&port, sample, 0x21, 0x80);
     edx = port_u32(&port, record, 0x1c) + 2;
     ebx = port_u32(&port, record, 0x20);
-    if (edx < ebx && ebx <= port_u32(&port, record, 0x18))
-    {
+    if (edx < ebx && ebx <= port_u32(&port, record, 0x18)) {
         port_set8(&port, sample, 0x3a, port_u8(&port, sample, 0x3a) | 0x10);
         port_set32(&port, sample, 0x30, port_u32(&port, record, 0x1c));
         edx = port_u32(&port, record, 0x20);
@@ -58,14 +51,12 @@ uint32_t vertrix_port_instrument_sample_attach_40f910(PORT_SIGNATURE)
     }
     eax = CALL(0x40ac50, sample + 0x24, edx, ebx, sample);
     edx = vertrix_lift_edx;
-    if (eax != 0)
-    {
+    if (eax != 0) {
         return port_return(&port, eax, edx);
     }
     CALL(0x40c220, port_u32(&port, sample, 0x24), port_u32(&port, sample, 0x2c), ebx, sample);
     eax = port_u32(&port, sample, 0x24);
-    for (ebx = port_u32(&port, sample, 0x2c) - 1; ebx != 0xffffffffu && !port.env.failed; ebx--)
-    {
+    for (ebx = port_u32(&port, sample, 0x2c) - 1; ebx != 0xffffffffu && !port.env.failed; ebx--) {
         port_set8(&port, eax, 0, port_u8(&port, eax, 0) ^ 0x80);
         eax++;
     }

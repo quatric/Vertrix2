@@ -11,9 +11,8 @@ static void guard_record(Port *port, uint32_t record, uint32_t guard)
     port_set32(port, record, 0xc, 0);
 }
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -26,10 +25,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * last call's. */
 uint32_t vertrix_port_object_text_insert_4b4790(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x4c
-    };
+    enum { BELOW = 0x4c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -45,8 +41,7 @@ uint32_t vertrix_port_object_text_insert_4b4790(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x14u, entry->edx);
     guard_record(&port, ebp - 0x44, guard);
     text = port_u32(&port, port_u32(&port, self, 0x160), 0x15c);
-    while (port_u8(&port, text, length) != 0 && !port.env.failed)
-    {
+    while (port_u8(&port, text, length) != 0 && !port.env.failed) {
         length++;
     }
     port_call_with(&port, 0x4ca280, ebp - 0x30, text, 0, length, self, 1, ebp);
@@ -55,8 +50,7 @@ uint32_t vertrix_port_object_text_insert_4b4790(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x38u, 2);
     port_call_with(&port, 0x4ca070, ebp - 0x28, 3, 0, length, self, 1, ebp);
     port_set32(&port, ebp, -0x38u, vertrix_lift_edx);
-    if (length == port_u32(&port, self, 0x178))
-    {
+    if (length == port_u32(&port, self, 0x178)) {
         port_call_with(&port, 0x4ca210, ebp - 0x28, 0, 0, length, self, 1, ebp);
         port_call_with(&port, 0x4ca210, ebp - 0x2c, 0, 0, length, self, 1, ebp);
         port_call_with(&port, 0x4ca210, ebp - 0x30, 0, 0, length, 0, 1, ebp);
@@ -86,13 +80,12 @@ uint32_t vertrix_port_object_text_insert_4b4790(PORT_SIGNATURE)
     args[0] = ebp - 0x18;
     args[1] = result;
     args[2] = ebp - 0x28;
-    result =
-        call_frame(&port, 0x4ca430, ebp - 0x18, vertrix_lift_edx, 8, ecx, self, 9, ebp, args, 3);
+    result = call_frame(&port, 0x4ca430, ebp - 0x18, vertrix_lift_edx, 8, ecx, self, 9, ebp, args, 3);
     port_set32(&port, ebp, -0x38u, 9);
     port_call_with(&port, 0x4ca310, ebp - 0x30, result, 8, ecx, self, 9, ebp);
     port_call_with(&port, 0x4cda12, 3, vertrix_lift_edx, 8, ecx, self, 9, ebp);
-    result = port_call_with(&port, 0x4ca370, port_u32(&port, self, 0x160) + 0x15c,
-                            port_u32(&port, ebp, -0x30u), 8, ecx, 1, 9, ebp);
+    result = port_call_with(&port, 0x4ca370, port_u32(&port, self, 0x160) + 0x15c, port_u32(&port, ebp, -0x30u), 8, ecx,
+                            1, 9, ebp);
     port_call_with(&port, 0x4cda10, result, vertrix_lift_edx, 8, ecx, 1, 9, ebp);
     return port_return(&port, 1, vertrix_lift_edx);
 }
@@ -103,10 +96,7 @@ uint32_t vertrix_port_object_text_insert_4b4790(PORT_SIGNATURE)
  * texts are released (0x4ca210); edx kept. */
 static uint32_t text_cut(PORT_SIGNATURE, uint32_t guard, uint32_t after)
 {
-    enum
-    {
-        BELOW = 0x44
-    };
+    enum { BELOW = 0x44 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -120,8 +110,7 @@ static uint32_t text_cut(PORT_SIGNATURE, uint32_t guard, uint32_t after)
     port_open_stack(&port, stack, calls, services, globals, entry, BELOW);
     guard_record(&port, ebp - 0x40, guard);
     text = port_u32(&port, port_u32(&port, self, 0x160), 0x15c);
-    while (port_u8(&port, text, length) != 0 && !port.env.failed)
-    {
+    while (port_u8(&port, text, length) != 0 && !port.env.failed) {
         length++;
     }
     port_call_with(&port, 0x4ca280, ebp - 0x2c, text, 0, length, self, 1, ebp);
@@ -131,8 +120,7 @@ static uint32_t text_cut(PORT_SIGNATURE, uint32_t guard, uint32_t after)
     port_call_with(&port, 0x4ca070, ebp - 0x24, 3, 0, length, self, 1, ebp);
     port_set32(&port, ebp, -0x34u, vertrix_lift_edx);
     ebx = port_u32(&port, self, 0x170);
-    if (after ? length - 1 == ebx : ebx == 0xffffffffu)
-    {
+    if (after ? length - 1 == ebx : ebx == 0xffffffffu) {
         port_call_with(&port, 0x4ca210, ebp - 0x24, 0, ebx, length, self, 1, ebp);
         port_call_with(&port, 0x4ca210, ebp - 0x28, 0, ebx, length, self, 1, ebp);
         port_call_with(&port, 0x4ca210, ebp - 0x2c, 0, ebx, length, 0, 1, ebp);
@@ -162,8 +150,8 @@ static uint32_t text_cut(PORT_SIGNATURE, uint32_t guard, uint32_t after)
     port_set32(&port, ebp, -0x34u, 3);
     port_call_with(&port, 0x4ca210, ebp - 0x18, 0, 3, 8, self, 6, ebp);
     port_set32(&port, ebp, -0x34u, 3);
-    result = port_call_with(&port, 0x4ca370, port_u32(&port, self, 0x160) + 0x15c,
-                            port_u32(&port, ebp, -0x2cu), 3, 8, 1, 6, ebp);
+    result = port_call_with(&port, 0x4ca370, port_u32(&port, self, 0x160) + 0x15c, port_u32(&port, ebp, -0x2cu), 3, 8,
+                            1, 6, ebp);
     port_call_with(&port, 0x4cda10, result, vertrix_lift_edx, 3, 8, 1, 6, ebp);
     return port_return(&port, 1, entry->edx);
 }

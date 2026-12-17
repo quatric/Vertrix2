@@ -9,10 +9,7 @@
  * walk left at 0x558c4c/0x558c50/0x558c54. */
 uint32_t vertrix_port_surface_blit_keyed_47e200(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint8_t stack[BELOW + 8 + 4 * 4];
     uint32_t target = entry->eax;
@@ -42,34 +39,28 @@ uint32_t vertrix_port_surface_blit_keyed_47e200(PORT_SIGNATURE)
     port_set8(&port, 0, 0x558c72, port_u8(&port, target, 0xd));
     port_set8(&port, 0, 0x558c73, port_u8(&port, source, 0xd));
     eax = target;
-    if (port_u32(&port, target, 0x10) == 0)
-    {
+    if (port_u32(&port, target, 0x10) == 0) {
         eax = source;
-        if (port_u32(&port, source, 0x10) == 0)
-        {
+        if (port_u32(&port, source, 0x10) == 0) {
             uint32_t depth = port_u8(&port, 0, 0x558c70);
             eax = (source & 0xffff00ffu) | (depth << 8);
-            if (depth == 4 && depth == port_u8(&port, 0, 0x558c71))
-            {
+            if (depth == 4 && depth == port_u8(&port, 0, 0x558c71)) {
                 uint32_t skip;
                 port_set32(&port, 0, 0x558c68, port_u32(&port, target, 4));
                 port_set32(&port, 0, 0x558c6c, port_u32(&port, source, 4));
                 port_set32(&port, 0, 0x558c5c, port_u32(&port, 0, 0x558c68) - width);
                 port_set32(&port, 0, 0x558c60, port_u32(&port, 0, 0x558c6c) - width);
-                edi = (entry->ebx << 2) + ((port_u32(&port, 0, 0x558c68) * entry->ecx) << 2) +
-                      port_u32(&port, target, 0);
+                edi =
+                    (entry->ebx << 2) + ((port_u32(&port, 0, 0x558c68) * entry->ecx) << 2) + port_u32(&port, target, 0);
                 edx = (port_u32(&port, 0, 0x558c6c) * port_u32(&port, entry->esp, 8)) * 4;
                 eax = port_u32(&port, source, 0) + edx;
                 esi = (port_u32(&port, entry->esp, 4) << 2) + eax;
-                while (height != 0 && !port.env.failed)
-                {
+                while (height != 0 && !port.env.failed) {
                     ebp = width;
-                    while (ebp != 0 && !port.env.failed)
-                    {
+                    while (ebp != 0 && !port.env.failed) {
                         edx = port_u32(&port, esi, 0) >> 24;
                         eax = esi;
-                        if ((edx & 0xff) != 0)
-                        {
+                        if ((edx & 0xff) != 0) {
                             eax = port_u32(&port, esi, 0);
                             port_set32(&port, edi, 0, eax);
                         }
@@ -100,10 +91,7 @@ uint32_t vertrix_port_surface_blit_keyed_47e200(PORT_SIGNATURE)
  * divided by 4. */
 uint32_t vertrix_port_picture_decode_rle_480d60(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0xb0
-    };
+    enum { BELOW = 0xb0 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -138,28 +126,23 @@ uint32_t vertrix_port_picture_decode_rle_480d60(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x14u, port_u32(&port, ebp, -0x6au) - port_u32(&port, ebp, -0x1cu));
     eax = READ(0x48aaf0, port_u32(&port, ebp, -0x18u), esi);
     edx = vertrix_lift_edx;
-    while (port_u32(&port, ebp, -0x2cu) != 0 && !port.env.failed)
-    {
+    while (port_u32(&port, ebp, -0x2cu) != 0 && !port.env.failed) {
         esi = port_u32(&port, ebp, -0x1cu);
-        while ((int32_t)esi > 0 && !port.env.failed)
-        {
+        while ((int32_t)esi > 0 && !port.env.failed) {
             ecx = 1;
             ebx = 1;
             READ(0x48a930, port_u32(&port, ebp, -0x18u), ebp - 0x10);
             edx = vertrix_lift_edx;
             eax = port_u8(&port, ebp, -0x10u);
-            if ((int32_t)eax > 0xbf)
-            {
+            if ((int32_t)eax > 0xbf) {
                 ecx = 1;
                 port_set32(&port, ebp, -0x28u, eax - 0xc0);
                 ebx = 1;
                 eax = READ(0x48a930, port_u32(&port, ebp, -0x18u), ebp - 0x10);
                 edx = vertrix_lift_edx;
-                while (port_u32(&port, ebp, -0x28u) != 0 && !port.env.failed)
-                {
+                while (port_u32(&port, ebp, -0x28u) != 0 && !port.env.failed) {
                     esi--;
-                    if ((int32_t)esi >= 0)
-                    {
+                    if ((int32_t)esi >= 0) {
                         edi++;
                         eax = (eax & 0xffffff00u) | port_u8(&port, ebp, -0x10u);
                         port_set8(&port, edi, -1u, eax);
@@ -167,16 +150,13 @@ uint32_t vertrix_port_picture_decode_rle_480d60(PORT_SIGNATURE)
                     ebx = port_u32(&port, ebp, -0x28u) - 1;
                     port_set32(&port, ebp, -0x28u, ebx);
                 }
-            }
-            else
-            {
+            } else {
                 edi++;
                 esi--;
                 port_set8(&port, edi, -1u, eax);
             }
         }
-        if (esi == 0)
-        {
+        if (esi == 0) {
             edx = port_u16(&port, ebp, -0x14u);
             eax = READ(0x48aa90, port_u32(&port, ebp, -0x18u), edx);
             edx = vertrix_lift_edx;
@@ -184,15 +164,13 @@ uint32_t vertrix_port_picture_decode_rle_480d60(PORT_SIGNATURE)
         ecx = port_u32(&port, ebp, -0x2cu) - 1;
         port_set32(&port, ebp, -0x2cu, ecx);
     }
-    if (port_u32(&port, ebp, -0x24u) == 0)
-    {
+    if (port_u32(&port, ebp, -0x24u) == 0) {
         return port_return(&port, eax, edx);
     }
     READ(0x48aaf0, port_u32(&port, ebp, -0x18u), port_u32(&port, ebp, -0x20u));
     esi = 0;
     edi = 1;
-    while ((esi & 0xffff) < 0x300 && !port.env.failed)
-    {
+    while ((esi & 0xffff) < 0x300 && !port.env.failed) {
         ecx = edi;
         ebx = edi;
         READ(0x48a930, port_u32(&port, ebp, -0x18u), ebp - 0x10);
@@ -211,10 +189,7 @@ uint32_t vertrix_port_picture_decode_rle_480d60(PORT_SIGNATURE)
  * parts) and the range limit +0x144, +0x70 pixels a row. */
 uint32_t vertrix_port_jpeg_ycc_rgb_convert_4bb270(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x44
-    };
+    enum { BELOW = 0x44 };
     Port port;
     uint8_t stack[BELOW + 8 + 4];
     uint32_t esp = entry->esp - BELOW;
@@ -242,8 +217,7 @@ uint32_t vertrix_port_jpeg_ycc_rgb_convert_4bb270(PORT_SIGNATURE)
     eax = entry->ebx << 2;
     port_set32(&port, esp, 0x28, edx);
     port_set32(&port, esp, 0x1c, eax);
-    while (!port.env.failed)
-    {
+    while (!port.env.failed) {
         uint32_t row;
         uint32_t luma;
         uint32_t blue;
@@ -252,8 +226,7 @@ uint32_t vertrix_port_jpeg_ycc_rgb_convert_4bb270(PORT_SIGNATURE)
         uint32_t planes = port_u32(&port, esp, 0x18);
         edx = port_u32(&port, entry->esp, 4) - 1;
         port_set32(&port, entry->esp, 4, edx);
-        if ((int32_t)edx < 0)
-        {
+        if ((int32_t)edx < 0) {
             break;
         }
         row = port_u32(&port, esp, 0x1c);
@@ -264,14 +237,12 @@ uint32_t vertrix_port_jpeg_ycc_rgb_convert_4bb270(PORT_SIGNATURE)
         port_set32(&port, esp, 0x10, port_u32(&port, esp, 0x10) + 1);
         eax = port_u32(&port, port_u32(&port, esp, 0x14), 0);
         port_set32(&port, esp, 0x14, port_u32(&port, esp, 0x14) + 4);
-        if (port_u32(&port, esp, 0xc) == 0)
-        {
+        if (port_u32(&port, esp, 0xc) == 0) {
             continue;
         }
         end = port_u32(&port, esp, 0xc) + luma;
         port_set32(&port, esp, 0x30, end);
-        do
-        {
+        do {
             uint32_t range = port_u32(&port, esp, 0x34);
             uint32_t y = port_u8(&port, luma, 0);
             uint32_t value;

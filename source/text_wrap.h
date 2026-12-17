@@ -9,8 +9,7 @@
  * byte is the font byte stored at +0x160) and ecx (the low word is stored at +0xe), and ten stack
  * dwords nearest esp first, stored as the original does at +0x16 (word), +0xf4 and +0xf8 (the low
  * words sign extended), +0x2f2, +0x2f4, +0x2f6 and +0x2f8 (words), +0x2fc, +0x300 and +0x304. */
-typedef struct VertrixTextWrap
-{
+typedef struct VertrixTextWrap {
     uint32_t object;
     uint32_t text;
     uint32_t font;
@@ -30,11 +29,7 @@ typedef struct VertrixTextWrap
 /* The two bytes the original leaves in the frame word above its width local (frame - 0xe) are
  * added into its running line width: the services resolve frame - VERTRIX_TEXT_WRAP_FRAME to
  * their storage (4 bytes). */
-enum
-{
-    VERTRIX_TEXT_WRAP_FRAME = 0x10,
-    VERTRIX_TEXT_WRAP_FRAME_SIZE = 4
-};
+enum { VERTRIX_TEXT_WRAP_FRAME = 0x10, VERTRIX_TEXT_WRAP_FRAME_SIZE = 4 };
 
 /* Original 0x4b25b0 (`frame` is the token for ebp; ret 0x28): breaks a text into lines. 0x4ca370
  * assigns the text to the string at +0x15c (the new pointer comes back in out_value) and the
@@ -49,7 +44,7 @@ enum
  * trailing spaces of each line are trimmed from its length. Returns zero when memory cannot be
  * accessed.
  */
-int vertrix_text_wrap(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                      uint32_t frame, const VertrixTextWrap *wrap);
+int vertrix_text_wrap(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                      const VertrixTextWrap *wrap);
 
 #endif

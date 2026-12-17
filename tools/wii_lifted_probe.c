@@ -21,13 +21,10 @@ static void run(const char *name, uint32_t target)
     uint32_t result;
     lift_host_init(&host, image, image_bin, heap, sizeof heap);
     result = lift_host_run(&host, target, 0, 0xffffffffu, 0, 0, &lifted);
-    printf("%s %06x: %s result %x, %u boundary calls, heap %x\n", name, (unsigned)target,
-           lifted ? "lifted" : "missing", (unsigned)result, host.boundary_calls,
-           (unsigned)host.heap_top);
-    for (i = 0; i < host.boundary_distinct; i++)
-    {
-        printf("  boundary %06x x%u\n", (unsigned)host.boundary_targets[i],
-               host.boundary_counts[i]);
+    printf("%s %06x: %s result %x, %u boundary calls, heap %x\n", name, (unsigned)target, lifted ? "lifted" : "missing",
+           (unsigned)result, host.boundary_calls, (unsigned)host.heap_top);
+    for (i = 0; i < host.boundary_distinct; i++) {
+        printf("  boundary %06x x%u\n", (unsigned)host.boundary_targets[i], host.boundary_counts[i]);
     }
 }
 
@@ -46,18 +43,15 @@ int main(void)
     VIDEO_Flush();
     VIDEO_WaitVSync();
     SYS_STDIO_Report(true);
-    printf("\nVertrix 2 lifted routines on the Wii: %u in the dispatcher\n\n",
-           vertrix_lifted_count());
+    printf("\nVertrix 2 lifted routines on the Wii: %u in the dispatcher\n\n", vertrix_lifted_count());
     run("hud_decor", 0x46b810);
     run("title_screen", 0x465af0);
     run("select_screen", 0x466d60);
     run("game_screen", 0x46c9d0);
     printf("\ndone (HOME exits)\n");
-    for (;;)
-    {
+    for (;;) {
         WPAD_ScanPads();
-        if (WPAD_ButtonsDown(0) & WPAD_BUTTON_HOME)
-        {
+        if (WPAD_ButtonsDown(0) & WPAD_BUTTON_HOME) {
             exit(0);
         }
         VIDEO_WaitVSync();

@@ -141,8 +141,7 @@ uint32_t vertrix_port_render_indexed_rows_4a26c0(PORT_SIGNATURE);
 uint32_t vertrix_port_render_indexed_rows_4aa3c0(PORT_SIGNATURE);
 
 /* The registers a masked row hands its pixel operation: what the loop below left in them. */
-typedef struct MaskRegisters
-{
+typedef struct MaskRegisters {
     uint32_t eax;
     uint32_t edx;
     uint32_t ebx;

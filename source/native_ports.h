@@ -14,8 +14,7 @@
  * least once when the count is non-zero and stops when the slot pointer reaches eax + count * 4
  * (unsigned, wrapping); the stores happen in order, so overlapping arrays read earlier stores.
  * Returns the final slot pointer (eax unchanged for a zero count). */
-uint32_t vertrix_port_kind_snapshot(VertrixNativeMemory *memory, uint32_t slots, uint32_t kinds,
-                                    uint32_t count);
+uint32_t vertrix_port_kind_snapshot(VertrixNativeMemory *memory, uint32_t slots, uint32_t kinds, uint32_t count);
 
 /* Original 0x4046e0: read the next bit of the coded stream, most significant first. The byte at
  * the stream pointer (global 0x51f014) is shifted left by the low five bits of the bit index
@@ -31,7 +30,7 @@ uint32_t vertrix_port_bit_read(VertrixNativeMemory *memory);
  * set their mask dwords to 1. A run none of whose mask dwords was exactly 1 (cmp dword [ecx], 1 at
  * 0x434b70; other non-zero values count as unmarked) adds one to the reward word (16 bits,
  * wrapping, at 0x434b93) and makes the answer 1. Returns the answer (0 or 1). */
-uint32_t vertrix_port_line_pass(VertrixNativeMemory *memory, uint32_t board, uint32_t mask,
-                                uint32_t threshold, uint32_t reward);
+uint32_t vertrix_port_line_pass(VertrixNativeMemory *memory, uint32_t board, uint32_t mask, uint32_t threshold,
+                                uint32_t reward);
 
 #endif

@@ -11,9 +11,8 @@ static void guard_record(Port *port, uint32_t record, uint32_t guard)
     port_set32(port, record, 0xc, 0);
 }
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -24,10 +23,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * zero arguments, 0x4b54d0 with one); +0x184..+0x18c are cleared. eax is the actor. */
 uint32_t vertrix_port_key_pair_actor_construct_4b3a00(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x3c
-    };
+    enum { BELOW = 0x3c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t guard = 0x517d30;
@@ -46,8 +42,7 @@ uint32_t vertrix_port_key_pair_actor_construct_4b3a00(PORT_SIGNATURE)
     port_set32(&port, actor, 0x174, 0);
     port_set32(&port, actor, 0x178, 0);
     child = port_call_with(&port, 0x4ca000, 0x160, vertrix_lift_edx, 0, guard, actor, 1, ebp);
-    if (child != 0)
-    {
+    if (child != 0) {
         port_set32(&port, ebp, -0x18u, child);
         port_set32(&port, ebp, -0x2cu, 2);
         child = port_call_with(&port, 0x4b5400, child, 2, 0, guard, actor, 1, ebp);
@@ -57,8 +52,7 @@ uint32_t vertrix_port_key_pair_actor_construct_4b3a00(PORT_SIGNATURE)
     call_frame(&port, 0x4adf20, child, 0, 0, 0, actor, 1, ebp, args, 5);
     call_frame(&port, 0x4b54d0, port_u32(&port, actor, 0x17c), 0, 0, 0, actor, 1, ebp, args, 1);
     child = port_call_with(&port, 0x4ca000, 0x160, vertrix_lift_edx, 0, 0, actor, 1, ebp);
-    if (child != 0)
-    {
+    if (child != 0) {
         port_set32(&port, ebp, -0x18u, child);
         port_set32(&port, ebp, -0x2cu, 4);
         child = port_call_with(&port, 0x4b5400, child, vertrix_lift_edx, 4, 0, actor, 1, ebp);
@@ -80,10 +74,7 @@ uint32_t vertrix_port_key_pair_actor_construct_4b3a00(PORT_SIGNATURE)
  * is cleared and the texts set to 0x511092 and 0x511093 (0x4ca370). eax is the actor. */
 uint32_t vertrix_port_key_text_actor_construct_4b42e0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x38
-    };
+    enum { BELOW = 0x38 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t guard = 0x517e80;
@@ -109,8 +100,7 @@ uint32_t vertrix_port_key_text_actor_construct_4b42e0(PORT_SIGNATURE)
     port_set32(&port, actor, 0x178, 0);
     port_set32(&port, actor, 0x180, 0);
     child = port_call_with(&port, 0x4ca000, 0x160, vertrix_lift_edx, 0, guard, actor, 2, ebp);
-    if (child != 0)
-    {
+    if (child != 0) {
         child = port_call_with(&port, 0x4b5400, child, vertrix_lift_edx, 0, guard, actor, 2, ebp);
     }
     port_set32(&port, actor, 0x17c, child);

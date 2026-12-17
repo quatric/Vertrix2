@@ -9,8 +9,7 @@
  * frame - 0x34 (8 bytes: the services resolve frame - VERTRIX_FLOAT_EXP_FRAME to their storage),
  * the flag byte at 0x5054a1 (hardware path when non-zero) and the table of four doubles at
  * 0x51ab70 (resolved by their handles). */
-enum
-{
+enum {
     VERTRIX_FLOAT_EXP_FRAME = 0x34,
     VERTRIX_FLOAT_EXP_FRAME_SIZE = 8,
     VERTRIX_FLOAT_EXP_FLAG = 0x5054a1,
@@ -32,8 +31,7 @@ enum
  * nibble, a rational approximation (1 + ... over 1 - ...) of the remaining fraction is multiplied
  * by the table entry of each set bit of the nibble and finally scaled by 2^n. *result is edx:eax.
  * Returns zero when memory cannot be accessed. */
-int vertrix_float_exp(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                      uint32_t frame, uint32_t low, uint32_t high, uint32_t ebx, uint32_t ecx,
-                      uint64_t *result);
+int vertrix_float_exp(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame, uint32_t low,
+                      uint32_t high, uint32_t ebx, uint32_t ecx, uint64_t *result);
 
 #endif

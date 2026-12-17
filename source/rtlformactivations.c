@@ -1,7 +1,6 @@
 #include "rtlformactivations.h"
 
-enum
-{
+enum {
     /* The control: its window handle and its state (+0x25 bit 1 while its own activation is
      * sent). */
     CONTROL_HANDLE = 0x1c,
@@ -44,30 +43,23 @@ uint32_t vertrix_port_rtl_form_activate_4d4700(PORT_SIGNATURE)
     const uint32_t ecx = entry->ecx;
     uint32_t args[4];
     uint32_t form = control;
-    if ((port_call(&port, STYLE_OF, control, flags, control, ecx) & FORM_STYLE) == 0)
-    {
-        form = port_call_with(&port, FORM_OF, control, vertrix_lift_edx, control, ecx, entry->esi,
-                              entry->edi, entry->ebp);
+    if ((port_call(&port, STYLE_OF, control, flags, control, ecx) & FORM_STYLE) == 0) {
+        form =
+            port_call_with(&port, FORM_OF, control, vertrix_lift_edx, control, ecx, entry->esi, entry->edi, entry->ebp);
     }
-    if ((flags & FLAGS_NONCLIENT) != 0)
-    {
+    if ((flags & FLAGS_NONCLIENT) != 0) {
         const uint32_t active = (flags & FLAGS_INACTIVE) == 0;
         const uint32_t found = port_call(&port, ACTIVE_OF, form, form, control, ecx);
         const uint32_t window = vertrix_lift_edx;
-        if (active && found != 0 && window != control)
-        {
-            port_set8(&port, control, CONTROL_STATE,
-                      port_u8(&port, control, CONTROL_STATE) | STATE_ACTIVATING);
+        if (active && found != 0 && window != control) {
+            port_set8(&port, control, CONTROL_STATE, port_u8(&port, control, CONTROL_STATE) | STATE_ACTIVATING);
             args[0] = port_u32(&port, window, CONTROL_HANDLE);
             args[1] = WM_NCACTIVATE;
             args[2] = 1;
             args[3] = 0;
             port_call_stack(&port, SEND_MESSAGE, found, window, control, ecx, args, 4);
-            port_set8(&port, control, CONTROL_STATE,
-                      port_u8(&port, control, CONTROL_STATE) & ~STATE_ACTIVATING);
-        }
-        else
-        {
+            port_set8(&port, control, CONTROL_STATE, port_u8(&port, control, CONTROL_STATE) & ~STATE_ACTIVATING);
+        } else {
             args[0] = port_u32(&port, form, CONTROL_HANDLE);
             args[1] = WM_NCACTIVATE;
             args[2] = 0;
@@ -75,21 +67,16 @@ uint32_t vertrix_port_rtl_form_activate_4d4700(PORT_SIGNATURE)
             port_call_stack(&port, SEND_MESSAGE, found, window, control, ecx, args, 4);
         }
     }
-    const uint32_t desktop =
-        port_call_stack(&port, GET_DESKTOP_WINDOW, 0, vertrix_lift_edx, control, ecx, NULL, 0);
+    const uint32_t desktop = port_call_stack(&port, GET_DESKTOP_WINDOW, 0, vertrix_lift_edx, control, ecx, NULL, 0);
     args[0] = desktop;
     args[1] = FIRST_CHILD;
-    uint32_t window =
-        port_call_stack(&port, GET_WINDOW, desktop, vertrix_lift_edx, control, ecx, args, 2);
-    while (window != 0 && !port.env.failed)
-    {
+    uint32_t window = port_call_stack(&port, GET_WINDOW, desktop, vertrix_lift_edx, control, ecx, args, 2);
+    while (window != 0 && !port.env.failed) {
         args[0] = port_u32(&port, form, CONTROL_HANDLE);
         args[1] = window;
-        const uint32_t owned =
-            port_call_registers(&port, OWNED_BY, window, vertrix_lift_edx, window, ecx, form,
-                                entry->edi, entry->ebp, args, 2);
-        if (owned != 0)
-        {
+        const uint32_t owned = port_call_registers(&port, OWNED_BY, window, vertrix_lift_edx, window, ecx, form,
+                                                   entry->edi, entry->ebp, args, 2);
+        if (owned != 0) {
             args[0] = window;
             args[1] = OWNED_ACTIVATE;
             args[2] = flags;

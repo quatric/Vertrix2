@@ -28,10 +28,8 @@ static unsigned scans;
 
 static void slashes(char *text)
 {
-    for (; *text; ++text)
-    {
-        if (*text == '\\')
-        {
+    for (; *text; ++text) {
+        if (*text == '\\') {
             *text = '/';
         }
     }
@@ -40,8 +38,7 @@ static void slashes(char *text)
 static void trim_slashes(char *text)
 {
     size_t length = strlen(text);
-    while (length > 1 && text[length - 1] == '/')
-    {
+    while (length > 1 && text[length - 1] == '/') {
         text[--length] = 0;
     }
 }
@@ -54,17 +51,13 @@ void console_init(void)
 /* VERTRIX_HOME, else the folder of the program (or the one above, for a game in games/). */
 const char *console_app_folder(void)
 {
-    if (app_folder[0])
-    {
+    if (app_folder[0]) {
         return app_folder;
     }
     const char *home = getenv("VERTRIX_HOME");
-    if (home && *home)
-    {
+    if (home && *home) {
         snprintf(app_folder, sizeof app_folder, "%s", home);
-    }
-    else
-    {
+    } else {
         char *base = SDL_GetBasePath();
         snprintf(app_folder, sizeof app_folder, "%s", base ? base : ".");
         SDL_free(base);
@@ -72,8 +65,7 @@ const char *console_app_folder(void)
     slashes(app_folder);
     trim_slashes(app_folder);
     const size_t length = strlen(app_folder);
-    if (length >= 6 && strcmp(app_folder + length - 6, "/games") == 0)
-    {
+    if (length >= 6 && strcmp(app_folder + length - 6, "/games") == 0) {
         app_folder[length - 6] = 0;
     }
     return app_folder;
@@ -81,10 +73,8 @@ const char *console_app_folder(void)
 
 const char *console_launcher_path(void)
 {
-    if (!launcher_path[0])
-    {
-        snprintf(launcher_path, sizeof launcher_path, "%s/vertrix%s", console_app_folder(),
-                 console_program_extension);
+    if (!launcher_path[0]) {
+        snprintf(launcher_path, sizeof launcher_path, "%s/vertrix%s", console_app_folder(), console_program_extension);
     }
     return launcher_path;
 }
@@ -97,30 +87,22 @@ uint64_t console_microseconds(void)
 /* The first two connected controllers, looked for again about once a second. */
 static void find_pads(void)
 {
-    for (int slot = 0; slot < 2; ++slot)
-    {
-        if (pads[slot] && !SDL_GameControllerGetAttached(pads[slot]))
-        {
+    for (int slot = 0; slot < 2; ++slot) {
+        if (pads[slot] && !SDL_GameControllerGetAttached(pads[slot])) {
             SDL_GameControllerClose(pads[slot]);
             pads[slot] = NULL;
         }
     }
-    for (int index = 0; index < SDL_NumJoysticks(); ++index)
-    {
-        if (!SDL_IsGameController(index))
-        {
+    for (int index = 0; index < SDL_NumJoysticks(); ++index) {
+        if (!SDL_IsGameController(index)) {
             continue;
         }
-        SDL_GameController *found =
-            SDL_GameControllerFromInstanceID(SDL_JoystickGetDeviceInstanceID(index));
-        if (found)
-        {
+        SDL_GameController *found = SDL_GameControllerFromInstanceID(SDL_JoystickGetDeviceInstanceID(index));
+        if (found) {
             continue; /* already open */
         }
-        for (int slot = 0; slot < 2; ++slot)
-        {
-            if (!pads[slot])
-            {
+        for (int slot = 0; slot < 2; ++slot) {
+            if (!pads[slot]) {
                 pads[slot] = SDL_GameControllerOpen(index);
                 break;
             }
@@ -130,8 +112,7 @@ static void find_pads(void)
 
 static uint32_t buttons(SDL_GameController *pad)
 {
-    static const struct
-    {
+    static const struct {
         SDL_GameControllerButton button;
         uint32_t shell;
     } map[] = {{SDL_CONTROLLER_BUTTON_DPAD_UP, SHELL_PAD_UP},
@@ -147,34 +128,27 @@ static uint32_t buttons(SDL_GameController *pad)
                {SDL_CONTROLLER_BUTTON_LEFTSHOULDER, SHELL_PAD_SHOULDER_L},
                {SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, SHELL_PAD_SHOULDER_R}};
     uint32_t out = 0;
-    for (unsigned i = 0; i < sizeof map / sizeof map[0]; ++i)
-    {
+    for (unsigned i = 0; i < sizeof map / sizeof map[0]; ++i) {
         out |= SDL_GameControllerGetButton(pad, map[i].button) ? map[i].shell : 0;
     }
     const int x = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTX);
     const int y = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTY);
-    if (x < -16000)
-    {
+    if (x < -16000) {
         out |= SHELL_PAD_LEFT;
     }
-    if (x > 16000)
-    {
+    if (x > 16000) {
         out |= SHELL_PAD_RIGHT;
     }
-    if (y < -16000)
-    {
+    if (y < -16000) {
         out |= SHELL_PAD_UP;
     }
-    if (y > 16000)
-    {
+    if (y > 16000) {
         out |= SHELL_PAD_DOWN;
     }
-    if (SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000)
-    {
+    if (SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000) {
         out |= SHELL_PAD_SHOULDER_L;
     }
-    if (SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000)
-    {
+    if (SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000) {
         out |= SHELL_PAD_SHOULDER_R;
     }
     return out;
@@ -183,12 +157,10 @@ static uint32_t buttons(SDL_GameController *pad)
 /* The mouse is the shell's own (shell_sdl.c); there is no touch screen. */
 void console_read_input(uint32_t out[2], int *touched, int *touch_x, int *touch_y)
 {
-    if (scans++ % 60u == 0)
-    {
+    if (scans++ % 60u == 0) {
         find_pads();
     }
-    for (int slot = 0; slot < 2; ++slot)
-    {
+    for (int slot = 0; slot < 2; ++slot) {
         out[slot] = pads[slot] ? buttons(pads[slot]) : 0;
     }
     *touched = 0;
@@ -212,27 +184,22 @@ int console_chain(const char *path, const char *argument)
 /* Runs the program chosen; this one ends right after. */
 void console_finish(int closing)
 {
-    if (!has_next || closing)
-    {
+    if (!has_next || closing) {
         return;
     }
     has_next = 0;
 #ifdef _WIN32
     char command[1300];
-    if (next_argument[0])
-    {
+    if (next_argument[0]) {
         snprintf(command, sizeof command, "\"%s\" \"%s\"", next_path, next_argument);
-    }
-    else
-    {
+    } else {
         snprintf(command, sizeof command, "\"%s\"", next_path);
     }
     STARTUPINFOA startup;
     PROCESS_INFORMATION process;
     memset(&startup, 0, sizeof startup);
     startup.cb = sizeof startup;
-    if (CreateProcessA(next_path, command, NULL, NULL, FALSE, 0, NULL, NULL, &startup, &process))
-    {
+    if (CreateProcessA(next_path, command, NULL, NULL, FALSE, 0, NULL, NULL, &startup, &process)) {
         CloseHandle(process.hThread);
         CloseHandle(process.hProcess);
     }

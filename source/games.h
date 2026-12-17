@@ -7,16 +7,9 @@
  * reader, the XM/MP3/WAV/PCX/TAB loaders and the music are shared (docs/VERTRIX3.md). Vertrix 2
  * v2.0 (2003) is the version the recovered code comes from; v1.2 (2001) is the earlier release
  * (docs/VERTRIX2-V12.md). */
-typedef enum
-{
-    VERTRIX_GAME_2 = 0,
-    VERTRIX_GAME_3,
-    VERTRIX_GAME_2_V12,
-    VERTRIX_GAME_COUNT
-} VertrixGameId;
+typedef enum { VERTRIX_GAME_2 = 0, VERTRIX_GAME_3, VERTRIX_GAME_2_V12, VERTRIX_GAME_COUNT } VertrixGameId;
 
-typedef struct
-{
+typedef struct {
     VertrixGameId id;
     const char *title;
     /* The SD card directory (Homebrew Channel layout) and the archive's original file name. */

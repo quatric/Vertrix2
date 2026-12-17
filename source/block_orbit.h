@@ -3,8 +3,7 @@
 #include "block_update.h"
 #include "rotation.h"
 #include "rotation_tables.h"
-typedef struct
-{
+typedef struct {
     VertrixTimer timer;
     int16_t origin_x, origin_y;
     int16_t x, target_x, step_x, y, target_y, step_y;
@@ -21,8 +20,7 @@ typedef struct
     uint8_t field_94, stage;
     uint8_t amount, field_93;
 } VertrixBlockOrbit;
-typedef struct
-{
+typedef struct {
     const VertrixRotationTables *tables;
     uint16_t width, height;
     uint8_t screen_override, screen_unscaled, screen_mode;
@@ -30,8 +28,7 @@ typedef struct
 /* Original 0x44de20/0x44dfb0 and centered 0x44e920/0x44e9f0. Context dimensions describe the OLD
  * bound descriptor or fallback, before this update binds its animation frame. Trace is shared
  * rotation state. Invalid resources or dimensions preserve all outputs. */
-int vertrix_block_orbit_update(VertrixAnimation *animation, const uint32_t *frames, size_t storage,
-                               uint32_t elapsed, uint32_t *descriptor, VertrixBlockOrbit *orbit,
-                               VertrixRotationTrace *trace,
+int vertrix_block_orbit_update(VertrixAnimation *animation, const uint32_t *frames, size_t storage, uint32_t elapsed,
+                               uint32_t *descriptor, VertrixBlockOrbit *orbit, VertrixRotationTrace *trace,
                                const VertrixBlockOrbitContext *context);
 #endif

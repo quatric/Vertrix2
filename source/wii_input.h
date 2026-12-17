@@ -4,8 +4,7 @@
 /* The original's actions (the manual's key screen: LEFT, RIGHT, PERMUTE on UP, DOWN, PAUSE on
  * SPACE, with the key delay left at NONE so a held key does not repeat). Each field is set once
  * per press. */
-typedef struct
-{
+typedef struct {
     unsigned left : 1;
     unsigned right : 1;
     unsigned permute : 1;

@@ -4,9 +4,9 @@
 
 /* A call (with count stack arguments, nearest first) that leaves its eax and edx in *eax and
  * *edx; the eax. */
-static uint32_t convert_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                             uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                             uint32_t ebp, const uint32_t *stack, unsigned count)
+static uint32_t convert_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                             uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
+                             const uint32_t *stack, unsigned count)
 {
     *eax = port_call_registers(port, target, a, d, ebx, ecx, esi, edi, ebp, stack, count);
     *edx = vertrix_lift_edx;
@@ -24,10 +24,7 @@ static uint32_t convert_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t 
  * format freed (0x481b30). eax the picture or 0. */
 uint32_t vertrix_port_bitmap_load_convert_4741a0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0xd8
-    };
+    enum { BELOW = 0xd8 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -46,8 +43,7 @@ uint32_t vertrix_port_bitmap_load_convert_4741a0(PORT_SIGNATURE)
     uint32_t pad;
     uint32_t picture;
     uint32_t depth;
-#define CALL(target, a, d)                                                                         \
-    convert_call(&port, &eax, &edx, target, a, d, ebx, ecx, esi, stream, ebp, NULL, 0)
+#define CALL(target, a, d) convert_call(&port, &eax, &edx, target, a, d, ebx, ecx, esi, stream, ebp, NULL, 0)
     port_open_stack(&port, stack, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, 0, entry->ebp);
     port_set32(&port, ebp, -4u, entry->ebx);
@@ -64,9 +60,7 @@ uint32_t vertrix_port_bitmap_load_convert_4741a0(PORT_SIGNATURE)
     ecx = 0xff;
     ebx = 0xff00;
     port_set32(&port, ebp, -0x70u, esi);
-    if (convert_call(&port, &eax, &edx, 0x481bc0, source, 0xff0000, ebx, ecx, esi, stream, ebp,
-                     &mask, 1) == 0)
-    {
+    if (convert_call(&port, &eax, &edx, 0x481bc0, source, 0xff0000, ebx, ecx, esi, stream, ebp, &mask, 1) == 0) {
         goto fail;
     }
     ecx = 0xe;
@@ -79,15 +73,13 @@ uint32_t vertrix_port_bitmap_load_convert_4741a0(PORT_SIGNATURE)
     ebx = 1;
     CALL(0x48a930, stream, ebp - 0xd4);
     if (port_u32(&port, ebp, -0xd4u) != 0x28 || port_u16(&port, ebp, -0xc8u) != 1 ||
-        port_u16(&port, ebp, -0xc6u) != 0x18 || port_u32(&port, ebp, -0xc4u) != 0)
-    {
+        port_u16(&port, ebp, -0xc6u) != 0x18 || port_u32(&port, ebp, -0xc4u) != 0) {
         goto fail;
     }
     width = port_u32(&port, ebp, -0xd0u);
     port_set32(&port, ebp, -0x2cu, width);
     height = port_u32(&port, ebp, -0xccu);
-    if ((int32_t)height < 0)
-    {
+    if ((int32_t)height < 0) {
         height = 0u - height;
     }
     port_set32(&port, ebp, -0x58u, height);
@@ -102,8 +94,7 @@ uint32_t vertrix_port_bitmap_load_convert_4741a0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x50u, esi);
     pad = 4 - ((width * 3) & 3);
     port_set32(&port, ebp, -0x48u, pad);
-    if (pad == 4)
-    {
+    if (pad == 4) {
         ebx = 0;
         pad = 0;
         port_set32(&port, ebp, -0x48u, 0);
@@ -111,16 +102,12 @@ uint32_t vertrix_port_bitmap_load_convert_4741a0(PORT_SIGNATURE)
     port_set8(&port, ebp, -0x24u, pad);
     port_set32(&port, ebp, -0x3cu, 0);
     CALL(0x48aaf0, stream, port_u32(&port, ebp, -0x30u));
-    if (height != 0)
-    {
-        do
-        {
+    if (height != 0) {
+        do {
             port_set32(&port, ebp, -0x40u, ebp - 0x43);
             port_set32(&port, ebp, -0x48u, 0);
-            if (port_u32(&port, ebp, -0x2cu) != 0)
-            {
-                do
-                {
+            if (port_u32(&port, ebp, -0x2cu) != 0) {
+                do {
                     ecx = 1;
                     ebx = 1;
                     CALL(0x48a930, stream, ebp - 0x18);
@@ -135,30 +122,23 @@ uint32_t vertrix_port_bitmap_load_convert_4741a0(PORT_SIGNATURE)
                     depth = port_u8(&port, ebp, -0x14u);
                     edx = (edx & 0xffffff00u) | depth;
                     port_set32(&port, ebp, -0x44u, eax);
-                    if (depth == 1)
-                    {
+                    if (depth == 1) {
                         edx = port_u32(&port, ebp, -0x4cu);
                         ecx = edx + 1;
                         port_set8(&port, edx, 0, eax);
                         port_set32(&port, ebp, -0x4cu, ecx);
-                    }
-                    else if (depth == 2)
-                    {
+                    } else if (depth == 2) {
                         edx = port_u32(&port, ebp, -0x54u) + 2;
                         port_set16(&port, edx, -2u, eax);
                         port_set32(&port, ebp, -0x54u, edx);
-                    }
-                    else if (depth == 3)
-                    {
+                    } else if (depth == 3) {
                         port_set8(&port, esi, 0, (eax & 0xff0000) >> 16);
                         eax = port_u16(&port, ebp, -0x44u) >> 8;
                         port_set8(&port, esi, 1, eax);
                         eax = (eax & 0xffffff00u) | port_u8(&port, ebp, -0x44u);
                         port_set8(&port, esi, 2, eax);
                         esi += 3;
-                    }
-                    else if (depth == 4)
-                    {
+                    } else if (depth == 4) {
                         edx = port_u32(&port, ebp, -0x50u);
                         port_set32(&port, edx, 0, eax);
                         eax = edx + 4;

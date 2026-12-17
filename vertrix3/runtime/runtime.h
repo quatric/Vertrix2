@@ -11,8 +11,7 @@
 
 #include "cpu.h"
 
-enum
-{
+enum {
     /* Guest address space. */
     V3_SYSTEM_BASE = 0x00010000u, /* thread blocks, the process block, strings the host hands out */
     V3_SYSTEM_SIZE = 0x000f0000u,
@@ -65,26 +64,23 @@ const char *v3_host_function_name(uint32_t address);
 /* Arguments of a stdcall host function: ARG(0) is the first. */
 #define ARG(i) v3_r32(c->esp + 4u + 4u * (unsigned)(i))
 /* Return `value` from a stdcall host function that takes `count` dword arguments. */
-#define STDCALL_RETURN(count, value)                                                               \
-    do                                                                                             \
-    {                                                                                              \
-        c->eax = (uint32_t)(value);                                                                \
-        c->ret = v3_r32(c->esp);                                                                   \
-        c->esp += 4u + 4u * (unsigned)(count);                                                     \
-        return;                                                                                    \
+#define STDCALL_RETURN(count, value)                                                                                   \
+    do {                                                                                                               \
+        c->eax = (uint32_t)(value);                                                                                    \
+        c->ret = v3_r32(c->esp);                                                                                       \
+        c->esp += 4u + 4u * (unsigned)(count);                                                                         \
+        return;                                                                                                        \
     } while (0)
-#define CDECL_RETURN(value)                                                                        \
-    do                                                                                             \
-    {                                                                                              \
-        c->eax = (uint32_t)(value);                                                                \
-        c->ret = v3_r32(c->esp);                                                                   \
-        c->esp += 4u;                                                                              \
-        return;                                                                                    \
+#define CDECL_RETURN(value)                                                                                            \
+    do {                                                                                                               \
+        c->eax = (uint32_t)(value);                                                                                    \
+        c->ret = v3_r32(c->esp);                                                                                       \
+        c->esp += 4u;                                                                                                  \
+        return;                                                                                                        \
     } while (0)
 
 /* Call guest code from a host function: stdcall or cdecl arguments, eax back. */
-uint32_t v3_call_guest(Cpu *c, uint32_t address, unsigned count, const uint32_t *arguments,
-                       int cdecl);
+uint32_t v3_call_guest(Cpu *c, uint32_t address, unsigned count, const uint32_t *arguments, int cdecl);
 
 /* --- the Windows the game sees ----------------------------------------------------------- */
 
@@ -93,8 +89,7 @@ typedef struct V3Platform V3Platform;
 /* Load the image, bind imports and run the original's entry point on the calling thread; returns
  * the exit code when the game calls ExitProcess. `options` follow the executable's quoted path on
  * the command line (NULL for none). */
-int v3_run(const uint8_t *image, uint32_t image_size, const char *options,
-           const V3Platform *platform);
+int v3_run(const uint8_t *image, uint32_t image_size, const char *options, const V3Platform *platform);
 /* Bind an import by DLL and name to its host implementation (vertrix3/win32). */
 V3Code v3_import(const char *dll, const char *name);
 
@@ -102,14 +97,12 @@ uint32_t v3_kernel_thread_block(void);
 
 /* --- the driver -------------------------------------------------------------------------- */
 
-typedef struct
-{
+typedef struct {
     uint32_t width, height;
     const uint32_t *pixels; /* 0xAARRGGBB, `width` per row */
 } V3Frame;
 
-struct V3Platform
-{
+struct V3Platform {
     /* Files the game opens by name (".\VERTRIX3.VF", ".\Settings\Vertrix3.cfg"): a host path. */
     const char *directory;
     /* A finished frame (Present). */
@@ -145,12 +138,8 @@ extern V3_THREAD_LOCAL const char *v3_host_current;
 #ifdef V3_WATCHDOG
 /* Debug builds: the last host calls of any thread (name and guest return address), for a
  * watchdog that reports what the game does when its frames stop. */
-enum
-{
-    V3_WATCH_RING = 16
-};
-typedef struct
-{
+enum { V3_WATCH_RING = 16 };
+typedef struct {
     const char *name;
     uint32_t caller;
 } V3WatchCall;

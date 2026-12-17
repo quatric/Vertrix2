@@ -15,11 +15,9 @@ uint32_t vertrix_port_rtl_sign_compare_4d8082(PORT_SIGNATURE)
     LiftFlags flags = vertrix_lift_fl;
     flags.cf = 0;
     flags.of = 0;
-    if (((a ^ edx) & 0x80000000u) == 0)
-    {
+    if (((a ^ edx) & 0x80000000u) == 0) {
         const uint32_t difference = a - edx;
-        if (difference == 0)
-        {
+        if (difference == 0) {
             flags.zf = 1;
             flags.sf = 0;
             flags.pf = 1;

@@ -2,20 +2,14 @@
 #include "block_factory.h"
 #include "ui_display_layout.h"
 
-enum
-{
-    PLACE_BANK = 0x5449fc,
-    PLACE_MODE = 0x8e,
-    PLACE_FLAG = 0x8f
-};
+enum { PLACE_BANK = 0x5449fc, PLACE_MODE = 0x8e, PLACE_FLAG = 0x8f };
 
-int vertrix_ui_actor_storage_construct(void *storage, size_t size, size_t pair, unsigned side,
-                                       int16_t offset_x, int16_t offset_y, uint32_t descriptor)
+int vertrix_ui_actor_storage_construct(void *storage, size_t size, size_t pair, unsigned side, int16_t offset_x,
+                                       int16_t offset_y, uint32_t descriptor)
 {
     int16_t x, y;
     if (!storage || size < VERTRIX_ACTOR_BASE_SIZE ||
-        !vertrix_ui_display_position(pair, side, offset_x, offset_y, &x, &y))
-    {
+        !vertrix_ui_display_position(pair, side, offset_x, offset_y, &x, &y)) {
         return 0;
     }
     vertrix_actor_storage_construct(storage, size);

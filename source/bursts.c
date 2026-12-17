@@ -2,9 +2,8 @@
 
 /* The board's bursts of pieces. */
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -20,10 +19,7 @@ static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t e
  * last. The last add's result. */
 uint32_t vertrix_port_match_burst_4302a0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t board = entry->eax;
@@ -47,9 +43,7 @@ uint32_t vertrix_port_match_burst_4302a0(PORT_SIGNATURE)
     port_set32(&port, ebp, -8u, entry->esi);
     port_set32(&port, ebp, -0xcu, entry->edi);
     port_set32(&port, ebp, -0x1cu, board);
-    angle = port_call_with(&port, 0x4826c0, 0x598d30, 0x168, down, across, entry->esi, entry->edi,
-                           ebp) &
-            0xffff;
+    angle = port_call_with(&port, 0x4826c0, 0x598d30, 0x168, down, across, entry->esi, entry->edi, ebp) & 0xffff;
     speed = port_call_with(&port, 0x4826c0, 0x598d30, 2, down, across, entry->esi, angle, ebp) + 3;
     port_set32(&port, ebp, -0x18u, speed);
     port_set32(&port, ebp, -0x20u, 0);
@@ -60,13 +54,10 @@ uint32_t vertrix_port_match_burst_4302a0(PORT_SIGNATURE)
     ebx = down;
     ecx = across;
     esi = entry->esi;
-    for (count = 0; count < 8; ++count)
-    {
+    for (count = 0; count < 8; ++count) {
         piece = port_call_with(&port, 0x4ca000, 0x15c, edx, ebx, ecx, esi, angle, ebp);
-        if (piece != 0)
-        {
-            piece =
-                port_call_with(&port, 0x4abd70, piece, vertrix_lift_edx, ebx, ecx, esi, angle, ebp);
+        if (piece != 0) {
+            piece = port_call_with(&port, 0x4abd70, piece, vertrix_lift_edx, ebx, ecx, esi, angle, ebp);
         }
         call_frame(&port, 0x4adf20, piece, 0, 0, 0, piece, angle, ebp, zeros, 5);
         port_set16(&port, piece, 0xe, port_u16(&port, board, 0xe) + across + 0xc);
@@ -75,8 +66,7 @@ uint32_t vertrix_port_match_burst_4302a0(PORT_SIGNATURE)
         port_call_with(&port, 0x4ac7b0, piece, 1, down, 0, piece, angle, ebp);
         port_call_with(&port, 0x4ac840, piece, 2, down, 0, piece, angle, ebp);
         port_call_with(&port, 0x4ac8d0, piece, 0x54651c, down, 0, piece, angle, ebp);
-        frame =
-            port_call_with(&port, 0x4826c0, 0x598d30, 0x20, down, 0, piece, angle, ebp) & 0xffff;
+        frame = port_call_with(&port, 0x4826c0, 0x598d30, 0x20, down, 0, piece, angle, ebp) & 0xffff;
         port_call_with(&port, 0x4ac710, piece, frame, down, 0x168, piece, angle, ebp);
         port_set8(&port, piece, 0x94, 1);
         port_call_with(&port, 0x4ac8a0, piece, angle & 0xffff, down, 0x168, piece, angle, ebp);
@@ -114,10 +104,7 @@ uint32_t vertrix_port_match_burst_4302a0(PORT_SIGNATURE)
  * and added to the list +0xcec (0x4b5e70). 0, edx the angle past the last. */
 uint32_t vertrix_port_board_rings_430440(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x40
-    };
+    enum { BELOW = 0x40 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t board = entry->eax;
@@ -152,8 +139,7 @@ uint32_t vertrix_port_board_rings_430440(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x14u, down);
     port_set32(&port, ebp, -0x24u, reach);
     edx = 0;
-    for (ring = 0; ring < 3; ++ring)
-    {
+    for (ring = 0; ring < 3; ++ring) {
         angle = port_call_with(&port, 0x4826c0, 0x598d30, 0x168, ebx, ecx, esi, edi, ebp) & 0xffff;
         edx = vertrix_lift_edx;
         port_set32(&port, ebp, -0x38u, angle);
@@ -161,36 +147,26 @@ uint32_t vertrix_port_board_rings_430440(PORT_SIGNATURE)
         port_set32(&port, ebp, -0x30u, 0);
         port_set32(&port, ebp, -0x1cu, span);
         edi = 0;
-        for (count = 0; count < 0x12; ++count)
-        {
+        for (count = 0; count < 0x12; ++count) {
             piece = port_call_with(&port, 0x4ca000, 0x15c, edx, ebx, ecx, esi, edi, ebp);
-            if (piece != 0)
-            {
-                piece = port_call_with(&port, 0x4abd70, piece, vertrix_lift_edx, ebx, ecx, esi, edi,
-                                       ebp);
+            if (piece != 0) {
+                piece = port_call_with(&port, 0x4abd70, piece, vertrix_lift_edx, ebx, ecx, esi, edi, ebp);
             }
             call_frame(&port, 0x4adf20, piece, 0, 0, 0, esi, piece, ebp, zeros, 5);
             port_set16(&port, piece, 0xe, port_u16(&port, board, 0xe) + across + 0xc);
             port_set16(&port, piece, 0x16, port_u16(&port, board, 0x16) + down + 0xc);
             port_call_with(&port, 0x4ac470, piece, 4, down, 0, esi, piece, ebp);
             port_call_with(&port, 0x4ac7b0, piece, 1, down, 0, esi, piece, ebp);
-            if (odd == 1)
-            {
-                frame =
-                    port_call_with(&port, 0x4826c0, 0x598d30, 0x20, down, 0, piece, piece, ebp) &
-                    0xffff;
-                port_call_with(&port, 0x4ac8d0, piece, 0x54651c, down, frame + 1, piece, piece,
-                               ebp);
+            if (odd == 1) {
+                frame = port_call_with(&port, 0x4826c0, 0x598d30, 0x20, down, 0, piece, piece, ebp) & 0xffff;
+                port_call_with(&port, 0x4ac8d0, piece, 0x54651c, down, frame + 1, piece, piece, ebp);
                 port_call_with(&port, 0x4ac710, piece, frame, down, frame + 1, piece, piece, ebp);
-            }
-            else
-            {
+            } else {
                 port_call_with(&port, 0x4ac8d0, piece, 0x546500, down, 0, piece, piece, ebp);
                 port_call_with(&port, 0x4ac710, piece, 0, down, 0, piece, piece, ebp);
             }
             port_set8(&port, piece, 0x94, 1);
-            port_call_with(&port, 0x4ac8a0, piece, port_u16(&port, ebp, -0x38u), down, 0x168, piece,
-                           piece, ebp);
+            port_call_with(&port, 0x4ac8a0, piece, port_u16(&port, ebp, -0x38u), down, 0x168, piece, piece, ebp);
             rest = (int32_t)vertrix_lift_edx % 0x168;
             port_set8(&port, piece, 0x95, 4);
             port_set16(&port, piece, 0x48, 0);
@@ -240,10 +216,7 @@ uint32_t vertrix_port_board_rings_430440(PORT_SIGNATURE)
  * 0x24 past the last. The last add's result. */
 uint32_t vertrix_port_board_burst_430660(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x28
-    };
+    enum { BELOW = 0x28 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t board = entry->eax;
@@ -267,13 +240,9 @@ uint32_t vertrix_port_board_burst_430660(PORT_SIGNATURE)
     port_set32(&port, ebp, -8u, entry->esi);
     port_set32(&port, ebp, -0xcu, entry->edi);
     port_set32(&port, ebp, -0x24u, board);
-    angle = port_call_with(&port, 0x4826c0, 0x598d30, 0x168, entry->ebx, entry->edx, entry->esi,
-                           entry->edi, ebp) &
-            0xffff;
-    speed = (port_call_with(&port, 0x4826c0, 0x598d30, 9, entry->ebx, entry->edx, entry->esi, angle,
-                            ebp) &
-             0xffff) +
-            2;
+    angle =
+        port_call_with(&port, 0x4826c0, 0x598d30, 0x168, entry->ebx, entry->edx, entry->esi, entry->edi, ebp) & 0xffff;
+    speed = (port_call_with(&port, 0x4826c0, 0x598d30, 9, entry->ebx, entry->edx, entry->esi, angle, ebp) & 0xffff) + 2;
     port_set32(&port, ebp, -0x18u, speed);
     port_set32(&port, ebp, -0x20u, 0);
     port_set32(&port, ebp, -0x1cu, list);
@@ -283,21 +252,17 @@ uint32_t vertrix_port_board_burst_430660(PORT_SIGNATURE)
     ebx = down;
     ecx = across;
     esi = entry->esi;
-    for (count = 0; count < 0xa; ++count)
-    {
+    for (count = 0; count < 0xa; ++count) {
         piece = port_call_with(&port, 0x4ca000, 0x15c, edx, ebx, ecx, esi, angle, ebp);
-        if (piece != 0)
-        {
-            piece =
-                port_call_with(&port, 0x4abd70, piece, vertrix_lift_edx, ebx, ecx, esi, angle, ebp);
+        if (piece != 0) {
+            piece = port_call_with(&port, 0x4abd70, piece, vertrix_lift_edx, ebx, ecx, esi, angle, ebp);
         }
         call_frame(&port, 0x4adf20, piece, 0, 0, 0, piece, angle, ebp, zeros, 5);
         port_set16(&port, piece, 0xe, port_u16(&port, board, 0xe) + across + 0xc);
         port_set16(&port, piece, 0x16, port_u16(&port, board, 0x16) + down + 0xc);
         port_call_with(&port, 0x4ac470, piece, 4, down, 0, piece, angle, ebp);
         port_call_with(&port, 0x4ac7b0, piece, 1, down, 0, piece, angle, ebp);
-        frame =
-            port_call_with(&port, 0x4826c0, 0x598d30, 0x20, down, 0, piece, angle, ebp) & 0xffff;
+        frame = port_call_with(&port, 0x4826c0, 0x598d30, 0x20, down, 0, piece, angle, ebp) & 0xffff;
         port_call_with(&port, 0x4ac8d0, piece, 0x54651c, down, frame, piece, angle, ebp);
         port_call_with(&port, 0x4ac710, piece, frame, down, frame, piece, angle, ebp);
         port_set8(&port, piece, 0x94, 1);

@@ -10,9 +10,8 @@ static void guard_record(Port *port, uint32_t record, uint32_t guard)
     port_set32(port, record, 0xc, 0);
 }
 
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -24,8 +23,8 @@ static uint32_t sign16(uint32_t value)
 
 /* The text `format` of the value at `value` printed (0x4cdfb0) to the temporary at `text`, made
  * by 0x4ca070, and loaded as a script (0x416a80). */
-static void homing_print(Port *port, uint32_t text, uint32_t format, uint32_t value, uint32_t edx,
-                         uint32_t ebx, uint32_t esi, uint32_t edi, uint32_t ebp)
+static void homing_print(Port *port, uint32_t text, uint32_t format, uint32_t value, uint32_t edx, uint32_t ebx,
+                         uint32_t esi, uint32_t edi, uint32_t ebp)
 {
     uint32_t args[3];
     args[0] = text;
@@ -44,10 +43,7 @@ static void homing_print(Port *port, uint32_t text, uint32_t format, uint32_t va
  * notifies 0x5bb254 (0x48c310 of 0x44c1a0) and takes its state. The guard record's chain. */
 uint32_t vertrix_port_actor_homing_44bf70(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x3c
-    };
+    enum { BELOW = 0x3c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t actor = entry->eax;
@@ -66,90 +62,66 @@ uint32_t vertrix_port_actor_homing_44bf70(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x14u, entry->edi);
     guard_record(&port, ebp - 0x38, 0x51534c);
     port_call_with(&port, 0x4ac500, actor, 0x4ec1ec, ebx, actor, 0, entry->edi, ebp);
-    if (port_call_with(&port, 0x4ac520, actor, vertrix_lift_edx, ebx, actor, actor, entry->edi,
-                       ebp) != 1)
-    {
+    if (port_call_with(&port, 0x4ac520, actor, vertrix_lift_edx, ebx, actor, actor, entry->edi, ebp) != 1) {
         return port_return(&port, port_u32(&port, ebp, -0x38u), entry->edx);
     }
     port_set32(&port, ebp, -0x1cu, 1);
-    stride = port_call_with(&port, 0x4ac540, actor, vertrix_lift_edx, ebx, actor, actor, entry->edi,
-                            ebp);
+    stride = port_call_with(&port, 0x4ac540, actor, vertrix_lift_edx, ebx, actor, actor, entry->edi, ebp);
     edi = stride;
     port_call_with(&port, 0x4ac5b0, actor, stride, ebx, actor, actor, edi, ebp);
     port_set16(&port, actor, 0x4a, 0);
     ebx = (ebx & 0xffff0000u) | port_u16(&port, actor, 0x4a);
     port_set16(&port, actor, 0x4c, 5);
-    if (port_u16(&port, actor, 0x48) != (ebx & 0xffff))
-    {
+    if (port_u16(&port, actor, 0x48) != (ebx & 0xffff)) {
         port_call_with(&port, 0x4adfe0, actor, vertrix_lift_edx, ebx, actor, actor, edi, ebp);
         port_call_with(&port, 0x4ad530, actor, vertrix_lift_edx, ebx, actor, actor, edi, ebp);
     }
     port_set8(&port, actor, 0x4f, 0);
     port_set16(&port, actor, 0x50, 5);
-    if (port_u8(&port, actor, 0x4e) != port_u8(&port, actor, 0x4f))
-    {
+    if (port_u8(&port, actor, 0x4e) != port_u8(&port, actor, 0x4f)) {
         port_call_with(&port, 0x4adfe0, actor, vertrix_lift_edx, ebx, actor, actor, edi, ebp);
     }
-    port_set32(&port, ebp, -0x18u,
-               port_call_with(&port, 0x4ad580, actor, stride, ebx, actor, actor, edi, ebp));
-    path = sign16(
-        port_call_with(&port, 0x4b6590, actor, vertrix_lift_edx, ebx, actor, actor, edi, ebp));
+    port_set32(&port, ebp, -0x18u, port_call_with(&port, 0x4ad580, actor, stride, ebx, actor, actor, edi, ebp));
+    path = sign16(port_call_with(&port, 0x4b6590, actor, vertrix_lift_edx, ebx, actor, actor, edi, ebp));
     path = sign16(port_call_with(&port, 0x4b65a0, actor, path, ebx, actor, actor, edi, ebp));
-    if (path != vertrix_lift_edx)
-    {
+    if (path != vertrix_lift_edx) {
         port_call_with(&port, 0x4adfe0, actor, vertrix_lift_edx, ebx, actor, actor, edi, ebp);
-        ebx = sign16(
-            port_call_with(&port, 0x4b65a0, actor, vertrix_lift_edx, ebx, actor, actor, edi, ebp));
+        ebx = sign16(port_call_with(&port, 0x4b65a0, actor, vertrix_lift_edx, ebx, actor, actor, edi, ebp));
         ecx = vertrix_lift_edx;
-        port_call_with(
-            &port, 0x4b6540, actor,
-            sign16(call_frame(&port, 0x4ac980, actor, stride, ebx, ecx, actor, edi, ebp, five, 1)),
-            ebx, ecx, actor, edi, ebp);
+        port_call_with(&port, 0x4b6540, actor,
+                       sign16(call_frame(&port, 0x4ac980, actor, stride, ebx, ecx, actor, edi, ebp, five, 1)), ebx, ecx,
+                       actor, edi, ebp);
     }
-    if (port_call_with(&port, 0x4b6560, actor, vertrix_lift_edx, ebx, ecx, actor, edi, ebp) == 1)
-    {
+    if (port_call_with(&port, 0x4b6560, actor, vertrix_lift_edx, ebx, ecx, actor, edi, ebp) == 1) {
         port_set32(&port, ebp, -0x1cu, 0);
     }
-    if (port_u32(&port, ebp, -0x18u) != 0 || port_u32(&port, ebp, -0x1cu) != 0)
-    {
+    if (port_u32(&port, ebp, -0x18u) != 0 || port_u32(&port, ebp, -0x1cu) != 0) {
         return port_return(&port, port_u32(&port, ebp, -0x38u), entry->edx);
     }
     ecx = 0;
     ebx = port_u32(&port, 0, 0x4f7bb8);
-    if (ebx == port_u32(&port, actor, 0x14c))
-    {
+    if (ebx == port_u32(&port, actor, 0x14c)) {
         edi = port_u32(&port, 0, 0x532a84);
-        if (edi == 1 &&
-            port_call_with(&port, 0x418130, 0, vertrix_lift_edx, ebx, 0, actor, edi, ebp) == edi)
-        {
+        if (edi == 1 && port_call_with(&port, 0x418130, 0, vertrix_lift_edx, ebx, 0, actor, edi, ebp) == edi) {
             edx = port_u32(&port, 0, 0x532a7c);
-            if (edx == 1)
-            {
+            if (edx == 1) {
                 port_call_with(&port, 0x4ca070, ebp - 0x24, edx, ebx, 0, actor, 1, ebp);
                 port_set32(&port, ebp, -0x2cu, 1);
-                homing_print(&port, ebp - 0x24, 0x50e1ef, 0x532c20, vertrix_lift_edx ^ 1, ebx,
-                             actor, 1, ebp);
+                homing_print(&port, ebp - 0x24, 0x50e1ef, 0x532c20, vertrix_lift_edx ^ 1, ebx, actor, 1, ebp);
                 ebx = 0;
-                port_call_with(&port, 0x416a80, port_u32(&port, ebp, -0x24u), vertrix_lift_edx, ebx,
-                               0, actor, 1, ebp);
+                port_call_with(&port, 0x416a80, port_u32(&port, ebp, -0x24u), vertrix_lift_edx, ebx, 0, actor, 1, ebp);
                 port_set32(&port, ebp, -0x2cu, 0);
-                port_call_with(&port, 0x4ca210, ebp - 0x24, vertrix_lift_edx, ebx, 0, actor, 1,
-                               ebp);
+                port_call_with(&port, 0x4ca210, ebp - 0x24, vertrix_lift_edx, ebx, 0, actor, 1, ebp);
                 port_set32(&port, ebp, -0x2cu, 0);
-            }
-            else if (port_u32(&port, 0, 0x532a80) == 1)
-            {
+            } else if (port_u32(&port, 0, 0x532a80) == 1) {
                 port_call_with(&port, 0x4ca070, ebp - 0x20, edx, ebx, 0, actor, 1, ebp);
                 ebx = 3;
                 edi = 0;
                 port_set32(&port, ebp, -0x2cu, 3);
-                homing_print(&port, ebp - 0x20, 0x50e206, 0x532c1c, vertrix_lift_edx, ebx, actor,
-                             edi, ebp);
-                port_call_with(&port, 0x416a80, port_u32(&port, ebp, -0x20u), 0, ebx, 0, actor, edi,
-                               ebp);
+                homing_print(&port, ebp - 0x20, 0x50e206, 0x532c1c, vertrix_lift_edx, ebx, actor, edi, ebp);
+                port_call_with(&port, 0x416a80, port_u32(&port, ebp, -0x20u), 0, ebx, 0, actor, edi, ebp);
                 port_set32(&port, ebp, -0x2cu, 0);
-                port_call_with(&port, 0x4ca210, ebp - 0x20, vertrix_lift_edx, ebx, 0, actor, edi,
-                               ebp);
+                port_call_with(&port, 0x4ca210, ebp - 0x20, vertrix_lift_edx, ebx, 0, actor, edi, ebp);
                 port_set32(&port, ebp, -0x2cu, 0);
             }
             port_call_with(&port, 0x48c310, 0x5bb254, 0x44c1a0, ebx, 0, actor, edi, ebp);

@@ -7,9 +7,7 @@
  * retains earlier completed updates, matching the scene update convention.
  * Interaction targets, child chains and unsupported handlers remain unrecovered.
  * The lookup list represents original54671c and can differ from scene roots. */
-int vertrix_ui_player_preview_update(void *parent, size_t parent_size,
-                                     const VertrixObjectList *linked_list,
+int vertrix_ui_player_preview_update(void *parent, size_t parent_size, const VertrixObjectList *linked_list,
                                      VertrixActorStorageMutableResolve resolve, void *context,
-                                     const VertrixUiSceneFrameOptions *options,
-                                     VertrixRandom *random);
+                                     const VertrixUiSceneFrameOptions *options, VertrixRandom *random);
 #endif

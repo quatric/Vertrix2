@@ -12,10 +12,7 @@
  * buffer resized (0x4ec0e0; 8 on failure). eax 0 or 8. */
 uint32_t vertrix_port_event_pack_40f1a0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x20
-    };
+    enum { BELOW = 0x20 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t rows = entry->eax;
@@ -38,16 +35,14 @@ uint32_t vertrix_port_event_pack_40f1a0(PORT_SIGNATURE)
     eax = port_call_with(&port, 0x4e7c90, port_u16(&port, pack, 6), pack, ebx, ecx, esi, pack, ebp);
     port_set32(&port, vertrix_lift_edx, 8, eax);
     eax = port_u32(&port, pack, 8);
-    if (eax == 0)
-    {
+    if (eax == 0) {
         return port_return(&port, 8, vertrix_lift_edx);
     }
     ebx = eax + (rows << 6);
     ecx = eax;
     eax = port_call_with(&port, 0x40c220, ebx, esi, ebx, ecx, esi, pack, ebp);
     edx = vertrix_lift_edx;
-    while (esi != 0 && !port.env.failed)
-    {
+    while (esi != 0 && !port.env.failed) {
         uint32_t effect;
         edx = port_u8(&port, ebx, 1);
         eax = ((port_u8(&port, ebx, 0) & 0xf) << 8) + edx;
@@ -62,62 +57,47 @@ uint32_t vertrix_port_event_pack_40f1a0(PORT_SIGNATURE)
         ebx += 4;
         esi -= 4;
         effect = port_u32(&port, ebp, -0x1cu);
-        if (edx == 0x100 || edx == 0x200 || edx == 0xa00 || edx == 0xe10 || edx == 0xe20 ||
-            edx == 0xea0 || edx == 0xeb0)
-        {
+        if (edx == 0x100 || edx == 0x200 || edx == 0xa00 || edx == 0xe10 || edx == 0xe20 || edx == 0xea0 ||
+            edx == 0xeb0) {
             eax = 0;
             port_set32(&port, ebp, -0x1cu, 0);
-        }
-        else if (effect == 8)
-        {
-            if (eax > 0x80)
-            {
+        } else if (effect == 8) {
+            if (eax > 0x80) {
                 eax = 0x80;
-            }
-            else if (eax < 0x80)
-            {
+            } else if (eax < 0x80) {
                 eax += eax;
-            }
-            else
-            {
+            } else {
                 eax = 0xff;
             }
         }
         edx = port_u32(&port, ebp, -0x18u) != 0 ? 0x81 : 0x80;
-        if (port_u32(&port, ebp, -0x14u) != 0)
-        {
+        if (port_u32(&port, ebp, -0x14u) != 0) {
             edx |= 2;
         }
-        if (port_u32(&port, ebp, -0x1cu) != 0)
-        {
+        if (port_u32(&port, ebp, -0x1cu) != 0) {
             edx |= 8;
         }
-        if (eax != 0)
-        {
+        if (eax != 0) {
             edx |= 0x10;
         }
         port_set8(&port, ecx, 0, edx);
         ecx++;
-        if (port_u32(&port, ebp, -0x18u) != 0)
-        {
+        if (port_u32(&port, ebp, -0x18u) != 0) {
             edx = (edx & 0xffffff00u) | port_u8(&port, ebp, -0x18u);
             port_set8(&port, ecx, 0, edx);
             ecx++;
         }
-        if (port_u32(&port, ebp, -0x14u) != 0)
-        {
+        if (port_u32(&port, ebp, -0x14u) != 0) {
             edx = (edx & 0xffffff00u) | port_u8(&port, ebp, -0x14u);
             port_set8(&port, ecx, 0, edx);
             ecx++;
         }
-        if (port_u32(&port, ebp, -0x1cu) != 0)
-        {
+        if (port_u32(&port, ebp, -0x1cu) != 0) {
             edx = (edx & 0xffffff00u) | port_u8(&port, ebp, -0x1cu);
             port_set8(&port, ecx, 0, edx);
             ecx++;
         }
-        if (eax != 0)
-        {
+        if (eax != 0) {
             port_set8(&port, ecx, 0, eax);
             ecx++;
         }
@@ -125,8 +105,7 @@ uint32_t vertrix_port_event_pack_40f1a0(PORT_SIGNATURE)
     eax = (eax & 0xffff0000u) | port_u16(&port, pack, 8);
     ecx -= eax;
     port_set16(&port, pack, 6, ecx);
-    eax = port_call_with(&port, 0x4ec0e0, port_u32(&port, pack, 8), ecx & 0xffff, ebx, ecx, esi,
-                         pack, ebp);
+    eax = port_call_with(&port, 0x4ec0e0, port_u32(&port, pack, 8), ecx & 0xffff, ebx, ecx, esi, pack, ebp);
     port_set32(&port, pack, 8, eax);
     return port_return(&port, eax == 0 ? 8 : 0, vertrix_lift_edx);
 }
@@ -134,8 +113,7 @@ uint32_t vertrix_port_event_pack_40f1a0(PORT_SIGNATURE)
 /* The marks of a blast of the kind on the 5 by 13 byte board: a 5 by 13 table of ints at ebp -
  * 0x144 cleared (0x432840 with 0x68); for each cell holding 6 the kinds 1, 3 and 4 mark its
  * column, 2, 3 and 4 its row, and 4 the rows either side. */
-static void blast_marks(Port *port, const LiftEntry *entry, uint32_t board, uint32_t edx,
-                        uint32_t ebx, uint32_t kind)
+static void blast_marks(Port *port, const LiftEntry *entry, uint32_t board, uint32_t edx, uint32_t ebx, uint32_t kind)
 {
     uint32_t ebp = entry->esp - 4;
     uint32_t table = ebp - 0x144;
@@ -143,41 +121,29 @@ static void blast_marks(Port *port, const LiftEntry *entry, uint32_t board, uint
     uint32_t column;
     uint32_t i;
     port_call_with(port, 0x432840, table, edx, ebx, 0x68, entry->esi, entry->edi, ebp);
-    for (row = 0; row < 5 && !port->env.failed; row++)
-    {
-        for (column = 0; column < 13; column++)
-        {
-            if (port_u8(port, board + row * 13 + column, 0) != 6)
-            {
+    for (row = 0; row < 5 && !port->env.failed; row++) {
+        for (column = 0; column < 13; column++) {
+            if (port_u8(port, board + row * 13 + column, 0) != 6) {
                 continue;
             }
-            if (kind == 1 || kind == 3 || kind == 4)
-            {
-                for (i = 0; i < 5; i++)
-                {
+            if (kind == 1 || kind == 3 || kind == 4) {
+                for (i = 0; i < 5; i++) {
                     port_set32(port, table, i * 0x34 + column * 4, 1);
                 }
             }
-            if (kind == 2 || kind == 3 || kind == 4)
-            {
-                for (i = 0; i < 13; i++)
-                {
+            if (kind == 2 || kind == 3 || kind == 4) {
+                for (i = 0; i < 13; i++) {
                     port_set32(port, table, row * 0x34 + i * 4, 1);
                 }
             }
-            if (kind == 4)
-            {
-                if (row > 0)
-                {
-                    for (i = 0; i < 13; i++)
-                    {
+            if (kind == 4) {
+                if (row > 0) {
+                    for (i = 0; i < 13; i++) {
                         port_set32(port, table, (row - 1) * 0x34 + i * 4, 1);
                     }
                 }
-                if (row < 4)
-                {
-                    for (i = 0; i < 13; i++)
-                    {
+                if (row < 4) {
+                    for (i = 0; i < 13; i++) {
                         port_set32(port, table, (row + 1) * 0x34 + i * 4, 1);
                     }
                 }
@@ -190,10 +156,7 @@ static void blast_marks(Port *port, const LiftEntry *entry, uint32_t board, uint
  * into *edx: the marked cells not holding 0xff. eax 0x138, edx the board end. */
 uint32_t vertrix_port_board_blast_count_4344e0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x148
-    };
+    enum { BELOW = 0x148 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -213,13 +176,10 @@ uint32_t vertrix_port_board_blast_count_4344e0(PORT_SIGNATURE)
     port_set8(&port, ebp, -0x10u, entry->ebx);
     port_set32(&port, total, 0, 0);
     blast_marks(&port, entry, board, total, entry->ebx, entry->ebx & 0xff);
-    for (row = 0; row < 5; row++)
-    {
+    for (row = 0; row < 5; row++) {
         edx = board + row * 13;
-        for (eax = row * 0x34; eax != (row + 1) * 0x34; eax += 4)
-        {
-            if (port_u32(&port, table, eax) == 1 && port_u8(&port, edx, 0) != 0xff)
-            {
+        for (eax = row * 0x34; eax != (row + 1) * 0x34; eax += 4) {
+            if (port_u32(&port, table, eax) == 1 && port_u8(&port, edx, 0) != 0xff) {
                 port_set32(&port, total, 0, port_u32(&port, total, 0) + 1);
             }
             edx++;
@@ -234,10 +194,7 @@ uint32_t vertrix_port_board_blast_count_4344e0(PORT_SIGNATURE)
  */
 uint32_t vertrix_port_board_blast_tally_434300(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x148
-    };
+    enum { BELOW = 0x148 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -259,17 +216,13 @@ uint32_t vertrix_port_board_blast_tally_434300(PORT_SIGNATURE)
     port_set32(&port, fives, 0, 0);
     port_set32(&port, total, 0, 0);
     blast_marks(&port, entry, board, fives, total, entry->ecx & 0xff);
-    for (row = 0; row < 5; row++)
-    {
+    for (row = 0; row < 5; row++) {
         edx = row * 0x34;
-        for (eax = 0; eax < 13; eax++)
-        {
+        for (eax = 0; eax < 13; eax++) {
             uint32_t cell = board + row * 13 + eax;
-            if (port_u32(&port, table, edx) == 1 && port_u8(&port, cell, 0) != 0xff)
-            {
+            if (port_u32(&port, table, edx) == 1 && port_u8(&port, cell, 0) != 0xff) {
                 port_set32(&port, total, 0, port_u32(&port, total, 0) + 1);
-                if (port_u8(&port, cell, 0) == 5)
-                {
+                if (port_u8(&port, cell, 0) == 5) {
                     port_set32(&port, fives, 0, port_u32(&port, fives, 0) + 1);
                 }
             }
@@ -289,10 +242,7 @@ uint32_t vertrix_port_board_blast_tally_434300(PORT_SIGNATURE)
  * 0x474e00) and 0x45dca0. eax the last answer, edx kept. */
 uint32_t vertrix_port_game_load_418af0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x118
-    };
+    enum { BELOW = 0x118 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -307,12 +257,9 @@ uint32_t vertrix_port_game_load_418af0(PORT_SIGNATURE)
     port_set32(&port, ebp, -8u, entry->ecx);
     port_set32(&port, ebp, -0xcu, entry->edx);
     port_set32(&port, ebp, -0x10u, entry->esi);
-    if (port_u32(&port, game, 0xd8) == 0)
-    {
+    if (port_u32(&port, game, 0xd8) == 0) {
         CALL(0x415db0, game, entry->edx);
-    }
-    else
-    {
+    } else {
         CALL(0x418270, 0x4c, entry->edx);
     }
     ebx = port_u32(&port, port_u8(&port, 0, 0x513c21) * 4 + 0x5334a0, 0);
@@ -329,36 +276,31 @@ uint32_t vertrix_port_game_load_418af0(PORT_SIGNATURE)
     port_set8(&port, 0, 0x598d4c, vertrix_lift_edx);
     eax = CALL(0x418270, 1, vertrix_lift_edx);
     eax = CALL(0x4b7da0, eax, vertrix_lift_edx);
-    if (eax == 0)
-    {
+    if (eax == 0) {
         eax = CALL(0x4b7cd0, eax, vertrix_lift_edx);
         CALL(0x4b7c00, eax, vertrix_lift_edx);
     }
     ecx = 0;
     ebx = 0;
     eax = CALL(0x476a00, 0x5536c8, game);
-    if (eax == 1)
-    {
+    if (eax == 1) {
         CALL(0x476d20, 0x5536c8, vertrix_lift_edx);
     }
     ecx = 1;
     eax = CALL(0x476a00, 0x553798, game);
-    if (eax == 1)
-    {
+    if (eax == 1) {
         CALL(0x476d20, 0x553798, vertrix_lift_edx);
     }
     CALL(0x418270, 1, vertrix_lift_edx);
     eax = CALL(0x477af0, 0x5588f8, game);
-    if (eax == 0)
-    {
+    if (eax == 0) {
         return port_return(&port, eax, entry->edx);
     }
     CALL(0x477d70, 0x5588f8, vertrix_lift_edx);
     port_set32(&port, 0, 0x55893c, port_u32(&port, 0, 0x532b64));
     CALL(0x418270, 1, game);
     eax = CALL(0x4772f0, 0x55608c, vertrix_lift_edx);
-    if (eax == 0)
-    {
+    if (eax == 0) {
         return port_return(&port, eax, entry->edx);
     }
     CALL(0x418270, 1, vertrix_lift_edx);
@@ -386,10 +328,7 @@ uint32_t vertrix_port_game_load_418af0(PORT_SIGNATURE)
  * smaller of the two, +0x21c and +0x21e 1, +0x226 and +0x228 0. eax the restored chain. */
 uint32_t vertrix_port_backdrop_view_set_441b70(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x13c
-    };
+    enum { BELOW = 0x13c };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -421,8 +360,7 @@ uint32_t vertrix_port_backdrop_view_set_441b70(PORT_SIGNATURE)
     port_set32(&port, view, 0x270, 0);
     port_set32(&port, view, 0x26c, 0);
     port_set32(&port, view, 0x268, edx);
-    if (edx == 0)
-    {
+    if (edx == 0) {
         CALL(0x48a670, ebp - 0x138, edx);
         eax = port_u32(&port, record, 0);
         port.env.chain = eax;
@@ -431,8 +369,7 @@ uint32_t vertrix_port_backdrop_view_set_441b70(PORT_SIGNATURE)
     ebx = view + 0x104;
     eax = CALL(0x489d00, ebx, 0x50e13d);
     edx = vertrix_lift_edx;
-    if (eax == 0)
-    {
+    if (eax == 0) {
         eax = CALL(0x4816f0, ebx, 0);
         port_set32(&port, view, 0x274, eax);
         eax = CALL(0x4816f0, ebx, 0);
@@ -448,16 +385,14 @@ uint32_t vertrix_port_backdrop_view_set_441b70(PORT_SIGNATURE)
     eax -= edx;
     port_set8(&port, view, 0x220, 0);
     port_set8(&port, view, 0x222, 0);
-    if ((int16_t)eax <= 0)
-    {
+    if ((int16_t)eax <= 0) {
         eax = 0;
     }
     port_set16(&port, view, 0x210, eax);
     ebx = (ebx & 0xffff0000u) | port_u16(&port, 0, 0x5b9c90);
     eax = (eax & 0xffff0000u) | port_u16(&port, view, 0x20c);
     eax -= ebx;
-    if ((int16_t)eax <= 0)
-    {
+    if ((int16_t)eax <= 0) {
         eax = 0;
     }
     port_set16(&port, view, 0x214, 0);
@@ -465,15 +400,13 @@ uint32_t vertrix_port_backdrop_view_set_441b70(PORT_SIGNATURE)
     edx = port_u16(&port, 0, 0x5b9c8e);
     eax = (eax & 0xffff0000u) | port_u16(&port, view, 0x208);
     port_set16(&port, view, 0x216, 0);
-    if ((int32_t)(int16_t)eax >= (int32_t)edx)
-    {
+    if ((int32_t)(int16_t)eax >= (int32_t)edx) {
         eax = edx;
     }
     port_set16(&port, view, 0x218, eax);
     ebx = port_u16(&port, 0, 0x5b9c90);
     eax = (eax & 0xffff0000u) | port_u16(&port, view, 0x20c);
-    if ((int32_t)(int16_t)eax >= (int32_t)ebx)
-    {
+    if ((int32_t)(int16_t)eax >= (int32_t)ebx) {
         eax = ebx;
     }
     port_set16(&port, view, 0x21c, 1);

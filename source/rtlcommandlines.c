@@ -1,7 +1,6 @@
 #include "rtlcommandlines.h"
 
-enum
-{
+enum {
     /* The command line past the program name, and the program name. */
     COMMAND_LINE = 0x5096ec,
     PROGRAM_NAME = 0x5096f0,
@@ -37,87 +36,65 @@ static uint32_t split(Port *port, uint32_t text, uint32_t arguments, uint32_t en
 {
     const uint32_t rules = port_u32(port, 0, QUOTE_RULES);
     uint32_t count = 0;
-    for (;;)
-    {
-        while (blank(port_u8(port, text, 0)))
-        {
+    for (;;) {
+        while (blank(port_u8(port, text, 0))) {
             text++;
         }
-        if (port_u8(port, text, 0) == 0 || port->env.failed)
-        {
+        if (port_u8(port, text, 0) == 0 || port->env.failed) {
             break;
         }
         /* 1: in quotes from the start; 2: in quotes opened inside (toggling rules only). */
         uint32_t quoted = 0;
-        if (port_u8(port, text, 0) == '"')
-        {
+        if (port_u8(port, text, 0) == '"') {
             quoted = 1;
             text++;
         }
         const uint32_t start = text;
         uint32_t to = text;
-        for (;;)
-        {
+        for (;;) {
             const uint32_t byte = port_u8(port, text, 0);
-            if (byte == '"')
-            {
-                if (rules == 0)
-                {
+            if (byte == '"') {
+                if (rules == 0) {
                     text++;
                     quoted = quoted == 0 ? 2 : 0;
                     continue;
                 }
-                if (quoted == 1)
-                {
+                if (quoted == 1) {
                     break;
                 }
-            }
-            else if ((blank(byte) && quoted == 0) || byte == 0)
-            {
+            } else if ((blank(byte) && quoted == 0) || byte == 0) {
                 break;
-            }
-            else if (byte == '\\')
-            {
+            } else if (byte == '\\') {
                 const uint32_t next = port_u8(port, text, 1);
-                if (rules == 0)
-                {
-                    if (next == '"')
-                    {
+                if (rules == 0) {
+                    if (next == '"') {
                         const uint32_t before = port_u8(port, text, -1u);
                         text++;
-                        if (before == '\\')
-                        {
+                        if (before == '\\') {
                             continue;
                         }
                     }
-                }
-                else if (quoted == 1 ? next == '"' || next == '\\' : next == '"')
-                {
+                } else if (quoted == 1 ? next == '"' || next == '\\' : next == '"') {
                     text++;
                 }
             }
-            if (arguments != 0)
-            {
+            if (arguments != 0) {
                 port_set8(port, to++, 0, port_u8(port, text, 0));
             }
             text++;
-            if (port->env.failed)
-            {
+            if (port->env.failed) {
                 break;
             }
         }
-        if (arguments != 0)
-        {
+        if (arguments != 0) {
             port_set32(port, arguments, 4 * count, start);
         }
         count++;
         const uint32_t last = port_u8(port, text, 0);
-        if (arguments != 0)
-        {
+        if (arguments != 0) {
             port_set8(port, to, 0, 0);
         }
-        if (last == 0)
-        {
+        if (last == 0) {
             break;
         }
         text++;
@@ -157,15 +134,12 @@ uint32_t vertrix_port_rtl_set_arguments_4e5f00(PORT_SIGNATURE)
     const uint32_t text_size = (length + 4) & ~3u;
     const uint32_t pointers_size = 4 * count;
     port_set32(&port, locals, POINTERS_SIZE, pointers_size);
-    const uint32_t block = port_call(&port, ALLOCATE, (pointers_size + 4 + text_size + 3) & ~3u,
-                                     text_size, locals, length + 1);
+    const uint32_t block =
+        port_call(&port, ALLOCATE, (pointers_size + 4 + text_size + 3) & ~3u, text_size, locals, length + 1);
     uint32_t argc = 0;
-    if (block == 0)
-    {
+    if (block == 0) {
         port_set32(&port, 0, ARGUMENTS, 0);
-    }
-    else
-    {
+    } else {
         const uint32_t pointers = block + text_size;
         port_set32(&port, 0, ARGUMENTS, pointers);
         port_copy(&port, block, line, length + 1);

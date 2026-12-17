@@ -7,12 +7,7 @@
 
 /* The chunk scratch the loader reads the stream into (0x5bd850 up to 0x5bd878) and the total of the
  * sound bytes kept (0x598dac): the services resolve both handles to their storage. */
-enum
-{
-    VERTRIX_WAVE_STATE = 0x5bd850,
-    VERTRIX_WAVE_STATE_SIZE = 0x28,
-    VERTRIX_WAVE_TOTAL = 0x598dac
-};
+enum { VERTRIX_WAVE_STATE = 0x5bd850, VERTRIX_WAVE_STATE_SIZE = 0x28, VERTRIX_WAVE_TOTAL = 0x598dac };
 
 /* Original 0x4b7e80 (eax = stream, edx = pointer for the result; ebx and ecx are the caller's
  * registers): loads an uncompressed PCM wave file. A null result pointer answers 2. The pointer's
@@ -30,8 +25,7 @@ enum
  * the size is added to the total. The chunks running out answers 0xb, success 0. The 0x10 bytes at
  * 0x5bd868 are cleared before the first chunk. *result is the original's eax. Returns zero when
  * memory cannot be accessed. */
-int vertrix_wave_load(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                      uint32_t stream, uint32_t result_pointer, uint32_t ebx, uint32_t ecx,
-                      uint32_t *result);
+int vertrix_wave_load(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t stream,
+                      uint32_t result_pointer, uint32_t ebx, uint32_t ecx, uint32_t *result);
 
 #endif

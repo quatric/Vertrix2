@@ -20,21 +20,14 @@
  * 0x4b5e70 (with the list 0x546758) finish it. 0x4ca210 releases the local. The services resolve
  * the string's header (the string address - 0xc: the length at +4, the characters from +0xc) and
  * the dword at 0x4f9c0a. Returns zero when memory cannot be accessed. */
-enum
-{
-    VERTRIX_LETTER_TEXT = 0x50e61f,
-    VERTRIX_LETTER_SECOND_TEXT = 0x50e626,
-    VERTRIX_LETTER_GLOBAL = 0x4f9c0a
-};
+enum { VERTRIX_LETTER_TEXT = 0x50e61f, VERTRIX_LETTER_SECOND_TEXT = 0x50e626, VERTRIX_LETTER_GLOBAL = 0x4f9c0a };
 
-int vertrix_letter_row(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                       uint32_t frame);
+int vertrix_letter_row(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame);
 
 /* Original 0x46f220: the same row for the text 0x50e626 with the handler 0x45a620, the local
  * string at frame - 0x34, the initialisation register 0x5161e0, the byte at +0x94 one and without
  * the stores to +0x52 and +0x95. */
-int vertrix_letter_row_second(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                              uint32_t frame);
+int vertrix_letter_row_second(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame);
 
 /* Original 0x46eda0 (eax = index; `frame` is the token for ebp): for each of the dword count at
  * 0x540000 + 4 * index rows, 0x4ca310 copies the string at 0x53fe20 + 4 * index + 0xc * row into a
@@ -43,8 +36,8 @@ int vertrix_letter_row_second(const VertrixCalls *calls, const VertrixFactorySer
  * actor per character is made as in vertrix_letter_row, laid out from the centred x, the row y
  * 0x1a4 + 0x32 * row and 0x23 apart, with the last three rows given the handler 0x457e40 and the
  * vertical placement from the second measure. 0x4ca210 releases the local. */
-int vertrix_letter_grid(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                        uint32_t frame, uint32_t index);
+int vertrix_letter_grid(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                        uint32_t index);
 
 /* Original 0x46ea30 (eax = index; `frame` is the token for ebp): like vertrix_letter_grid for a
  * menu of strings kept in a local array of 0x30 strings (frame - 0x128, made by 0x4ccf3b). 0x4826c0
@@ -55,7 +48,7 @@ int vertrix_letter_grid(const VertrixCalls *calls, const VertrixFactoryServices 
  * then built as in the grid (text local frame - 0x3c, width frame - 0x38, second measure frame -
  * 0x34), with the register values the original leaves for 0x4ca000, 0x4ac910 and 0x4ac7d0, and
  * 0x4cda10 finishes the locals. */
-int vertrix_letter_menu(const VertrixCalls *calls, const VertrixFactoryServices *services,
-                        uint32_t frame, uint32_t index);
+int vertrix_letter_menu(const VertrixCalls *calls, const VertrixFactoryServices *services, uint32_t frame,
+                        uint32_t index);
 
 #endif

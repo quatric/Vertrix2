@@ -4,9 +4,8 @@
 
 /* A call handing the callee esi, edi and ebp as given and `count` stack dwords (the nearest to
  * the stack pointer first). */
-static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx,
-                           uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp,
-                           const uint32_t *stack, unsigned count)
+static uint32_t call_frame(Port *port, uint32_t target, uint32_t eax, uint32_t edx, uint32_t ebx, uint32_t ecx,
+                           uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack, unsigned count)
 {
     return port_call_registers(port, target, eax, edx, ebx, ecx, esi, edi, ebp, stack, count);
 }
@@ -27,8 +26,7 @@ uint32_t vertrix_port_list_item_4b6fa0(PORT_SIGNATURE)
     uint32_t list = entry->eax;
     uint32_t result = 0;
     port_open(&port, calls, services, globals, entry);
-    if (entry->edx < port_u32(&port, list, 8))
-    {
+    if (entry->edx < port_u32(&port, list, 8)) {
         result = port_u32(&port, port_u32(&port, list, 4), entry->edx * 4);
     }
     return port_return(&port, result, entry->edx);
@@ -38,10 +36,7 @@ uint32_t vertrix_port_list_item_4b6fa0(PORT_SIGNATURE)
  * method +0x14 (with its index); the count +8. */
 uint32_t vertrix_port_object_list_prune_4b5f50(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t list = entry->eax;
@@ -53,21 +48,16 @@ uint32_t vertrix_port_object_list_prune_4b5f50(PORT_SIGNATURE)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, -0x18u, wanted);
     port_set32(&port, ebp, -0x14u, 0);
-    while (index < port_u32(&port, list, 8))
-    {
+    while (index < port_u32(&port, list, 8)) {
         uint32_t item;
         ebx = port_u32(&port, ebp, -0x14u);
         item = port_u32(&port, port_u32(&port, list, 4) + ebx, 0);
         edi = port_u32(&port, ebp, -0x18u);
-        if (call_frame(&port, 0x4ac900, item, edx, ebx, list, index, edi, ebp, NULL, 0) == edi)
-        {
+        if (call_frame(&port, 0x4ac900, item, edx, ebx, list, index, edi, ebp, NULL, 0) == edi) {
             ebx = 1;
             edi = port_u32(&port, list, 0);
-            call_frame(&port, port_u32(&port, edi, 0x14), list, index, ebx, list, index, edi, ebp,
-                       NULL, 0);
-        }
-        else
-        {
+            call_frame(&port, port_u32(&port, edi, 0x14), list, index, ebx, list, index, edi, ebp, NULL, 0);
+        } else {
             index++;
             port_set32(&port, ebp, -0x14u, ebx + 4);
         }
@@ -81,10 +71,7 @@ uint32_t vertrix_port_object_list_prune_4b5f50(PORT_SIGNATURE)
  * the string. Under the guard record 0x518540. */
 uint32_t vertrix_port_list_text_name_4b73a0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x24
-    };
+    enum { BELOW = 0x24 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t list = entry->eax;
@@ -92,11 +79,9 @@ uint32_t vertrix_port_list_text_name_4b73a0(PORT_SIGNATURE)
     uint32_t item;
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     guard_at(&port, ebp - 0x20, 0x518540);
-    item = call_frame(&port, 0x4b6fa0, list, entry->ebx, entry->ebx, text, list, 0x518540, ebp,
-                      NULL, 0);
+    item = call_frame(&port, 0x4b6fa0, list, entry->ebx, entry->ebx, text, list, 0x518540, ebp, NULL, 0);
     call_frame(&port, 0x4ca280, text, 0x5110c1, item, text, list, 0x518540, ebp, NULL, 0);
-    if (item != 0)
-    {
+    if (item != 0) {
         call_frame(&port, 0x4ca310, text, item + 0x14, item, text, list, 0x518540, ebp, NULL, 0);
     }
     return port_return(&port, text, vertrix_lift_edx);
@@ -107,10 +92,7 @@ uint32_t vertrix_port_list_text_name_4b73a0(PORT_SIGNATURE)
  * sign of the last distance. */
 uint32_t vertrix_port_object_text_nearest_4b4700(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x1c
-    };
+    enum { BELOW = 0x1c };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t object = entry->eax;
@@ -123,23 +105,20 @@ uint32_t vertrix_port_object_text_nearest_4b4700(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x18u, entry->edx);
     text = port_u32(&port, port_u32(&port, object, 0x160), 0x15c);
     port_set32(&port, ebp, -0x10u, 0xffffffffu);
-    while (port_u8(&port, text, (uint32_t)length) != 0)
-    {
+    while (port_u8(&port, text, (uint32_t)length) != 0) {
         length++;
     }
     port_set32(&port, ebp, -0x14u, (uint32_t)length);
-    for (index = -1; index < length; index++)
-    {
+    for (index = -1; index < length; index++) {
         uint32_t owner = port_u32(&port, object, 0x160);
         uint32_t edi = port_u32(&port, owner, 0xc);
         int32_t distance;
-        distance = (int32_t)call_frame(&port, 0x4b46e0, object, (uint32_t)index, best,
-                                       (uint32_t)index, object, edi, ebp, NULL, 0);
+        distance = (int32_t)call_frame(&port, 0x4b46e0, object, (uint32_t)index, best, (uint32_t)index, object, edi,
+                                       ebp, NULL, 0);
         distance = distance - (int32_t)port_u32(&port, ebp, -0x18u) + ((int32_t)edi >> 16);
         edx = distance < 0 ? 0xffffffffu : 0;
         distance = distance < 0 ? -distance : distance;
-        if ((int32_t)distance < (int32_t)best)
-        {
+        if ((int32_t)distance < (int32_t)best) {
             port_set32(&port, ebp, -0x10u, (uint32_t)index);
             best = (uint32_t)distance;
         }
@@ -152,10 +131,7 @@ uint32_t vertrix_port_object_text_nearest_4b4700(PORT_SIGNATURE)
  * 0x4b9c20, 0x4b9cb0, 0x4c0860 and 0x4b9ce0, empty, and the source edx at +0x1c. */
 uint32_t vertrix_port_stream_reader_setup_4b9cf0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t stream = entry->eax;
@@ -165,16 +141,13 @@ uint32_t vertrix_port_stream_reader_setup_4b9cf0(PORT_SIGNATURE)
     uint32_t edx;
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     edx = port_u32(&port, stream, 0x18);
-    if (edx == 0)
-    {
+    if (edx == 0) {
         uint32_t pool = port_u32(&port, stream, 4);
-        record = call_frame(&port, port_u32(&port, pool, 0), stream, 0, 0x28, stream, source, pool,
-                            ebp, NULL, 0);
+        record = call_frame(&port, port_u32(&port, pool, 0), stream, 0, 0x28, stream, source, pool, ebp, NULL, 0);
         port_set32(&port, ebp, -0x14u, record);
         pool = port_u32(&port, stream, 4);
         port_set32(&port, stream, 0x18, record);
-        result = call_frame(&port, port_u32(&port, pool, 0), stream, 0, 0x1000, stream, source,
-                            pool, ebp, NULL, 0);
+        result = call_frame(&port, port_u32(&port, pool, 0), stream, 0, 0x1000, stream, source, pool, ebp, NULL, 0);
         port_set32(&port, port_u32(&port, ebp, -0x14u), 0x20, result);
         edx = vertrix_lift_edx;
     }
@@ -196,10 +169,7 @@ uint32_t vertrix_port_stream_reader_setup_4b9cf0(PORT_SIGNATURE)
  * of the pool (+4). The block, edx the list's old head. */
 static uint32_t pool_block(PORT_SIGNATURE, uint32_t head)
 {
-    enum
-    {
-        BELOW = 0x10
-    };
+    enum { BELOW = 0x10 };
     Port port;
     uint8_t stack[BELOW + 8 + 8];
     uint32_t ebp = entry->esp - 4;
@@ -211,14 +181,13 @@ static uint32_t pool_block(PORT_SIGNATURE, uint32_t head)
     port_open_arguments(&port, stack, calls, services, globals, entry, BELOW, 2);
     port_set32(&port, ebp, -0xcu, entry->ebx);
     pool = port_u32(&port, owner, 4);
-    if (entry->edx != 1)
-    {
+    if (entry->edx != 1) {
         uint32_t handler = port_u32(&port, owner, 0);
         port_set32(&port, handler, 0x14, 0xe);
         port_set32(&port, port_u32(&port, owner, 0), 0x18, entry->edx);
         handler = port_u32(&port, owner, 0);
-        call_frame(&port, port_u32(&port, handler, 0), owner, entry->edx, handler, entry->ecx,
-                   owner, pool, ebp, NULL, 0);
+        call_frame(&port, port_u32(&port, handler, 0), owner, entry->edx, handler, entry->ecx, owner, pool, ebp, NULL,
+                   0);
         edx = vertrix_lift_edx;
     }
     block = call_frame(&port, 0x4c4d20, owner, edx, 0x80, entry->ecx, owner, pool, ebp, NULL, 0);
@@ -250,57 +219,47 @@ uint32_t vertrix_port_pool_block_4c5190(PORT_SIGNATURE)
  * in ebx. */
 uint32_t vertrix_port_rtl_local_chain_call_4cda12(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x18
-    };
+    enum { BELOW = 0x18 };
     Port port;
     uint32_t local = entry->esp - BELOW;
     uint32_t object = entry->eax;
     uint32_t result;
     port_open_frame(&port, calls, services, globals, entry, BELOW);
-    result = call_frame(&port, 0x4e0f8b, object, entry->edx, entry->ebx, object, entry->esi,
-                        entry->edi, entry->ebp, NULL, 0);
+    result = call_frame(&port, 0x4e0f8b, object, entry->edx, entry->ebx, object, entry->esi, entry->edi, entry->ebp,
+                        NULL, 0);
     port_set32(&port, local, 0, result);
-    result = call_frame(&port, 0x4cd8b0, object, local, port.env.chain, object, entry->esi,
-                        entry->edi, entry->ebp, NULL, 0);
+    result =
+        call_frame(&port, 0x4cd8b0, object, local, port.env.chain, object, entry->esi, entry->edi, entry->ebp, NULL, 0);
     return port_return(&port, result, entry->edx);
 }
 
 /* The tails of 0x4cdaf0 and 0x4cdb70: the count ebx kept within 0 and the length of the string
  * eax (-0xc +4), then 0x4ca070 on the string edx and 0x4ca240 copying into it the characters of
  * eax from that count to the end (`from_count`) or the first ones; the string edx. */
-static uint32_t string_part(Port *port, const LiftEntry *entry, uint32_t ebp, int from_count,
-                            uint32_t esi, uint32_t edi)
+static uint32_t string_part(Port *port, const LiftEntry *entry, uint32_t ebp, int from_count, uint32_t esi,
+                            uint32_t edi)
 {
     uint32_t source = entry->eax;
     uint32_t target = entry->edx;
     int32_t count = (int32_t)entry->ebx;
     uint32_t zero[1] = {0};
     int32_t length = (int32_t)port_u32(port, port_u32(port, source, 0) - 0xc, 4);
-    if (count < 0)
-    {
+    if (count < 0) {
         count = 0;
-    }
-    else if (count > length)
-    {
+    } else if (count > length) {
         count = length;
     }
-    call_frame(port, 0x4ca070, target, entry->edx, (uint32_t)count, entry->ecx, esi, edi, ebp, NULL,
-               0);
+    call_frame(port, 0x4ca070, target, entry->edx, (uint32_t)count, entry->ecx, esi, edi, ebp, NULL, 0);
     length = (int32_t)port_u32(port, port_u32(port, source, 0) - 0xc, 4);
-    call_frame(port, 0x4ca240, source, target, (uint32_t)count,
-               from_count ? (uint32_t)(length - count) : 0, esi, edi, ebp, zero, 1);
+    call_frame(port, 0x4ca240, source, target, (uint32_t)count, from_count ? (uint32_t)(length - count) : 0, esi, edi,
+               ebp, zero, 1);
     return target;
 }
 
 /* Original 0x4cdaf0: the characters from the count on, under the guard record 0x518f5c. */
 uint32_t vertrix_port_rtl_string_tail_4cdaf0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x24
-    };
+    enum { BELOW = 0x24 };
     Port port;
     uint32_t ebp = entry->esp - 0x10;
     uint32_t result;
@@ -313,10 +272,7 @@ uint32_t vertrix_port_rtl_string_tail_4cdaf0(PORT_SIGNATURE)
 /* Original 0x4cdb70: the first count characters, under the guard record 0x518f60. */
 uint32_t vertrix_port_rtl_string_head_4cdb70(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x20
-    };
+    enum { BELOW = 0x20 };
     Port port;
     uint32_t result;
     port_open_frame(&port, calls, services, globals, entry, BELOW);

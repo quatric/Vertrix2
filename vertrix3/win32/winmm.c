@@ -30,8 +30,7 @@ static void timeGetDevCaps(Cpu *c)
     STDCALL_RETURN(2, 0);
 }
 
-enum
-{
+enum {
     QUEUE = 64,
     WHDR_DONE = 1,
     WHDR_PREPARED = 2,
@@ -41,8 +40,7 @@ enum
     WOM_DONE = 0x3bd
 };
 
-static struct
-{
+static struct {
     int open;
     uint32_t handle;
     uint32_t flags, callback, instance;
@@ -62,12 +60,10 @@ static void notify(Cpu *c, uint32_t message, uint32_t header)
     {
         const uint32_t h = wave.callback;
         V3EventObject *e = v3_handle_get(h, V3_HANDLE_EVENT);
-        if (e)
-        {
+        if (e) {
             v3_event_set(e->event);
         }
-    }
-    else if (type == 0x30000u && c) /* CALLBACK_FUNCTION */
+    } else if (type == 0x30000u && c) /* CALLBACK_FUNCTION */
     {
         const uint32_t arguments[5] = {wave.handle, message, wave.instance, header, 0};
         v3_call_guest(c, wave.callback, 5, arguments, 0);
@@ -78,28 +74,23 @@ static void pump(void *p)
 {
     V3Thread *t = p;
     v3_thread_set_self(t);
-    for (;;)
-    {
+    for (;;) {
         v3_sleep_ms(4);
-        if (!wave.open)
-        {
+        if (!wave.open) {
             continue;
         }
         const uint64_t played = v3_platform->wave_played ? v3_platform->wave_played() : wave.written;
-        for (;;)
-        {
+        for (;;) {
             uint32_t header = 0;
             v3_lock();
-            if (wave.count && wave.ends[wave.head] <= played)
-            {
+            if (wave.count && wave.ends[wave.head] <= played) {
                 header = wave.headers[wave.head];
                 wave.head = (wave.head + 1) % QUEUE;
                 --wave.count;
                 v3_w32(header + 16, (v3_r32(header + 16) | WHDR_DONE) & ~WHDR_INQUEUE);
             }
             v3_unlock();
-            if (!header)
-            {
+            if (!header) {
                 break;
             }
             notify(&t->cpu, WOM_DONE, header);
@@ -134,10 +125,8 @@ static void waveOutOpen(Cpu *c)
     const uint32_t channels = v3_r16(format + 2);
     const uint32_t rate = v3_r32(format + 4);
     const uint32_t bits = v3_r16(format + 14);
-    v3_log("waveOutOpen(format %u, %u Hz, %u channels, %u bits, flags %x)", tag, rate, channels,
-           bits, flags);
-    if (tag != 1 || (bits != 8 && bits != 16) || channels < 1 || channels > 2)
-    {
+    v3_log("waveOutOpen(format %u, %u Hz, %u channels, %u bits, flags %x)", tag, rate, channels, bits, flags);
+    if (tag != 1 || (bits != 8 && bits != 16) || channels < 1 || channels > 2) {
         STDCALL_RETURN(6, 32); /* WAVERR_BADFORMAT */
     }
     if (flags & 1) /* WAVE_FORMAT_QUERY */
@@ -153,17 +142,14 @@ static void waveOutOpen(Cpu *c)
     wave.head = wave.count = 0;
     wave.written = 0;
     wave.handle = v3_handle_new(V3_HANDLE_WAVE, &wave);
-    if (ARG(0))
-    {
+    if (ARG(0)) {
         v3_w32(ARG(0), wave.handle);
     }
-    if (v3_platform->wave_open)
-    {
+    if (v3_platform->wave_open) {
         v3_platform->wave_open(rate, channels, bits);
     }
     wave.open = 1;
-    if (!wave.pump_started)
-    {
+    if (!wave.pump_started) {
         wave.pump_started = 1;
         wave.pump = v3_thread_create(0, 0, 0x40000);
         v3_thread_start(pump, wave.pump, 1);
@@ -182,8 +168,7 @@ static void waveOutPrepareHeader(Cpu *c)
 static void waveOutUnprepareHeader(Cpu *c)
 {
     const uint32_t header = ARG(1);
-    if (v3_r32(header + 16) & WHDR_INQUEUE)
-    {
+    if (v3_r32(header + 16) & WHDR_INQUEUE) {
         STDCALL_RETURN(3, 33); /* WAVERR_STILLPLAYING */
     }
     v3_w32(header + 16, v3_r32(header + 16) & ~WHDR_PREPARED);
@@ -196,8 +181,7 @@ static void waveOutWrite(Cpu *c)
     const uint32_t data = v3_r32(header);
     const uint32_t length = v3_r32(header + 4);
     v3_lock();
-    if (wave.count == QUEUE)
-    {
+    if (wave.count == QUEUE) {
         v3_unlock();
         STDCALL_RETURN(3, 1);
     }
@@ -208,8 +192,7 @@ static void waveOutWrite(Cpu *c)
     wave.ends[slot] = wave.written;
     ++wave.count;
     v3_unlock();
-    if (v3_platform->wave_write && v3_contiguous(data, length))
-    {
+    if (v3_platform->wave_write && v3_contiguous(data, length)) {
         v3_platform->wave_write(MEM(data), length);
     }
     STDCALL_RETURN(3, 0);
@@ -217,20 +200,17 @@ static void waveOutWrite(Cpu *c)
 
 static void waveOutReset(Cpu *c)
 {
-    for (;;)
-    {
+    for (;;) {
         uint32_t header = 0;
         v3_lock();
-        if (wave.count)
-        {
+        if (wave.count) {
             header = wave.headers[wave.head];
             wave.head = (wave.head + 1) % QUEUE;
             --wave.count;
             v3_w32(header + 16, (v3_r32(header + 16) | WHDR_DONE) & ~WHDR_INQUEUE);
         }
         v3_unlock();
-        if (!header)
-        {
+        if (!header) {
             break;
         }
         notify(c, WOM_DONE, header);
@@ -250,16 +230,9 @@ static void waveOutClose(Cpu *c)
  * on the system's timer thread: due times follow a fixed schedule from the start, so a late tick
  * does not move the ones after it. */
 
-enum
-{
-    TIMERS = 8,
-    TIME_PERIODIC = 0x1,
-    TIME_CALLBACK_EVENT_SET = 0x10,
-    TIME_CALLBACK_EVENT_PULSE = 0x20
-};
+enum { TIMERS = 8, TIME_PERIODIC = 0x1, TIME_CALLBACK_EVENT_SET = 0x10, TIME_CALLBACK_EVENT_PULSE = 0x20 };
 
-typedef struct
-{
+typedef struct {
     volatile int active;
     uint32_t id, delay, callback, user, flags;
     V3Thread *thread;
@@ -273,33 +246,25 @@ static void timer_run(void *p)
     v3_thread_set_self(t->thread);
     const uint32_t id = t->id;
     uint64_t due = v3_microseconds();
-    while (t->active && t->id == id)
-    {
+    while (t->active && t->id == id) {
         due += (uint64_t)(t->delay ? t->delay : 1u) * 1000u;
         const uint64_t now = v3_microseconds();
-        if (due > now)
-        {
+        if (due > now) {
             v3_sleep_ms((uint32_t)((due - now + 999u) / 1000u));
         }
-        if (!t->active || t->id != id)
-        {
+        if (!t->active || t->id != id) {
             break;
         }
-        if (t->flags & (TIME_CALLBACK_EVENT_SET | TIME_CALLBACK_EVENT_PULSE))
-        {
+        if (t->flags & (TIME_CALLBACK_EVENT_SET | TIME_CALLBACK_EVENT_PULSE)) {
             V3EventObject *e = v3_handle_get(t->callback, V3_HANDLE_EVENT);
-            if (e)
-            {
+            if (e) {
                 v3_event_set(e->event);
             }
-        }
-        else
-        {
+        } else {
             const uint32_t arguments[5] = {id, 0, t->user, 0, 0};
             v3_call_guest(&t->thread->cpu, t->callback, 5, arguments, 0);
         }
-        if (!(t->flags & TIME_PERIODIC))
-        {
+        if (!(t->flags & TIME_PERIODIC)) {
             t->active = 0;
         }
     }
@@ -309,11 +274,9 @@ static void timer_run(void *p)
 static void timeSetEvent(Cpu *c)
 {
     static uint32_t next_id;
-    for (unsigned i = 0; i < TIMERS; ++i)
-    {
+    for (unsigned i = 0; i < TIMERS; ++i) {
         Timer *t = &timers[i];
-        if (t->active)
-        {
+        if (t->active) {
             continue;
         }
         t->id = ++next_id;
@@ -323,10 +286,8 @@ static void timeSetEvent(Cpu *c)
         t->flags = ARG(4);
         t->active = 1;
         t->thread = v3_thread_create(0, 0, 0x40000);
-        v3_log("timeSetEvent(%u ms, callback %08x, flags %x) -> %u", t->delay, t->callback,
-               t->flags, t->id);
-        if (!t->thread || !v3_thread_start(timer_run, t, 1))
-        {
+        v3_log("timeSetEvent(%u ms, callback %08x, flags %x) -> %u", t->delay, t->callback, t->flags, t->id);
+        if (!t->thread || !v3_thread_start(timer_run, t, 1)) {
             t->active = 0;
             STDCALL_RETURN(5, 0);
         }
@@ -337,10 +298,8 @@ static void timeSetEvent(Cpu *c)
 
 static void timeKillEvent(Cpu *c)
 {
-    for (unsigned i = 0; i < TIMERS; ++i)
-    {
-        if (timers[i].active && timers[i].id == ARG(0))
-        {
+    for (unsigned i = 0; i < TIMERS; ++i) {
+        if (timers[i].active && timers[i].id == ARG(0)) {
             timers[i].active = 0;
             STDCALL_RETURN(1, 0);
         }

@@ -4,9 +4,9 @@
 
 /* A call (with count stack arguments, nearest first) that leaves its eax and edx in *eax and
  * *edx; the eax. */
-static uint32_t icon_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a,
-                          uint32_t d, uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi,
-                          uint32_t ebp, const uint32_t *stack, unsigned count)
+static uint32_t icon_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t target, uint32_t a, uint32_t d,
+                          uint32_t ebx, uint32_t ecx, uint32_t esi, uint32_t edi, uint32_t ebp, const uint32_t *stack,
+                          unsigned count)
 {
     *eax = port_call_registers(port, target, a, d, ebx, ecx, esi, edi, ebp, stack, count);
     *edx = vertrix_lift_edx;
@@ -24,10 +24,7 @@ static uint32_t icon_call(Port *port, uint32_t *eax, uint32_t *edx, uint32_t tar
  * second +0x144 0. eax the restored chain. */
 uint32_t vertrix_port_icons_build_4731a0(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x34
-    };
+    enum { BELOW = 0x34 };
     Port port;
     uint32_t ebp = entry->esp - 4;
     uint32_t record = ebp - 0x30;
@@ -39,8 +36,7 @@ uint32_t vertrix_port_icons_build_4731a0(PORT_SIGNATURE)
     uint32_t edi = entry->edx;
     uint32_t args[5] = {0, 0, 0, 0, 0};
     uint32_t zero = 0;
-#define CALL(target, a, d)                                                                         \
-    icon_call(&port, &eax, &edx, target, a, d, ebx, ecx, esi, edi, ebp, NULL, 0)
+#define CALL(target, a, d) icon_call(&port, &eax, &edx, target, a, d, ebx, ecx, esi, edi, ebp, NULL, 0)
     port_open_frame(&port, calls, services, globals, entry, BELOW);
     port_set32(&port, ebp, 0, entry->ebp);
     port_set32(&port, ebp, -4u, entry->ebx);
@@ -53,17 +49,14 @@ uint32_t vertrix_port_icons_build_4731a0(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x2cu, edx);
     port_set32(&port, ebp, -0x28u, ecx);
     port_set32(&port, ebp, -0x24u, ebx);
-    if (CALL(0x4ca000, 0x15c, edx) != 0)
-    {
+    if (CALL(0x4ca000, 0x15c, edx) != 0) {
         esi = 1;
         port_set32(&port, ebp, -0x18u, eax);
         port_set32(&port, ebp, -0x24u, esi);
         CALL(0x4abd70, eax, edx);
         port_set32(&port, ebp, -0x24u, ebx);
         esi = eax;
-    }
-    else
-    {
+    } else {
         esi = ebx;
     }
     ecx = 0x5a;
@@ -97,8 +90,7 @@ uint32_t vertrix_port_icons_build_4731a0(PORT_SIGNATURE)
     port_set32(&port, esi, 0x13c, 0);
     port_set32(&port, esi, 0x140, 1);
     CALL(0x4b5e70, 0x546730, esi);
-    if (CALL(0x4ca000, 0x15c, edx) != 0)
-    {
+    if (CALL(0x4ca000, 0x15c, edx) != 0) {
         ebx = 3;
         port_set32(&port, ebp, -0x18u, eax);
         esi = 0;

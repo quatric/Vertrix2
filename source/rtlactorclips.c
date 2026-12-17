@@ -5,8 +5,7 @@
  * image of kind 1, on a pixel whose alpha byte is not 0. Leaves the rectangle in the blit globals
  * at 0x5bb6xx and 0x5bb7xx. */
 
-enum
-{
+enum {
     /* The frame: 0x48 bytes below the return slot, the point's words at +0x2c and +0x30 (read
      * back as dwords, with the two bytes above each the caller left). */
     BELOW = 0x48,
@@ -94,8 +93,7 @@ enum
 };
 
 /* The registers whose leftover bits reach the result (eax), the top (bx) and the saved walk. */
-typedef struct
-{
+typedef struct {
     Port *port;
     uint32_t actor;
     uint32_t frame;
@@ -177,8 +175,7 @@ static void scale(Hit *h, int32_t a, int32_t b, uint32_t divisor)
     const int32_t product = (int32_t)((uint32_t)a * (uint32_t)b);
     h->eax = (uint32_t)product;
     h->edx = product < 0 ? 0xffffffffu : 0;
-    if (divisor != 0)
-    {
+    if (divisor != 0) {
         h->eax = (uint32_t)(int32_t)((int64_t)product / (int32_t)divisor);
         h->edx = (uint32_t)(int32_t)((int64_t)product % (int32_t)divisor);
     }
@@ -226,16 +223,13 @@ static uint32_t hit_unscaled(Hit *h)
 {
     const uint32_t image = g32(h, IMAGE);
     h->edx = image;
-    if (image != 0)
-    {
+    if (image != 0) {
         h->eax = image;
         image_sizes(h, image);
         h->eax = low8(image, port_u8(h->port, image, IMAGE_KIND));
         set16(h, IMAGE_Y, h->edx);
         set8(h, KIND, h->eax);
-    }
-    else
-    {
+    } else {
         h->eax = low16(h->actor, port_u16(h->port, h->actor, ACTOR_WIDTH));
         h->edx = 0;
         set16(h, WIDTH, h->eax);
@@ -273,69 +267,57 @@ static uint32_t hit_unscaled(Hit *h)
     h->eax = h->ebx + h->edx - 1;
     set16(h, BOTTOM, h->eax);
 
-    if (g8(h, CLIP) != 2)
-    {
+    if (g8(h, CLIP) != 2) {
         h->eax = low16(h->eax, g16(h, SCREEN_HEIGHT)) - 1;
         const uint32_t bottom = h->eax;
         h->eax = low16(h->eax, g16(h, SCREEN_WIDTH)) - 1;
         const uint32_t right = h->eax;
         const uint32_t clip = g8(h, CLIP);
         h->eax = (h->eax & 0xffff00ffu) | (clip << 8);
-        if (clip == 0 || clip == 1)
-        {
+        if (clip == 0 || clip == 1) {
             h->eax = clip == 1 ? 0 : h->eax & 0xffffff00u;
             set16(h, BOX_LEFT, h->eax);
             h->eax = right;
             h->edx = 0;
             screen_box(h, right, bottom);
             h->eax = bottom;
-        }
-        else if (clip == 3)
-        {
+        } else if (clip == 3) {
             actor_box(h);
         }
 
         /* Outside the box: no hit. */
         h->eax = low16(h->eax, g16(h, LEFT));
-        if (s16(h, LEFT) > s16(h, BOX_RIGHT))
-        {
+        if (s16(h, LEFT) > s16(h, BOX_RIGHT)) {
             return 0;
         }
         h->eax = low16(h->eax, g16(h, RIGHT));
-        if (s16(h, RIGHT) < s16(h, BOX_LEFT))
-        {
+        if (s16(h, RIGHT) < s16(h, BOX_LEFT)) {
             return 0;
         }
-        if (word(h->ebx) > s16(h, BOX_BOTTOM))
-        {
+        if (word(h->ebx) > s16(h, BOX_BOTTOM)) {
             return 0;
         }
         h->eax = low16(h->eax, g16(h, BOTTOM));
         h->edx = low16(h->edx, g16(h, BOX_TOP));
-        if (s16(h, BOTTOM) < word(h->edx))
-        {
+        if (s16(h, BOTTOM) < word(h->edx)) {
             return 0;
         }
-        if (word(h->ebx) < word(h->edx))
-        {
+        if (word(h->ebx) < word(h->edx)) {
             h->ebx = h->edx;
         }
         h->eax = low16(h->eax, g16(h, LEFT));
         h->edx = low16(h->edx, g16(h, BOX_LEFT));
-        if (word(h->eax) < word(h->edx))
-        {
+        if (word(h->eax) < word(h->edx)) {
             set16(h, LEFT, h->edx);
         }
         h->eax = low16(h->eax, g16(h, BOTTOM));
         h->edx = low16(h->edx, g16(h, BOX_BOTTOM));
-        if (word(h->eax) > word(h->edx))
-        {
+        if (word(h->eax) > word(h->edx)) {
             set16(h, BOTTOM, h->edx);
         }
         h->eax = low16(h->eax, g16(h, RIGHT));
         h->edx = low16(h->edx, g16(h, BOX_RIGHT));
-        if (word(h->eax) > word(h->edx))
-        {
+        if (word(h->eax) > word(h->edx)) {
             set16(h, RIGHT, h->edx);
         }
     }
@@ -347,22 +329,18 @@ static uint32_t hit_unscaled(Hit *h)
     h->eax = y;
     h->edx = low16(h->edx, g16(h, LEFT));
     set16(h, POINT_TOP, y);
-    if (word(h->edx) > word(x) || word(h->ebx) > word(y))
-    {
+    if (word(h->edx) > word(x) || word(h->ebx) > word(y)) {
         return 0;
     }
     h->eax = x;
-    if (word(x) > s16(h, RIGHT))
-    {
+    if (word(x) > s16(h, RIGHT)) {
         return 0;
     }
     h->eax = y;
-    if (word(y) > s16(h, BOTTOM))
-    {
+    if (word(y) > s16(h, BOTTOM)) {
         return 0;
     }
-    if (g8(h, KIND) != 1)
-    {
+    if (g8(h, KIND) != 1) {
         return 1;
     }
 
@@ -379,8 +357,7 @@ static uint32_t hit_scaled(Hit *h)
 {
     const uint32_t image = g32(h, IMAGE);
     h->eax = image;
-    if (image == 0)
-    {
+    if (image == 0) {
         return 0;
     }
     image_sizes(h, image);
@@ -420,8 +397,7 @@ static uint32_t hit_scaled(Hit *h)
     set16(h, SCALED_HEIGHT, (height >> 4) * shade);
     h->edx = g16(h, SCALED_HEIGHT) + g8(h, SCALE_TABLE + shade * 16 + (height & 0xf));
     set16(h, SCALED_HEIGHT, h->edx);
-    if (g16(h, SCALED_WIDTH) == 0 || (h->edx & 0xffff) == 0)
-    {
+    if (g16(h, SCALED_WIDTH) == 0 || (h->edx & 0xffff) == 0) {
         h->eax = 0;
         return 0;
     }
@@ -449,68 +425,56 @@ static uint32_t hit_scaled(Hit *h)
     const uint32_t clip = g8(h, CLIP);
     set16(h, SCALED_BOTTOM, h->eax);
 
-    if (clip != 2)
-    {
+    if (clip != 2) {
         h->eax = low16(h->eax, g16(h, SCREEN_HEIGHT)) - 1;
         const uint32_t bottom = h->eax;
         h->eax = low16(h->eax, g16(h, SCREEN_WIDTH)) - 1;
         const uint32_t right = h->eax;
-        if (clip == 0 || clip == 1)
-        {
+        if (clip == 0 || clip == 1) {
             h->eax = 0;
             set16(h, BOX_LEFT, 0);
             h->eax = right;
             h->edx = 0;
             screen_box(h, right, bottom);
             h->eax = bottom;
-        }
-        else if (clip == 3)
-        {
+        } else if (clip == 3) {
             actor_box(h);
         }
 
         /* Outside the box: no hit. */
         h->eax = low16(h->eax, g16(h, SCALED_LEFT));
-        if (s16(h, SCALED_LEFT) > s16(h, BOX_RIGHT))
-        {
+        if (s16(h, SCALED_LEFT) > s16(h, BOX_RIGHT)) {
             return 0;
         }
         h->eax = low16(h->eax, g16(h, SCALED_RIGHT));
-        if (s16(h, SCALED_RIGHT) < s16(h, BOX_LEFT))
-        {
+        if (s16(h, SCALED_RIGHT) < s16(h, BOX_LEFT)) {
             return 0;
         }
         h->eax = low16(h->eax, g16(h, SCALED_TOP));
-        if (s16(h, SCALED_TOP) > s16(h, BOX_BOTTOM))
-        {
+        if (s16(h, SCALED_TOP) > s16(h, BOX_BOTTOM)) {
             return 0;
         }
         h->eax = low16(h->eax, g16(h, SCALED_BOTTOM));
         h->edx = low16(h->edx, g16(h, BOX_TOP));
-        if (s16(h, SCALED_BOTTOM) < word(h->edx))
-        {
+        if (s16(h, SCALED_BOTTOM) < word(h->edx)) {
             return 0;
         }
-        if (word(h->edx) > s16(h, SCALED_TOP))
-        {
+        if (word(h->edx) > s16(h, SCALED_TOP)) {
             set16(h, SCALED_TOP, h->edx);
         }
         h->eax = low16(h->eax, g16(h, SCALED_LEFT));
         h->edx = low16(h->edx, g16(h, BOX_LEFT));
-        if (word(h->eax) < word(h->edx))
-        {
+        if (word(h->eax) < word(h->edx)) {
             set16(h, SCALED_LEFT, h->edx);
         }
         h->eax = low16(h->eax, g16(h, SCALED_BOTTOM));
         h->edx = low16(h->edx, g16(h, BOX_BOTTOM));
-        if (word(h->eax) > word(h->edx))
-        {
+        if (word(h->eax) > word(h->edx)) {
             set16(h, SCALED_BOTTOM, h->edx);
         }
         h->eax = low16(h->eax, g16(h, SCALED_RIGHT));
         h->edx = low16(h->edx, g16(h, BOX_RIGHT));
-        if (word(h->eax) > word(h->edx))
-        {
+        if (word(h->eax) > word(h->edx)) {
             set16(h, SCALED_RIGHT, h->edx);
         }
     }
@@ -521,22 +485,18 @@ static uint32_t hit_scaled(Hit *h)
     set16(h, POINT_LEFT, x);
     h->eax = y;
     set16(h, POINT_TOP, y);
-    if (s16(h, SCALED_LEFT) > word(x) || word(y) < s16(h, SCALED_TOP))
-    {
+    if (s16(h, SCALED_LEFT) > word(x) || word(y) < s16(h, SCALED_TOP)) {
         return 0;
     }
     h->eax = x;
-    if (word(x) > s16(h, SCALED_RIGHT))
-    {
+    if (word(x) > s16(h, SCALED_RIGHT)) {
         return 0;
     }
     h->eax = y;
-    if (word(y) > s16(h, SCALED_BOTTOM))
-    {
+    if (word(y) > s16(h, SCALED_BOTTOM)) {
         return 0;
     }
-    if (g8(h, KIND) != 1)
-    {
+    if (g8(h, KIND) != 1) {
         return 1;
     }
 
@@ -547,12 +507,10 @@ static uint32_t hit_scaled(Hit *h)
     h->ecx = low16(h->ecx, g16(h, SCALED_TOP));
     h->ebp = h->edi;
     h->ecx = low16(y, y - h->ecx);
-    if ((h->ecx & 0xffff) != 0)
-    {
+    if ((h->ecx & 0xffff) != 0) {
         uint32_t sum = 0;
         set16(h, ROW_SUM, 0);
-        while ((h->ecx & 0xffff) != 0)
-        {
+        while ((h->ecx & 0xffff) != 0) {
             sum = (sum + g8(h, h->edi)) & 0xffff;
             h->edi++;
             set16(h, ROW_SUM, sum);
@@ -561,8 +519,7 @@ static uint32_t hit_scaled(Hit *h)
         h->esi += (g16(h, WIDTH) * sum) << 2;
     }
     h->ecx = low16(h->ecx, g16(h, POINT_LEFT) - g16(h, SCALED_LEFT));
-    while ((h->ecx & 0xffff) != 0)
-    {
+    while ((h->ecx & 0xffff) != 0) {
         h->esi += g8(h, h->ebp) << 2;
         h->ebp++;
         h->ecx = low16(h->ecx, h->ecx - 1);
@@ -591,8 +548,7 @@ static uint32_t hit(Hit *h, uint32_t x, uint32_t y)
     h->edx = g32(h, IMAGE);
     h->ebx = low16(h->ebx, g16(h, START_Y));
     set8(h, SHADE, h->eax);
-    if (h->edx != 0)
-    {
+    if (h->edx != 0) {
         const uint32_t image = h->edx;
         h->eax = image;
         h->edx = low16(h->edx, port_u16(h->port, image, IMAGE_ORIGIN_X));
@@ -601,9 +557,7 @@ static uint32_t hit(Hit *h, uint32_t x, uint32_t y)
         h->eax = low8(image, port_u8(h->port, image, IMAGE_BLEND));
         set16(h, ORIGIN_Y, h->edx);
         set8(h, BLEND, h->eax);
-    }
-    else
-    {
+    } else {
         h->edx = 0;
         set16(h, ORIGIN_Y, 0);
         set16(h, ORIGIN_X, 0);

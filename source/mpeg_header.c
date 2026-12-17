@@ -1,7 +1,6 @@
 #include "mpeg_header.h"
 
-enum
-{
+enum {
     SAMPLE_RATE_INVALID = 3,
     SAMPLE_RATE_EXTENSION_OFFSET = 6,
     SAMPLE_RATE_LSF_STEP = 3,
@@ -21,13 +20,10 @@ static uint32_t field(uint32_t word, unsigned shift, uint32_t mask)
 
 static void decode_version(VertrixMpegHeader *header, uint32_t word)
 {
-    if ((word & VERTRIX_MPEG_EXTENSION_BIT) != 0)
-    {
+    if ((word & VERTRIX_MPEG_EXTENSION_BIT) != 0) {
         header->lsf = (word & VERTRIX_MPEG_VERSION_BIT) == 0;
         header->extension = 0;
-    }
-    else
-    {
+    } else {
         header->lsf = 1;
         header->extension = 1;
     }
@@ -37,12 +33,9 @@ static void decode_fields(VertrixMpegHeader *header, uint32_t word, uint32_t sam
 {
     header->layer = LAYER_BASE - field(word, 17, 3);
     header->sample_rate = sample_rate_bits;
-    if (header->extension != 0)
-    {
+    if (header->extension != 0) {
         header->sample_rate += SAMPLE_RATE_EXTENSION_OFFSET;
-    }
-    else
-    {
+    } else {
         header->sample_rate += header->lsf * SAMPLE_RATE_LSF_STEP;
     }
     header->protection = field(word, 16, 1) ^ 1;
@@ -57,32 +50,26 @@ static void decode_fields(VertrixMpegHeader *header, uint32_t word, uint32_t sam
     header->channels = (header->mode != MODE_MONO) + 1;
 }
 
-uint32_t vertrix_mpeg_header_decode(VertrixMpegHeader *header, uint32_t word,
-                                    const uint32_t *bitrates, const uint32_t *sample_rates,
-                                    VertrixMpegInvalid invalid, void *context)
+uint32_t vertrix_mpeg_header_decode(VertrixMpegHeader *header, uint32_t word, const uint32_t *bitrates,
+                                    const uint32_t *sample_rates, VertrixMpegInvalid invalid, void *context)
 {
     uint32_t sample_rate_bits = field(word, 10, 3);
     decode_version(header, word);
-    if (sample_rate_bits == SAMPLE_RATE_INVALID)
-    {
+    if (sample_rate_bits == SAMPLE_RATE_INVALID) {
         invalid(INVALID_CODE, context);
     }
     decode_fields(header, word, sample_rate_bits);
-    if (header->bitrate == 0)
-    {
+    if (header->bitrate == 0) {
         return 0;
     }
-    if (header->layer == LAYER_ONE || header->layer == LAYER_TWO)
-    {
+    if (header->layer == LAYER_ONE || header->layer == LAYER_TWO) {
         return 1;
     }
-    if (header->layer != LAYER_THREE)
-    {
+    if (header->layer != LAYER_THREE) {
         return 0;
     }
     uint32_t divisor = sample_rates[header->sample_rate] << (header->lsf & 31);
-    if (divisor == 0)
-    {
+    if (divisor == 0) {
         return 0;
     }
     uint32_t rate = bitrates[header->lsf * BITRATE_ROW_DWORDS + header->bitrate];

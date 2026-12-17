@@ -1,7 +1,6 @@
 #include "rtlchildwindowpoints.h"
 
-enum
-{
+enum {
     /* The frame under the return slot: three saved registers, then (from its low end S) a child's
      * rectangle (S) and a copy of the point (S+0x10). */
     BELOW = 0x24,
@@ -48,27 +47,20 @@ uint32_t vertrix_port_rtl_child_window_at_point_4dc2f0(PORT_SIGNATURE)
     uint32_t args[3] = {parent, point};
     port_call_stack(&port, CLIENT_TO_SCREEN, point, entry->edx, entry->ebx, entry->ecx, args, 2);
     uint32_t child = next_window(&port, parent, GW_CHILD);
-    while (child != 0 && !port.env.failed)
-    {
+    while (child != 0 && !port.env.failed) {
         args[0] = child;
-        const uint32_t id =
-            port_call_stack(&port, GET_DLG_CTRL_ID, child, vertrix_lift_edx, child, 0, args, 1);
+        const uint32_t id = port_call_stack(&port, GET_DLG_CTRL_ID, child, vertrix_lift_edx, child, 0, args, 1);
         args[1] = GWL_STYLE;
         if ((id & 0xffff) != NO_CONTROL_ID &&
-            (port_call_stack(&port, GET_WINDOW_LONG, child, vertrix_lift_edx, child, 0, args, 2) &
-             WS_VISIBLE) != 0)
-        {
+            (port_call_stack(&port, GET_WINDOW_LONG, child, vertrix_lift_edx, child, 0, args, 2) & WS_VISIBLE) != 0) {
             args[1] = frame + RECTANGLE;
-            port_call_stack(&port, GET_WINDOW_RECT, frame + RECTANGLE, vertrix_lift_edx, child, 0,
-                            args, 2);
+            port_call_stack(&port, GET_WINDOW_RECT, frame + RECTANGLE, vertrix_lift_edx, child, 0, args, 2);
             port_set32(&port, frame, POINT_COPY, port_u32(&port, point, 0));
             port_set32(&port, frame, POINT_COPY + 4, port_u32(&port, point, 4));
             args[0] = frame + RECTANGLE;
             args[1] = port_u32(&port, frame, POINT_COPY);
             args[2] = port_u32(&port, frame, POINT_COPY + 4);
-            if (port_call_stack(&port, PT_IN_RECT, frame + RECTANGLE, vertrix_lift_edx, child, 0,
-                                args, 3) != 0)
-            {
+            if (port_call_stack(&port, PT_IN_RECT, frame + RECTANGLE, vertrix_lift_edx, child, 0, args, 3) != 0) {
                 return port_return(&port, child, vertrix_lift_edx);
             }
         }

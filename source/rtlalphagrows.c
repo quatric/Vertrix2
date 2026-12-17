@@ -11,10 +11,7 @@
  * grown copy. */
 uint32_t vertrix_port_alpha_grow_483400(PORT_SIGNATURE)
 {
-    enum
-    {
-        BELOW = 0x44
-    };
+    enum { BELOW = 0x44 };
     Port port;
     uint8_t stack[BELOW + 8];
     uint32_t ebp = entry->esp - 4;
@@ -34,8 +31,7 @@ uint32_t vertrix_port_alpha_grow_483400(PORT_SIGNATURE)
     port_set32(&port, ebp, -0x24u, edx);
     port_set32(&port, ebp, -0x30u, ebx);
     port_set32(&port, ebp, -0x38u, ecx);
-    if (ebx == 0)
-    {
+    if (ebx == 0) {
         eax = port_call_with(&port, 0x483110, eax, edx, ebx, ecx, esi, edi, ebp);
         edx = vertrix_lift_edx;
         port_set32(&port, ebp, -0x28u, eax);
@@ -46,23 +42,18 @@ uint32_t vertrix_port_alpha_grow_483400(PORT_SIGNATURE)
     ecx = 0;
     port_set32(&port, ebp, -0x1cu, height);
     ebx = height;
-    eax =
-        port_call_with(&port, 0x483110, port_u32(&port, ebp, -0x28u), edx, ebx, ecx, esi, edi, ebp);
+    eax = port_call_with(&port, 0x483110, port_u32(&port, ebp, -0x28u), edx, ebx, ecx, esi, edi, ebp);
     edx = vertrix_lift_edx;
     port_set32(&port, ebp, -0x2cu, eax);
     eax = port_u32(&port, eax, 0);
-    if (ebx != 0)
-    {
+    if (ebx != 0) {
         ebx = width;
         edi = width;
         esi = height;
-        do
-        {
+        do {
             edx = 0;
-            if (edi != 0)
-            {
-                do
-                {
+            if (edi != 0) {
+                do {
                     eax += 4;
                     edx++;
                     port_set8(&port, eax, -1u, 0);
@@ -76,93 +67,64 @@ uint32_t vertrix_port_alpha_grow_483400(PORT_SIGNATURE)
     eax = width << 2;
     port_set32(&port, ebp, -0x20u, eax);
     port_set32(&port, ebp, -0x40u, eax);
-    while (port_u32(&port, ebp, -0x24u) != 0 && !port.env.failed)
-    {
+    while (port_u32(&port, ebp, -0x24u) != 0 && !port.env.failed) {
         edx = 0;
         ecx = height;
         port_set32(&port, ebp, -0x10u, 0);
         eax = port_u32(&port, port_u32(&port, ebp, -0x28u), 0);
         edi = port_u32(&port, port_u32(&port, ebp, -0x2cu), 0);
-        if (ecx != 0)
-        {
-            do
-            {
+        if (ecx != 0) {
+            do {
                 ecx = width;
                 edx = 0;
-                if (ecx != 0)
-                {
+                if (ecx != 0) {
                     esi = eax - port_u32(&port, ebp, -0x40u);
                     ecx = port_u32(&port, ebp, -0x20u) + eax;
-                    do
-                    {
+                    do {
                         int mark = 0;
                         ebx = port_u32(&port, eax, 0) >> 24;
                         port_set32(&port, ebp, -0x34u, ebx);
-                        if ((ebx & 0xff) != 0)
-                        {
+                        if ((ebx & 0xff) != 0) {
                             port_set32(&port, ebp, -0x14u, 1);
                             mark = 1;
-                            if (port_u32(&port, ebp, -0x10u) != 0)
-                            {
+                            if (port_u32(&port, ebp, -0x10u) != 0) {
                                 static const int8_t above_below[4] = {-4, 4, -4, 4};
                                 unsigned index;
                                 mark = 0;
                                 ebx = port_u32(&port, esi, 0) >> 24;
                                 port_set32(&port, ebp, -0x34u, ebx);
-                                if ((ebx & 0xff) == 0)
-                                {
+                                if ((ebx & 0xff) == 0) {
                                     mark = 1;
-                                }
-                                else if ((ebx = port_u32(&port, ebp, -0x10u)) ==
-                                         port_u32(&port, ebp, -0x18u))
-                                {
+                                } else if ((ebx = port_u32(&port, ebp, -0x10u)) == port_u32(&port, ebp, -0x18u)) {
                                     mark = 1;
-                                }
-                                else if ((ebx = port_u32(&port, ecx, 0) >> 24,
-                                          port_set32(&port, ebp, -0x34u, ebx), ebx & 0xff) == 0)
-                                {
+                                } else if ((ebx = port_u32(&port, ecx, 0) >> 24, port_set32(&port, ebp, -0x34u, ebx),
+                                            ebx & 0xff) == 0) {
                                     mark = 1;
-                                }
-                                else if (edx == 0)
-                                {
+                                } else if (edx == 0) {
                                     mark = 1;
-                                }
-                                else if ((ebx = port_u32(&port, eax, -4u) >> 24,
-                                          port_set32(&port, ebp, -0x34u, ebx), ebx & 0xff) == 0)
-                                {
+                                } else if ((ebx = port_u32(&port, eax, -4u) >> 24, port_set32(&port, ebp, -0x34u, ebx),
+                                            ebx & 0xff) == 0) {
                                     mark = 1;
-                                }
-                                else if (edx == port_u32(&port, ebp, -0x3cu))
-                                {
+                                } else if (edx == port_u32(&port, ebp, -0x3cu)) {
                                     mark = 1;
-                                }
-                                else if ((ebx = port_u32(&port, eax, 4) >> 24,
-                                          port_set32(&port, ebp, -0x34u, ebx), ebx & 0xff) == 0)
-                                {
+                                } else if ((ebx = port_u32(&port, eax, 4) >> 24, port_set32(&port, ebp, -0x34u, ebx),
+                                            ebx & 0xff) == 0) {
                                     mark = 1;
-                                }
-                                else if (port_u32(&port, ebp, -0x38u) == 1)
-                                {
-                                    for (index = 0; index < 4 && !mark; index++)
-                                    {
+                                } else if (port_u32(&port, ebp, -0x38u) == 1) {
+                                    for (index = 0; index < 4 && !mark; index++) {
                                         uint32_t row = index < 2 ? esi : ecx;
-                                        ebx = port_u32(&port, row,
-                                                       (uint32_t)(int32_t)above_below[index]) >>
-                                              24;
+                                        ebx = port_u32(&port, row, (uint32_t)(int32_t)above_below[index]) >> 24;
                                         port_set32(&port, ebp, -0x34u, ebx);
-                                        if ((ebx & 0xff) == 0)
-                                        {
+                                        if ((ebx & 0xff) == 0) {
                                             mark = 1;
                                         }
                                     }
                                 }
-                                if (!mark && port_u32(&port, ebp, -0x14u) == 0)
-                                {
+                                if (!mark && port_u32(&port, ebp, -0x14u) == 0) {
                                     mark = 1;
                                 }
                             }
-                            if (mark)
-                            {
+                            if (mark) {
                                 port_set8(&port, edi, 3, 0xff);
                             }
                         }
@@ -183,20 +145,15 @@ uint32_t vertrix_port_alpha_grow_483400(PORT_SIGNATURE)
         ecx = port_u32(&port, port_u32(&port, ebp, -0x2cu), 0);
         edi = height;
         esi = 0;
-        if (edi != 0)
-        {
-            do
-            {
+        if (edi != 0) {
+            do {
                 ebx = width;
                 eax = 0;
-                if (ebx != 0)
-                {
+                if (ebx != 0) {
                     edi = width;
-                    do
-                    {
+                    do {
                         ebx = port_u32(&port, ecx, 0) >> 24;
-                        if ((ebx & 0xff) != 0)
-                        {
+                        if ((ebx & 0xff) != 0) {
                             port_set8(&port, edx, 3, 0);
                         }
                         edx += 4;
@@ -210,8 +167,7 @@ uint32_t vertrix_port_alpha_grow_483400(PORT_SIGNATURE)
         }
         port_set32(&port, ebp, -0x24u, port_u32(&port, ebp, -0x24u) - 1);
     }
-    if (port_u32(&port, ebp, -0x30u) == 0)
-    {
+    if (port_u32(&port, ebp, -0x30u) == 0) {
         port_call_with(&port, 0x4830f0, port_u32(&port, ebp, -0x28u), edx, ebx, ecx, esi, edi, ebp);
         edx = vertrix_lift_edx;
     }

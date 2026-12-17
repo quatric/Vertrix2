@@ -9,8 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum
-{
+enum {
     DI_OK = 0,
     DI_BUFFEROVERFLOW = 1,
     DIERR_NOTFOUND = 0x80070002u,
@@ -21,13 +20,11 @@ enum
     MOUSE = 2
 };
 
-typedef struct
-{
+typedef struct {
     uint32_t offset, data, time, sequence;
 } Event;
 
-typedef struct
-{
+typedef struct {
     int kind;
     uint32_t guest;
     uint32_t buffer_size;
@@ -46,12 +43,10 @@ static uint32_t vtable_input, vtable_device, input_object;
 
 static void push(Device *d, uint32_t offset, uint32_t data)
 {
-    if (!d->buffer_size)
-    {
+    if (!d->buffer_size) {
         return;
     }
-    if (d->count == EVENTS || d->count >= d->buffer_size)
-    {
+    if (d->count == EVENTS || d->count >= d->buffer_size) {
         d->overflow = 1;
         return;
     }
@@ -66,8 +61,7 @@ static void push(Device *d, uint32_t offset, uint32_t data)
 void v3_input_key(unsigned scan_code, int down)
 {
     v3_lock();
-    if (scan_code < 256 && (keys[scan_code] != 0) != (down != 0))
-    {
+    if (scan_code < 256 && (keys[scan_code] != 0) != (down != 0)) {
         keys[scan_code] = down ? 0x80 : 0;
         push(&keyboard, scan_code, down ? 0x80 : 0);
     }
@@ -79,18 +73,15 @@ void v3_input_mouse_move(int dx, int dy)
     v3_lock();
     mouse_dx += dx;
     mouse_dy += dy;
-    if (dx)
-        push(&mouse, 0, (uint32_t)dx);
-    if (dy)
-        push(&mouse, 4, (uint32_t)dy);
+    if (dx) push(&mouse, 0, (uint32_t)dx);
+    if (dy) push(&mouse, 4, (uint32_t)dy);
     v3_unlock();
 }
 
 void v3_input_mouse_button(unsigned button, int down)
 {
     v3_lock();
-    if (button < 8 && (buttons[button] != 0) != (down != 0))
-    {
+    if (button < 8 && (buttons[button] != 0) != (down != 0)) {
         buttons[button] = down ? 0x80 : 0;
         push(&mouse, 12 + button, down ? 0x80 : 0);
     }
@@ -110,8 +101,7 @@ static void unimplemented(Cpu *c)
 
 static void QueryInterface(Cpu *c)
 {
-    if (ARG(2))
-    {
+    if (ARG(2)) {
         v3_w32(ARG(2), 0);
     }
     STDCALL_RETURN(3, E_NOINTERFACE);
@@ -134,14 +124,14 @@ static void CreateDevice(Cpu *c)
     const uint32_t guid = v3_r32(ARG(1));
     Device *d = guid == 0x6f1d2b61u ? &keyboard : guid == 0x6f1d2b60u ? &mouse : NULL;
     v3_log("DirectInput CreateDevice({%08x}) -> %s", guid,
-           d == &keyboard ? "keyboard" : d == &mouse ? "mouse" : "not found");
-    if (!d)
-    {
+           d == &keyboard ? "keyboard"
+           : d == &mouse  ? "mouse"
+                          : "not found");
+    if (!d) {
         v3_w32(ARG(2), 0);
         STDCALL_RETURN(4, DIERR_NOTFOUND);
     }
-    if (!d->guest)
-    {
+    if (!d->guest) {
         d->guest = v3_system_alloc(16);
         v3_w32(d->guest, vtable_device);
     }
@@ -222,20 +212,15 @@ static void GetDeviceState(Cpu *c)
     const uint32_t size = ARG(1);
     const uint32_t out = ARG(2);
     v3_lock();
-    if (d == &keyboard)
-    {
-        for (uint32_t i = 0; i < size && i < 256; ++i)
-        {
+    if (d == &keyboard) {
+        for (uint32_t i = 0; i < size && i < 256; ++i) {
             v3_w8(out + i, keys[i]);
         }
-    }
-    else if (d == &mouse)
-    {
+    } else if (d == &mouse) {
         v3_w32(out, (uint32_t)mouse_dx);
         v3_w32(out + 4, (uint32_t)mouse_dy);
         v3_w32(out + 8, (uint32_t)mouse_dz);
-        for (uint32_t i = 0; 12 + i < size && i < 8; ++i)
-        {
+        for (uint32_t i = 0; 12 + i < size && i < 8; ++i) {
             v3_w8(out + 12 + i, buttons[i]);
         }
         mouse_dx = mouse_dy = mouse_dz = 0;
@@ -255,14 +240,11 @@ static void GetDeviceData(Cpu *c)
     uint32_t given = 0;
     v3_lock();
     const int overflow = d && d->overflow;
-    if (d)
-    {
+    if (d) {
         d->overflow = 0;
-        while (given < wanted && given < d->count)
-        {
+        while (given < wanted && given < d->count) {
             const Event *e = &d->events[(d->head + given) % EVENTS];
-            if (out)
-            {
+            if (out) {
                 const uint32_t at = out + given * object_size;
                 memset(MEM(at), 0, object_size);
                 v3_w32(at, e->offset);
@@ -277,8 +259,7 @@ static void GetDeviceData(Cpu *c)
             d->head = (d->head + given) % EVENTS;
             d->count -= given;
         }
-        if (!out && wanted == 0xffffffffu)
-        {
+        if (!out && wanted == 0xffffffffu) {
             /* Flush. */
             d->head = d->count = 0;
         }
@@ -292,8 +273,7 @@ static void SetDataFormat(Cpu *c)
 {
     Device *d = device_of(ARG(0));
     const uint32_t format = ARG(1);
-    if (d == &mouse)
-    {
+    if (d == &mouse) {
         d->state_size = v3_r32(format + 12);
     }
     STDCALL_RETURN(2, DI_OK);
@@ -319,8 +299,7 @@ static void GetDeviceInfo(Cpu *c)
     STDCALL_RETURN(2, DIERR_INVALIDPARAM);
 }
 
-typedef struct
-{
+typedef struct {
     unsigned slot;
     const char *name;
     V3Code code;
@@ -329,14 +308,11 @@ typedef struct
 static uint32_t make_vtable(const char *interface, unsigned slots, const Method *methods)
 {
     const uint32_t table = v3_system_alloc(4 * slots);
-    for (unsigned i = 0; i < slots; ++i)
-    {
+    for (unsigned i = 0; i < slots; ++i) {
         V3Code code = unimplemented;
         const char *name = "?";
-        for (const Method *m = methods; m->name; ++m)
-        {
-            if (m->slot == i)
-            {
+        for (const Method *m = methods; m->name; ++m) {
+            if (m->slot == i) {
                 code = m->code;
                 name = m->name;
             }
@@ -375,8 +351,7 @@ static uint32_t input_object_get(void)
                                     {15, "GetDeviceInfo", GetDeviceInfo},
                                     {25, "Poll", Poll},
                                     {0, NULL, NULL}};
-    if (!vtable_input)
-    {
+    if (!vtable_input) {
         vtable_input = make_vtable("IDirectInput8A", 11, input);
         vtable_device = make_vtable("IDirectInputDevice8A", 32, device);
         input_object = v3_system_alloc(16);

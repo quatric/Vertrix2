@@ -24,7 +24,7 @@ typedef uint32_t u32;
 typedef uint64_t u64;
 typedef uint8_t u8;
 #ifndef TRUE
-#define TRUE 1
+#define TRUE  1
 #define FALSE 0
 #endif
 
@@ -37,8 +37,8 @@ typedef uint8_t u8;
 
 #include "console.h"
 
-#define LAUNCHER_HOME console_app_folder()
-#define LAUNCHER_PROGRAM_EXTENSION console_program_extension
+#define LAUNCHER_HOME                console_app_folder()
+#define LAUNCHER_PROGRAM_EXTENSION   console_program_extension
 #define LAUNCHER_PROGRAM_STATE(path) console_program_state(path)
 #if defined(__3DS__)
 #define LAUNCHER_HINT_EXIT "START: Exit"
@@ -53,11 +53,11 @@ typedef uint8_t u8;
 u64 gettime(void);
 #define ticks_to_millisecs(ticks) ((ticks) / 1000u)
 
-#define VIDEO_SetBlack(black) ((void)(black))
-#define SYS_STDIO_Report(on) ((void)(on))
+#define VIDEO_SetBlack(black)     ((void)(black))
+#define SYS_STDIO_Report(on)      ((void)(on))
 
 /* The card is the system's own, mounted before the launcher starts. */
-#define fatInitDefault() 1
+#define fatInitDefault()          1
 
 void ASND_Init(void);
 void ASND_End(void);
@@ -73,8 +73,7 @@ void MP3Player_Volume(u32 volume);
 
 /* --- libwiiinput --------------------------------------------------------------------------- */
 
-enum
-{
+enum {
     WPAD_BUTTON_2 = 0x0001,
     WPAD_BUTTON_1 = 0x0002,
     WPAD_BUTTON_B = 0x0004,
@@ -104,14 +103,8 @@ void INPUT_MouseDelta(int *dx, int *dy, int *wheel);
 
 /* --- libwiiupdate: updates come from the release page, not from the app -------------------- */
 
-enum
-{
-    WIIUPDATE_POPUP_CLOSED = 0,
-    WIIUPDATE_POPUP_OPEN,
-    WIIUPDATE_POPUP_EXIT
-};
-typedef struct
-{
+enum { WIIUPDATE_POPUP_CLOSED = 0, WIIUPDATE_POPUP_OPEN, WIIUPDATE_POPUP_EXIT };
+typedef struct {
     const char *title;
     char text[160];
     const char *detail;
@@ -131,9 +124,7 @@ static inline int WIIUPDATE_Start(const char *owner, const char *repo, const cha
     return 0;
 }
 
-static inline void WIIUPDATE_Cancel(void)
-{
-}
+static inline void WIIUPDATE_Cancel(void) {}
 
 static inline int WIIUPDATE_Wait(int timeout_ms)
 {

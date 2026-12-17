@@ -4,8 +4,7 @@
 #include "texture.h"
 #include <gccore.h>
 
-typedef struct
-{
+typedef struct {
     VertrixTexture pixels;
     GXTexObj object;
     float u_limit;

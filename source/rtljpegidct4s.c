@@ -3,8 +3,7 @@
 /* libjpeg's jpeg_idct_4x4 (jidctred.c): the inverse DCT giving a 4x4 block from the 8x8
  * coefficients, with dequantisation, for 1/2 scaled decoding. */
 
-enum
-{
+enum {
     CINFO_SAMPLE_RANGE_LIMIT = 0x144,
     CENTERJSAMPLE = 0x80,
     RANGE_MASK = 0x3ff,
@@ -30,17 +29,17 @@ enum
 #define FIX_2_562915447 20995u
 
 /* The even and odd parts of one row or column: out[0..3] before descaling. */
-static void idct4(uint32_t in0, uint32_t in1, uint32_t in2, uint32_t in3, uint32_t in5,
-                  uint32_t in6, uint32_t in7, uint32_t out[4])
+static void idct4(uint32_t in0, uint32_t in1, uint32_t in2, uint32_t in3, uint32_t in5, uint32_t in6, uint32_t in7,
+                  uint32_t out[4])
 {
     const uint32_t tmp0 = in0 << (CONST_BITS + 1);
     const uint32_t tmp2 = in2 * FIX_1_847759065 + in6 * (0u - FIX_0_765366865);
     const uint32_t tmp10 = tmp0 + tmp2;
     const uint32_t tmp12 = tmp0 - tmp2;
-    const uint32_t odd0 = in7 * (0u - FIX_0_211164243) + in5 * FIX_1_451774981 +
-                          in3 * (0u - FIX_2_172734803) + in1 * FIX_1_061594337;
-    const uint32_t odd2 = in7 * (0u - FIX_0_509795579) + in5 * (0u - FIX_0_601344887) +
-                          in3 * FIX_0_899976223 + in1 * FIX_2_562915447;
+    const uint32_t odd0 =
+        in7 * (0u - FIX_0_211164243) + in5 * FIX_1_451774981 + in3 * (0u - FIX_2_172734803) + in1 * FIX_1_061594337;
+    const uint32_t odd2 =
+        in7 * (0u - FIX_0_509795579) + in5 * (0u - FIX_0_601344887) + in3 * FIX_0_899976223 + in1 * FIX_2_562915447;
     out[0] = tmp10 + odd2;
     out[3] = tmp10 - odd2;
     out[1] = tmp12 + odd0;
@@ -70,29 +69,23 @@ uint32_t vertrix_port_jpeg_idct_4x4_4c4730(PORT_SIGNATURE)
     const uint32_t coef = entry->ebx;
     const uint32_t output_buf = entry->ecx;
     const uint32_t output_col = port_u32(&port, entry->esp, ARGUMENT_OUTPUT_COL);
-    const uint32_t range_limit =
-        port_u32(&port, entry->eax, CINFO_SAMPLE_RANGE_LIMIT) + CENTERJSAMPLE;
+    const uint32_t range_limit = port_u32(&port, entry->eax, CINFO_SAMPLE_RANGE_LIMIT) + CENTERJSAMPLE;
     const uint32_t quant = port_u32(&port, entry->edx, COMPONENT_DCT_TABLE);
     uint32_t workspace[4][DCTSIZE] = {{0}};
 
     /* Pass 1: columns from the input into the workspace; column 4 is not needed. */
-    for (unsigned column = 0; column < DCTSIZE && !port.env.failed; column++)
-    {
-        if (column == 4)
-        {
+    for (unsigned column = 0; column < DCTSIZE && !port.env.failed; column++) {
+        if (column == 4) {
             continue;
         }
         static const unsigned AC_ROWS[] = {1, 2, 3, 5, 6, 7};
         int ac = 0;
-        for (unsigned index = 0; index < 6; index++)
-        {
+        for (unsigned index = 0; index < 6; index++) {
             ac |= port_u16(&port, coef, (AC_ROWS[index] * DCTSIZE + column) * 2) != 0;
         }
-        if (!ac)
-        {
+        if (!ac) {
             const uint32_t dc = dequantize(&port, coef, quant, 0, column) << PASS1_BITS;
-            for (unsigned row = 0; row < 4; row++)
-            {
+            for (unsigned row = 0; row < 4; row++) {
                 workspace[row][column] = dc;
             }
             continue;
@@ -102,35 +95,28 @@ uint32_t vertrix_port_jpeg_idct_4x4_4c4730(PORT_SIGNATURE)
               dequantize(&port, coef, quant, 2, column), dequantize(&port, coef, quant, 3, column),
               dequantize(&port, coef, quant, 5, column), dequantize(&port, coef, quant, 6, column),
               dequantize(&port, coef, quant, 7, column), out);
-        for (unsigned row = 0; row < 4; row++)
-        {
+        for (unsigned row = 0; row < 4; row++) {
             workspace[row][column] = descale(out[row], CONST_BITS - PASS1_BITS + 1);
         }
     }
 
     /* Pass 2: the workspace's rows to the output. */
     uint32_t outptr = 0;
-    for (unsigned row = 0; row < 4 && !port.env.failed; row++)
-    {
+    for (unsigned row = 0; row < 4 && !port.env.failed; row++) {
         const uint32_t *ws = workspace[row];
         outptr = port_u32(&port, output_buf, row * 4) + output_col;
-        if ((ws[1] | ws[2] | ws[3] | ws[5] | ws[6] | ws[7]) == 0)
-        {
-            const uint32_t value =
-                port_u8(&port, range_limit, descale(ws[0], PASS1_BITS + 3) & RANGE_MASK);
-            for (unsigned column = 0; column < 4; column++)
-            {
+        if ((ws[1] | ws[2] | ws[3] | ws[5] | ws[6] | ws[7]) == 0) {
+            const uint32_t value = port_u8(&port, range_limit, descale(ws[0], PASS1_BITS + 3) & RANGE_MASK);
+            for (unsigned column = 0; column < 4; column++) {
                 port_set8(&port, outptr, column, value);
             }
             continue;
         }
         uint32_t out[4];
         idct4(ws[0], ws[1], ws[2], ws[3], ws[5], ws[6], ws[7], out);
-        for (unsigned column = 0; column < 4; column++)
-        {
+        for (unsigned column = 0; column < 4; column++) {
             port_set8(&port, outptr, column,
-                      port_u8(&port, range_limit,
-                              descale(out[column], CONST_BITS + PASS1_BITS + 3 + 1) & RANGE_MASK));
+                      port_u8(&port, range_limit, descale(out[column], CONST_BITS + PASS1_BITS + 3 + 1) & RANGE_MASK));
         }
     }
     return port_return(&port, entry->esp - WORKSPACE_END, outptr);

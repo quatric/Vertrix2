@@ -11,8 +11,7 @@
 
 #include "cpu.h"
 
-enum
-{
+enum {
     /* Guest address space: the first megabyte as on a PC (the interrupt table and BIOS data,
      * the image at its link addresses 0x10000-0x7ffff, conventional memory for DOS blocks,
      * the VGA window, text memory and ROM), then the host's own small allocations, then the

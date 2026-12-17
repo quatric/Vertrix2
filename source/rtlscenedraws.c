@@ -4,8 +4,7 @@
  * once), then the previews, columns, extras, the single actors, the bursts, the score and the
  * cursor. */
 
-enum
-{
+enum {
     BELOW = 0x34,
 
     COLUMNS = 5,
@@ -52,8 +51,7 @@ static uint32_t draw(Port *port, uint32_t actor, uint32_t surface, uint32_t ebx,
 /* A single actor's draw, when there is one: ecx holds its method table. */
 static void draw_single(Port *port, uint32_t actor, uint32_t surface, uint32_t ebx)
 {
-    if (actor != 0)
-    {
+    if (actor != 0) {
         draw(port, actor, surface, ebx, port_u32(port, actor, ACTOR_METHODS));
     }
 }
@@ -78,46 +76,33 @@ uint32_t vertrix_port_scene_draw_actors_layered_42f910(PORT_SIGNATURE)
     const uint32_t scene = entry->eax;
     const uint32_t surface = entry->edx;
 
-    if (port_u32(&port, scene, SCENE_LAYERED) == 0)
-    {
+    if (port_u32(&port, scene, SCENE_LAYERED) == 0) {
         draw_list(&port, scene + SCENE_CELLS, CELL_COUNT, surface);
         draw_list(&port, scene + SCENE_SHADOWS, CELL_COUNT, surface);
-    }
-    else
-    {
+    } else {
         static const uint32_t grids[2] = {SCENE_CELLS, SCENE_SHADOWS};
         uint8_t lowest = LAYER_START;
         uint8_t highest = 0;
-        for (uint32_t cell = 0; cell < COLUMNS * COLUMN_BYTES && !port.env.failed; cell += 4)
-        {
-            for (unsigned grid = 0; grid < 2; grid++)
-            {
+        for (uint32_t cell = 0; cell < COLUMNS * COLUMN_BYTES && !port.env.failed; cell += 4) {
+            for (unsigned grid = 0; grid < 2; grid++) {
                 const uint32_t actor = port_u32(&port, scene + cell, grids[grid]);
-                if (actor != 0)
-                {
+                if (actor != 0) {
                     const uint8_t layer = (uint8_t)port_u8(&port, actor, ACTOR_LAYER);
                     highest = layer > highest ? layer : highest;
                     lowest = layer < lowest ? layer : lowest;
                 }
             }
         }
-        if (lowest <= highest)
-        {
+        if (lowest <= highest) {
             uint8_t layer = lowest;
-            do
-            {
+            do {
                 const uint32_t ebx = (entry->ebx & 0xffff0000u) | ((uint32_t)highest << 8) | layer;
-                for (unsigned grid = 0; grid < 2 && !port.env.failed; grid++)
-                {
+                for (unsigned grid = 0; grid < 2 && !port.env.failed; grid++) {
                     for (uint32_t column = 0; column < COLUMNS * COLUMN_BYTES && !port.env.failed;
-                         column += COLUMN_BYTES)
-                    {
-                        for (uint32_t row = 0; row < COLUMN_BYTES && !port.env.failed; row += 4)
-                        {
-                            const uint32_t actor =
-                                port_u32(&port, scene + column + row, grids[grid]);
-                            if (actor != 0 && port_u8(&port, actor, ACTOR_LAYER) == layer)
-                            {
+                         column += COLUMN_BYTES) {
+                        for (uint32_t row = 0; row < COLUMN_BYTES && !port.env.failed; row += 4) {
+                            const uint32_t actor = port_u32(&port, scene + column + row, grids[grid]);
+                            if (actor != 0 && port_u8(&port, actor, ACTOR_LAYER) == layer) {
                                 draw(&port, actor, surface, ebx, row);
                             }
                         }
@@ -139,11 +124,9 @@ uint32_t vertrix_port_scene_draw_actors_layered_42f910(PORT_SIGNATURE)
     draw_list(&port, scene + SCENE_BURSTS, CELL_COUNT, surface);
     port_call(&port, DRAW_SCORE, scene + SCENE_SCORE, surface, 0, 0);
     const uint32_t cursor = port_u32(&port, scene, SCENE_CURSOR);
-    if (cursor == 0)
-    {
+    if (cursor == 0) {
         return port_return(&port, scene, 0);
     }
-    const uint32_t result =
-        draw(&port, cursor, surface, surface, port_u32(&port, cursor, ACTOR_METHODS));
+    const uint32_t result = draw(&port, cursor, surface, surface, port_u32(&port, cursor, ACTOR_METHODS));
     return port_return(&port, result, vertrix_lift_edx);
 }

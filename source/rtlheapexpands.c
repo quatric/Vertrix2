@@ -1,7 +1,6 @@
 #include "rtlheapexpands.h"
 
-enum
-{
+enum {
     BELOW = 0x20,
     /* _expand's local the resize writes the bytes still missing to, under its saved registers. */
     MISSING = 0x10,
@@ -34,24 +33,19 @@ enum
  * range holds it, else the last one. For another segment the original leaves esi as it was. */
 static uint32_t region_of(Port *port, uint32_t segment, uint32_t pointer, uint32_t region)
 {
-    if ((segment & 0xffff) != DATA_SELECTOR)
-    {
+    if ((segment & 0xffff) != DATA_SELECTOR) {
         return region;
     }
     region = port_u32(port, REGIONS, 0);
-    if (port_u32(port, region, REGION_NEXT) == 0)
-    {
+    if (port_u32(port, region, REGION_NEXT) == 0) {
         return region;
     }
-    for (;;)
-    {
-        if (region <= pointer && region + port_u32(port, region, REGION_SIZE) > pointer)
-        {
+    for (;;) {
+        if (region <= pointer && region + port_u32(port, region, REGION_SIZE) > pointer) {
             return region;
         }
         region = port_u32(port, region, REGION_NEXT);
-        if (port_u32(port, region, REGION_NEXT) == 0 || port->env.failed)
-        {
+        if (port_u32(port, region, REGION_NEXT) == 0 || port->env.failed) {
             return region;
         }
     }
@@ -75,21 +69,16 @@ uint32_t vertrix_port_rtl_expand_block_4ec68c(PORT_SIGNATURE)
     const uint32_t missing_at = entry->ecx;
     uint32_t region = entry->esi;
     uint32_t wanted = (size + 0xb) & 0xfffffff8u;
-    if (wanted < size)
-    {
+    if (wanted < size) {
         wanted = 0xffffffffu;
-    }
-    else if (wanted < MINIMUM_BLOCK)
-    {
+    } else if (wanted < MINIMUM_BLOCK) {
         wanted = MINIMUM_BLOCK;
     }
     const uint32_t header = pointer - 4;
     const uint32_t current = port_u32(&port, header, 0) & 0xfffffffeu;
-    if (wanted <= current)
-    {
+    if (wanted <= current) {
         const uint32_t rest = current - wanted;
-        if (rest < MINIMUM_BLOCK)
-        {
+        if (rest < MINIMUM_BLOCK) {
             return port_return(&port, 0, vertrix_lift_edx);
         }
         port_set32(&port, header, 0, wanted | 1);
@@ -102,29 +91,24 @@ uint32_t vertrix_port_rtl_expand_block_4ec68c(PORT_SIGNATURE)
     }
     uint32_t next = header + current;
     uint32_t missing = wanted - current;
-    while (!port.env.failed)
-    {
+    while (!port.env.failed) {
         port_set32(&port, missing_at, 0, missing);
         const uint32_t free_size = port_u32(&port, next, 0);
-        if (free_size == END_OF_REGION)
-        {
+        if (free_size == END_OF_REGION) {
             return port_return(&port, 2, vertrix_lift_edx);
         }
-        if (free_size & 1)
-        {
+        if (free_size & 1) {
             return port_return(&port, 1, vertrix_lift_edx);
         }
         const uint32_t after = port_u32(&port, next, BLOCK_NEXT);
         const uint32_t before = port_u32(&port, next, BLOCK_PREVIOUS);
         region = region_of(&port, segment, pointer, region);
         const uint32_t rover = port_u32(&port, region, REGION_ROVER);
-        if (next == rover)
-        {
+        if (next == rover) {
             port_set32(&port, region, REGION_ROVER, port_u32(&port, rover, BLOCK_PREVIOUS));
         }
         missing = port_u32(&port, missing_at, 0);
-        if (free_size >= missing && free_size - missing >= MINIMUM_BLOCK)
-        {
+        if (free_size >= missing && free_size - missing >= MINIMUM_BLOCK) {
             /* Split: the rest of the free block takes its place in the list. */
             const uint32_t rest = next + missing;
             port_set32(&port, rest, 0, free_size - missing);
@@ -132,8 +116,7 @@ uint32_t vertrix_port_rtl_expand_block_4ec68c(PORT_SIGNATURE)
             port_set32(&port, rest, BLOCK_NEXT, after);
             port_set32(&port, before, BLOCK_NEXT, rest);
             port_set32(&port, after, BLOCK_PREVIOUS, rest);
-            port_set32(&port, header, 0,
-                       port_u32(&port, header, 0) + port_u32(&port, missing_at, 0));
+            port_set32(&port, header, 0, port_u32(&port, header, 0) + port_u32(&port, missing_at, 0));
             port_set8(&port, HEAP_CHECKED, 0, 0);
             return port_return(&port, 0, vertrix_lift_edx);
         }
@@ -141,12 +124,10 @@ uint32_t vertrix_port_rtl_expand_block_4ec68c(PORT_SIGNATURE)
         port_set32(&port, before, BLOCK_NEXT, after);
         port_set32(&port, after, BLOCK_PREVIOUS, before);
         port_set32(&port, header, 0, port_u32(&port, header, 0) + free_size);
-        port_set32(&port, region, REGION_FREE_BLOCKS,
-                   port_u32(&port, region, REGION_FREE_BLOCKS) - 1);
+        port_set32(&port, region, REGION_FREE_BLOCKS, port_u32(&port, region, REGION_FREE_BLOCKS) - 1);
         port_set8(&port, HEAP_CHECKED, 0, 0);
         missing = port_u32(&port, missing_at, 0);
-        if (free_size >= missing)
-        {
+        if (free_size >= missing) {
             return port_return(&port, 0, vertrix_lift_edx);
         }
         missing -= free_size;
@@ -167,8 +148,7 @@ uint32_t vertrix_port_rtl_expand_4ec650(PORT_SIGNATURE)
     const uint32_t size = entry->edx;
     const uint32_t missing_at = entry->esp - MISSING;
     port_call(&port, port_u32(&port, LOCK, 0), block, size, size, entry->ecx);
-    const uint32_t result =
-        port_call_with(&port, EXPAND_BLOCK, DATA_SELECTOR, block, size, missing_at, block, 0, 0);
+    const uint32_t result = port_call_with(&port, EXPAND_BLOCK, DATA_SELECTOR, block, size, missing_at, block, 0, 0);
     port_call(&port, port_u32(&port, UNLOCK, 0), result, vertrix_lift_edx, size, missing_at);
     return port_return(&port, result != 0 ? 0 : block, vertrix_lift_edx);
 }
