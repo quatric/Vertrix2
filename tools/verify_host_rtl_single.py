@@ -1,4 +1,5 @@
 """Prove the live lift_host.c single boundaries and lift_call EDX transport against original math."""
+
 import argparse
 import ctypes as c
 import json
@@ -11,28 +12,31 @@ from verify_rtl_single import MODES as ADD_MODES, REGISTERS
 from verify_rtl_single_multiply import MODES as MULTIPLY_MODES
 from verify_rtl_single_divide_hardware import MODES as DIVIDE_HARDWARE_MODES, EDGE
 
-ENTRIES = ((0x4d809c, 'subtract'), (0x4d80a6, 'add'),
-           (0x4d8177, 'multiply'), (0x4d81fe, 'divide'))
-MODES = {'subtract': ADD_MODES, 'add': ADD_MODES, 'multiply': MULTIPLY_MODES,
-         'divide': [('software_cached', 0x4d8227, 1, 0x37f),
-                    ('software_lazy', 0x4d82bb, 0, 0x37f)] + DIVIDE_HARDWARE_MODES}
+ENTRIES = ((0x4D809C, "subtract"), (0x4D80A6, "add"), (0x4D8177, "multiply"), (0x4D81FE, "divide"))
+MODES = {
+    "subtract": ADD_MODES,
+    "add": ADD_MODES,
+    "multiply": MULTIPLY_MODES,
+    "divide": [("software_cached", 0x4D8227, 1, 0x37F), ("software_lazy", 0x4D82BB, 0, 0x37F)] + DIVIDE_HARDWARE_MODES,
+}
 
 
 def caches(name, label, selected, rng):
     values = [rng.getrandbits(32) for _ in range(3)]
-    slot = 1 if name == 'multiply' else 2 if name == 'divide' else 0
-    if name == 'divide' and label.startswith('hardware'):
+    slot = 1 if name == "multiply" else 2 if name == "divide" else 0
+    if name == "divide" and label.startswith("hardware"):
         values[0] = selected
-        values[2] = 0x4d82bb if label.endswith('_1') else 0x4d8204 if int(label[8]) else 0x4d8217
+        values[2] = 0x4D82BB if label.endswith("_1") else 0x4D8204 if int(label[8]) else 0x4D8217
     else:
         values[slot] = selected
     return values
+
 
 from unicorn import UC_HOOK_CODE
 from unicorn.x86_const import UC_X86_REG_ESP, UC_X86_REG_EIP, UC_X86_REG_FPCW
 
 U = c.c_uint32
-HARNESS = r'''
+HARNESS = r"""
 #include "lift_host.h"
 #include "lift_runtime.h"
 #include <stdlib.h>
@@ -140,31 +144,59 @@ void fixture_run(Fixture *f, uint32_t target, uint32_t eax, uint32_t edx,
     out[11]=lift_host_read(&f->host,0x508798,1); out[12]=f->host.rtl_single_control;
     memcpy(logs, f->logs, sizeof f->logs);
 }
-'''
+"""
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('executable', type=Path)
-    p.add_argument('--build-dir', type=Path, required=True)
-    p.add_argument('--cases', type=int, default=4096)
+    p.add_argument("executable", type=Path)
+    p.add_argument("--build-dir", type=Path, required=True)
+    p.add_argument("--cases", type=int, default=4096)
     args = p.parse_args()
     if args.cases < 1:
-        p.error('--cases must be positive')
+        p.error("--cases must be positive")
     build = args.build_dir.resolve()
     build.mkdir(parents=True, exist_ok=True)
     root = Path(__file__).resolve().parents[1]
-    fixture = build / 'host-single-fixture.c'
+    fixture = build / "host-single-fixture.c"
     fixture.write_text(HARNESS)
-    library = build / 'host-single.dylib'
-    subprocess.run(['cc', '-std=c11', '-shared', '-fPIC', '-O2', '-Wall', '-Wextra', '-Werror',
-                    '-I', str(root / 'source'), str(fixture),
-                    *[str(root / 'source' / (name + '.c')) for name in
-                      ('lift_host', 'rtl_float', 'rtl_single_multiply', 'rtl_single_divide',
-                       'rtl_double_add', 'rtl_double_multiply', 'palette_tables', 'palette_color',
-                       'render_palette',
-                       'lift_imports', 'vf', 'call_glue', 'actor_storage')],
-                    '-o', str(library)], check=True)
+    library = build / "host-single.dylib"
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-I",
+            str(root / "source"),
+            str(fixture),
+            *[
+                str(root / "source" / (name + ".c"))
+                for name in (
+                    "lift_host",
+                    "rtl_float",
+                    "rtl_single_multiply",
+                    "rtl_single_divide",
+                    "rtl_double_add",
+                    "rtl_double_multiply",
+                    "palette_tables",
+                    "palette_color",
+                    "render_palette",
+                    "lift_imports",
+                    "vf",
+                    "call_glue",
+                    "actor_storage",
+                )
+            ],
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     n = c.CDLL(str(library))
     n.fixture_create.argtypes = [c.c_void_p]
     n.fixture_create.restype = c.c_void_p
@@ -177,34 +209,41 @@ def main():
     image = original_image(original.pe)
     mapped = c.create_string_buffer(image + bytes(0x200000 - len(image)), 0x200000)
     host = n.fixture_create(mapped)
-    assert n.fixture_default_control(host) == 0x037f
-    rng = random.Random(0x503ea0)
+    assert n.fixture_default_control(host) == 0x037F
+    rng = random.Random(0x503EA0)
     log, outputs = [], []
-    exception_counts = {0x4dae94: 0, 0x4e7280: 0}
+    exception_counts = {0x4DAE94: 0, 0x4E7280: 0}
     error_codes = {0x83: 0, 0x84: 0}
 
     def exception(cpu, address, size, context):
-        cache = tuple(int.from_bytes(cpu.mem_read(a, 4), 'little') for a in (0x503ea0, 0x503ea4, 0x503ea8))
-        live = cache + (int.from_bytes(cpu.mem_read(0x5054a1, 1), 'little'),
-                        int.from_bytes(cpu.mem_read(0x508798, 1), 'little'), cpu.reg_read(UC_X86_REG_FPCW))
+        cache = tuple(int.from_bytes(cpu.mem_read(a, 4), "little") for a in (0x503EA0, 0x503EA4, 0x503EA8))
+        live = cache + (
+            int.from_bytes(cpu.mem_read(0x5054A1, 1), "little"),
+            int.from_bytes(cpu.mem_read(0x508798, 1), "little"),
+            cpu.reg_read(UC_X86_REG_FPCW),
+        )
         registers = tuple(cpu.reg_read(reg) for reg in REGISTERS)
         log.append((address,) + registers + live)
-        if address == 0x4e7280:
+        if address == 0x4E7280:
             assert registers[0] in error_codes
             error_codes[registers[0]] += 1
         output = tuple(rng.getrandbits(32) for _ in range(4))
-        output += tuple(rng.getrandbits(32) for _ in range(3)) + (rng.getrandbits(8), rng.getrandbits(8),
-                    0x7f | (rng.choice((0, 2, 3)) << 8) | (rng.randrange(4) << 10))
+        output += tuple(rng.getrandbits(32) for _ in range(3)) + (
+            rng.getrandbits(8),
+            rng.getrandbits(8),
+            0x7F | (rng.choice((0, 2, 3)) << 8) | (rng.randrange(4) << 10),
+        )
         outputs.extend(output)
-        for location, value in zip((0x503ea0, 0x503ea4, 0x503ea8), output[4:7]):
-            cpu.mem_write(location, struct.pack('<I', value))
-        cpu.mem_write(0x5054a1, bytes([output[7]])); cpu.mem_write(0x508798, bytes([output[8]]))
+        for location, value in zip((0x503EA0, 0x503EA4, 0x503EA8), output[4:7]):
+            cpu.mem_write(location, struct.pack("<I", value))
+        cpu.mem_write(0x5054A1, bytes([output[7]]))
+        cpu.mem_write(0x508798, bytes([output[8]]))
         cpu.reg_write(UC_X86_REG_FPCW, output[9])
         for reg, value in zip(REGISTERS, output):
             cpu.reg_write(reg, value)
         exception_counts[address] += 1
         esp = cpu.reg_read(UC_X86_REG_ESP)
-        ret = int.from_bytes(cpu.mem_read(esp, 4), 'little')
+        ret = int.from_bytes(cpu.mem_read(esp, 4), "little")
         cpu.reg_write(UC_X86_REG_ESP, esp + 4)
         cpu.reg_write(UC_X86_REG_EIP, ret)
 
@@ -217,63 +256,114 @@ def main():
             b = EDGE[case % len(EDGE)] if case < len(EDGE) ** 2 else rng.getrandbits(32)
             if case in (len(EDGE) ** 2, len(EDGE) ** 2 + 1):
                 a = 0x00800001 | (0x80000000 if case == len(EDGE) ** 2 + 1 else 0)
-                b = 0x337fffff
+                b = 0x337FFFFF
             for target, name in ENTRIES:
                 for label, selected, hardware, control in MODES[name]:
-                    capability = int(label[8]) if name == 'divide' and label.startswith('hardware') else (
-                        0 if label == 'hardware_lazy_cap0' else 1 if label == 'hardware_lazy_cap1' else rng.getrandbits(8))
+                    capability = (
+                        int(label[8])
+                        if name == "divide" and label.startswith("hardware")
+                        else (
+                            0
+                            if label == "hardware_lazy_cap0"
+                            else 1
+                            if label == "hardware_lazy_cap1"
+                            else rng.getrandbits(8)
+                        )
+                    )
                     helper, multiply, divide = caches(name, label, selected, rng)
                     ebx, ecx = rng.getrandbits(32), rng.getrandbits(32)
-                    for location, value in ((0x503ea0, helper), (0x503ea4, multiply), (0x503ea8, divide)):
-                        cpu.mem_write(location, struct.pack('<I', value))
-                    cpu.mem_write(0x5054a1, bytes([hardware]))
+                    for location, value in ((0x503EA0, helper), (0x503EA4, multiply), (0x503EA8, divide)):
+                        cpu.mem_write(location, struct.pack("<I", value))
+                    cpu.mem_write(0x5054A1, bytes([hardware]))
                     cpu.mem_write(0x508798, bytes([capability]))
                     cpu.reg_write(UC_X86_REG_FPCW, control)
-                    log.clear(); outputs.clear()
+                    log.clear()
+                    outputs.clear()
                     original.call(target, eax=a, edx=b, ebx=ebx, ecx=ecx)
                     expected = tuple(cpu.reg_read(reg) for reg in REGISTERS)
-                    if case == len(EDGE) ** 2 and name == 'multiply' and label in (
-                            'hardware_pc0_rc0', 'hardware_pc2_rc0', 'hardware_pc3_rc0'):
+                    if (
+                        case == len(EDGE) ** 2
+                        and name == "multiply"
+                        and label in ("hardware_pc0_rc0", "hardware_pc2_rc0", "hardware_pc3_rc0")
+                    ):
                         double_rounding[label] = expected[0]
-                    cached = tuple(int.from_bytes(cpu.mem_read(location, 4), 'little') for location in (0x503ea0, 0x503ea4, 0x503ea8))
-                    live = cached + (int.from_bytes(cpu.mem_read(0x5054a1, 1), 'little'),
-                                     int.from_bytes(cpu.mem_read(0x508798, 1), 'little'), cpu.reg_read(UC_X86_REG_FPCW))
+                    cached = tuple(
+                        int.from_bytes(cpu.mem_read(location, 4), "little")
+                        for location in (0x503EA0, 0x503EA4, 0x503EA8)
+                    )
+                    live = cached + (
+                        int.from_bytes(cpu.mem_read(0x5054A1, 1), "little"),
+                        int.from_bytes(cpu.mem_read(0x508798, 1), "little"),
+                        cpu.reg_read(UC_X86_REG_FPCW),
+                    )
                     replay = (U * 20)(*(outputs + [0] * (20 - len(outputs))))
                     for transport in (0, 1):
                         for mutation_style in (0, 1):
-                            n.fixture_config(host, helper, multiply, divide, hardware, capability,
-                                             control, replay, 1, mutation_style)
+                            n.fixture_config(
+                                host, helper, multiply, divide, hardware, capability, control, replay, 1, mutation_style
+                            )
                             out, trace = (U * 13)(), (U * 22)()
                             n.fixture_run(host, target, a, b, ebx, ecx, transport, out, trace)
-                            assert tuple(out[:2]) == expected[:2], (case, name, label, transport,
-                                                                  mutation_style, tuple(out[:2]), expected[:2])
+                            assert tuple(out[:2]) == expected[:2], (
+                                case,
+                                name,
+                                label,
+                                transport,
+                                mutation_style,
+                                tuple(out[:2]),
+                                expected[:2],
+                            )
                             if not transport:
                                 assert tuple(out[2:5]) == expected[1:]
-                            assert tuple(out[5:8]) + tuple(out[10:13]) == live, (case, name, label, 'live state')
-                            assert out[8] == 0 and out[9] == len(log), (case, name, label, 'availability')
-                            assert [tuple(trace[i * 11:(i + 1) * 11]) for i in range(out[9])] == log, (case, name, label, 'boundary trace')
+                            assert tuple(out[5:8]) + tuple(out[10:13]) == live, (case, name, label, "live state")
+                            assert out[8] == 0 and out[9] == len(log), (case, name, label, "availability")
+                            assert [tuple(trace[i * 11 : (i + 1) * 11]) for i in range(out[9])] == log, (
+                                case,
+                                name,
+                                label,
+                                "boundary trace",
+                            )
                     totals[name][label] += 1
         assert all(count == args.cases for modes in totals.values() for count in modes.values())
-        assert exception_counts[0x4e7280] == sum(error_codes.values())
-        assert exception_counts[0x4dae94] == error_codes[0x84]
-        assert args.cases < len(EDGE) ** 2 or exception_counts[0x4dae94] > 0
+        assert exception_counts[0x4E7280] == sum(error_codes.values())
+        assert exception_counts[0x4DAE94] == error_codes[0x84]
+        assert args.cases < len(EDGE) ** 2 or exception_counts[0x4DAE94] > 0
         if args.cases > len(EDGE) ** 2:
-            assert double_rounding == {'hardware_pc0_rc0': 0, 'hardware_pc2_rc0': 1, 'hardware_pc3_rc0': 1}
+            assert double_rounding == {"hardware_pc0_rc0": 0, "hardware_pc2_rc0": 1, "hardware_pc3_rc0": 1}
         guards = 0
         for target, name in ENTRIES:
-            hardware_pointer = 0x4d8188 if name == 'multiply' else 0x4d8217 if name == 'divide' else 0x4d80b7
-            software_pointer = 0x4d8198 if name == 'multiply' else 0x4d8227 if name == 'divide' else 0x4d80d5
-            for selected, control, a, b in ((0xdeadbeef, 0x37f, 0x3f800000, 0x3f000000),
-                                            (hardware_pointer, 0x37e, 0x3f800000, 0x3f000000),
-                                            (hardware_pointer, 0x17f, 0x3f800000, 0x3f000000),
-                                            (software_pointer, 0x37f, 0x7f7fffff if name == 'multiply' else 0x7f800000,
-                                             0x7f7fffff if name == 'multiply' else 0 if name == 'divide' else 0xff800000 if name == 'subtract' else 0x7f800000)):
-                helper, multiply, divide = caches(name, 'software_cached', selected, rng)
+            hardware_pointer = 0x4D8188 if name == "multiply" else 0x4D8217 if name == "divide" else 0x4D80B7
+            software_pointer = 0x4D8198 if name == "multiply" else 0x4D8227 if name == "divide" else 0x4D80D5
+            for selected, control, a, b in (
+                (0xDEADBEEF, 0x37F, 0x3F800000, 0x3F000000),
+                (hardware_pointer, 0x37E, 0x3F800000, 0x3F000000),
+                (hardware_pointer, 0x17F, 0x3F800000, 0x3F000000),
+                (
+                    software_pointer,
+                    0x37F,
+                    0x7F7FFFFF if name == "multiply" else 0x7F800000,
+                    0x7F7FFFFF
+                    if name == "multiply"
+                    else 0
+                    if name == "divide"
+                    else 0xFF800000
+                    if name == "subtract"
+                    else 0x7F800000,
+                ),
+            ):
+                helper, multiply, divide = caches(name, "software_cached", selected, rng)
                 for transport in (0, 1):
                     n.fixture_config(host, helper, multiply, divide, 0, 0, control, (U * 20)(), 0, 0)
                     out, trace = (U * 13)(), (U * 22)()
                     n.fixture_run(host, target, a, b, 3, 4, transport, out, trace)
-                    assert tuple(out[:2]) == (a, b) and tuple(out[5:8]) == (helper, multiply, divide), (name, hex(selected), hex(control), transport, tuple(out), (a,b,helper,multiply,divide))
+                    assert tuple(out[:2]) == (a, b) and tuple(out[5:8]) == (helper, multiply, divide), (
+                        name,
+                        hex(selected),
+                        hex(control),
+                        transport,
+                        tuple(out),
+                        (a, b, helper, multiply, divide),
+                    )
                     assert out[8] == 1 and out[9] == 0
                     guards += 1
         assert guards == 32
@@ -283,30 +373,33 @@ def main():
         n.fixture_destroy(host)
     original_count = args.cases * sum(len(modes) for modes in MODES.values())
     report = {
-        'status': 'passed', 'cases_per_entry_and_mode': args.cases,
-        'complete_original_executions': totals, 'original_math_executions': original_count,
-        'actual_host_and_lift_call_comparisons': original_count * 4,
-        'software_error_calls_per_original_target': {hex(a): count for a, count in exception_counts.items()},
-        'targeted_multiply_double_rounding': double_rounding,
-        'software_error_codes': {hex(code): count for code, count in error_codes.items()},
-        'unsupported_host_execution_guards': guards, 'initialized_host_control': '0x037f',
-        'scope': 'Compile actual live source/lift_host.c and call public host.inner.calls, '
-                 'then actual lift_call/call_glue EAX/EDX transport. Neither copies math branches. '
-                 'Unrelated lifted dispatch is isolated; complete game callers are not claimed. '
-                 'All four single entries execute actual software and masked hardware math. '
-                 'Each route repeats with direct host-global and explicit callback-state mutations. '
-                 'Direct host EAX/EDX/EBX/ECX and caller EAX/EDX, helper cache initialization and '
-                 'live cache/hardware/capability/control snapshots compare. Divide covers both '
-                 'hardware helper targets, lazy/cached selection, PC24/53/64 and all four RC modes. '
-                 'Software overflow and zero-divisor callbacks mutate all register/global fields; '
-                 'their changes remain live through subsequent calls and return. Callee internals '
-                 'are delegated, not verified. Unmasked traps, FPSW/x87 stack/pending exceptions '
-                 'remain outstanding. Host failures preserve inputs/caches and increment '
-                 'rtl_single_failures. Double helper math and caller flags are outside this proof.'
+        "status": "passed",
+        "cases_per_entry_and_mode": args.cases,
+        "complete_original_executions": totals,
+        "original_math_executions": original_count,
+        "actual_host_and_lift_call_comparisons": original_count * 4,
+        "software_error_calls_per_original_target": {hex(a): count for a, count in exception_counts.items()},
+        "targeted_multiply_double_rounding": double_rounding,
+        "software_error_codes": {hex(code): count for code, count in error_codes.items()},
+        "unsupported_host_execution_guards": guards,
+        "initialized_host_control": "0x037f",
+        "scope": "Compile actual live source/lift_host.c and call public host.inner.calls, "
+        "then actual lift_call/call_glue EAX/EDX transport. Neither copies math branches. "
+        "Unrelated lifted dispatch is isolated; complete game callers are not claimed. "
+        "All four single entries execute actual software and masked hardware math. "
+        "Each route repeats with direct host-global and explicit callback-state mutations. "
+        "Direct host EAX/EDX/EBX/ECX and caller EAX/EDX, helper cache initialization and "
+        "live cache/hardware/capability/control snapshots compare. Divide covers both "
+        "hardware helper targets, lazy/cached selection, PC24/53/64 and all four RC modes. "
+        "Software overflow and zero-divisor callbacks mutate all register/global fields; "
+        "their changes remain live through subsequent calls and return. Callee internals "
+        "are delegated, not verified. Unmasked traps, FPSW/x87 stack/pending exceptions "
+        "remain outstanding. Host failures preserve inputs/caches and increment "
+        "rtl_single_failures. Double helper math and caller flags are outside this proof.",
     }
-    (build / 'host-rtl-single-verification.json').write_text(json.dumps(report, indent=2) + '\n')
+    (build / "host-rtl-single-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

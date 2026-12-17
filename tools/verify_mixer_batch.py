@@ -1,4 +1,5 @@
 """Compare mixer batch sizing and temporary reverse step with original x86."""
+
 import argparse
 import ctypes
 import json
@@ -9,11 +10,19 @@ from pathlib import Path
 from unicorn.x86_const import UC_X86_REG_EDI, UC_X86_REG_ESI
 from original import Original, BOARD
 
+
 class Cursor(ctypes.Structure):
-    _fields_ = [("position", ctypes.c_uint32), ("start", ctypes.c_uint32), ("end", ctypes.c_uint32), ("flags", ctypes.c_uint8)]
+    _fields_ = [
+        ("position", ctypes.c_uint32),
+        ("start", ctypes.c_uint32),
+        ("end", ctypes.c_uint32),
+        ("flags", ctypes.c_uint8),
+    ]
+
 
 class Batch(ctypes.Structure):
     _fields_ = [("frames", ctypes.c_uint32), ("step", ctypes.c_uint32)]
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -24,11 +33,30 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     source = Path(__file__).resolve().parents[1] / "source"
     library = build / "mixer-batch.dylib"
-    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", str(source / "mixer.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "mixer.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
-    native.vertrix_mixer_batch.argtypes = [ctypes.POINTER(Cursor), ctypes.c_uint32, ctypes.c_uint32, ctypes.POINTER(Batch)]
+    native.vertrix_mixer_batch.argtypes = [
+        ctypes.POINTER(Cursor),
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.POINTER(Batch),
+    ]
     original = Original(args.executable)
-    rng = random.Random(0x40c518)
+    rng = random.Random(0x40C518)
     cases = 30000
     for index in range(cases):
         position, start, end, remaining = [rng.randrange(2**32) for _ in range(4)]
@@ -55,14 +83,19 @@ def main():
         assert native.vertrix_mixer_batch(ctypes.byref(cursor), step, remaining, ctypes.byref(batch))
         assert (batch.frames, batch.step) == (expected_frames, expected_step), index
     batch = Batch(17, 19)
-    for step in (0, 0x80000000, 0xffffffff):
+    for step in (0, 0x80000000, 0xFFFFFFFF):
         assert not native.vertrix_mixer_batch(ctypes.byref(cursor), step, 32, ctypes.byref(batch))
         assert (batch.frames, batch.step) == (17, 19)
     assert not native.vertrix_mixer_batch(None, 4096, 32, ctypes.byref(batch))
     assert not native.vertrix_mixer_batch(ctypes.byref(cursor), 4096, 32, None)
-    report = {"status": "passed", "batch_cases": cases, "scope": "Actual original 0x40c518..0x40c547: batch length, unsigned wrapped product comparison, signed wrapped numerator division, temporary reverse-step negation. 10000 realistic-range and 20000 full-width fixtures, including equality. Excludes kernel dispatch, repeated traversal and music scheduling."}
+    report = {
+        "status": "passed",
+        "batch_cases": cases,
+        "scope": "Actual original 0x40c518..0x40c547: batch length, unsigned wrapped product comparison, signed wrapped numerator division, temporary reverse-step negation. 10000 realistic-range and 20000 full-width fixtures, including equality. Excludes kernel dispatch, repeated traversal and music scheduling.",
+    }
     (build / "mixer-batch-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
+
 
 if __name__ == "__main__":
     main()

@@ -1,4 +1,5 @@
 """Compare VF-backed XM samples with independent original resource parsing."""
+
 import argparse
 import ctypes
 import json
@@ -8,7 +9,22 @@ from pathlib import Path
 
 
 class Sample(ctypes.Structure):
-    _fields_ = [("name", ctypes.c_char * 23), ("size", ctypes.c_uint32), ("loop_start", ctypes.c_uint32), ("loop_length", ctypes.c_uint32), ("loop_end", ctypes.c_uint32), ("base_frequency", ctypes.c_uint16), ("volume", ctypes.c_uint8), ("finetune", ctypes.c_int8), ("type", ctypes.c_uint8), ("panning", ctypes.c_uint8), ("relative", ctypes.c_int8), ("native_flags", ctypes.c_uint8), ("samples", ctypes.c_void_p), ("ready", ctypes.c_uint)]
+    _fields_ = [
+        ("name", ctypes.c_char * 23),
+        ("size", ctypes.c_uint32),
+        ("loop_start", ctypes.c_uint32),
+        ("loop_length", ctypes.c_uint32),
+        ("loop_end", ctypes.c_uint32),
+        ("base_frequency", ctypes.c_uint16),
+        ("volume", ctypes.c_uint8),
+        ("finetune", ctypes.c_int8),
+        ("type", ctypes.c_uint8),
+        ("panning", ctypes.c_uint8),
+        ("relative", ctypes.c_int8),
+        ("native_flags", ctypes.c_uint8),
+        ("samples", ctypes.c_void_p),
+        ("ready", ctypes.c_uint),
+    ]
 
 
 def decode(data, sixteen):
@@ -16,8 +32,8 @@ def decode(data, sixteen):
     previous = 0
     if sixteen:
         for offset in range(0, len(data) - 1, 2):
-            previous = (previous + int.from_bytes(data[offset: offset + 2], "little")) & 65535
-            decoded[offset: offset + 2] = previous.to_bytes(2, "little")
+            previous = (previous + int.from_bytes(data[offset : offset + 2], "little")) & 65535
+            decoded[offset : offset + 2] = previous.to_bytes(2, "little")
     else:
         for offset, value in enumerate(data):
             previous = (previous + value) & 255
@@ -35,12 +51,34 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     source = Path(__file__).resolve().parents[1] / "source"
     library = build / "xm-samples.dylib"
-    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", str(source / "xm.c"), str(source / "audio.c"), str(source / "vf.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "xm.c"),
+            str(source / "audio.c"),
+            str(source / "vf.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     n = ctypes.CDLL(str(library))
     n.vertrix_vf_open.argtypes = [ctypes.c_char_p]
     n.vertrix_vf_open.restype = ctypes.c_void_p
     n.vertrix_vf_close.argtypes = [ctypes.c_void_p]
-    n.vertrix_xm_sample_load.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.POINTER(Sample)]
+    n.vertrix_xm_sample_load.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_char_p,
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.POINTER(Sample),
+    ]
     n.vertrix_xm_sample_free.argtypes = [ctypes.POINTER(Sample)]
     vf = n.vertrix_vf_open(str(args.archive.resolve()).encode())
     assert vf
@@ -62,36 +100,44 @@ def main():
                 offset += length
                 payload = offset + header_size * count
                 for sample in range(count):
-                    h = data[offset + sample * header_size:offset + sample * header_size + 40]
+                    h = data[offset + sample * header_size : offset + sample * header_size + 40]
                     size, loop_start, loop_length = struct.unpack_from("<III", h)
-                    expected = decode(data[payload:payload + size], h[14] & 16)
+                    expected = decode(data[payload : payload + size], h[14] & 16)
                     payload += size
                     output = Sample()
-                    assert n.vertrix_xm_sample_load(vf, name, instrument, sample,
-                                                    ctypes.byref(output)), (name, instrument, sample)
-                    assert output.ready and output.size == size and output.loop_start == loop_start and output.loop_length == loop_length
-                    assert output.loop_end == (loop_start + loop_length) & 0xffffffff and output.base_frequency == 8363
-                    assert output.volume == h[12] and output.finetune == int.from_bytes(
-                        h[13:14], "little", signed=True)
-                    assert output.type == h[14] and output.panning == h[15] and output.relative == int.from_bytes(
-                        h[16:17], "little", signed=True)
-                    flags = (1 if h[14] & 16 else 0) | (16 if h[14] & 1 else 0) | (
-                        32 if h[14] & 2 else 0)
+                    assert n.vertrix_xm_sample_load(vf, name, instrument, sample, ctypes.byref(output)), (
+                        name,
+                        instrument,
+                        sample,
+                    )
+                    assert (
+                        output.ready
+                        and output.size == size
+                        and output.loop_start == loop_start
+                        and output.loop_length == loop_length
+                    )
+                    assert output.loop_end == (loop_start + loop_length) & 0xFFFFFFFF and output.base_frequency == 8363
+                    assert output.volume == h[12] and output.finetune == int.from_bytes(h[13:14], "little", signed=True)
+                    assert (
+                        output.type == h[14]
+                        and output.panning == h[15]
+                        and output.relative == int.from_bytes(h[16:17], "little", signed=True)
+                    )
+                    flags = (1 if h[14] & 16 else 0) | (16 if h[14] & 1 else 0) | (32 if h[14] & 2 else 0)
                     assert output.native_flags == flags
                     assert ctypes.string_at(ctypes.addressof(output), 23) == h[18:40] + bytes(1)
                     if size:
                         prepared = bytearray(expected) + bytes(4)
                         if flags & 16:
                             assert loop_start <= size and output.loop_end <= size
-                            guard = prepared[loop_start:loop_start + 4]
-                            prepared[output.loop_end:output.loop_end + 4] = guard
+                            guard = prepared[loop_start : loop_start + 4]
+                            prepared[output.loop_end : output.loop_end + 4] = guard
                         assert ctypes.string_at(output.samples, size + 4) == prepared
                     else:
                         assert not output.samples
                         empty += 1
                     saved = bytes(output)
-                    assert not n.vertrix_xm_sample_load(vf, name, instrument, sample,
-                                                        ctypes.byref(output))
+                    assert not n.vertrix_xm_sample_load(vf, name, instrument, sample, ctypes.byref(output))
                     assert bytes(output) == saved
                     n.vertrix_xm_sample_free(ctypes.byref(output))
                     assert bytes(output) == bytes(Sample())
@@ -100,8 +146,7 @@ def main():
                     samples += 1
                     sixteen += bool(h[14] & 16)
                 output = Sample()
-                assert not n.vertrix_xm_sample_load(vf, name, instrument, count,
-                                                    ctypes.byref(output))
+                assert not n.vertrix_xm_sample_load(vf, name, instrument, count, ctypes.byref(output))
                 assert bytes(output) == bytes(Sample())
                 offset = payload
                 instruments += 1
@@ -109,8 +154,21 @@ def main():
     finally:
         n.vertrix_vf_close(vf)
     assert files == 29
-    report = {"status": "passed", "files": files, "instruments": instruments, "samples": samples, "sample_bytes": total_bytes, "empty_samples": empty, "sixteen_bit_samples": sixteen, "scope": "Direct VF XM sample metadata and delta-decoded bytes compared with independent " "original resource parsing; includes software-mixer interpolation guards; " "instruments/envelopes and playback excluded."}
+    report = {
+        "status": "passed",
+        "files": files,
+        "instruments": instruments,
+        "samples": samples,
+        "sample_bytes": total_bytes,
+        "empty_samples": empty,
+        "sixteen_bit_samples": sixteen,
+        "scope": "Direct VF XM sample metadata and delta-decoded bytes compared with independent "
+        "original resource parsing; includes software-mixer interpolation guards; "
+        "instruments/envelopes and playback excluded.",
+    }
     (build / "xm-samples-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
+
+
 if __name__ == "__main__":
     main()

@@ -1,4 +1,5 @@
 """Compare the original labelled row builder 0x470b20 with the native recovery."""
+
 import argparse
 import ctypes as c
 import random
@@ -6,36 +7,37 @@ from pathlib import Path
 
 from original import Original
 from oracle_kit import Pool, Stubs, build
-from oracle_screen import (Call, Calls, Globals, Services, global_reader, site_log, write_report)
+from oracle_screen import Call, Calls, Globals, Services, global_reader, site_log, write_report
 
 U = c.c_uint32
 SIZE = 0x200
-CALLEES = {0x4ca000: 0, 0x4b3100: 0, 0x4b6350: 0, 0x4adf20: 5, 0x4b54d0: 1, 0x4ac7b0: 0,
-           0x4b65d0: 3, 0x4b3210: 2}
-GLOBALS = ((0x4f88ac, 4), (0x4f9c08, 4))
+CALLEES = {0x4CA000: 0, 0x4B3100: 0, 0x4B6350: 0, 0x4ADF20: 5, 0x4B54D0: 1, 0x4AC7B0: 0, 0x4B65D0: 3, 0x4B3210: 2}
+GLOBALS = ((0x4F88AC, 4), (0x4F9C08, 4))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('executable', type=Path)
-    parser.add_argument('--build-dir', type=Path, required=True)
-    parser.add_argument('--cases', type=int, default=4096)
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("--build-dir", type=Path, required=True)
+    parser.add_argument("--cases", type=int, default=4096)
     args = parser.parse_args()
-    n = build(args.build_dir, 'row-label', ['row_label.c', 'call_glue.c', 'actor_storage.c',
-                                            'block_factory.c', 'actor_fields.c', 'board_cells.c'])
-    n.vertrix_row_label.argtypes = [c.POINTER(Calls), c.POINTER(Services), c.POINTER(Globals), U, U,
-                                    U]
+    n = build(
+        args.build_dir,
+        "row-label",
+        ["row_label.c", "call_glue.c", "actor_storage.c", "block_factory.c", "actor_fields.c", "board_cells.c"],
+    )
+    n.vertrix_row_label.argtypes = [c.POINTER(Calls), c.POINTER(Services), c.POINTER(Globals), U, U, U]
     n.vertrix_row_label.restype = U
     original = Original(args.executable)
     cpu = original.cpu
-    rng = random.Random(0x470b20)
+    rng = random.Random(0x470B20)
     pool = Pool(cpu, 4, SIZE)
     returns, native_log, replay = [], [], []
 
     def handler(address, eax, edx, ebx, ecx, stack):
-        if address == 0x4ca000:
+        if address == 0x4CA000:
             returns.append(rng.choice(pool.handles))
-        elif address in (0x4b3100, 0x4b6350):
+        elif address in (0x4B3100, 0x4B6350):
             returns.append(eax)
         else:
             returns.append(rng.getrandbits(32))
@@ -63,19 +65,24 @@ def main():
         stubs.log.clear()
         returns.clear()
         native_log.clear()
-        result = original.call(0x470b20, eax=eax, edx=edx, ebx=ebx) & 0xffffffff
+        result = original.call(0x470B20, eax=eax, edx=edx, ebx=ebx) & 0xFFFFFFFF
         replay[:] = list(returns)
-        got = n.vertrix_row_label(c.byref(calls), c.byref(services), c.byref(globals_), eax, edx,
-                                  ebx)
+        got = n.vertrix_row_label(c.byref(calls), c.byref(services), c.byref(globals_), eax, edx, ebx)
         assert got == result, (case, hex(got), hex(result))
         assert native_log == stubs.log, (case, native_log, stubs.log)
         assert not replay and pool.same(), (case, pool.diff())
-    write_report(args.build_dir, 'row-label', {
-        'status': 'passed', 'complete_original_executions': {'0x470b20': args.cases},
-        'scope': 'The original executes completely with its callees stubbed and logged; the '
-                 'globals 0x4f88ac and 0x4f9c08 hold random data. Every call with its registers '
-                 'and stack arguments, the returned frame actor and every pool object compare.'})
+    write_report(
+        args.build_dir,
+        "row-label",
+        {
+            "status": "passed",
+            "complete_original_executions": {"0x470b20": args.cases},
+            "scope": "The original executes completely with its callees stubbed and logged; the "
+            "globals 0x4f88ac and 0x4f9c08 hold random data. Every call with its registers "
+            "and stack arguments, the returned frame actor and every pool object compare.",
+        },
+    )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

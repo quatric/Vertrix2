@@ -1,4 +1,5 @@
 """Compare PCM16 stereo accumulation and read state with full original kernel."""
+
 import argparse
 import ctypes
 import json
@@ -8,8 +9,10 @@ import subprocess
 from pathlib import Path
 from original import Original, BOARD, BLOCKS
 
+
 class State(ctypes.Structure):
     _fields_ = [("position", ctypes.c_uint32), ("last_sample", ctypes.c_uint8)]
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -20,9 +23,34 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     source = Path(__file__).resolve().parents[1] / "source"
     library = build / "mixer-pcm16-stereo.dylib"
-    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", str(source / "mixer.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "mixer.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
-    native.vertrix_mixer_pcm16_stereo.argtypes = [ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint8, ctypes.POINTER(State), ctypes.POINTER(ctypes.c_int32), ctypes.c_size_t, ctypes.c_size_t]
+    native.vertrix_mixer_pcm16_stereo.argtypes = [
+        ctypes.POINTER(ctypes.c_uint8),
+        ctypes.c_size_t,
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.c_uint8,
+        ctypes.POINTER(State),
+        ctypes.POINTER(ctypes.c_int32),
+        ctypes.c_size_t,
+        ctypes.c_size_t,
+    ]
     original = Original(args.executable)
     original.cpu.mem_map(0x900000, 0x20000)
     original.cpu.mem_map(0x920000, 0x10000)
@@ -43,7 +71,7 @@ def main():
             existing = [rng.randrange(-2147483648, 2147483648) for _ in range(frames * 2)]
             original.cpu.mem_write(BLOCKS, data)
             channel = bytearray(24)
-            struct.pack_into("<III", channel, 0, BLOCKS, position, step & 0xffffffff)
+            struct.pack_into("<III", channel, 0, BLOCKS, position, step & 0xFFFFFFFF)
             channel[20] = volume
             channel[21] = pan
             original.cpu.mem_write(BOARD, bytes(channel))
@@ -55,7 +83,18 @@ def main():
             samples = (ctypes.c_uint8 * len(data)).from_buffer_copy(data)
             output = (ctypes.c_int32 * (frames * 2))(*existing)
             state = State(position, 0)
-            assert native.vertrix_mixer_pcm16_stereo(samples, len(data), step & 0xffffffff, volume, master, pan, ctypes.byref(state), output, frames, frames * 2)
+            assert native.vertrix_mixer_pcm16_stereo(
+                samples,
+                len(data),
+                step & 0xFFFFFFFF,
+                volume,
+                master,
+                pan,
+                ctypes.byref(state),
+                output,
+                frames,
+                frames * 2,
+            )
             assert bytes(output) == expected, (master, index)
             assert (state.position, state.last_sample) == (expected_position, expected_last)
             cases += 1
@@ -67,9 +106,15 @@ def main():
     assert (state.position, state.last_sample, output[0]) == (0, 19, 123)
     assert not native.vertrix_mixer_pcm16_stereo(samples, 2, 0, 32, 256, 128, ctypes.byref(state), output, 1, 0)
     assert native.vertrix_mixer_pcm16_stereo(None, 0, 0, 32, 256, 128, ctypes.byref(state), None, 0, 0)
-    report = {"status": "passed", "kernel_batches": cases, "accumulated_frames": total_frames, "scope": "Complete original noninterpolated PCM16 stereo kernel 0x402C18: random signed accumulator contents, raw samples, fractional forward/reverse/zero steps, all batch lengths 1..65, volumes 0..32, all 256 pan positions, nine master gains. Output bytes, final position and prefetched last sample match. Native transactional prefetch/capacity rejection and zero-count guard. Excludes loop traversal, PCM8 sources and interpolation."}
+    report = {
+        "status": "passed",
+        "kernel_batches": cases,
+        "accumulated_frames": total_frames,
+        "scope": "Complete original noninterpolated PCM16 stereo kernel 0x402C18: random signed accumulator contents, raw samples, fractional forward/reverse/zero steps, all batch lengths 1..65, volumes 0..32, all 256 pan positions, nine master gains. Output bytes, final position and prefetched last sample match. Native transactional prefetch/capacity rejection and zero-count guard. Excludes loop traversal, PCM8 sources and interpolation.",
+    }
     (build / "mixer-pcm16-stereo-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
+
 
 if __name__ == "__main__":
     main()

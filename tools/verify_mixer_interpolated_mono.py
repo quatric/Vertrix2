@@ -1,4 +1,5 @@
 """Compare PCM8 mono accumulation and read state with full original kernel."""
+
 import argparse
 import ctypes
 import json
@@ -8,8 +9,10 @@ import subprocess
 from pathlib import Path
 from original import Original, BOARD, BLOCKS
 
+
 class State(ctypes.Structure):
     _fields_ = [("position", ctypes.c_uint32), ("last_sample", ctypes.c_uint8)]
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -20,16 +23,40 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     source = Path(__file__).resolve().parents[1] / "source"
     library = build / "mixer-interpolated-mono.dylib"
-    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", str(source / "mixer.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "mixer.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
-    native.vertrix_mixer_pcm8_mono_interpolated.argtypes = [ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32, ctypes.POINTER(State), ctypes.POINTER(ctypes.c_int32), ctypes.c_size_t, ctypes.c_size_t]
+    native.vertrix_mixer_pcm8_mono_interpolated.argtypes = [
+        ctypes.POINTER(ctypes.c_uint8),
+        ctypes.c_size_t,
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.POINTER(State),
+        ctypes.POINTER(ctypes.c_int32),
+        ctypes.c_size_t,
+        ctypes.c_size_t,
+    ]
     original = Original(args.executable)
     original.cpu.mem_map(0x900000, 0x20000)
     original.cpu.mem_map(0x920000, 0x10000)
     for address, value in ((0x52FC2C, 1), (0x52F910, 0x900000), (0x52F914, 0x920000)):
         original.cpu.mem_write(address, struct.pack("<I", value))
     original.cpu.mem_write(0x52FC1D, bytes([0]))
-    rng = random.Random(0x401cd0)
+    rng = random.Random(0x401CD0)
     cases = total_frames = 0
     for master in (0, 1, 2, 15, 16, 127, 128, 255, 256):
         assert original.call(0x40C7D0, eax=1, edx=master) == 0
@@ -42,7 +69,7 @@ def main():
             existing = [rng.randrange(-2147483648, 2147483648) for _ in range(frames)]
             original.cpu.mem_write(BLOCKS, data)
             channel = bytearray(24)
-            struct.pack_into("<III", channel, 0, BLOCKS, position, step & 0xffffffff)
+            struct.pack_into("<III", channel, 0, BLOCKS, position, step & 0xFFFFFFFF)
             channel[20] = volume
             previous = rng.randrange(256)
             channel[23] = previous
@@ -55,7 +82,9 @@ def main():
             samples = (ctypes.c_uint8 * len(data)).from_buffer_copy(data)
             output = (ctypes.c_int32 * frames)(*existing)
             state = State(position, previous)
-            assert native.vertrix_mixer_pcm8_mono_interpolated(samples, len(data), step & 0xffffffff, volume, master, ctypes.byref(state), output, frames, frames)
+            assert native.vertrix_mixer_pcm8_mono_interpolated(
+                samples, len(data), step & 0xFFFFFFFF, volume, master, ctypes.byref(state), output, frames, frames
+            )
             assert bytes(output) == expected, (master, index)
             assert (state.position, state.last_sample) == (expected_position, expected_last)
             cases += 1
@@ -74,9 +103,15 @@ def main():
     output[0] = 123
     assert not native.vertrix_mixer_pcm8_mono_interpolated(samples, 1, 1, 32, 256, ctypes.byref(state), output, 1, 1)
     assert (state.position, state.last_sample, output[0]) == (4096, 19, 123)
-    report = {"status": "passed", "kernel_batches": cases, "accumulated_frames": total_frames, "scope": "Complete original interpolated PCM8 mono kernel 0x401cd0: random signed accumulator contents, raw samples, fractional forward/reverse/zero steps, all batch lengths 1..65, volumes 0..32, nine master gains. Output bytes, final position and persisted last sample/filter state match. Native transactional prefetch/capacity rejection and zero-count guard. Excludes stereo and surrounding loop traversal."}
+    report = {
+        "status": "passed",
+        "kernel_batches": cases,
+        "accumulated_frames": total_frames,
+        "scope": "Complete original interpolated PCM8 mono kernel 0x401cd0: random signed accumulator contents, raw samples, fractional forward/reverse/zero steps, all batch lengths 1..65, volumes 0..32, nine master gains. Output bytes, final position and persisted last sample/filter state match. Native transactional prefetch/capacity rejection and zero-count guard. Excludes stereo and surrounding loop traversal.",
+    }
     (build / "mixer-interpolated-mono-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
+
 
 if __name__ == "__main__":
     main()

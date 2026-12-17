@@ -1,4 +1,5 @@
 """Verify original indexed PCX assets read directly from VF."""
+
 import argparse
 import ctypes
 import hashlib
@@ -11,7 +12,12 @@ from PIL import Image
 
 
 class Pcx(ctypes.Structure):
-    _fields_ = [("width", ctypes.c_uint32), ("height", ctypes.c_uint32), ("indices", ctypes.c_void_p), ("palette", ctypes.c_uint8 * 768)]
+    _fields_ = [
+        ("width", ctypes.c_uint32),
+        ("height", ctypes.c_uint32),
+        ("indices", ctypes.c_void_p),
+        ("palette", ctypes.c_uint8 * 768),
+    ]
 
 
 def main():
@@ -22,7 +28,22 @@ def main():
     args.build_dir.mkdir(parents=True, exist_ok=True)
     root = Path(__file__).resolve().parents[1]
     library = args.build_dir.resolve() / "pcx.dylib"
-    subprocess.run(["cc", "-shared", "-fPIC", "-O2", "-Wall", "-Wextra", "-Werror", str(root / "source/image.c"), str(root / "source/vf.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            str(root / "source/image.c"),
+            str(root / "source/vf.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_vf_open.argtypes = [ctypes.c_char_p]
     native.vertrix_vf_open.restype = ctypes.c_void_p
@@ -31,10 +52,17 @@ def main():
     native.vertrix_vf_name.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
     native.vertrix_vf_name.restype = ctypes.c_char_p
     native.vertrix_vf_size.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint32)]
-    native.vertrix_vf_read.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_size_t]
+    native.vertrix_vf_read.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.c_void_p,
+        ctypes.c_size_t,
+    ]
     native.vertrix_image_pcx.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.POINTER(Pcx)]
     native.vertrix_pcx_free.argtypes = [ctypes.POINTER(Pcx)]
     pixels, verified = 0, []
+
     def compare(archive, name, data):
         image = Pcx()
         reference = Image.open(io.BytesIO(data))
@@ -55,6 +83,7 @@ def main():
             native.vertrix_pcx_free(ctypes.byref(image))
             assert not image.indices and image.width == image.height == 0
             native.vertrix_pcx_free(ctypes.byref(image))
+
     archive = native.vertrix_vf_open(str(args.archive.resolve()).encode())
     assert archive
     try:
@@ -80,8 +109,8 @@ def main():
             stream = io.BytesIO()
             image.save(stream, format="PCX")
             valid.append(stream.getvalue())
-    base = valid[- 1]
-    invalid = [b"", base[: 128], base[: - 1], base[: 128] + bytes(769), base[: 128] + b"\xc0\0" + base[- 769:]]
+    base = valid[-1]
+    invalid = [b"", base[:128], base[:-1], base[:128] + bytes(769), base[:128] + b"\xc0\0" + base[-769:]]
     for offset, value in [(0, 0), (1, 2), (2, 0), (3, 4), (65, 3), (66, 0)]:
         data = bytearray(base)
         data[offset] = value
@@ -106,8 +135,19 @@ def main():
                 assert not image.indices and image.width == image.height == 0
         finally:
             native.vertrix_vf_close(archive)
-    report = {"status": "passed", "original_pcx_verified": len(verified), "original_pixels_verified": pixels, "layout_fixtures_verified": len(valid), "invalid_pcx_rejected": len(invalid), "scope": "All original PCX indices and palette-expanded RGB match Pillow; original mask " "application, JPG and Wii rendering remain separate", "images": verified}
+    report = {
+        "status": "passed",
+        "original_pcx_verified": len(verified),
+        "original_pixels_verified": pixels,
+        "layout_fixtures_verified": len(valid),
+        "invalid_pcx_rejected": len(invalid),
+        "scope": "All original PCX indices and palette-expanded RGB match Pillow; original mask "
+        "application, JPG and Wii rendering remain separate",
+        "images": verified,
+    }
     (args.build_dir / "pcx-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({key: value for key, value in report.items() if key != "images"}, indent=2))
+
+
 if __name__ == "__main__":
     main()

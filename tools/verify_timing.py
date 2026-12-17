@@ -15,8 +15,12 @@ class Delay(ctypes.Structure):
 
 
 class Motion(ctypes.Structure):
-    _fields_ = [("period", ctypes.c_uint32), ("counter", ctypes.c_uint32),
-                ("step", ctypes.c_uint16), ("state", ctypes.c_uint32)]
+    _fields_ = [
+        ("period", ctypes.c_uint32),
+        ("counter", ctypes.c_uint32),
+        ("step", ctypes.c_uint16),
+        ("state", ctypes.c_uint32),
+    ]
 
 
 def main():
@@ -27,16 +31,27 @@ def main():
     root = Path(__file__).resolve().parents[1]
     args.build_dir.mkdir(parents=True, exist_ok=True)
     library = args.build_dir.resolve() / "recovered-timing.dylib"
-    subprocess.run([
-        "cc", "-shared", "-fPIC", "-O2", "-Wall", "-Wextra", "-Werror",
-        str(root / "source/random.c"), str(root / "source/timing.c"), "-o", str(library),
-    ], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            str(root / "source/random.c"),
+            str(root / "source/timing.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_delay.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_uint32, ctypes.c_int]
     native.vertrix_delay.restype = Delay
     native.vertrix_random_seed.argtypes = [ctypes.POINTER(NativeRandom), ctypes.c_uint32]
-    native.vertrix_random_range.argtypes = [ctypes.POINTER(NativeRandom), ctypes.c_uint16,
-                                          ctypes.c_uint16]
+    native.vertrix_random_range.argtypes = [ctypes.POINTER(NativeRandom), ctypes.c_uint16, ctypes.c_uint16]
     native.vertrix_random_range.restype = ctypes.c_uint32
     oracle = Original(args.executable)
     native.vertrix_motion_level.argtypes = [ctypes.POINTER(Motion), ctypes.c_int, ctypes.c_int]
@@ -52,12 +67,13 @@ def main():
                     for level in range(10):
                         for parameter in range(3):
                             delay = native.vertrix_delay(character, difficulty, level, parameter)
-                            actual = native.vertrix_random_range(ctypes.byref(state), delay.minimum,
-                                                                 delay.width)
+                            actual = native.vertrix_random_range(ctypes.byref(state), delay.minimum, delay.width)
                             expected, position = oracle.timing(character, difficulty, level, parameter)
                             if (actual, state.position) != (expected, position):
-                                raise AssertionError(f"Timing differs: {seed:#x}, {cycle}, "
-                                                     f"{difficulty}, {character}, {level}, {parameter}")
+                                raise AssertionError(
+                                    f"Timing differs: {seed:#x}, {cycle}, "
+                                    f"{difficulty}, {character}, {level}, {parameter}"
+                                )
                             cases += 1
     for character in range(19):
         for slot in range(28):
@@ -69,20 +85,23 @@ def main():
             for state_value in (0, 1, 2, 0xFFFFFFFF):
                 for initial in (0, 1, 0xFFFFFFFF):
                     motion = Motion(initial, initial, initial & 0xFFFF, state_value)
-                    expected = oracle.motion_level(difficulty, level, motion.period,
-                                                    motion.counter, motion.step, motion.state)
+                    expected = oracle.motion_level(
+                        difficulty, level, motion.period, motion.counter, motion.step, motion.state
+                    )
                     native.vertrix_motion_level(ctypes.byref(motion), difficulty, level)
                     if (motion.period, motion.counter, motion.step) != expected:
                         raise AssertionError(f"Motion update differs: {difficulty}, {level}, {state_value}")
                     motion_cases += 1
                     motion = Motion(initial, initial, initial & 0xFFFF, state_value)
-                    expected = oracle.motion_level(difficulty, level, motion.period,
-                                                    motion.counter, motion.step, motion.state, fast=True)
+                    expected = oracle.motion_level(
+                        difficulty, level, motion.period, motion.counter, motion.step, motion.state, fast=True
+                    )
                     native.vertrix_motion_fast(ctypes.byref(motion), difficulty)
                     if (motion.period, motion.counter, motion.step, motion.state) != expected:
                         raise AssertionError(f"Fast descent differs: {difficulty}, {state_value}")
     report = {
-        "status": "passed", "parameter_draw_and_position_comparisons": cases,
+        "status": "passed",
+        "parameter_draw_and_position_comparisons": cases,
         "native_character_power_entries": 532,
         "active_piece_motion_updates": motion_cases,
         "fast_descent_updates": motion_cases,

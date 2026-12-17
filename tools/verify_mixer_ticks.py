@@ -1,4 +1,5 @@
 """Compare scheduler phase and callback count with original 0x40c5c0."""
+
 import argparse
 import ctypes
 import json
@@ -25,19 +26,31 @@ def main():
     library = build / "ticks.dylib"
     subprocess.run(
         [
-            "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC",
-            str(source / "mixer.c"), "-o", str(library)
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "mixer.c"),
+            "-o",
+            str(library),
         ],
-        check=True)
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_mixer_tick_batch.argtypes = [
-        ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32, ctypes.POINTER(Batch)
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.POINTER(Batch),
     ]
     original = Original(args.executable)
     original.cpu.mem_write(0x700200, bytes.fromhex("ff0500188000c3"))
     original.cpu.mem_write(0x52FC30, struct.pack("<I", 0x700200))
     original.cpu.mem_write(0x52FC18, bytes(4))
-    rng = random.Random(0x40c5c0)
+    rng = random.Random(0x40C5C0)
     cases = 5000
     total_batches = total_ticks = 0
     for index in range(cases):
@@ -58,8 +71,7 @@ def main():
             remaining -= batch.values
             ticks += batch.tick
             total_batches += 1
-        assert (phase, ticks) == (expected_phase, expected_ticks), (
-            index, phase, ticks, expected_phase, expected_ticks)
+        assert (phase, ticks) == (expected_phase, expected_ticks), (index, phase, ticks, expected_phase, expected_ticks)
         total_ticks += ticks
     batch = Batch(17, 19, 23)
     assert not native.vertrix_mixer_tick_batch(0, 0, 128, ctypes.byref(batch))
@@ -72,9 +84,9 @@ def main():
         "native_batches": total_batches,
         "tick_callbacks": total_ticks,
         "scope": "Complete original 0x40c5c0 with zero channels and counting callback, random "
-                 "periods 64..4096, phases below period, buffer lengths 1..8192 values. Final "
-                 "phase and callback count match repeated native scheduling. Excludes channel "
-                 "mixing during callbacks, callback effect logic and hardware timing."
+        "periods 64..4096, phases below period, buffer lengths 1..8192 values. Final "
+        "phase and callback count match repeated native scheduling. Excludes channel "
+        "mixing during callbacks, callback effect logic and hardware timing.",
     }
     (build / "mixer-ticks-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

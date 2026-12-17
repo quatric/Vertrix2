@@ -1,4 +1,5 @@
 """Compare both original pitch-slide effects and retained effect memory."""
+
 import argparse
 import ctypes
 import json
@@ -11,8 +12,12 @@ from original import Original, BOARD
 
 
 class Slide(ctypes.Structure):
-    _fields_ = [("base", ctypes.c_uint32), ("output", ctypes.c_uint32),
-                ("amount", ctypes.c_uint32), ("flags", ctypes.c_uint8)]
+    _fields_ = [
+        ("base", ctypes.c_uint32),
+        ("output", ctypes.c_uint32),
+        ("amount", ctypes.c_uint32),
+        ("flags", ctypes.c_uint8),
+    ]
 
 
 def main():
@@ -26,16 +31,23 @@ def main():
     library = build / "slides.dylib"
     subprocess.run(
         [
-            "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC",
-            str(source / "mixer.c"), "-o", str(library)
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "mixer.c"),
+            "-o",
+            str(library),
         ],
-        check=True)
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
-    native.vertrix_mixer_pitch_slide.argtypes = [
-        ctypes.c_uint8, ctypes.c_int32, ctypes.c_int, ctypes.POINTER(Slide)
-    ]
+    native.vertrix_mixer_pitch_slide.argtypes = [ctypes.c_uint8, ctypes.c_int32, ctypes.c_int, ctypes.POINTER(Slide)]
     original = Original(args.executable)
-    rng = random.Random(0x40cf50)
+    rng = random.Random(0x40CF50)
     cases = 30000
     for increasing, address, memory in ((0, 0x40CF50, 88), (1, 0x40CFA0, 92)):
         for index in range(cases):
@@ -54,22 +66,22 @@ def main():
             original.cpu.mem_write(BOARD, bytes(channel))
             original.cpu.mem_write(0x531B4C, struct.pack("<i", tick))
             original.call(address, eax=BOARD)
-            expected = (*struct.unpack("<II", original.cpu.mem_read(BOARD + 36, 8)),
-                        struct.unpack("<I", original.cpu.mem_read(BOARD + memory, 4))[0],
-                        original.cpu.mem_read(BOARD + 1, 1)[0])
+            expected = (
+                *struct.unpack("<II", original.cpu.mem_read(BOARD + 36, 8)),
+                struct.unpack("<I", original.cpu.mem_read(BOARD + memory, 4))[0],
+                original.cpu.mem_read(BOARD + 1, 1)[0],
+            )
             state = Slide(base, output, amount, flags)
-            assert native.vertrix_mixer_pitch_slide(parameter, tick, increasing,
-                                                    ctypes.byref(state))
-            assert (state.base, state.output, state.amount, state.flags) == expected, (
-                increasing, index)
+            assert native.vertrix_mixer_pitch_slide(parameter, tick, increasing, ctypes.byref(state))
+            assert (state.base, state.output, state.amount, state.flags) == expected, (increasing, index)
     assert not native.vertrix_mixer_pitch_slide(1, 0, 0, None)
     report = {
         "status": "passed",
         "slide_cases": cases * 2,
         "scope": "Complete original 0x40cf50 and 0x40cfa0: tick-zero parameter "
-                 "memory/preservation, subsequent application, signed clamps, wrapped "
-                 "arithmetic, output period and dirty flags. Realistic and full-width random "
-                 "states. Excludes sequencer effect dispatch and other slides."
+        "memory/preservation, subsequent application, signed clamps, wrapped "
+        "arithmetic, output period and dirty flags. Realistic and full-width random "
+        "states. Excludes sequencer effect dispatch and other slides.",
     }
     (build / "mixer-slides-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

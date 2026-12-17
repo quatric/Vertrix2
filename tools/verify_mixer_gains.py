@@ -1,4 +1,5 @@
 """Execute original stereo kernels and compare every valid volume/pan pair."""
+
 import argparse
 import ctypes
 import json
@@ -7,8 +8,10 @@ import subprocess
 from pathlib import Path
 from original import Original, BOARD, BLOCKS
 
+
 class Gains(ctypes.Structure):
     _fields_ = [("left", ctypes.c_uint8), ("right", ctypes.c_uint8)]
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -19,7 +22,21 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     source = Path(__file__).resolve().parents[1] / "source"
     library = build / "mixer-gains.dylib"
-    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", str(source / "mixer.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "mixer.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_mixer_stereo_gains.argtypes = [ctypes.c_uint32, ctypes.c_uint8, ctypes.POINTER(Gains)]
     original = Original(args.executable)
@@ -50,9 +67,14 @@ def main():
     assert not native.vertrix_mixer_stereo_gains(33, 128, ctypes.byref(result))
     assert (result.left, result.right) == (17, 19)
     assert not native.vertrix_mixer_stereo_gains(32, 128, None)
-    report = {"status": "passed", "kernel_cases": cases, "scope": "Full original noninterpolated 8-bit and 16-bit stereo kernels, one positive sample per case, all 33 valid stored volumes and all 256 pan values. Original gain table initialized by 0x40c7d0 with master gain 256. Does not verify interpolation, arbitrary PCM, looping or complete music playback."}
+    report = {
+        "status": "passed",
+        "kernel_cases": cases,
+        "scope": "Full original noninterpolated 8-bit and 16-bit stereo kernels, one positive sample per case, all 33 valid stored volumes and all 256 pan values. Original gain table initialized by 0x40c7d0 with master gain 256. Does not verify interpolation, arbitrary PCM, looping or complete music playback.",
+    }
     (build / "mixer-gains-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
+
 
 if __name__ == "__main__":
     main()

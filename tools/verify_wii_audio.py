@@ -1,8 +1,10 @@
 """Verify real Wii PCM ownership code with recorded ASND/cache stubs."""
+
 import argparse
 import json
 import subprocess
 from pathlib import Path
+
 ASND = r"""
 #ifndef TEST_ASND
 #define TEST_ASND
@@ -129,9 +131,34 @@ def main():
     (build / "gccore.h").write_text(GX)
     (build / "harness.c").write_text(HARNESS)
     source = Path(__file__).resolve().parents[1] / "source"
-    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-I" + str(build), "-I" + str(source), str(build / "harness.c"), * [str(source / name) for name in ("wii_audio.c", "audio.c", "vf.c")], "-o", str(build / "verify-wii-audio")], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fsanitize=address,undefined",
+            "-I" + str(build),
+            "-I" + str(source),
+            str(build / "harness.c"),
+            *[str(source / name) for name in ("wii_audio.c", "audio.c", "vf.c")],
+            "-o",
+            str(build / "verify-wii-audio"),
+        ],
+        check=True,
+    )
     subprocess.run([str(build / "verify-wii-audio"), str(args.archive.resolve())], check=True)
-    report = {"status": "passed", "wav_effects": 13, "samples": 149076, "asnd_submissions": 52, "stop_calls": 39, "scope": "Real VF/WAV/Wii ownership code under ASan/UBSan; ASND/cache calls are recorded host stubs, no audible or DSP validation."}
+    report = {
+        "status": "passed",
+        "wav_effects": 13,
+        "samples": 149076,
+        "asnd_submissions": 52,
+        "stop_calls": 39,
+        "scope": "Real VF/WAV/Wii ownership code under ASan/UBSan; ASND/cache calls are recorded host stubs, no audible or DSP validation.",
+    }
     (build / "wii-audio-verification.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
 if __name__ == "__main__":
     main()

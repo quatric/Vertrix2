@@ -1,4 +1,5 @@
 """Shared deterministic names for independently callable recovered variants."""
+
 import json
 from pathlib import Path
 import re
@@ -33,7 +34,7 @@ def readable_names(path):
             raise ValueError(f"Invalid routine address: {key!r}")
         if not isinstance(full, str):
             raise ValueError(f"Invalid readable name at {key}")
-        base = full[len("vertrix_"):] if full.startswith("vertrix_") else full
+        base = full[len("vertrix_") :] if full.startswith("vertrix_") else full
         if not IDENTIFIER.fullmatch(base):
             raise ValueError(f"Invalid C identifier at {key}: {base}")
         address = int(key, 16)

@@ -1,4 +1,5 @@
 """Compare original 0x43b430 player AI tick routine with native recovery."""
+
 import argparse
 import ctypes as c
 import json
@@ -27,60 +28,62 @@ KeyCb = c.CFUNCTYPE(None, U16, c.c_int, c.c_void_p)
 
 class PlayerAiTickOps(c.Structure):
     _fields_ = [
-        ('resolve', ResolveCb),
-        ('resolve_context', c.c_void_p),
-        ('compare_boards', CompareCb),
-        ('compare_context', c.c_void_p),
-        ('preview_frames', PreviewCb),
-        ('preview_context', c.c_void_p),
-        ('choose_rotation', RotationCb),
-        ('rotation_context', c.c_void_p),
-        ('timer_update', TimerUpdateCb),
-        ('timer_check', TimerCheckCb),
-        ('timer_reset', TimerResetCb),
-        ('timer_set_period', TimerSetPeriodCb),
-        ('timer_context', c.c_void_p),
-        ('draw_delay_2', DrawDelayCb),
-        ('delay_context', c.c_void_p),
-        ('check_fast_drop', FastDropCb),
-        ('drop_context', c.c_void_p),
-        ('key_event', KeyCb),
-        ('key_context', c.c_void_p),
+        ("resolve", ResolveCb),
+        ("resolve_context", c.c_void_p),
+        ("compare_boards", CompareCb),
+        ("compare_context", c.c_void_p),
+        ("preview_frames", PreviewCb),
+        ("preview_context", c.c_void_p),
+        ("choose_rotation", RotationCb),
+        ("rotation_context", c.c_void_p),
+        ("timer_update", TimerUpdateCb),
+        ("timer_check", TimerCheckCb),
+        ("timer_reset", TimerResetCb),
+        ("timer_set_period", TimerSetPeriodCb),
+        ("timer_context", c.c_void_p),
+        ("draw_delay_2", DrawDelayCb),
+        ("delay_context", c.c_void_p),
+        ("check_fast_drop", FastDropCb),
+        ("drop_context", c.c_void_p),
+        ("key_event", KeyCb),
+        ("key_context", c.c_void_p),
     ]
 
 
 PLAYER_SIZE = 0x500
 AI_SIZE = 0x300
-BOARD_SIZE = 0xc00
+BOARD_SIZE = 0xC00
 PIECE_SIZE = 0x200
 
 PLAYER_ADDR = 0x808000
 AI_ADDR = 0x809000
-BOARD_ADDR = 0x80a000
-PIECE_ADDR = 0x80b000
-TABLE_ADDR = 0x80c000
+BOARD_ADDR = 0x80A000
+PIECE_ADDR = 0x80B000
+TABLE_ADDR = 0x80C000
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('executable', type=Path)
-    parser.add_argument('--build-dir', type=Path, required=True)
-    parser.add_argument('--cases', type=int, default=4096)
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("--build-dir", type=Path, required=True)
+    parser.add_argument("--cases", type=int, default=4096)
     args = parser.parse_args()
 
-    native = build(args.build_dir, 'player-ai-tick', [
-        'player_ai_tick.c',
-        'actor_storage.c',
-    ])
+    native = build(
+        args.build_dir,
+        "player-ai-tick",
+        [
+            "player_ai_tick.c",
+            "actor_storage.c",
+        ],
+    )
 
-    native.vertrix_player_ai_tick.argtypes = [
-        c.c_void_p, c.c_size_t, c.POINTER(PlayerAiTickOps)
-    ]
+    native.vertrix_player_ai_tick.argtypes = [c.c_void_p, c.c_size_t, c.POINTER(PlayerAiTickOps)]
     native.vertrix_player_ai_tick.restype = c.c_int
 
     original = Original(args.executable)
     cpu = original.cpu
-    rng = random.Random(0x43b430)
+    rng = random.Random(0x43B430)
 
     # Recorded events
     orig_keys = []
@@ -89,44 +92,44 @@ def main():
     native_calls = []
 
     def stub_4761d0(addr, eax, edx, ebx, ecx, stack):
-        orig_keys.append(('press', edx & 0xffff))
+        orig_keys.append(("press", edx & 0xFFFF))
         return 0
 
     def stub_476280(addr, eax, edx, ebx, ecx, stack):
-        orig_keys.append(('release', edx & 0xffff))
+        orig_keys.append(("release", edx & 0xFFFF))
         return 0
 
     stubs = Stubs(cpu, lambda *a: 0)
-    stubs.add(0x4761d0, 1)
+    stubs.add(0x4761D0, 1)
     stubs.add(0x476280, 1)
     stubs.add(0x427850)
-    stubs.add(0x42b090)
-    stubs.add(0x4290a0)
-    stubs.add(0x4ac500)
-    stubs.add(0x4ac520)
-    stubs.add(0x4ac510)
-    stubs.add(0x4ac7d0)
-    stubs.add(0x43b680)
+    stubs.add(0x42B090)
+    stubs.add(0x4290A0)
+    stubs.add(0x4AC500)
+    stubs.add(0x4AC520)
+    stubs.add(0x4AC510)
+    stubs.add(0x4AC7D0)
+    stubs.add(0x43B680)
     stubs.add(0x431490)
 
     test_state = {}
 
     def oracle_handler(addr, eax, edx, ebx, ecx, stack):
-        orig_calls.append(f'{addr:#x}')
-        if addr == 0x4761d0:
+        orig_calls.append(f"{addr:#x}")
+        if addr == 0x4761D0:
             return stub_4761d0(addr, eax, edx, ebx, ecx, stack)
         elif addr == 0x476280:
             return stub_476280(addr, eax, edx, ebx, ecx, stack)
-        elif addr == 0x4ac520:
-            return test_state['timer_expired']
+        elif addr == 0x4AC520:
+            return test_state["timer_expired"]
         elif addr == 0x431490:
-            return test_state['dropping']
-        elif addr == 0x43b680:
-            cpu.mem_write(eax + 0x460, struct.pack('<I', test_state['delay']))
+            return test_state["dropping"]
+        elif addr == 0x43B680:
+            cpu.mem_write(eax + 0x460, struct.pack("<I", test_state["delay"]))
             return 0
-        elif addr == 0x4290a0:
-            cpu.mem_write(eax + 0x16c, struct.pack('<I', test_state['chosen_rot']))
-            return test_state['chosen_rot']
+        elif addr == 0x4290A0:
+            cpu.mem_write(eax + 0x16C, struct.pack("<I", test_state["chosen_rot"]))
+            return test_state["chosen_rot"]
         return 0
 
     stubs.handler = oracle_handler
@@ -134,55 +137,55 @@ def main():
     # Native callbacks
     @CompareCb
     def native_compare(ai_obj, ai_sz, player_ptr, player_sz, ctx):
-        native_calls.append('0x427850')
+        native_calls.append("0x427850")
 
     @PreviewCb
     def native_preview(piece, piece_sz, table_ptr, ctx):
-        native_calls.append('0x42b090')
+        native_calls.append("0x42b090")
         return 1
 
     @RotationCb
     def native_rotation(ai_obj, ai_sz, table_ptr, chosen_ptr, ctx):
-        native_calls.append('0x4290a0')
-        rot = test_state['chosen_rot']
-        struct.pack_into('<I', (c.c_uint8 * ai_sz).from_address(ai_obj), 0x16c, rot)
+        native_calls.append("0x4290a0")
+        rot = test_state["chosen_rot"]
+        struct.pack_into("<I", (c.c_uint8 * ai_sz).from_address(ai_obj), 0x16C, rot)
         chosen_ptr[0] = rot
         return 1
 
     @TimerUpdateCb
     def native_t_update(ai_obj, ai_sz, ctx):
-        native_calls.append('0x4ac500')
+        native_calls.append("0x4ac500")
 
     @TimerCheckCb
     def native_t_check(ai_obj, ai_sz, ctx):
-        native_calls.append('0x4ac520')
-        return test_state['timer_expired']
+        native_calls.append("0x4ac520")
+        return test_state["timer_expired"]
 
     @TimerResetCb
     def native_t_reset(ai_obj, ai_sz, ctx):
-        native_calls.append('0x4ac510')
+        native_calls.append("0x4ac510")
 
     @TimerSetPeriodCb
     def native_t_period(ai_obj, ai_sz, period, ctx):
-        native_calls.append('0x4ac7d0')
+        native_calls.append("0x4ac7d0")
 
     @DrawDelayCb
     def native_draw_delay(player_ptr, player_sz, delay_ptr, ctx):
-        native_calls.append('0x43b680')
-        d = test_state['delay']
-        struct.pack_into('<I', (c.c_uint8 * player_sz).from_address(player_ptr), 0x460, d)
+        native_calls.append("0x43b680")
+        d = test_state["delay"]
+        struct.pack_into("<I", (c.c_uint8 * player_sz).from_address(player_ptr), 0x460, d)
         delay_ptr[0] = d
         return 1
 
     @FastDropCb
     def native_fast_drop(board_ptr, board_sz, ctx):
-        native_calls.append('0x431490')
-        return test_state['dropping']
+        native_calls.append("0x431490")
+        return test_state["dropping"]
 
     @KeyCb
     def native_key(key, press, ctx):
-        native_calls.append('0x4761d0' if press else '0x476280')
-        native_keys.append(('press' if press else 'release', key))
+        native_calls.append("0x4761d0" if press else "0x476280")
+        native_keys.append(("press" if press else "release", key))
 
     verified_cases = 0
 
@@ -194,28 +197,28 @@ def main():
 
         # Setup standard handles
         ai_enabled = rng.choice([1, 1, 1, 0])
-        struct.pack_into('<I', player_buf, 0x454, ai_enabled)
-        struct.pack_into('<I', player_buf, 0x450, AI_ADDR)
-        struct.pack_into('<I', player_buf, 0x15c, BOARD_ADDR)
-        struct.pack_into('<I', player_buf, 0x46c, TABLE_ADDR)
+        struct.pack_into("<I", player_buf, 0x454, ai_enabled)
+        struct.pack_into("<I", player_buf, 0x450, AI_ADDR)
+        struct.pack_into("<I", player_buf, 0x15C, BOARD_ADDR)
+        struct.pack_into("<I", player_buf, 0x46C, TABLE_ADDR)
 
         permute_k = rng.randrange(1, 0x100)
         drop_k = rng.randrange(1, 0x100)
-        struct.pack_into('<H', player_buf, 0x164, permute_k)
-        struct.pack_into('<H', player_buf, 0x166, drop_k)
+        struct.pack_into("<H", player_buf, 0x164, permute_k)
+        struct.pack_into("<H", player_buf, 0x166, drop_k)
 
-        struct.pack_into('<I', board_buf, 0xb78, PIECE_ADDR)
+        struct.pack_into("<I", board_buf, 0xB78, PIECE_ADDR)
 
         # Vary phase and parameters
         phase = rng.choice([1, 0, 0, 0, 2])
-        struct.pack_into('<I', ai_buf, 0x178, phase)
+        struct.pack_into("<I", ai_buf, 0x178, phase)
         rotations = rng.choice([0, 1, 2, 3])
-        struct.pack_into('<I', ai_buf, 0x16c, rotations)
+        struct.pack_into("<I", ai_buf, 0x16C, rotations)
 
-        test_state['timer_expired'] = rng.choice([0, 1])
-        test_state['dropping'] = rng.choice([0, 1])
-        test_state['delay'] = rng.randrange(50, 500)
-        test_state['chosen_rot'] = rng.randrange(0, 4)
+        test_state["timer_expired"] = rng.choice([0, 1])
+        test_state["dropping"] = rng.choice([0, 1])
+        test_state["delay"] = rng.randrange(50, 500)
+        test_state["chosen_rot"] = rng.randrange(0, 4)
 
         # Write to CPU memory
         cpu.mem_write(PLAYER_ADDR, bytes(player_buf))
@@ -272,7 +275,7 @@ def main():
         native_calls.clear()
 
         cpu.mem_write(0x708000 - 0x100, bytes(0x100))
-        original.call(0x43b430, eax=PLAYER_ADDR)
+        original.call(0x43B430, eax=PLAYER_ADDR)
         res = native.vertrix_player_ai_tick(c_player, PLAYER_SIZE, c.byref(ops))
 
         assert orig_calls == native_calls, f"Case {case} calls mismatch:\nOrig: {orig_calls}\nNative: {native_calls}"
@@ -301,10 +304,10 @@ def main():
         "calls_order_compared": True,
         "key_injections_compared": True,
         "whole_object_compared": True,
-        "short_storage_preserved": True
+        "short_storage_preserved": True,
     }
     Path("docs/player-ai-tick-verification.json").write_text(json.dumps(out, indent=2))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
