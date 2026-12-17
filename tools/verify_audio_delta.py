@@ -1,4 +1,5 @@
 """Compare recovered tracker sample delta decoding with original instructions."""
+
 import argparse
 import ctypes
 import json
@@ -18,7 +19,22 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     source = Path(__file__).resolve().parents[1] / "source"
     library = build / "delta.dylib"
-    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", str(source / "audio.c"), str(source / "vf.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "audio.c"),
+            str(source / "vf.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_audio_delta_decode.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
     original = Original(args.executable)
@@ -43,8 +59,16 @@ def main():
     assert compared_cases == cases, (compared_cases, cases)
     assert native.vertrix_audio_delta_decode(None, 0, 1)
     assert not native.vertrix_audio_delta_decode(None, 1, 0)
-    report = {"status": "passed", "cases": cases, "compared_cases": compared_cases, "scope": "Original 0x411280 full delta decoder, 8/16-bit modes, odd counts, zero counts, " "upper flags and trailing storage guards. Does not recover XM playback."}
+    report = {
+        "status": "passed",
+        "cases": cases,
+        "compared_cases": compared_cases,
+        "scope": "Original 0x411280 full delta decoder, 8/16-bit modes, odd counts, zero counts, "
+        "upper flags and trailing storage guards. Does not recover XM playback.",
+    }
     (build / "audio-delta-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
+
+
 if __name__ == "__main__":
     main()

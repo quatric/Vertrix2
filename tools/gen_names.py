@@ -6,25 +6,23 @@ For grouped annotations, only the first address is paired with the first prototy
 parameterized helpers and shared implementations make positional alias inference unsafe.
 Only explicit Original variants annotations associate every listed address with one declaration.
 """
+
 import json
 import re
 import sys
 from pathlib import Path
 
 BLOCK_COMMENT = re.compile(r"/\*[\s\S]*?\*/")
-ANNOTATION = re.compile(
-    r"/\*\s*Original(?:s|\s+routines?|\s+handlers?|\s+variants)?\s*0x([0-9a-f]+)\b", re.I
-)
+ANNOTATION = re.compile(r"/\*\s*Original(?:s|\s+routines?|\s+handlers?|\s+variants)?\s*0x([0-9a-f]+)\b", re.I)
 # Excluded fragment/composition and malformed annotations still end preceding evidence.
 ANNOTATION_BOUNDARY = re.compile(r"/\*\s*Original(?:s)?(?=\b|0x|[0-9])", re.I)
 VARIANTS = re.compile(
     r"/\*\s*Original\s+variants\s+"
-    r"(0x[0-9a-f]+(?:\s*(?:,|and|/)\s*0x[0-9a-f]+)*)\s*:", re.I
+    r"(0x[0-9a-f]+(?:\s*(?:,|and|/)\s*0x[0-9a-f]+)*)\s*:",
+    re.I,
 )
 VARIANT_MARKER = re.compile(r"/\*\s*Original\s+variants\b", re.I)
-PROTOTYPE = re.compile(
-    r"(?:static\s+inline\s+)?[A-Za-z_][\w\s*]*?\b(vertrix_\w+)\s*\("
-)
+PROTOTYPE = re.compile(r"(?:static\s+inline\s+)?[A-Za-z_][\w\s*]*?\b(vertrix_\w+)\s*\(")
 
 
 def following_name(text):
@@ -49,7 +47,7 @@ def following_name(text):
                 if depth < 0:
                     return None
             elif char == ";" and depth == 0:
-                text = text[index + 1:]
+                text = text[index + 1 :]
                 break
         else:
             return None
@@ -64,10 +62,10 @@ def header_pairs(text):
             continue
         # Callback/member comments are not annotations for a later declaration.
         line_start = text.rfind("\n", 0, annotation.start()) + 1
-        if text[line_start:annotation.start()].strip():
+        if text[line_start : annotation.start()].strip():
             continue
         boundary = annotations[index + 1].start() if index + 1 < len(annotations) else len(text)
-        name = following_name(text[annotation.end():boundary])
+        name = following_name(text[annotation.end() : boundary])
         if name:
             variant_text = re.sub(r"\n[ \t]*\*[ \t]?", "\n", annotation.group())
             variants = VARIANTS.match(variant_text)
@@ -119,8 +117,12 @@ def resolve_aliases(names, conflicts, registry, root):
         aliases = entry.get("aliases")
         if not isinstance(chosen, str) or chosen not in candidates:
             raise ValueError(f"Canonical name for {key} is not a header candidate")
-        if (not isinstance(aliases, list) or not all(isinstance(value, str) for value in aliases)
-                or len(aliases) != len(set(aliases)) or set(aliases) != candidates):
+        if (
+            not isinstance(aliases, list)
+            or not all(isinstance(value, str) for value in aliases)
+            or len(aliases) != len(set(aliases))
+            or set(aliases) != candidates
+        ):
             raise ValueError(f"Registry aliases for {key} do not match header candidates")
         reason = entry.get("reason")
         if not isinstance(reason, str) or not reason.strip():
@@ -144,6 +146,7 @@ def resolve_aliases(names, conflicts, registry, root):
 
 def load_registry(path):
     """Do not let duplicate JSON fields silently replace reviewed naming evidence."""
+
     def unique_pairs(pairs):
         result = {}
         for key, value in pairs:

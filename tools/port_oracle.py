@@ -3,18 +3,35 @@
 Regions of the oracle's memory are mirrored as native buffers. In the object mode the services
 resolve them (interior addresses included); in the global mode they are read through the globals
 reader and stored through the 0xf0000000 pseudo call, as on the lifted host."""
+
 import ctypes as c
 
 from oracle_kit import Resolve
 
 U = c.c_uint32
-GLOBAL_STORE = 0xf0000000
+GLOBAL_STORE = 0xF0000000
 
 
 class Site(c.Structure):
-    _fields_ = [(name, U) for name in ('target', 'eax', 'edx', 'ebx', 'ecx', 'stack', 'stack_next',
-                                       'stack_third', 'out_ebx', 'out_ecx')] + [
-        ('rest%d' % i, U) for i in range(8)] + [('out_value', U)]
+    _fields_ = (
+        [
+            (name, U)
+            for name in (
+                "target",
+                "eax",
+                "edx",
+                "ebx",
+                "ecx",
+                "stack",
+                "stack_next",
+                "stack_third",
+                "out_ebx",
+                "out_ecx",
+            )
+        ]
+        + [("rest%d" % i, U) for i in range(8)]
+        + [("out_value", U)]
+    )
 
 
 Call = c.CFUNCTYPE(U, c.POINTER(Site), c.c_void_p)
@@ -22,21 +39,30 @@ GlobalRead = c.CFUNCTYPE(U, U, c.c_void_p)
 
 
 class Calls(c.Structure):
-    _fields_ = [('call', Call), ('context', c.c_void_p)]
+    _fields_ = [("call", Call), ("context", c.c_void_p)]
 
 
 class Globals(c.Structure):
-    _fields_ = [('read', GlobalRead), ('context', c.c_void_p)]
+    _fields_ = [("read", GlobalRead), ("context", c.c_void_p)]
 
 
 class Services(c.Structure):
-    _fields_ = [('resolve', Resolve), ('allocate', c.c_void_p), ('draw', c.c_void_p),
-                ('range', c.c_void_p), ('context', c.c_void_p)]
+    _fields_ = [
+        ("resolve", Resolve),
+        ("allocate", c.c_void_p),
+        ("draw", c.c_void_p),
+        ("range", c.c_void_p),
+        ("context", c.c_void_p),
+    ]
 
 
 class Memory(c.Structure):
-    _fields_ = [('calls', c.POINTER(Calls)), ('services', c.POINTER(Services)),
-                ('globals', c.POINTER(Globals)), ('ok', c.c_int)]
+    _fields_ = [
+        ("calls", c.POINTER(Calls)),
+        ("services", c.POINTER(Services)),
+        ("globals", c.POINTER(Globals)),
+        ("ok", c.c_int),
+    ]
 
 
 class Mirror:
@@ -73,8 +99,8 @@ class Mirror:
     def _read(self, address, context):
         base = self.locate(address)
         assert base is not None, hex(address)
-        raw = self.buffers[base].raw[address - base:address - base + 4]
-        return int.from_bytes(raw.ljust(4, b'\0'), 'little')
+        raw = self.buffers[base].raw[address - base : address - base + 4]
+        return int.from_bytes(raw.ljust(4, b"\0"), "little")
 
     def _call(self, site, context):
         s = site.contents
@@ -83,8 +109,7 @@ class Mirror:
             return 0
         base = self.locate(s.eax)
         assert base is not None, hex(s.eax)
-        c.memmove(c.addressof(self.buffers[base]) + s.eax - base, s.edx.to_bytes(4, 'little'),
-                  s.stack)
+        c.memmove(c.addressof(self.buffers[base]) + s.eax - base, s.edx.to_bytes(4, "little"), s.stack)
         self.stores.append(s.eax)
         return 0
 
@@ -99,9 +124,13 @@ class Mirror:
         self.hidden = set(self.sizes if hidden is None else hidden) if global_mode else set()
         self.stores.clear()
         self.other.clear()
-        return Memory(c.pointer(self.calls), c.pointer(self.services),
-                      c.pointer(self.globals) if global_mode else None, 1)
+        return Memory(
+            c.pointer(self.calls), c.pointer(self.services), c.pointer(self.globals) if global_mode else None, 1
+        )
 
     def differences(self):
-        return [hex(base) for base, size in self.sizes.items()
-                if self.buffers[base].raw != bytes(self.cpu.mem_read(base, size))]
+        return [
+            hex(base)
+            for base, size in self.sizes.items()
+            if self.buffers[base].raw != bytes(self.cpu.mem_read(base, size))
+        ]

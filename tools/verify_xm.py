@@ -1,4 +1,5 @@
 """Verify recovered XM event decoding against the original executable."""
+
 import argparse
 import ctypes
 import json
@@ -23,11 +24,33 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     source = Path(__file__).resolve().parents[1] / "source"
     library = build / "xm.dylib"
-    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", str(source / "xm.c"), str(source / "vf.c"), str(source / "audio.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "xm.c"),
+            str(source / "vf.c"),
+            str(source / "audio.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
-    native.vertrix_xm_event.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t), ctypes.POINTER(Event)]
+    native.vertrix_xm_event.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_size_t,
+        ctypes.POINTER(ctypes.c_size_t),
+        ctypes.POINTER(Event),
+    ]
     original = Original(args.executable)
-    rng = random.Random(0x40e690)
+    rng = random.Random(0x40E690)
+
     def compare(data, count):
         assert len(data) <= 32768
         storage = (ctypes.c_uint8 * len(data)).from_buffer_copy(data) if data else None
@@ -44,6 +67,7 @@ def main():
             assert native.vertrix_xm_event(storage, len(data), ctypes.byref(cursor), ctypes.byref(event))
             assert bytes(event) == expected
             assert cursor.value == (position - BLOCKS if data else 0)
+
     for _ in range(20000):
         first = rng.randrange(256)
         data = bytes([first]) + rng.randbytes(5)
@@ -69,7 +93,7 @@ def main():
             header = struct.unpack_from("<I", data, offset)[0]
             assert data[offset + 4] == 0
             rows, size = struct.unpack_from("<HH", data, offset + 5)
-            compare(data[offset + header: offset + header + size], rows * channels)
+            compare(data[offset + header : offset + header + size], rows * channels)
             offset += header + size
             patterns += 1
             cells += rows * channels
@@ -77,8 +101,19 @@ def main():
         if files % 5 == 0:
             print(f"Verified {files} original XM files", flush=True)
     assert files == 29 and patterns == 967 and cells == 610816
-    report = {"status": "passed", "xm_files": files, "patterns": patterns, "original_events": cells, "random_events": 20000, "truncated_events_rejected": truncated, "scope": "Original complete 0x40e690 event decoder; all original XM pattern events. No music " "tick, instrument playback or effects execution."}
+    report = {
+        "status": "passed",
+        "xm_files": files,
+        "patterns": patterns,
+        "original_events": cells,
+        "random_events": 20000,
+        "truncated_events_rejected": truncated,
+        "scope": "Original complete 0x40e690 event decoder; all original XM pattern events. No music "
+        "tick, instrument playback or effects execution.",
+    }
     (build / "xm-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
+
+
 if __name__ == "__main__":
     main()

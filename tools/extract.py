@@ -32,9 +32,9 @@ def main():
     crc, size = struct.unpack_from("<HH", archive_data)
     if acefile.ace_crc16(archive_data[4 : 4 + size]) != crc:
         raise ValueError("Original archive header checksum failed")
-#The SFX main header has an extra byte before its unused comment length.
-#Disable only the comment flag in this in - memory copy.Payloads, file
-#headers, and their original CRCs remain intact and are checked by acefile.
+    # The SFX main header has an extra byte before its unused comment length.
+    # Disable only the comment flag in this in - memory copy.Payloads, file
+    # headers, and their original CRCs remain intact and are checked by acefile.
     flags = struct.unpack_from("<H", archive_data, 5)[0]
     struct.pack_into("<H", archive_data, 5, flags & ~2)
     struct.pack_into("<H", archive_data, 0, acefile.ace_crc16(archive_data[4 : 4 + size]))
@@ -48,10 +48,13 @@ def main():
             output = original / relative
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_bytes(contents)
-            manifest["original"].append({
-                "path": relative.as_posix(), "size": len(contents),
-                "sha256": hashlib.sha256(contents).hexdigest(),
-            })
+            manifest["original"].append(
+                {
+                    "path": relative.as_posix(),
+                    "size": len(contents),
+                    "sha256": hashlib.sha256(contents).hexdigest(),
+                }
+            )
     container = (original / "Vertrix2.vf").read_bytes()
     version, count = struct.unpack_from("<II", container)
     if (version, count) != (10, 1525):
@@ -73,10 +76,14 @@ def main():
         output = args.destination / "assets" / relative
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_bytes(contents)
-        manifest["assets"].append({
-            "path": relative.as_posix(), "size": size, "offset": offset,
-            "sha256": hashlib.sha256(contents).hexdigest(),
-        })
+        manifest["assets"].append(
+            {
+                "path": relative.as_posix(),
+                "size": size,
+                "offset": offset,
+                "sha256": hashlib.sha256(contents).hexdigest(),
+            }
+        )
     if cursor != min(item["offset"] for item in manifest["assets"]):
         raise ValueError("Asset directory boundary does not match the first payload")
     args.destination.mkdir(parents=True, exist_ok=True)

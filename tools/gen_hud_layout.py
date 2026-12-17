@@ -115,9 +115,7 @@ def main(executable, output):
             pieces, _ = run(executable, *pair)
             before, slots, after = split(pieces)
             assert before == prefix and after == tail
-            sides[side].append(
-                [p for p in slots if (p[0] >= SECOND_SIDE_X) == bool(side)]
-            )
+            sides[side].append([p for p in slots if (p[0] >= SECOND_SIDE_X) == bool(side)])
     for first, second in ((3, 9), (17, 5), (6, 2)):
         pieces, _ = run(executable, first, second)
         slots = split(pieces)[1]

@@ -21,8 +21,17 @@ def main():
     library = args.build_dir.resolve() / "recovered-board.dylib"
     subprocess.run(
         [
-            "cc", "-shared", "-fPIC", "-O2", "-Wall", "-Wextra", "-Werror",
-            str(root / "source/match.c"), str(root / "source/board.c"), "-o", str(library),
+            "cc",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            str(root / "source/match.c"),
+            str(root / "source/board.c"),
+            "-o",
+            str(library),
         ],
         check=True,
     )
@@ -38,7 +47,7 @@ def main():
         counts[kind] += 1
 
     for case in range(args.cases):
-#Dense, sparse, and gravity - settled boards exercise different overlaps.
+        # Dense, sparse, and gravity - settled boards exercise different overlaps.
         colors = [0, 0, 0, 1, 1, 2, 3, 4, 5, 6, 255, 255]
         board = [rng.choice(colors) for _ in range(65)]
         if case % 3 == 0:
@@ -49,8 +58,12 @@ def main():
             for figures in (0, 1):
                 cells, mask = byte_board(*board), byte_board()
                 reward = native.match_board(cells, mask, threshold, figures)
-                check("alignment", (reward, list(mask)), oracle.matches(board, threshold, figures),
-                      (case, threshold, figures, board))
+                check(
+                    "alignment",
+                    (reward, list(mask)),
+                    oracle.matches(board, threshold, figures),
+                    (case, threshold, figures, board),
+                )
         cells, mask = byte_board(*board), byte_board()
         moving = native.board_falling_mask(cells, mask)
         check("falling", (moving, list(mask)), oracle.falling(board), (case, board))
@@ -60,12 +73,10 @@ def main():
             cells = byte_board(*board)
             stones, total = ctypes.c_int(), ctypes.c_int()
             native.board_bomb_estimate(cells, pattern, ctypes.byref(stones), ctypes.byref(total))
-            check("bomb_estimate", (stones.value, total.value), oracle.estimate(board, pattern),
-                  (case, pattern, board))
+            check("bomb_estimate", (stones.value, total.value), oracle.estimate(board, pattern), (case, pattern, board))
             for radius in (0, 1, 2, 3, 5, 13, 255):
                 native.board_blast_mask(cells, mask, pattern, radius)
-                check("live_blast", list(mask), oracle.blast(board, pattern, radius),
-                      (case, pattern, radius, board))
+                check("live_blast", list(mask), oracle.blast(board, pattern, radius), (case, pattern, radius, board))
 
     powers = json.loads((root / "docs/character-powers.json").read_text())
     for character in range(19):

@@ -19,14 +19,25 @@ def main():
     args.build_dir.mkdir(parents=True, exist_ok=True)
     root = Path(__file__).resolve().parents[1]
     library = args.build_dir.resolve() / "recovered-piece.dylib"
-    subprocess.run([
-        "cc", "-shared", "-fPIC", "-O2", "-Wall", "-Wextra", "-Werror",
-        str(root / "source/random.c"), str(root / "source/piece.c"), "-o", str(library),
-    ], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            str(root / "source/random.c"),
+            str(root / "source/piece.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_random_seed.argtypes = [ctypes.POINTER(NativeRandom), ctypes.c_uint32]
-    native.vertrix_piece.argtypes = [ctypes.POINTER(NativeRandom), ctypes.c_uint32,
-                                     ctypes.POINTER(ctypes.c_uint8)]
+    native.vertrix_piece.argtypes = [ctypes.POINTER(NativeRandom), ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint8)]
     native.vertrix_piece_cycle.argtypes = [ctypes.POINTER(ctypes.c_uint8)]
     native.vertrix_piece_bottom_color.argtypes = [ctypes.POINTER(NativeRandom), ctypes.POINTER(ctypes.c_uint8)]
     oracle = Original(args.executable)
@@ -37,17 +48,18 @@ def main():
         state = NativeRandom()
         native.vertrix_random_seed(ctypes.byref(state), seed)
         oracle.piece_seed(seed)
-#Continuous sequences include mode transitions and buffer wrap.
+        # Continuous sequences include mode transitions and buffer wrap.
         modes = list(range(93)) + [0xFFFFFFFF]
-        modes += [chooser.choice([0, 0x22, 0x28, 0x29, 0x2A, 0x2D, 0x2E])
-                  for _ in range(10000)]
+        modes += [chooser.choice([0, 0x22, 0x28, 0x29, 0x2A, 0x2D, 0x2E]) for _ in range(10000)]
         for index, mode in enumerate(modes):
             blocks = (ctypes.c_uint8 * 3)()
             native.vertrix_piece(ctypes.byref(state), mode, blocks)
             expected, position = oracle.piece(mode)
             if (list(blocks), state.position) != (expected, position):
-                raise AssertionError(f"Piece difference: seed={seed:#x}, mode={mode:#x}, "
-                                     f"index={index}, actual={list(blocks)}, expected={expected}")
+                raise AssertionError(
+                    f"Piece difference: seed={seed:#x}, mode={mode:#x}, "
+                    f"index={index}, actual={list(blocks)}, expected={expected}"
+                )
             comparisons += 1
     operations = 0
     state = NativeRandom()
@@ -66,8 +78,10 @@ def main():
             raise AssertionError(f"Piece operation differs: {i}, {values}, cycle={cycle}")
         operations += 1
     report = {
-        "status": "passed", "piece_and_rng_position_comparisons": comparisons,
-        "seeds": seeds, "original_addresses": ["0x0043d130", "0x0043d180"],
+        "status": "passed",
+        "piece_and_rng_position_comparisons": comparisons,
+        "seeds": seeds,
+        "original_addresses": ["0x0043d130", "0x0043d180"],
         "piece_operation_and_rng_comparisons": operations,
         "scope": "Block types and RNG consumption; spawn/render/collision still unrecovered",
     }

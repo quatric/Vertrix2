@@ -1,4 +1,5 @@
 """Execute original mixer boundary branches, preserving signed comparisons."""
+
 import argparse
 import ctypes
 import json
@@ -8,8 +9,15 @@ import subprocess
 from pathlib import Path
 from original import Original, BOARD
 
+
 class Cursor(ctypes.Structure):
-    _fields_ = [("position", ctypes.c_uint32), ("start", ctypes.c_uint32), ("end", ctypes.c_uint32), ("flags", ctypes.c_uint8)]
+    _fields_ = [
+        ("position", ctypes.c_uint32),
+        ("start", ctypes.c_uint32),
+        ("end", ctypes.c_uint32),
+        ("flags", ctypes.c_uint8),
+    ]
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -20,11 +28,25 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     source = Path(__file__).resolve().parents[1] / "source"
     library = build / "mixer-boundary.dylib"
-    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", str(source / "mixer.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "mixer.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_mixer_boundary.argtypes = [ctypes.POINTER(Cursor)]
     original = Original(args.executable)
-    rng = random.Random(0x40c483)
+    rng = random.Random(0x40C483)
     cases = 50000
     outcomes = [0, 0, 0]
     for index in range(cases):
@@ -34,9 +56,13 @@ def main():
         boundary = start if reverse else end
         if index % 5 == 0:
             position = boundary
-        outside = (position ^ 0x80000000) < (boundary ^ 0x80000000) if reverse else (position ^ 0x80000000) > (boundary ^ 0x80000000)
+        outside = (
+            (position ^ 0x80000000) < (boundary ^ 0x80000000)
+            if reverse
+            else (position ^ 0x80000000) > (boundary ^ 0x80000000)
+        )
         outcome = 1 if not outside else (2 if flags & 12 else 0)
-        stop = 0x40c518 if outcome == 1 else (0x40c477 if outcome == 2 else (0x40c4ce if reverse else 0x40c510))
+        stop = 0x40C518 if outcome == 1 else (0x40C477 if outcome == 2 else (0x40C4CE if reverse else 0x40C510))
         channel = bytearray(24)
         struct.pack_into("<I", channel, 4, position)
         struct.pack_into("<II", channel, 12, start, end)
@@ -48,15 +74,27 @@ def main():
         cursor = Cursor(position, start, end, flags)
         actual_outcome = native.vertrix_mixer_boundary(ctypes.byref(cursor))
         assert actual_outcome == outcome
-        assert (cursor.position, cursor.flags) == (expected_position, expected_flags), (index, position, start, end, flags)
+        assert (cursor.position, cursor.flags) == (expected_position, expected_flags), (
+            index,
+            position,
+            start,
+            end,
+            flags,
+        )
         outcomes[outcome] += 1
     cursor = Cursor(123, 45, 67, 17)
     assert native.vertrix_mixer_boundary(ctypes.byref(cursor)) == 0
     assert (cursor.position, cursor.flags) == (123, 17)
     assert native.vertrix_mixer_boundary(None) == -1
-    report = {"status": "passed", "boundary_cases": cases, "outcomes_stopped_ready_adjusted": outcomes, "scope": "Original 0x40c483/0x40c4d6 single boundary decisions: signed comparisons, exact-boundary equality, wrapping/reflection arithmetic, direction toggles and stop bits. Random full-width positions and flags. Excludes repeated traversal, batch sizing and kernel dispatch."}
+    report = {
+        "status": "passed",
+        "boundary_cases": cases,
+        "outcomes_stopped_ready_adjusted": outcomes,
+        "scope": "Original 0x40c483/0x40c4d6 single boundary decisions: signed comparisons, exact-boundary equality, wrapping/reflection arithmetic, direction toggles and stop bits. Random full-width positions and flags. Excludes repeated traversal, batch sizing and kernel dispatch.",
+    }
     (build / "mixer-boundary-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
+
 
 if __name__ == "__main__":
     main()

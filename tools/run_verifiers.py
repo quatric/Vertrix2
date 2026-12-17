@@ -22,6 +22,7 @@ of docs/, so the committed evidence is never modified. Compilers: verifiers call
 is put first on PATH that prefers clang (the toolchain the scripts were written against), uses gcc
 for sanitizer builds when clang has no runtime, and maps the macOS-only `-dead_strip` linker flag.
 """
+
 import argparse
 import collections
 import concurrent.futures
@@ -80,8 +81,7 @@ def compare(produced, committed):
 
 
 def usage_arguments(script, assets, scratch):
-    text = subprocess.run([sys.executable, str(script), "--help"], capture_output=True, text=True,
-                          cwd=scratch).stdout
+    text = subprocess.run([sys.executable, str(script), "--help"], capture_output=True, text=True, cwd=scratch).stdout
     match = re.search(r"usage:.*?\n\n", text, re.S)
     usage = re.sub(r"\s+", " ", match.group(0) if match else text.split("\n\n")[0])
     usage = re.sub(r"usage: \S+", "", usage)
@@ -123,14 +123,21 @@ def supports_cases(script):
 
 def run(script, extra, build, scratch, env, timeout):
     build.mkdir(parents=True, exist_ok=True)
-    return subprocess.run([sys.executable, str(script), *extra, "--build-dir", str(build)],
-                          capture_output=True, text=True, cwd=scratch, env=env, timeout=timeout)
+    return subprocess.run(
+        [sys.executable, str(script), *extra, "--build-dir", str(build)],
+        capture_output=True,
+        text=True,
+        cwd=scratch,
+        env=env,
+        timeout=timeout,
+    )
 
 
 def reports_of(build, scratch, before):
     found = {}
     for path in list(build.glob("*.json")) + [
-            p for p in (scratch / "docs").glob("*.json") if before.get(p.name) != p.read_bytes()]:
+        p for p in (scratch / "docs").glob("*.json") if before.get(p.name) != p.read_bytes()
+    ]:
         if path.name == "output.json":
             continue
         found[path.name] = json.loads(path.read_text())
@@ -157,8 +164,7 @@ def infer_cases(script, reports, default):
         a, b = dict(leaves(produced)), dict(leaves(json.loads(path.read_text())))
         for key, value in a.items():
             other = b.get(key)
-            if (isinstance(value, int) and isinstance(other, int) and not isinstance(value, bool)
-                    and value != other):
+            if isinstance(value, int) and isinstance(other, int) and not isinstance(value, bool) and value != other:
                 if value == default:
                     exact[other] += 1
                 if value >= 100 and other >= 100:
@@ -175,8 +181,7 @@ def infer_cases(script, reports, default):
 
 def default_cases(script):
     text = script.read_text()
-    match = (re.search(r"--cases['\"]?,[^)]*default\s*=\s*(\d+)", text) or
-             re.search(r"default_cases\s*=\s*(\d+)", text))
+    match = re.search(r"--cases['\"]?,[^)]*default\s*=\s*(\d+)", text) or re.search(r"default_cases\s*=\s*(\d+)", text)
     return int(match.group(1)) if match else 4096
 
 
@@ -223,8 +228,7 @@ def classify(script, assets, work, env, timeout):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("assets", type=Path, help="directory made by tools/prepare_assets.py")
     parser.add_argument("--work", type=Path, default=None)
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
@@ -239,8 +243,7 @@ def main():
     wrapper.write_text(WRAPPER)
     wrapper.chmod(0o755)
     env = dict(os.environ, PATH=f"{work / 'bin'}{os.pathsep}{os.environ['PATH']}")
-    scripts = sorted(p for p in TOOLS.glob("verify_*.py")
-                     if args.only in p.stem and "--build-dir" in p.read_text())
+    scripts = sorted(p for p in TOOLS.glob("verify_*.py") if args.only in p.stem and "--build-dir" in p.read_text())
     rows = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         futures = [pool.submit(classify, s, assets, work, env, args.timeout) for s in scripts]
@@ -249,12 +252,12 @@ def main():
             rows.append(row)
             print(f"{row[1]:<18} {row[0]}  {row[2]}", flush=True)
     rows.sort()
-    summary = collections.Counter(
-        "pass" if r[1] not in ("FAIL", "REVIEW", "SKIP", "PARTIAL") else r[1] for r in rows)
+    summary = collections.Counter("pass" if r[1] not in ("FAIL", "REVIEW", "SKIP", "PARTIAL") else r[1] for r in rows)
     print(dict(summary))
     if args.report:
-        args.report.write_text(json.dumps(
-            [{"verifier": n, "result": r, "detail": d} for n, r, d in rows], indent=2) + "\n")
+        args.report.write_text(
+            json.dumps([{"verifier": n, "result": r, "detail": d} for n, r, d in rows], indent=2) + "\n"
+        )
     return 1 if summary["FAIL"] or summary["REVIEW"] else 0
 
 

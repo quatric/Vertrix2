@@ -1,4 +1,5 @@
 """Verify bounded frame packing and recorded Wii upload synchronization."""
+
 import argparse
 import ctypes as c
 import itertools
@@ -13,26 +14,31 @@ from verify_wii_assets import HEADER
 
 class Texture(c.Structure):
     _fields_ = [
-        ('width', c.c_uint32), ('height', c.c_uint32), ('sw', c.c_uint32), ('sh', c.c_uint32),
-        ('size', c.c_size_t), ('data', c.c_void_p), ('allocation', c.c_void_p)
+        ("width", c.c_uint32),
+        ("height", c.c_uint32),
+        ("sw", c.c_uint32),
+        ("sh", c.c_uint32),
+        ("size", c.c_size_t),
+        ("data", c.c_void_p),
+        ("allocation", c.c_void_p),
     ]
 
 
 class Object(c.Structure):
     _fields_ = [
-        ('data', c.c_void_p), ('width', c.c_uint16), ('height', c.c_uint16),
-        ('min', c.c_uint8), ('mag', c.c_uint8)
+        ("data", c.c_void_p),
+        ("width", c.c_uint16),
+        ("height", c.c_uint16),
+        ("min", c.c_uint8),
+        ("mag", c.c_uint8),
     ]
 
 
 class WiiTexture(c.Structure):
-    _fields_ = [
-        ('pixels', Texture), ('object', Object), ('u', c.c_float), ('v', c.c_float),
-        ('ready', c.c_uint)
-    ]
+    _fields_ = [("pixels", Texture), ("object", Object), ("u", c.c_float), ("v", c.c_float), ("ready", c.c_uint)]
 
 
-STUBS = r'''
+STUBS = r"""
 #include <assert.h>
 #include <gccore.h>
 #include <stddef.h>
@@ -101,7 +107,7 @@ void GX_DrawDone(void)
     ++finishes;
     record(5);
 }
-'''
+"""
 
 
 def check_pixels(texture, source, stride, slots):
@@ -110,35 +116,64 @@ def check_pixels(texture, source, stride, slots):
         for x in range(texture.sw):
             offset = ((y // 4) * (texture.sw // 4) + x // 4) * 64 + ((y % 4) * 4 + x % 4) * 2
             actual = (data[offset + 1], data[offset + 32], data[offset + 33], data[offset])
-            expected = tuple(source[y * stride + x * 4 + slot] for slot in slots) if (
-                y < texture.height and x < texture.width) else (0, 0, 0, 0)
+            expected = (
+                tuple(source[y * stride + x * 4 + slot] for slot in slots)
+                if (y < texture.height and x < texture.width)
+                else (0, 0, 0, 0)
+            )
             assert actual == expected, (x, y, actual, expected)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--build-dir', type=Path, required=True)
+    parser.add_argument("--build-dir", type=Path, required=True)
     args = parser.parse_args()
     build = args.build_dir.resolve()
     build.mkdir(parents=True, exist_ok=True)
     root = Path(__file__).resolve().parents[1]
-    (build / 'gccore.h').write_text(HEADER)
-    (build / 'stubs.c').write_text(STUBS)
-    library = build / 'wii-frame-texture.dylib'
-    subprocess.run(['cc', '-shared', '-fPIC', '-O2', '-Wall', '-Wextra', '-Werror',
-        '-I', str(build), '-I', str(root / 'source'), str(build / 'stubs.c'),
-        *[str(root / 'source' / name) for name in ('frame_texture.c', 'texture.c',
-            'wii_frame_texture.c', 'wii_texture.c')], '-o', str(library)], check=True)
+    (build / "gccore.h").write_text(HEADER)
+    (build / "stubs.c").write_text(STUBS)
+    library = build / "wii-frame-texture.dylib"
+    subprocess.run(
+        [
+            "cc",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-I",
+            str(build),
+            "-I",
+            str(root / "source"),
+            str(build / "stubs.c"),
+            *[
+                str(root / "source" / name)
+                for name in ("frame_texture.c", "texture.c", "wii_frame_texture.c", "wii_texture.c")
+            ],
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = c.CDLL(str(library))
-    native.vertrix_wii_frame_texture_init.argtypes = [c.POINTER(Surface), c.POINTER(c.c_uint32),
-        c.c_uint8, c.POINTER(WiiTexture)]
-    native.vertrix_wii_frame_texture_update.argtypes = [c.POINTER(Surface), c.POINTER(c.c_uint32),
-        c.POINTER(WiiTexture)]
+    native.vertrix_wii_frame_texture_init.argtypes = [
+        c.POINTER(Surface),
+        c.POINTER(c.c_uint32),
+        c.c_uint8,
+        c.POINTER(WiiTexture),
+    ]
+    native.vertrix_wii_frame_texture_update.argtypes = [
+        c.POINTER(Surface),
+        c.POINTER(c.c_uint32),
+        c.POINTER(WiiTexture),
+    ]
     native.vertrix_wii_texture_bind.argtypes = [c.POINTER(WiiTexture), c.c_uint32]
     native.vertrix_wii_texture_free.argtypes = [c.POINTER(WiiTexture)]
     native.set_watch.argtypes = [c.c_void_p, c.c_size_t]
-    event_count = c.c_uint.in_dll(native, 'event_count')
-    events = (c.c_uint * 64).in_dll(native, 'events')
+    event_count = c.c_uint.in_dll(native, "event_count")
+    events = (c.c_uint * 64).in_dll(native, "events")
     rng = random.Random(0x475850)
     orders = list(itertools.permutations(range(4)))
     pixels = 0
@@ -154,7 +189,7 @@ def main():
         texture = WiiTexture()
         native.reset_events()
         assert native.vertrix_wii_frame_texture_init(c.byref(frame), masks, case % 2, c.byref(texture))
-        assert list(events[:event_count.value]) == [1, 2, 3, 4]
+        assert list(events[: event_count.value]) == [1, 2, 3, 4]
         assert texture.ready and not texture.pixels.data % 32
         assert texture.object.data == texture.pixels.data
         assert (texture.object.width, texture.object.height) == (texture.pixels.sw, texture.pixels.sh)
@@ -169,7 +204,7 @@ def main():
         updated = rng.randbytes(size)
         c.memmove(backing, updated, size)
         assert native.vertrix_wii_frame_texture_update(c.byref(frame), masks, c.byref(texture))
-        assert list(events[:event_count.value]) == [5, 1, 2]
+        assert list(events[: event_count.value]) == [5, 1, 2]
         assert bytes(texture) == before_object and texture.pixels.data == pointer
         check_pixels(texture.pixels, updated, stride, slots)
         assert bytes(backing) == updated
@@ -179,30 +214,36 @@ def main():
         assert not native.vertrix_wii_frame_texture_update(c.byref(frame), masks, c.byref(texture))
         assert not event_count.value and (bytes(texture), c.string_at(pointer, texture.pixels.size)) == before
         frame.size = size
-        bad = (c.c_uint32 * 3)(255, 255, 0xff0000)
+        bad = (c.c_uint32 * 3)(255, 255, 0xFF0000)
         assert not native.vertrix_wii_frame_texture_update(c.byref(frame), bad, c.byref(texture))
         assert not event_count.value and (bytes(texture), c.string_at(pointer, texture.pixels.size)) == before
         assert not native.vertrix_wii_frame_texture_init(c.byref(frame), masks, 0, c.byref(texture))
         assert not event_count.value
         assert native.vertrix_wii_texture_bind(c.byref(texture), case % 8)
-        assert list(events[:event_count.value]) == [6]
+        assert list(events[: event_count.value]) == [6]
         native.reset_events()
         native.vertrix_wii_texture_free(c.byref(texture))
-        assert list(events[:event_count.value]) == [5, 2]
+        assert list(events[: event_count.value]) == [5, 2]
         assert bytes(texture) == bytes(WiiTexture())
         pixels += width * height
-    subprocess.run(['make', '-s', '-C', str(root), 'wii-frames', f'BUILD={build / "powerpc"}'], check=True)
-    report = {'status': 'passed', 'frame_upload_cases': 768, 'frame_update_cases': 768,
-        'pixels_checked_per_phase': pixels, 'channel_permutations': 24,
-        'invalid_backing_preservation_cases': 768, 'invalid_mask_preservation_cases': 768,
-        'scope': 'Independent GX tile decoding checks every source/padded channel. Strides include '
-                 'overlapping rows; full640x480 included. Recorded GX stubs verify synchronization '
-                 'before writes, cache flush/invalidation, retained allocation/object, bind/free. '
-                 'Wii upload modules compile against actual libogc for PowerPC. GPU execution, '
-                 'final quad/video presentation and full application remain unverified.'}
-    (build / 'wii-frame-texture-verification.json').write_text(json.dumps(report, indent=2) + '\n')
+    subprocess.run(["make", "-s", "-C", str(root), "wii-frames", f"BUILD={build / 'powerpc'}"], check=True)
+    report = {
+        "status": "passed",
+        "frame_upload_cases": 768,
+        "frame_update_cases": 768,
+        "pixels_checked_per_phase": pixels,
+        "channel_permutations": 24,
+        "invalid_backing_preservation_cases": 768,
+        "invalid_mask_preservation_cases": 768,
+        "scope": "Independent GX tile decoding checks every source/padded channel. Strides include "
+        "overlapping rows; full640x480 included. Recorded GX stubs verify synchronization "
+        "before writes, cache flush/invalidation, retained allocation/object, bind/free. "
+        "Wii upload modules compile against actual libogc for PowerPC. GPU execution, "
+        "final quad/video presentation and full application remain unverified.",
+    }
+    (build / "wii-frame-texture-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

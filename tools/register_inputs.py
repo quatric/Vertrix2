@@ -23,6 +23,7 @@ Pushes are reads only where the pushed value is read back:
   arithmetic and the ret counts of callees), and an esp access at an unknown depth counts as
   reading every slot.
 """
+
 import bisect
 import re
 import sys
@@ -36,11 +37,18 @@ from import_args import BY_SLOT
 
 # The registers a call compares (the stub logs them), then the ones a port hands over through
 # port_call_with: a callee that reads those needs them passed.
-COMPARED = ('eax', 'edx', 'ebx', 'ecx')
-NAMES = COMPARED + ('esi', 'edi', 'ebp')
+COMPARED = ("eax", "edx", "ebx", "ecx")
+NAMES = COMPARED + ("esi", "edi", "ebp")
 ALL = frozenset(NAMES)
-WIDE = {X.X86_REG_EAX: 'eax', X.X86_REG_EDX: 'edx', X.X86_REG_EBX: 'ebx', X.X86_REG_ECX: 'ecx',
-        X.X86_REG_ESI: 'esi', X.X86_REG_EDI: 'edi', X.X86_REG_EBP: 'ebp'}
+WIDE = {
+    X.X86_REG_EAX: "eax",
+    X.X86_REG_EDX: "edx",
+    X.X86_REG_EBX: "ebx",
+    X.X86_REG_ECX: "ecx",
+    X.X86_REG_ESI: "esi",
+    X.X86_REG_EDI: "edi",
+    X.X86_REG_EBP: "ebp",
+}
 SAVED = (X.X86_REG_EBX, X.X86_REG_ESI, X.X86_REG_EDI, X.X86_REG_EBP)
 PART = {}
 for table in (lift.REG16, lift.REG8L, lift.REG8H):
@@ -49,7 +57,7 @@ for table in (lift.REG16, lift.REG8L, lift.REG8H):
             PART[reg] = name
 # Instructions whose register operands are written, not read, when both operands are the same
 # register (xor eax, eax).
-CLEARS = ('xor', 'sub')
+CLEARS = ("xor", "sub")
 
 _known = {}
 _active = set()
@@ -58,10 +66,21 @@ _active = set()
 def _padding(insn):
     """Alignment padding that does nothing: lea edx, [edx] / mov eax, eax."""
     ops = insn.operands
-    return (insn.mnemonic in ('lea', 'mov') and len(ops) == 2 and ops[0].type == X.X86_OP_REG and
-            ((ops[1].type == X.X86_OP_REG and ops[1].reg == ops[0].reg) or
-             (insn.mnemonic == 'lea' and ops[1].mem.base == ops[0].reg and not ops[1].mem.index
-              and not ops[1].mem.disp and not ops[1].mem.segment)))
+    return (
+        insn.mnemonic in ("lea", "mov")
+        and len(ops) == 2
+        and ops[0].type == X.X86_OP_REG
+        and (
+            (ops[1].type == X.X86_OP_REG and ops[1].reg == ops[0].reg)
+            or (
+                insn.mnemonic == "lea"
+                and ops[1].mem.base == ops[0].reg
+                and not ops[1].mem.index
+                and not ops[1].mem.disp
+                and not ops[1].mem.segment
+            )
+        )
+    )
 
 
 def _regs(insn):
@@ -77,9 +96,14 @@ def _regs(insn):
     for reg in writes:
         if reg in WIDE:
             defined.add(WIDE[reg])
-    if (insn.mnemonic in CLEARS and len(insn.operands) == 2 and
-            insn.operands[0].type == X.X86_OP_REG and insn.operands[1].type == X.X86_OP_REG and
-            insn.operands[0].reg == insn.operands[1].reg and insn.operands[0].reg in WIDE):
+    if (
+        insn.mnemonic in CLEARS
+        and len(insn.operands) == 2
+        and insn.operands[0].type == X.X86_OP_REG
+        and insn.operands[1].type == X.X86_OP_REG
+        and insn.operands[0].reg == insn.operands[1].reg
+        and insn.operands[0].reg in WIDE
+    ):
         used.discard(WIDE[insn.operands[0].reg])
     return used, defined
 
@@ -87,20 +111,20 @@ def _regs(insn):
 def _halves(names):
     """Registers as the units the liveness follows: the two low bytes and the high 16 bits (a
     16-bit write replaces both low bytes, a byte write its own byte)."""
-    return {name + unit for name in names for unit in ('.b0', '.b1', '.hi')}
+    return {name + unit for name in names for unit in (".b0", ".b1", ".hi")}
 
 
 WORDS = {reg: name for reg, name in lift.REG16.items() if name in NAMES}
 # The units a 16-bit or byte register covers.
 UNITS = {}
 for reg, name in WORDS.items():
-    UNITS[reg] = {name + '.b0', name + '.b1'}
+    UNITS[reg] = {name + ".b0", name + ".b1"}
 for reg, name in lift.REG8L.items():
     if name in NAMES:
-        UNITS[reg] = {name + '.b0'}
+        UNITS[reg] = {name + ".b0"}
 for reg, name in lift.REG8H.items():
     if name in NAMES:
-        UNITS[reg] = {name + '.b1'}
+        UNITS[reg] = {name + ".b1"}
 
 
 EVERY = frozenset(_halves(NAMES))
@@ -123,8 +147,13 @@ def _regs_halves(insn):
         elif reg in UNITS:
             defined |= UNITS[reg]
     ops = insn.operands
-    if (insn.mnemonic in CLEARS and len(ops) == 2 and ops[0].type == X.X86_OP_REG and
-            ops[1].type == X.X86_OP_REG and ops[0].reg == ops[1].reg):
+    if (
+        insn.mnemonic in CLEARS
+        and len(ops) == 2
+        and ops[0].type == X.X86_OP_REG
+        and ops[1].type == X.X86_OP_REG
+        and ops[0].reg == ops[1].reg
+    ):
         if ops[0].reg in WIDE:
             used -= _halves((WIDE[ops[0].reg],))
         elif ops[0].reg in UNITS:
@@ -138,7 +167,7 @@ def _slots(insn, slots):
     for op in insn.operands:
         if op.type != X.X86_OP_MEM or op.mem.base != X.X86_REG_EBP:
             continue
-        if insn.mnemonic == 'lea':
+        if insn.mnemonic == "lea":
             if insn.operands[0].reg == X.X86_REG_ESP:
                 return set(), set()  # the epilogue's lea esp, [ebp - n]
             # An address into the pushed slots escapes them; one of a local below them does not
@@ -167,10 +196,10 @@ def _prologue(seen, start):
     depth = 0
     while address in seen:
         insn = seen[address]
-        if insn.mnemonic == 'push' and insn.operands[0].type == X.X86_OP_REG:
+        if insn.mnemonic == "push" and insn.operands[0].type == X.X86_OP_REG:
             depth += 4
             found[address] = -depth if framed else None
-        elif insn.mnemonic == 'mov' and insn.op_str == 'ebp, esp':
+        elif insn.mnemonic == "mov" and insn.op_str == "ebp, esp":
             framed = True
             depth = 0
         else:
@@ -183,7 +212,7 @@ def _epilogue_pops(seen):
     """The registers popped by the run of pops right before each ret, if every ret has them."""
     popped = None
     for address, insn in seen.items():
-        if insn.mnemonic != 'ret':
+        if insn.mnemonic != "ret":
             continue
         regs = set()
         back = address
@@ -192,10 +221,9 @@ def _epilogue_pops(seen):
             if not before:
                 break
             prior = seen[before[0]]
-            if prior.mnemonic == 'pop' and prior.operands[0].type == X.X86_OP_REG:
+            if prior.mnemonic == "pop" and prior.operands[0].type == X.X86_OP_REG:
                 regs.add(prior.operands[0].reg)
-            elif not (prior.op_str == 'esp, ebp' or prior.mnemonic == 'nop' or
-                      _padding(prior)):
+            elif not (prior.op_str == "esp, ebp" or prior.mnemonic == "nop" or _padding(prior)):
                 break
             back = before[0]
         popped = regs if popped is None else popped & regs
@@ -215,7 +243,7 @@ def _jump_table(seen, insn):
         if insn.operands[0].type != X.X86_OP_MEM or mem.base or not mem.index or mem.scale != 4:
             raise
         prior = sorted((a for a in seen if a < insn.address), reverse=True)[:8]
-        if not prior or seen[prior[0]].mnemonic != 'movzx':
+        if not prior or seen[prior[0]].mnemonic != "movzx":
             raise
         source = seen[prior[0]].operands[1]
         if source.type != X.X86_OP_REG or seen[prior[0]].operands[0].reg != mem.index:
@@ -223,15 +251,18 @@ def _jump_table(seen, insn):
         count = None
         for address in prior[1:]:
             check = seen[address]
-            if (check.mnemonic == 'cmp' and check.operands[0].type == X.X86_OP_REG and
-                    check.operands[0].reg == source.reg and
-                    check.operands[1].type == X.X86_OP_IMM):
+            if (
+                check.mnemonic == "cmp"
+                and check.operands[0].type == X.X86_OP_REG
+                and check.operands[0].reg == source.reg
+                and check.operands[1].type == X.X86_OP_IMM
+            ):
                 count = check.operands[1].imm + 1
                 break
         if count is None or not 0 < count <= 256:
             raise
-        base = mem.disp & 0xffffffff
-        return [int.from_bytes(lift.code_at(base + 4 * i, 4), 'little') for i in range(count)]
+        base = mem.disp & 0xFFFFFFFF
+        return [int.from_bytes(lift.code_at(base + 4 * i, 4), "little") for i in range(count)]
 
 
 _entries = None
@@ -247,18 +278,16 @@ def _foreign(target, start):
         image = _code()
         _entries = set()
         jumps = {}
-        for at in range(0x1000, 0xf1000 - 6):
+        for at in range(0x1000, 0xF1000 - 6):
             site = lift.BASE + at
-            if image[at] in (0xe8, 0xe9):
-                to = (site + 5 + int.from_bytes(image[at + 1:at + 5], 'little', signed=True)) \
-                    & 0xffffffff
-                if image[at] == 0xe8:
+            if image[at] in (0xE8, 0xE9):
+                to = (site + 5 + int.from_bytes(image[at + 1 : at + 5], "little", signed=True)) & 0xFFFFFFFF
+                if image[at] == 0xE8:
                     _entries.add(to)
                 else:
                     jumps.setdefault(to, []).append(site)
-            elif image[at] == 0x0f and 0x80 <= image[at + 1] <= 0x8f:
-                to = (site + 6 + int.from_bytes(image[at + 2:at + 6], 'little', signed=True)) \
-                    & 0xffffffff
+            elif image[at] == 0x0F and 0x80 <= image[at + 1] <= 0x8F:
+                to = (site + 6 + int.from_bytes(image[at + 2 : at + 6], "little", signed=True)) & 0xFFFFFFFF
                 jumps.setdefault(to, []).append(site)
         _entries |= {to for to, sites in jumps.items() if max(sites) - min(sites) > 0x800}
     return target != start and (target < start or target in _entries)
@@ -272,7 +301,7 @@ def _trace(start):
         while address not in seen:
             insn = lift.insn_at(address)
             if insn is None:
-                raise ValueError('undecodable %x' % address)
+                raise ValueError("undecodable %x" % address)
             seen[address] = insn
             mnemonic = insn.mnemonic
             if mnemonic in lift.JUMPS:
@@ -280,13 +309,13 @@ def _trace(start):
                 if op.type == X.X86_OP_IMM:
                     if not _foreign(op.imm, start):
                         todo.append(op.imm)
-                elif mnemonic == 'jmp' and not _import_slot(insn):
+                elif mnemonic == "jmp" and not _import_slot(insn):
                     targets = _jump_table(seen, insn)
                     TABLES[insn.address] = targets
                     todo.extend(targets)
-                if mnemonic == 'jmp':
+                if mnemonic == "jmp":
                     break
-            if mnemonic == 'ret':
+            if mnemonic == "ret":
                 break
             address += insn.size
     return seen
@@ -295,9 +324,9 @@ def _trace(start):
 def _successors(seen, address):
     insn = seen[address]
     nxt = address + insn.size
-    if insn.mnemonic == 'ret':
+    if insn.mnemonic == "ret":
         return ()
-    if insn.mnemonic == 'jmp':
+    if insn.mnemonic == "jmp":
         op = insn.operands[0]
         if op.type == X.X86_OP_IMM:
             return (op.imm,) if op.imm in seen else ()
@@ -313,9 +342,9 @@ def _popped(insn):
     if op.type == X.X86_OP_IMM:
         count = lift.callee_args(op.imm)
     elif _import_slot(insn):
-        count = BY_SLOT.get(op.mem.disp & 0xffffffff)
+        count = BY_SLOT.get(op.mem.disp & 0xFFFFFFFF)
     elif op.type == X.X86_OP_MEM and not op.mem.base and not op.mem.index:
-        target = _stored_code(op.mem.disp & 0xffffffff)
+        target = _stored_code(op.mem.disp & 0xFFFFFFFF)
         count = None if target is None else lift.callee_args(target)
     else:
         count = None
@@ -328,27 +357,26 @@ def _step(insn, depth):
     ops = insn.operands
     # An operand-size prefix makes a 2-byte push; segment registers push 4 bytes.
     size = 2 if 0x66 in insn.prefix else 4
-    if mnemonic == 'push':
+    if mnemonic == "push":
         return depth + size
-    if mnemonic == 'pop':
+    if mnemonic == "pop":
         return depth - size
-    if mnemonic in ('pushal', 'pushad'):
+    if mnemonic in ("pushal", "pushad"):
         return depth + 32
-    if mnemonic in ('popal', 'popad'):
+    if mnemonic in ("popal", "popad"):
         return depth - 32
-    if mnemonic in ('pushfd', 'pushf'):
+    if mnemonic in ("pushfd", "pushf"):
         return depth + 4
-    if mnemonic in ('popfd', 'popf'):
+    if mnemonic in ("popfd", "popf"):
         return depth - 4
-    if mnemonic == 'call':
+    if mnemonic == "call":
         popped = _popped(insn)
         return None if popped is None else depth - popped
-    if (mnemonic in ('sub', 'add') and ops[0].type == X.X86_OP_REG and
-            ops[0].reg == X.X86_REG_ESP):
+    if mnemonic in ("sub", "add") and ops[0].type == X.X86_OP_REG and ops[0].reg == X.X86_REG_ESP:
         if ops[1].type != X.X86_OP_IMM:
             return None
         amount = ops[1].imm if ops[1].imm < 0x80000000 else ops[1].imm - 0x100000000
-        return depth + amount if mnemonic == 'sub' else depth - amount
+        return depth + amount if mnemonic == "sub" else depth - amount
     _, writes = insn.regs_access()
     if X.X86_REG_ESP in writes:
         return None
@@ -389,7 +417,7 @@ def _saves(seen, start, prologue):
         if address in prologue and prologue[address] is None:
             offset += 4
             slots[insn.operands[0].reg] = -offset
-        elif insn.mnemonic == 'mov' and insn.op_str == 'ebp, esp':
+        elif insn.mnemonic == "mov" and insn.op_str == "ebp, esp":
             ebp_depth = offset
         elif address not in prologue:
             break
@@ -399,10 +427,14 @@ def _saves(seen, start, prologue):
     reserve = 0
     if address in seen:
         first = seen[address]
-        if (first.mnemonic in ('sub', 'add') and first.operands[0].type == X.X86_OP_REG and
-                first.operands[0].reg == X.X86_REG_ESP and first.operands[1].type == X.X86_OP_IMM):
-            amount = first.operands[1].imm & 0xffffffff
-            reserve = amount if first.mnemonic == 'sub' else (-amount) & 0xffffffff
+        if (
+            first.mnemonic in ("sub", "add")
+            and first.operands[0].type == X.X86_OP_REG
+            and first.operands[0].reg == X.X86_REG_ESP
+            and first.operands[1].type == X.X86_OP_IMM
+        ):
+            amount = first.operands[1].imm & 0xFFFFFFFF
+            reserve = amount if first.mnemonic == "sub" else (-amount) & 0xFFFFFFFF
     depths = _depths(seen, start)
     unsafe = set()
     for address, insn in seen.items():
@@ -410,7 +442,7 @@ def _saves(seen, start, prologue):
             if op.type != X.X86_OP_MEM:
                 continue
             if op.mem.base == X.X86_REG_ESP:
-                if insn.mnemonic == 'lea' and insn.operands[0].reg == X.X86_REG_ESP:
+                if insn.mnemonic == "lea" and insn.operands[0].reg == X.X86_REG_ESP:
                     continue
                 if op.mem.index:
                     return set()
@@ -428,27 +460,31 @@ def _saves(seen, start, prologue):
                 low = -ebp_depth + op.mem.disp
             else:
                 continue
-            reads = insn.mnemonic == 'lea' or op.access & CS_AC_READ
-            high = low + (1 if insn.mnemonic == 'lea' else op.size)
+            reads = insn.mnemonic == "lea" or op.access & CS_AC_READ
+            high = low + (1 if insn.mnemonic == "lea" else op.size)
             for reg, slot in slots.items():
                 if reads and low < slot + 4 and slot < high:
                     unsafe.add(reg)
     return {reg for reg in slots if reg in popped and reg not in unsafe}
 
 
-IMPORTS = (0x4f1000, 0x4f4000)
+IMPORTS = (0x4F1000, 0x4F4000)
 
 
 def _import_slot(insn):
     op = insn.operands[0]
-    return (op.type == X.X86_OP_MEM and not op.mem.base and not op.mem.index and
-            IMPORTS[0] <= (op.mem.disp & 0xffffffff) < IMPORTS[1])
+    return (
+        op.type == X.X86_OP_MEM
+        and not op.mem.base
+        and not op.mem.index
+        and IMPORTS[0] <= (op.mem.disp & 0xFFFFFFFF) < IMPORTS[1]
+    )
 
 
 # The sound driver's routines, called through 0x52f028 .. 0x52f08f: 0x40a830 fills the slots from
 # the silent driver's table 0x4f7670, and choosing a driver (0x40aa10) from the software mixer's
 # 0x4f651c (or a driver record's own table, which no driver of the original has).
-HOOKS = (0x52f028, 0x68, (0x4f7670, 0x4f651c))
+HOOKS = (0x52F028, 0x68, (0x4F7670, 0x4F651C))
 
 
 # Indirect calls whose callee is known by what installs it: the registers read, or the routines
@@ -456,20 +492,20 @@ HOOKS = (0x52f028, 0x68, (0x4f7670, 0x4f651c))
 SITES = {
     # GetMem's C++ new-handler (0x4ca000; thread data +0x28 by 0x4ce780), called with the size in
     # eax. No routine of the original installs one, so the call never happens.
-    0x4ca02f: frozenset(('eax',)),
+    0x4CA02F: frozenset(("eax",)),
     # The thread value's constructor (0x4dbf80, call esi): the edx of every caller (0x4cbf01,
     # 0x4ce22a, 0x4ce74a, 0x4ce78f, 0x4d9410 and 0x4d9444) is one of these.
-    0x4dbfe3: (0x4cc780, 0x4ce7c0, 0x4ce7a0),
+    0x4DBFE3: (0x4CC780, 0x4CE7C0, 0x4CE7A0),
 }
 
 
 def _stored_code(slot):
     """The code address the image holds in a global, or None."""
     try:
-        target = int.from_bytes(lift.code_at(slot, 4), 'little')
+        target = int.from_bytes(lift.code_at(slot, 4), "little")
     except Exception:  # noqa: BLE001 - outside the image
         return None
-    return target if lift.BASE + 0x1000 <= target < lift.BASE + 0xf1000 else None
+    return target if lift.BASE + 0x1000 <= target < lift.BASE + 0xF1000 else None
 
 
 def _through(insn, depth):
@@ -481,20 +517,19 @@ def _through(insn, depth):
         return set().union(*(inputs(target, depth + 1) for target in known))
     own, _ = _regs(insn)
     op = insn.operands[0]
-    slot = op.mem.disp & 0xffffffff if op.type == X.X86_OP_MEM else None
-    if (slot is not None and not op.mem.base and not op.mem.index and
-            HOOKS[0] <= slot < HOOKS[0] + HOOKS[1]):
+    slot = op.mem.disp & 0xFFFFFFFF if op.type == X.X86_OP_MEM else None
+    if slot is not None and not op.mem.base and not op.mem.index and HOOKS[0] <= slot < HOOKS[0] + HOOKS[1]:
         used = set(own)
         for table in HOOKS[2]:
-            target = int.from_bytes(lift.code_at(table + slot - HOOKS[0], 4), 'little')
+            target = int.from_bytes(lift.code_at(table + slot - HOOKS[0], 4), "little")
             used |= inputs(target, depth + 1)
         return used
     if op.type == X.X86_OP_MEM and not op.mem.base and not op.mem.index:
         try:
-            target = int.from_bytes(lift.code_at(op.mem.disp & 0xffffffff, 4), 'little')
+            target = int.from_bytes(lift.code_at(op.mem.disp & 0xFFFFFFFF, 4), "little")
         except Exception:  # noqa: BLE001 - outside the image
             return set(ALL)
-        if lift.BASE + 0x1000 <= target < lift.BASE + 0xf1000:
+        if lift.BASE + 0x1000 <= target < lift.BASE + 0xF1000:
             return own | set(inputs(target, depth + 1))
     # A method or procedure variable: Delphi code, which takes no arguments in esi, edi or ebp
     # (the runtime's assembly that does is only called directly).
@@ -507,8 +542,8 @@ ROUTINES = {
     # TLS key and constructor and call 0x4dbf80, taking no register argument. Only a failure to
     # create the data reaches the exception machinery (0x4da66e), which records whatever
     # registers it is handed.
-    0x4ce740: frozenset(),
-    0x4ce780: frozenset(),
+    0x4CE740: frozenset(),
+    0x4CE780: frozenset(),
 }
 
 
@@ -522,7 +557,7 @@ def inputs(start, depth=0):
         return _known[start]
     if start in _active or depth > 24:
         return ALL
-    if not lift.BASE <= start < lift.BASE + 0xf1000:
+    if not lift.BASE <= start < lift.BASE + 0xF1000:
         return ALL
     _active.add(start)
     try:
@@ -549,10 +584,10 @@ def _inputs(start, depth, entry=True, at_return=()):
         mnemonic = insn.mnemonic
         nxt = address + insn.size
         used, defined = set(), set()
-        if mnemonic == 'ret':
+        if mnemonic == "ret":
             successors[address] = ()
             used = _halves(at_return)
-        elif mnemonic == 'jmp':
+        elif mnemonic == "jmp":
             op = insn.operands[0]
             if op.type == X.X86_OP_IMM and op.imm in seen:
                 successors[address] = (op.imm,)
@@ -578,13 +613,13 @@ def _inputs(start, depth, entry=True, at_return=()):
                 used = _regs_halves(insn)[0] | _halves(inputs(target, depth + 1))
         else:
             successors[address] = (nxt,)
-            if mnemonic == 'call':
+            if mnemonic == "call":
                 op = insn.operands[0]
                 if op.type == X.X86_OP_IMM:
                     used = _halves(inputs(op.imm, depth + 1))
                 elif not _import_slot(insn):
                     used = _halves(_through(insn, depth))
-            elif mnemonic == 'push' and insn.operands[0].type == X.X86_OP_REG:
+            elif mnemonic == "push" and insn.operands[0].type == X.X86_OP_REG:
                 reg = insn.operands[0].reg
                 name = WIDE.get(reg)
                 slot = prologue.get(address)
@@ -592,7 +627,7 @@ def _inputs(start, depth, entry=True, at_return=()):
                     pass
                 elif slot is not None:
                     # Read when its slot is: the pair is joined below.
-                    used, defined = {('push', slot, name)}, set()
+                    used, defined = {("push", slot, name)}, set()
                 elif address in prologue and reg in saves:
                     pass
                 else:
@@ -642,8 +677,8 @@ def _enclosing(site):
     """The start of the dispatched routine holding `site` (the nearest at or below it), or None."""
     global _starts
     if _starts is None:
-        text = (Path(__file__).resolve().parents[1] / 'source' / 'lifted_dispatch.c').read_text()
-        _starts = sorted(int(a, 16) for a in re.findall(r'^    \{(0x[0-9a-f]+), ', text, re.M))
+        text = (Path(__file__).resolve().parents[1] / "source" / "lifted_dispatch.c").read_text()
+        _starts = sorted(int(a, 16) for a in re.findall(r"^    \{(0x[0-9a-f]+), ", text, re.M))
     index = bisect.bisect_right(_starts, site) - 1
     return _starts[index] if index >= 0 else None
 
@@ -658,25 +693,24 @@ def _code():
     return _image
 
 
-def returned_read(start, name='edx', _outer=None):
+def returned_read(start, name="edx", _outer=None):
     """Whether a caller of the routine at `start` may read the register it leaves (eax: its result;
     edx: the high half of a 64-bit result, or what a routine that keeps it leaves). Every direct call site is followed from its return address; a tail
     jump to the routine, or its address held anywhere in the image (a method table, a pointer
     pushed or stored), counts as a reader."""
     image = _code()
-    text = start.to_bytes(4, 'little')
+    text = start.to_bytes(4, "little")
     if image.find(text) >= 0:
         return True
-    for at in range(0x1000, 0xf1000 - 5):
+    for at in range(0x1000, 0xF1000 - 5):
         opcode = image[at]
-        if opcode not in (0xe8, 0xe9):
+        if opcode not in (0xE8, 0xE9):
             continue
         site = lift.BASE + at
-        target = (site + 5 + int.from_bytes(image[at + 1:at + 5], 'little', signed=True)) \
-            & 0xffffffff
+        target = (site + 5 + int.from_bytes(image[at + 1 : at + 5], "little", signed=True)) & 0xFFFFFFFF
         if target != start:
             continue
-        if opcode == 0xe9 or name in live_at(site + 5):
+        if opcode == 0xE9 or name in live_at(site + 5):
             return True
         # Left unchanged to a ret, the register is the caller's own result (0x43ab60 pops two
         # registers and returns 0x4279b0's eax, which 0x452e00 tests): read if the caller's
@@ -700,11 +734,16 @@ def mask(start):
 def main():
     for text in sys.argv[1:]:
         address = int(text, 16)
-        left = [n for n in ('eax', 'edx') if returned_read(address, n)]
-        print('%x reads %s; callers read %s' % (
-            address, ' '.join(n for n in NAMES if n in inputs(address)) or '-',
-            ' and '.join(left) if left else 'neither eax nor edx'))
+        left = [n for n in ("eax", "edx") if returned_read(address, n)]
+        print(
+            "%x reads %s; callers read %s"
+            % (
+                address,
+                " ".join(n for n in NAMES if n in inputs(address)) or "-",
+                " and ".join(left) if left else "neither eax nor edx",
+            )
+        )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

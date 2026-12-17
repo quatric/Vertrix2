@@ -18,8 +18,21 @@ def main():
     args.build_dir.mkdir(parents=True, exist_ok=True)
     root = Path(__file__).resolve().parents[1]
     library = args.build_dir.resolve() / "score.dylib"
-    subprocess.run(["cc", "-shared", "-fPIC", "-O2", "-Wall", "-Wextra",
-                    "-Werror", str(root / "source/score.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            str(root / "source/score.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_score_add.argtypes = [ctypes.c_uint32] * 3
     native.vertrix_score_add.restype = ctypes.c_uint32
@@ -35,9 +48,12 @@ def main():
             expected = oracle.score_add(score, reward, difficulty)
             if actual != expected:
                 raise AssertionError(f"Score difference: {(score, reward, difficulty)}")
-    report = {"status": "passed", "score_comparisons": len(cases) * 3,
-              "original_address": "0x0043ba90",
-              "scope": "Score arithmetic and cap only; level/bonus/state transitions separate"}
+    report = {
+        "status": "passed",
+        "score_comparisons": len(cases) * 3,
+        "original_address": "0x0043ba90",
+        "scope": "Score arithmetic and cap only; level/bonus/state transitions separate",
+    }
     (args.build_dir / "score-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 

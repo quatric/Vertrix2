@@ -1,4 +1,5 @@
 """Shared helpers for oracle verification scripts: callee stubs and an object pool."""
+
 import ctypes as c
 import os
 import struct
@@ -6,23 +7,44 @@ import subprocess
 from pathlib import Path
 
 from unicorn import UC_HOOK_CODE, UcError
-from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX, UC_X86_REG_EDX,
-                               UC_X86_REG_EIP, UC_X86_REG_ESP)
+from unicorn.x86_const import (
+    UC_X86_REG_EAX,
+    UC_X86_REG_EBX,
+    UC_X86_REG_ECX,
+    UC_X86_REG_EDX,
+    UC_X86_REG_EIP,
+    UC_X86_REG_ESP,
+)
 
 POOL = 0x806000
 OBJECT_SIZE = 0x200
-Resolve = c.CFUNCTYPE(c.c_int, c.c_uint32, c.POINTER(c.c_void_p), c.POINTER(c.c_size_t),
-                      c.c_void_p)
+Resolve = c.CFUNCTYPE(c.c_int, c.c_uint32, c.POINTER(c.c_void_p), c.POINTER(c.c_size_t), c.c_void_p)
 
 
 def build(build_dir, name, sources):
     """Compile the named recovered sources into a shared library and load it."""
     build_dir = Path(build_dir).resolve()
     build_dir.mkdir(parents=True, exist_ok=True)
-    source = Path(__file__).resolve().parents[1] / 'source'
-    library = build_dir / (name + '.dylib')
-    subprocess.run(['cc', '-std=c11', '-shared', '-fPIC', '-O2', '-Wall', '-Wextra', '-Werror', '-I', str(source),
-                    *[str(source / item) for item in sources], '-o', str(library)], check=True)
+    source = Path(__file__).resolve().parents[1] / "source"
+    library = build_dir / (name + ".dylib")
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-I",
+            str(source),
+            *[str(source / item) for item in sources],
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     return c.CDLL(str(library))
 
 
@@ -63,33 +85,31 @@ class Stubs:
     def _hit(self, cpu, address, size, context):
         if address in self.internal and not self._called(cpu, address):
             return
-        regs = [cpu.reg_read(r) for r in (UC_X86_REG_EAX, UC_X86_REG_EDX, UC_X86_REG_EBX,
-                                          UC_X86_REG_ECX)]
+        regs = [cpu.reg_read(r) for r in (UC_X86_REG_EAX, UC_X86_REG_EDX, UC_X86_REG_EBX, UC_X86_REG_ECX)]
         esp = cpu.reg_read(UC_X86_REG_ESP)
         count = self.arguments[address]
-        stack = struct.unpack('<' + 'I' * (1 + count), bytes(cpu.mem_read(esp, 4 * (1 + count))))
+        stack = struct.unpack("<" + "I" * (1 + count), bytes(cpu.mem_read(esp, 4 * (1 + count))))
         popped = self._site_count(cpu, stack[0], count)
         # Slots past the call site's own arguments are the caller's stack, not arguments: the
         # lifted call passes zeros there.
-        args = stack[1:1 + popped] + (0,) * (count - popped)
+        args = stack[1 : 1 + popped] + (0,) * (count - popped)
         extra = self.extras[address](cpu, regs, args) if address in self.extras else ()
         self.log.append((address, *regs, *args, *extra))
         result = self.handler(address, *regs, args)
         if result is not None:
-            cpu.reg_write(UC_X86_REG_EAX, result & 0xffffffff)
+            cpu.reg_write(UC_X86_REG_EAX, result & 0xFFFFFFFF)
         cpu.reg_write(UC_X86_REG_ESP, esp + 4 + (0 if address in self.cdecl else 4 * popped))
         # A callee that never returns in the game (ExitProcess) ends the original's run there, as
         # its return from the routine (VERTRIX_STOP_CALLEES).
         cpu.reg_write(UC_X86_REG_EIP, STOP_RETURN if address in self.stops else stack[0])
 
-
     def _site_count(self, cpu, back, count):
         """The argument count of the indirect call returning to `back`, if it is a known site."""
         for length in (2, 3, 6, 7):
-            site = (back - length) & 0xffffffff
+            site = (back - length) & 0xFFFFFFFF
             if site in self.site_arguments:
                 try:
-                    if bytes(cpu.mem_read(site, 1))[0] == 0xff:
+                    if bytes(cpu.mem_read(site, 1))[0] == 0xFF:
                         return min(self.site_arguments[site], count)
                 except UcError:
                     pass
@@ -97,12 +117,12 @@ class Stubs:
 
     @staticmethod
     def _called(cpu, address):
-        back = struct.unpack('<I', bytes(cpu.mem_read(cpu.reg_read(UC_X86_REG_ESP), 4)))[0]
+        back = struct.unpack("<I", bytes(cpu.mem_read(cpu.reg_read(UC_X86_REG_ESP), 4)))[0]
         try:
-            code = bytes(cpu.mem_read((back - 5) & 0xffffffff, 5))
+            code = bytes(cpu.mem_read((back - 5) & 0xFFFFFFFF, 5))
         except UcError:
             return False
-        return code[0] == 0xe8 and (back + struct.unpack('<i', code[1:])[0]) & 0xffffffff == address
+        return code[0] == 0xE8 and (back + struct.unpack("<i", code[1:])[0]) & 0xFFFFFFFF == address
 
 
 class Pool:
@@ -134,18 +154,22 @@ class Pool:
     # VERTRIX_UNCOMPARED_FIELDS="0x18:4;0x20:12": offsets of every object left out of the
     # comparison, for values the oracle and the lifted runtime cannot share (setjmp's return
     # address and segment selectors).
-    UNCOMPARED = [tuple(int(v, 0) for v in item.split(':')) for item in
-                  os.environ.get('VERTRIX_UNCOMPARED_FIELDS', '').split(';') if item]
+    UNCOMPARED = [
+        tuple(int(v, 0) for v in item.split(":"))
+        for item in os.environ.get("VERTRIX_UNCOMPARED_FIELDS", "").split(";")
+        if item
+    ]
 
     def _compared(self, data):
         data = bytearray(data)
         for offset, size in self.UNCOMPARED:
-            data[offset:offset + size] = bytes(size)
+            data[offset : offset + size] = bytes(size)
         return bytes(data)
 
     def same(self):
-        return all(self._compared(self.buffers[h].raw) ==
-                   self._compared(self.cpu.mem_read(h, self.size)) for h in self.handles)
+        return all(
+            self._compared(self.buffers[h].raw) == self._compared(self.cpu.mem_read(h, self.size)) for h in self.handles
+        )
 
     def diff(self):
         """The objects that differ, each with its first differing offset and the native and
