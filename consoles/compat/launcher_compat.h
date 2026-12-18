@@ -123,6 +123,16 @@ static inline void WIIUPDATE_SetAppPath(const char *path)
     (void)path;
 }
 
+static inline int WIIUPDATE_CrashInit(const char *app, const char *version, const char *dsn,
+                                      const char *path)
+{
+    (void)app;
+    (void)version;
+    (void)dsn;
+    (void)path;
+    return -1;
+}
+
 static inline int WIIUPDATE_Start(const char *owner, const char *repo, const char *version)
 {
     (void)owner;

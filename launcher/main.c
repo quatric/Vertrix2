@@ -841,6 +841,10 @@ static void find_app_folder(int argc, char **argv)
     }
 }
 
+/* Crash reports go here, only if the user presses A after a crash */
+#define CRASH_DSN                                                                                  \
+    "https://ed695fa42e2ae4b398f836ec789a6bb9@o107347.ingest.us.sentry.io/4512624614178816"
+
 int main(int argc, char **argv)
 {
 #if defined(LAUNCHER_SCRIPT) || defined(LAUNCHER_BACK_SCRIPT)
@@ -883,6 +887,8 @@ int main(int argc, char **argv)
         WIIUPDATE_SetAppPath(launcher_path);
         WIIUPDATE_Start("quatric", "Vertrix2", APP_VERSION);
     }
+    WIIUPDATE_SetAppPath(launcher_path); /* also on the way back from a game */
+    WIIUPDATE_CrashInit("Vertrix2", APP_VERSION, CRASH_DSN, NULL); /* the popup asks first */
 
     for (;;)
     {
