@@ -474,6 +474,66 @@ ARITH_ALL = {'add', 'sub', 'cmp', 'neg', 'adc', 'sbb', 'and', 'or', 'xor', 'test
 STRING_OPCODES = {0xa4, 0xa5, 0xa6, 0xa7, 0xaa, 0xab, 0xac, 0xad, 0xae, 0xaf}
 
 
+# The Watcom runtime's single-precision add and multiply (Vertrix 2). Each is a stub that handles
+# zero operands and jumps through a pointer the program sets at start to an FPU or an integer
+# routine. The FPU ones are these bytes: push ebp; mov ebp, esp; push eax; fld [ebp-4]; push edx;
+# fadd [ebp-8]; fstp [ebp-4]; add esp, 4; wait; pop eax; cmp eax, 0x80000000; jne; xor eax, eax;
+# pop ebp; ret. The multiply is fmul [ebp-8] and a jump into the add's fstp.
+FPU_ADD = bytes.fromhex('5589e550d945fc52d845f8d95dfc83c4049b583d00000080750231c05dc3')
+FPU_MUL = bytes.fromhex('5589e550d945fc52d84df8e9')
+
+
+def float_stubs(p, funcs, returners):
+    """{entry: C body} for the float stubs: the FPU case in C, so that a float operation is one
+    call and not two more through the dispatcher, which is most of the games' loading time.
+    Found in Vertrix 2 v2.0 at 0x4d80a6 (add) and 0x4d8177 (multiply), in v1.2 at 0x4cbe56 and
+    0x4cbf27. v3_x87_add/mul round as the recompiled fld, fadd/fmul, fstp do."""
+    shapes = {
+        ('or edx, edx', 'je', 'or eax, eax', 'jne', 'mov eax, edx', 'ret', 'jmp'): ('+', FPU_ADD),
+        ('or eax, eax', 'je', 'or edx, edx', 'je', 'jmp', 'sub eax, eax', 'ret'): ('*', FPU_MUL),
+    }
+    found = {}
+    for entry in funcs:
+        if entry in returners:
+            continue
+        seen, pointer, a = [], None, entry
+        for _ in range(7):
+            ins = p.insn(a)
+            if ins is None:
+                break
+            text = '%s %s' % (ins.mnemonic, ins.op_str)
+            if ins.mnemonic in ('je', 'jne'):
+                text = ins.mnemonic
+            elif ins.mnemonic == 'jmp' and ins.op_str.startswith('dword ptr [0x'):
+                text, pointer = 'jmp', int(ins.op_str[11:-1], 16)
+            seen.append(text.strip())
+            a += ins.size
+        shape = shapes.get(tuple(seen))
+        if shape is None or pointer is None:
+            continue
+        op, code = shape
+        at = p.image.find(code)
+        if at < 0 or p.image.find(code, at + 1) >= 0:
+            continue
+        found[entry] = float_body(entry, pointer, p.base + at, op)
+    return found
+
+
+def float_body(entry, pointer, fpu, op):
+    give_back = 'c->ret = R32(c->esp); c->esp += 4; return;'
+    zero = (['    if (c->edx == 0) { %s }' % give_back,
+             '    if (c->eax == 0) { c->eax = c->edx; %s }' % give_back] if op == '+' else
+            ['    if (c->eax == 0 || c->edx == 0) { c->eax = 0; %s }' % give_back])
+    return '\n'.join(
+        ['void F_%x(Cpu *c)' % entry, '{',
+         '    /* The float stub at 0x%x, with its FPU routine at 0x%x done here. */' % (entry, fpu),
+         '    HISTORY(0x%xu);' % entry] + zero +
+        ['    const uint32_t routine = R32(0x%xu);' % pointer,
+         '    if (routine != 0x%xu) { JUMP(c, routine); return; }' % fpu,
+         '    c->eax = v3_float_%s(c->eax, c->edx);' % ('add' if op == '+' else 'mul'),
+         '    ' + give_back, '}'])
+
+
 def mnemonic_of(ins):
     """The mnemonic with a string instruction's repeat prefix, which Capstone drops from
     `repne movsd` (f2 a5, as Watcom's memcpy writes it), even from its prefix list: f2 repeats
@@ -1331,12 +1391,13 @@ def main():
     names = sorted(funcs)
     unsupported = defaultdict(int)
     files = []
+    native = float_stubs(p, funcs, returners)
+    print('float stubs done in C: %s' % (', '.join('0x%x' % e for e in sorted(native)) or 'none'))
     for k in range(0, len(names), PER_FILE):
         chunk = names[k:k + PER_FILE]
         text = [HEADER % ('%s, %s' % (p.executable, p.game), p.sha256)]
         for e in chunk:
-            g = Gen(p, funcs[e], entries, returners, readers)
-            body = g.emit()
+            body = native.get(e) or Gen(p, funcs[e], entries, returners, readers).emit()
             for line in body.split('\n'):
                 if 'UNSUPPORTED(' in line:
                     unsupported[line.split('"')[1].split()[0]] += 1

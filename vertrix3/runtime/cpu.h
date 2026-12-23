@@ -131,6 +131,31 @@ static inline void v3_wf32(uint32_t a, double v)
     v3_w32(a, bits);
 }
 
+/* The float stubs' FPU routines (recomp.py, float_stubs): the sum or product of two floats held
+ * in registers, rounded once to a float, with minus zero given as zero. */
+static inline uint32_t v3_float_result(float f)
+{
+    uint32_t bits;
+    memcpy(&bits, &f, 4);
+    return bits == 0x80000000u ? 0 : bits;
+}
+
+static inline uint32_t v3_float_add(uint32_t a, uint32_t b)
+{
+    float x, y;
+    memcpy(&x, &a, 4);
+    memcpy(&y, &b, 4);
+    return v3_float_result(x + y);
+}
+
+static inline uint32_t v3_float_mul(uint32_t a, uint32_t b)
+{
+    float x, y;
+    memcpy(&x, &a, 4);
+    memcpy(&y, &b, 4);
+    return v3_float_result(x * y);
+}
+
 static inline void v3_wf64(uint32_t a, double v)
 {
     uint64_t bits;
@@ -164,8 +189,7 @@ static inline uint32_t v3_parity(uint32_t v)
 }
 
 #define PARITY(v) v3_parity(v)
-#define FLAGS_PACK()                                                                               \
-    (0x202u | cf | pf << 2 | zf << 6 | sf << 7 | c->df << 10 | of << 11)
+#define FLAGS_PACK() (0x202u | cf | pf << 2 | zf << 6 | sf << 7 | c->df << 10 | of << 11)
 #define FLAGS_UNPACK(v)                                                                            \
     do                                                                                             \
     {                                                                                              \

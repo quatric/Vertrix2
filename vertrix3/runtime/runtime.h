@@ -106,7 +106,23 @@ typedef struct
 {
     uint32_t width, height;
     const uint32_t *pixels; /* 0xAARRGGBB, `width` per row */
+    /* The Wii only, instead of `pixels`: a 32-bit surface as the game keeps it (blue, green,
+     * red, unused), `pitch` bytes a row, so that a frame is converted once and not twice. */
+    const uint8_t *bgrx;
+    uint32_t pitch;
 } V3Frame;
+
+/* Debug builds (-DV3_PROF): where the time of a DirectDraw frame goes, in microseconds since
+ * the last report. The platform logs and clears it. */
+#ifdef V3_PROF
+typedef struct
+{
+    uint64_t blit, convert;
+    uint32_t blits, keyed, scaled;
+    uint64_t pixels;
+} V3Profile;
+extern V3Profile v3_profile;
+#endif
 
 struct V3Platform
 {

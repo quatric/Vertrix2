@@ -150,10 +150,14 @@ static void video_init(void)
 /* The VGA's picture as an RGBA8 texture in 4x4 tiles (each tile's alpha and red pairs, then its
  * green and blue pairs), drawn over the EFB: across the whole of a 4:3 TV, and over the
  * middle 480 columns of a 16:9 one, so the picture keeps the monitor's shape. */
-static void draw_vga(void)
+static int draw_vga(void)
 {
-    static uint8_t indices[640 * 480];
-    static uint8_t palette[256][3];
+    static uint8_t pictures[2][640 * 480];
+    static uint8_t palettes[2][256][3];
+    static unsigned next;
+    static uint32_t shown_w, shown_h;
+    uint8_t *indices = pictures[next];
+    uint8_t (*palette)[3] = palettes[next];
     static uint8_t *tiles;
     static GXTexObj texture;
     uint32_t w, h;
@@ -161,8 +165,16 @@ static void draw_vga(void)
     GX_SetScissor(0, 0, EFB_WIDTH, EFB_HEIGHT);
     if (!v1_vga_render_indexed(indices, palette, &w, &h) || w < 4 || h < 4)
     {
-        return;
+        shown_w = 0; /* black is shown now: the next picture is new, whatever it holds */
+        return 1;
     }
+    /* A picture that has not changed stays on screen, and the game's thread gets the time. */
+    if (w == shown_w && h == shown_h && !memcmp(indices, pictures[next ^ 1], w * h) &&
+        !memcmp(palette, palettes[next ^ 1], sizeof palettes[0]))
+    {
+        return 0;
+    }
+    const uint32_t full_w = w, full_h = h;
     w &= ~3u;
     h &= ~3u;
     if (!tiles)
@@ -170,9 +182,12 @@ static void draw_vga(void)
         tiles = memalign(32, 640 * 480 * 4);
         if (!tiles)
         {
-            return;
+            return 1;
         }
     }
+    shown_w = full_w;
+    shown_h = full_h;
+    next ^= 1;
     uint32_t colours[256][2];
     for (unsigned i = 0; i < 256; ++i)
     {
@@ -241,6 +256,7 @@ static void draw_vga(void)
     GX_Position2f32(left, EFB_HEIGHT);
     GX_TexCoord2f32(0, 1);
     GX_End();
+    return 1;
 }
 
 #ifdef V1_WII_SHOTS
@@ -281,20 +297,23 @@ static void shot(void)
 
 static void show_frame(void)
 {
-    draw_vga();
+    const int changed = draw_vga();
 #ifdef V1_WII_SHOTS
     if (frames % V1_WII_SHOTS == 0)
     {
         shot();
     }
 #endif
-    GX_DrawDone();
-    GX_CopyDisp(xfb[xfb_next], GX_TRUE);
-    GX_Flush();
-    VIDEO_SetNextFramebuffer(xfb[xfb_next]);
-    VIDEO_Flush();
+    if (changed)
+    {
+        GX_DrawDone();
+        GX_CopyDisp(xfb[xfb_next], GX_TRUE);
+        GX_Flush();
+        VIDEO_SetNextFramebuffer(xfb[xfb_next]);
+        VIDEO_Flush();
+        xfb_next ^= 1;
+    }
     VIDEO_WaitVSync();
-    xfb_next ^= 1;
     if (++frames % 3000 == 0)
     {
         const struct mallinfo m = mallinfo();

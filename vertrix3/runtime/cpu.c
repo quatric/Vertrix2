@@ -429,7 +429,7 @@ static V3Code find(uint32_t address)
 
 enum
 {
-    CACHE = 4096
+    CACHE = 8192
 };
 static struct
 {
@@ -463,7 +463,8 @@ void v3_call(Cpu *c, uint32_t address)
         host_functions[index].code(c);
         return;
     }
-    const unsigned slot = (address >> 2) & (CACHE - 1);
+    /* x86 functions start at any byte: every bit of the address has to reach the slot. */
+    const unsigned slot = (address ^ (address >> 13)) & (CACHE - 1);
     V3Code code;
     if (cache[slot].address == address && cache[slot].code)
     {

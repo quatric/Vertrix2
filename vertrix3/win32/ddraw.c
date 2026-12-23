@@ -272,7 +272,47 @@ static void copy(Surface *d, Rect dr, const Surface *s, Rect sr, int keyed, uint
     }
 }
 
+#ifdef V3_PROF
+V3Profile v3_profile;
+
+/* fill() and copy(), timed and counted. */
+static void timed_fill(Surface *d, Rect r, uint32_t color)
+{
+    const uint64_t from = v3_microseconds();
+    fill(d, r, color);
+    v3_profile.blit += v3_microseconds() - from;
+    ++v3_profile.blits;
+}
+
+static void timed_copy(Surface *d, Rect dr, const Surface *s, Rect sr, int keyed, uint32_t key_low,
+                       uint32_t key_high, uint32_t mirror)
+{
+    const uint64_t from = v3_microseconds();
+    copy(d, dr, s, sr, keyed, key_low, key_high, mirror);
+    v3_profile.blit += v3_microseconds() - from;
+    ++v3_profile.blits;
+    v3_profile.keyed += keyed != 0;
+    v3_profile.scaled +=
+        dr.right - dr.left != sr.right - sr.left || dr.bottom - dr.top != sr.bottom - sr.top;
+    if (dr.right > dr.left && dr.bottom > dr.top)
+    {
+        v3_profile.pixels += (uint64_t)(dr.right - dr.left) * (uint32_t)(dr.bottom - dr.top);
+    }
+}
+#define fill timed_fill
+#define copy timed_copy
+#endif
+
 /* --- showing the primary surface ------------------------------------------------------------ */
+
+static void present_frame(const V3Frame *f)
+{
+    v3_platform->present(f);
+    if (++flips % 300 == 0)
+    {
+        v3_log("ddraw: frame %u, heap %u KB", flips, v3_heap_used() >> 10);
+    }
+}
 
 static void show(Surface *s)
 {
@@ -281,6 +321,14 @@ static void show(Surface *s)
         return;
     }
     const uint32_t n = s->width * s->height;
+#ifdef GEKKO
+    if (s->bits == 32)
+    {
+        const V3Frame direct = {s->width, s->height, NULL, row_of(s, 0), s->pitch};
+        present_frame(&direct);
+        return;
+    }
+#endif
     if (n > frame_size)
     {
         frame = v3_grow(frame, n * sizeof *frame, "the DirectDraw frame");
@@ -288,6 +336,9 @@ static void show(Surface *s)
     }
     const Palette *pal = palette_of(s->palette);
     const uint32_t bytes = bytes_of(s);
+#ifdef V3_PROF
+    const uint64_t from = v3_microseconds();
+#endif
     for (uint32_t y = 0; y < s->height; ++y)
     {
         const uint8_t *in = row_of(s, y);
@@ -321,12 +372,11 @@ static void show(Surface *s)
             out[x] = 0xff000000u | rgb;
         }
     }
-    const V3Frame f = {s->width, s->height, frame};
-    v3_platform->present(&f);
-    if (++flips % 300 == 0)
-    {
-        v3_log("ddraw: frame %u, heap %u KB", flips, v3_heap_used() >> 10);
-    }
+#ifdef V3_PROF
+    v3_profile.convert += v3_microseconds() - from;
+#endif
+    const V3Frame f = {s->width, s->height, frame, NULL, 0};
+    present_frame(&f);
 }
 
 /* --- descriptions --------------------------------------------------------------------------- */

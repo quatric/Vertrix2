@@ -76,6 +76,31 @@ reached the result screen was:
 200.6 button 0 0; 340 quit 0 0
 ```
 
+### Speed
+
+What changed, for v2.0 and v1.2 (and, where shared, Vertrix 3):
+
+- **Frames** are tiled straight from the game's 32-bit surface into the GX texture (one pass, not
+  a conversion and then a tiling).
+- **VSync** is waited for before the display copy, not after it, so a frame a little longer than
+  1/60 s no longer drops the game to 30 fps.
+- **Float add and multiply** stubs (v2.0 0x4d80a6, 0x4d8177; v1.2 0x4cbe56, 0x4cbf27) run their
+  FPU routine in C (`float_stubs` in `vertrix3/recomp.py`). They were most of the loading time.
+- **Indirect calls** hash into a larger cache.
+
+A `-DV3_PROF` build logs a frame profile and PC samples every ten seconds, and
+`tools/wii_bench.py` runs it headless in Dolphin. Measured there with the input scripts above
+(Dolphin has no cache model, so these compare builds and do not predict a Wii). The table is
+the libogc build in a scripting Dolphin; after the move to libogc2 the new builds measured the
+same in stock Dolphin 2 (v2.0: 34 s, 55–58 fps; v1.2: 39 s, 44–59 fps):
+
+| | frame 300 reached | menus and match |
+| --- | --- | --- |
+| v2.0 before | 54 s | 24–29 fps |
+| v2.0 after | 34 s | 55–58 fps |
+| v1.2 before | 58 s | 24–32 fps |
+| v1.2 after | 39 s | 43–60 fps (about 15,700 frames in the 340 s script, before 9,200) |
+
 ### Open: a stall seen twice
 
 Two of the first Dolphin runs stopped drawing in the menus, at 56 s and at 78 s. Dolphin went on
@@ -87,6 +112,10 @@ not known:
   sleeps only while ahead of GetTickCount). A build that dropped such a thread below the main
   loop after 50 ms without blocking stalled the same way and never dropped it, so that change
   was taken out again.
+- v1.2 has a like stall: no frame after about 30 s, then a trap at the next click (return
+  address 0x46e7f4). It showed twice in about 35 runs after the VSync change and in none of 22
+  with the old timing, 12 of them side by side with the new one without a stall. Too few to
+  blame the change or clear it.
 - Debug builds now take `-DV3_WATCHDOG`: when no frame comes for 10 seconds, the Wii driver logs
   the number of host calls since its last report and the last eight host calls with their guest
   return addresses (`v3_watch_ring`, `runtime/cpu.c`). It did not fire in the runs since.

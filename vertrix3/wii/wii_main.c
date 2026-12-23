@@ -109,6 +109,14 @@ _Noreturn void v3_fatal(const char *format, ...)
 static GXRModeObj *mode;
 static void *xfb[2];
 static unsigned xfb_next;
+static volatile u32 retraces;
+static u32 queued_at; /* `retraces` when the last picture was queued */
+
+static void retraced(u32 count)
+{
+    (void)count;
+    ++retraces;
+}
 static unsigned frames;
 
 static void video_init(void)
@@ -121,6 +129,7 @@ static void video_init(void)
         VIDEO_ClearFrameBuffer(mode, xfb[i], COLOR_BLACK);
     }
     VIDEO_Configure(mode);
+    VIDEO_SetPostRetraceCallback(retraced);
     VIDEO_SetNextFramebuffer(xfb[0]);
     VIDEO_SetBlack(FALSE);
     VIDEO_Flush();
@@ -140,7 +149,8 @@ static void video_init(void)
     const u32 lines = GX_SetDispCopyYScale(scale);
     GX_SetDispCopyDst(mode->fbWidth, (u16)lines);
     GX_SetCopyFilter(mode->aa, mode->sample_pattern, GX_TRUE, mode->vfilter);
-    GX_SetFieldMode(mode->field_rendering, mode->viHeight == 2 * mode->xfbHeight ? GX_ENABLE : GX_DISABLE);
+    GX_SetFieldMode(mode->field_rendering,
+                    mode->viHeight == 2 * mode->xfbHeight ? GX_ENABLE : GX_DISABLE);
     GX_SetPixelFmt(GX_PF_RGB8_Z24, GX_ZC_LINEAR);
     GX_SetDispCopyGamma(GX_GM_1_0);
     GX_SetViewport(0, 0, WIDTH, HEIGHT, 0, 1);
@@ -162,6 +172,17 @@ static void shot(const V3Frame *frame)
     if (frame->pixels && frame->width == WIDTH && frame->height == HEIGHT)
     {
         memcpy(pixels, frame->pixels, WIDTH * HEIGHT * 4);
+    }
+    else if (frame->bgrx && frame->width == WIDTH && frame->height == HEIGHT)
+    {
+        for (int y = 0; y < HEIGHT; ++y)
+        {
+            const uint32_t *in = (const uint32_t *)(frame->bgrx + y * frame->pitch);
+            for (int x = 0; x < WIDTH; ++x)
+            {
+                pixels[y * WIDTH + x] = __builtin_bswap32(in[x]);
+            }
+        }
     }
     else
     {
@@ -190,6 +211,39 @@ static void shot(const V3Frame *frame)
 }
 #endif
 
+/* Tile the game's own 32-bit surface. A big-endian load of one of its pixels reads blue, green,
+ * red, unused from the top byte down. Each 32-byte line of the texture is zeroed in the cache
+ * before it is filled, so that it is never first read from memory. */
+static void tile_bgrx(uint8_t *out, const uint8_t *pixels, uint32_t pitch, uint32_t w, uint32_t h)
+{
+    for (uint32_t ty = 0; ty < h; ty += 4)
+    {
+        for (uint32_t tx = 0; tx < w; tx += 4, out += 64)
+        {
+            __asm__ volatile("dcbz 0,%0" : : "r"(out) : "memory");
+            __asm__ volatile("dcbz 0,%0" : : "r"(out + 32) : "memory");
+            uint32_t *words = (uint32_t *)out;
+            const uint8_t *row = pixels + ty * pitch + tx * 4;
+            /* The next tile but one, fetched while these two are converted. */
+            for (uint32_t y = 0; y < 4; ++y)
+            {
+                __builtin_prefetch(row + y * pitch + 32);
+            }
+            for (uint32_t y = 0; y < 4; ++y, row += pitch, words += 2)
+            {
+                const uint32_t *in = (const uint32_t *)row;
+                for (uint32_t pair = 0; pair < 2; ++pair)
+                {
+                    const uint32_t a = in[2 * pair], b = in[2 * pair + 1];
+                    words[pair] = 0xff00ff00u | ((a << 8) & 0x00ff0000u) | ((b >> 8) & 0xffu);
+                    words[8 + pair] = ((a << 8) & 0xff000000u) | ((a >> 8) & 0x00ff0000u) |
+                                      ((b >> 8) & 0xff00u) | (b >> 24);
+                }
+            }
+        }
+    }
+}
+
 /* A frame the game drew itself (DirectDraw): its 0xAARRGGBB rows as an RGBA8 texture in 4x4
  * tiles (each tile's alpha and red pairs, then its green and blue pairs), drawn over the EFB. */
 static void draw_frame(const V3Frame *frame)
@@ -216,7 +270,11 @@ static void draw_frame(const V3Frame *frame)
     }
     GX_DrawDone(); /* the last frame's draw has read the texture */
     uint8_t *out = tiles;
-    for (uint32_t ty = 0; ty < h; ty += 4)
+    if (frame->bgrx)
+    {
+        tile_bgrx(out, frame->bgrx, frame->pitch, w, h);
+    }
+    for (uint32_t ty = 0; frame->pixels && ty < h; ty += 4)
     {
         for (uint32_t tx = 0; tx < w; tx += 4)
         {
@@ -280,9 +338,107 @@ static void draw_frame(const V3Frame *frame)
     GX_End();
 }
 
+#ifdef V3_PROF
+/* A millisecond alarm counts where the processor was, in 64-byte steps of the program. The
+ * report names the busiest steps; nm on the ELF names them. */
+#define SAMPLE_BASE 0x80004000u
+#define SAMPLE_STEP 64u
+#define SAMPLE_COUNT (12u * 1024u * 1024u / SAMPLE_STEP)
+static uint16_t samples[SAMPLE_COUNT];
+static uint32_t sampled, sampled_outside;
+
+static void sample(syswd_t alarm, void *argument)
+{
+    (void)alarm;
+    (void)argument;
+    /* libogc's exception entry leaves SRR0 at 0x800000d0; in the alarm it is still this
+     * interrupt's, the instruction that was interrupted. */
+    const uint32_t pc = *(volatile uint32_t *)0x800000d0u;
+    const uint32_t at = (pc - SAMPLE_BASE) / SAMPLE_STEP;
+    ++sampled;
+    if (at < SAMPLE_COUNT && samples[at] != 0xffffu)
+    {
+        ++samples[at];
+    }
+    else
+    {
+        ++sampled_outside;
+    }
+}
+
+static void sample_start(void)
+{
+    static syswd_t alarm;
+    const struct timespec period = {0, 1000000};
+    SYS_CreateAlarm(&alarm);
+    SYS_SetPeriodicAlarm(alarm, &period, &period, sample, NULL);
+}
+
+static void sample_report(void)
+{
+    v3_log("sample: %u taken, %u outside the program", (unsigned)sampled,
+           (unsigned)sampled_outside);
+    for (int i = 0; i < 40; ++i)
+    {
+        uint32_t best = 0;
+        for (uint32_t at = 1; at < SAMPLE_COUNT; ++at)
+        {
+            best = samples[at] > samples[best] ? at : best;
+        }
+        if (!samples[best])
+        {
+            break;
+        }
+        v3_log("sample: %08x %u", (unsigned)(SAMPLE_BASE + best * SAMPLE_STEP), samples[best]);
+        samples[best] = 0;
+    }
+    memset(samples, 0, sizeof samples);
+    sampled = sampled_outside = 0;
+}
+
+/* Every ten seconds: frames shown, and where the time between them went. "game" is what is left
+ * over: the recompiled code, the other host functions and any sleeping. */
+static void profile(uint64_t draw, uint64_t wait)
+{
+    static uint64_t since, draws, waits;
+    static unsigned count;
+    const uint64_t now = v3_microseconds();
+    draws += draw;
+    waits += wait;
+    ++count;
+    if (!since)
+    {
+        since = now;
+        sample_start();
+        return;
+    }
+    if (now - since < 10000000u)
+    {
+        return;
+    }
+    const uint64_t all = now - since, host = v3_profile.blit + v3_profile.convert + draws + waits;
+    v3_log("prof: %u frames in %u ms (%u.%u fps); ms: blit %u, convert %u, draw %u, vsync %u, "
+           "game %u; blits %u (%u keyed, %u scaled, %u Kpixels)",
+           count, (unsigned)(all / 1000u), (unsigned)(count * 1000000ull / all),
+           (unsigned)(count * 10000000ull / all % 10u), (unsigned)(v3_profile.blit / 1000u),
+           (unsigned)(v3_profile.convert / 1000u), (unsigned)(draws / 1000u),
+           (unsigned)(waits / 1000u), (unsigned)((all > host ? all - host : 0) / 1000u),
+           (unsigned)v3_profile.blits, (unsigned)v3_profile.keyed, (unsigned)v3_profile.scaled,
+           (unsigned)(v3_profile.pixels / 1000u));
+    memset(&v3_profile, 0, sizeof v3_profile);
+    sample_report();
+    since = v3_microseconds();
+    draws = waits = 0;
+    count = 0;
+}
+#endif
+
 static void present(const V3Frame *frame)
 {
-    if (frame->pixels)
+#ifdef V3_PROF
+    const uint64_t began = v3_microseconds();
+#endif
+    if (frame->pixels || frame->bgrx)
     {
         draw_frame(frame);
     }
@@ -293,13 +449,29 @@ static void present(const V3Frame *frame)
     }
 #endif
     GX_DrawDone();
+#ifdef V3_PROF
+    const uint64_t drawn = v3_microseconds();
+#endif
+    /* One picture a retrace, and the other buffer is free only once the last picture queued is
+     * the one on screen. Waiting here, not after queueing, leaves the game to work meanwhile: a
+     * frame that takes a little over a retrace no longer has to take two. */
+    while (frames && retraces == queued_at)
+    {
+        VIDEO_WaitVSync();
+    }
+#ifdef V3_PROF
+    const uint64_t waited = v3_microseconds() - drawn;
+#endif
     GX_SetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
     GX_SetColorUpdate(GX_TRUE);
     GX_CopyDisp(xfb[xfb_next], GX_TRUE);
-    GX_Flush();
+    GX_DrawDone(); /* the copy is in memory before the picture is shown */
     VIDEO_SetNextFramebuffer(xfb[xfb_next]);
     VIDEO_Flush();
-    VIDEO_WaitVSync();
+    queued_at = retraces;
+#ifdef V3_PROF
+    profile(v3_microseconds() - began - waited, waited);
+#endif
     xfb_next ^= 1;
     if (++frames % 600 == 0)
     {
@@ -631,6 +803,9 @@ int main(int argc, char **argv)
             v3_log("watchdog: no frame for %u s (frame %u), %u host calls since", still / 10,
                    frames, calls - calls_then);
             calls_then = calls;
+#ifdef V3_PROF
+            sample_report();
+#endif
             for (unsigned k = 1; k <= 8 && k <= calls; ++k)
             {
                 const V3WatchCall *w = &v3_watch_ring[(calls - k) % V3_WATCH_RING];
@@ -645,7 +820,8 @@ int main(int argc, char **argv)
     /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
      * still deliver events for it, which crashes in libogc's __wpad_eventCB.
      * Disconnect the remotes first and let their events drain. */
-    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++)
+        WPAD_Disconnect(ch);
     usleep(300000);
     INPUT_Shutdown();
     if (log_file)
