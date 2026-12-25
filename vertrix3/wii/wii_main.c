@@ -346,14 +346,23 @@ static void draw_frame(const V3Frame *frame)
 #define SAMPLE_COUNT (12u * 1024u * 1024u / SAMPLE_STEP)
 static uint16_t samples[SAMPLE_COUNT];
 static uint32_t sampled, sampled_outside;
+static volatile uint32_t interrupted_pc;
+
+/* The alarm runs from the decrementer exception, and libogc2 does not pass it the interrupted
+ * context. The link wraps the handler (vertrix3/Makefile) to keep the context's SRR0, its
+ * second word. */
+void __real_c_decrementer_handler(uint32_t *context);
+void __wrap_c_decrementer_handler(uint32_t *context)
+{
+    interrupted_pc = context[1];
+    __real_c_decrementer_handler(context);
+}
 
 static void sample(syswd_t alarm, void *argument)
 {
     (void)alarm;
     (void)argument;
-    /* libogc's exception entry leaves SRR0 at 0x800000d0; in the alarm it is still this
-     * interrupt's, the instruction that was interrupted. */
-    const uint32_t pc = *(volatile uint32_t *)0x800000d0u;
+    const uint32_t pc = interrupted_pc;
     const uint32_t at = (pc - SAMPLE_BASE) / SAMPLE_STEP;
     ++sampled;
     if (at < SAMPLE_COUNT && samples[at] != 0xffffu)

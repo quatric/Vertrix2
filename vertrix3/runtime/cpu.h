@@ -276,6 +276,17 @@ void v3_history(Cpu *c, uint32_t address, uint32_t esp, uint32_t eax, uint32_t e
 #else
 #define HISTORY(a) ((void)0)
 #endif
+/* HISTORY names the registers as the generated functions' locals; a function written in C has
+ * them only in the Cpu. */
+#define NATIVE_HISTORY(a)                                                                          \
+    do                                                                                             \
+    {                                                                                              \
+        const uint32_t esp = c->esp, eax = c->eax, ecx = c->ecx;                                   \
+        (void)esp;                                                                                 \
+        (void)eax;                                                                                 \
+        (void)ecx;                                                                                 \
+        HISTORY(a);                                                                                \
+    } while (0)
 void v3_history_dump(unsigned count);
 
 _Noreturn void v3_trap(Cpu *c, uint32_t address, const char *what);

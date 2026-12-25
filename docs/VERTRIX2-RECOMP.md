@@ -87,8 +87,15 @@ What changed, for v2.0 and v1.2 (and, where shared, Vertrix 3):
 - **Float add and multiply** stubs (v2.0 0x4d80a6, 0x4d8177; v1.2 0x4cbe56, 0x4cbf27) run their
   FPU routine in C (`float_stubs` in `vertrix3/recomp.py`). They were most of the loading time.
 - **Indirect calls** hash into a larger cache.
+- **The sprite loop** (v2.0 0x492280, v1.2 0x487d90) and **the rectangle fill** (v2.0 0x47c3b0,
+  v1.2 0x473370) run in C (`loop_stubs`). The sprite loop still calls the game's plot routine and
+  keeps its pointers in registers over the pixels it skips. Each C version was checked against
+  the recompiled instructions on 1,500 random inputs: the same registers, calls and memory. In
+  the matches of the script above, stock Dolphin: v2.0 from 57–58 to 60 fps, v1.2 from 32 to
+  36 fps.
 
-A `-DV3_PROF` build logs a frame profile and PC samples every ten seconds, and
+A `-DV3_PROF` build logs a frame profile and PC samples every ten seconds (libogc2 keeps the
+interrupted address from its callbacks, so the link wraps its decrementer handler), and
 `tools/wii_bench.py` runs it headless in Dolphin. Measured there with the input scripts above
 (Dolphin has no cache model, so these compare builds and do not predict a Wii). The table is
 the libogc build in a scripting Dolphin; after the move to libogc2 the new builds measured the
