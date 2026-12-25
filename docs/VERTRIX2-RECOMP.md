@@ -93,6 +93,11 @@ What changed, for v2.0 and v1.2 (and, where shared, Vertrix 3):
   the recompiled instructions on 1,500 random inputs: the same registers, calls and memory. In
   the matches of the script above, stock Dolphin: v2.0 from 57–58 to 60 fps, v1.2 from 32 to
   36 fps.
+- **Copies.** The two full-screen copies a frame (the game's blit and Flip) move 32 bytes a turn
+  through the FPU registers, and the tiling uses rotate-and-insert instructions (both checked
+  against plain C on the Wii build in Dolphin).
+- **Division** by a register takes the CPU's 32-bit divide when the dividend fits, not the 64-bit
+  library call. With these, v1.2's match went from 36 to 42 fps.
 
 A `-DV3_PROF` build logs a frame profile and PC samples every ten seconds (libogc2 keeps the
 interrupted address from its callbacks, so the link wraps its decrementer handler), and

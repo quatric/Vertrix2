@@ -212,8 +212,27 @@ static void shot(const V3Frame *frame)
 #endif
 
 /* Tile the game's own 32-bit surface. A big-endian load of one of its pixels reads blue, green,
- * red, unused from the top byte down. Each 32-byte line of the texture is zeroed in the cache
- * before it is filled, so that it is never first read from memory. */
+ * red, unused from the top byte down. Two pixels make one word of alpha and red pairs and one of
+ * green and blue pairs, put together with the rotate-and-insert instructions. Each 32-byte line
+ * of the texture is zeroed in the cache before it is filled, so that it is never first read from
+ * memory. */
+static inline void tile_pair(uint32_t *words, uint32_t a, uint32_t b)
+{
+    uint32_t ar = 0xff00ff00u, gb;
+    __asm__("rlwimi %0,%1,8,8,15\n\t"
+            "rlwimi %0,%2,24,24,31"
+            : "+r"(ar)
+            : "r"(a), "r"(b));
+    __asm__("rlwinm %0,%1,8,0,7\n\t"
+            "rlwimi %0,%1,24,8,15\n\t"
+            "rlwimi %0,%2,24,16,23\n\t"
+            "rlwimi %0,%2,8,24,31"
+            : "=&r"(gb)
+            : "r"(a), "r"(b));
+    words[0] = ar;
+    words[8] = gb;
+}
+
 static void tile_bgrx(uint8_t *out, const uint8_t *pixels, uint32_t pitch, uint32_t w, uint32_t h)
 {
     for (uint32_t ty = 0; ty < h; ty += 4)
@@ -225,20 +244,17 @@ static void tile_bgrx(uint8_t *out, const uint8_t *pixels, uint32_t pitch, uint3
             uint32_t *words = (uint32_t *)out;
             const uint8_t *row = pixels + ty * pitch + tx * 4;
             /* The next tile but one, fetched while these two are converted. */
+#pragma GCC unroll 4
             for (uint32_t y = 0; y < 4; ++y)
             {
                 __builtin_prefetch(row + y * pitch + 32);
             }
+#pragma GCC unroll 4
             for (uint32_t y = 0; y < 4; ++y, row += pitch, words += 2)
             {
                 const uint32_t *in = (const uint32_t *)row;
-                for (uint32_t pair = 0; pair < 2; ++pair)
-                {
-                    const uint32_t a = in[2 * pair], b = in[2 * pair + 1];
-                    words[pair] = 0xff00ff00u | ((a << 8) & 0x00ff0000u) | ((b >> 8) & 0xffu);
-                    words[8 + pair] = ((a << 8) & 0xff000000u) | ((a >> 8) & 0x00ff0000u) |
-                                      ((b >> 8) & 0xff00u) | (b >> 24);
-                }
+                tile_pair(words, in[0], in[1]);
+                tile_pair(words + 1, in[2], in[3]);
             }
         }
     }

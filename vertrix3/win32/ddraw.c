@@ -207,6 +207,44 @@ static void fill(Surface *d, Rect r, uint32_t color)
     }
 }
 
+/* A frame is copied twice over, 1.2 MB each time: the game's own blit and Flip. */
+static void copy_bytes(uint8_t *out, const uint8_t *in, size_t n)
+{
+    if (out < in + n && in < out + n)
+    {
+        memmove(out, in, n);
+        return;
+    }
+#ifdef GEKKO
+    /* 32 bytes a turn through the FPU's 64-bit registers, which keep every bit, each line of the
+     * destination zeroed in the cache so that it is not first read from memory. */
+    const size_t head = -(uintptr_t)out & 31u;
+    if (n >= head + 32 && (((uintptr_t)in + head) & 3u) == 0)
+    {
+        memcpy(out, in, head);
+        out += head;
+        in += head;
+        n -= head;
+        for (; n >= 32; n -= 32, out += 32, in += 32)
+        {
+            __asm__ volatile("dcbz 0,%0\n\t"
+                             "lfd 0,0(%1)\n\t"
+                             "lfd 1,8(%1)\n\t"
+                             "lfd 2,16(%1)\n\t"
+                             "lfd 3,24(%1)\n\t"
+                             "stfd 0,0(%0)\n\t"
+                             "stfd 1,8(%0)\n\t"
+                             "stfd 2,16(%0)\n\t"
+                             "stfd 3,24(%0)"
+                             :
+                             : "b"(out), "b"(in)
+                             : "fr0", "fr1", "fr2", "fr3", "memory");
+        }
+    }
+#endif
+    memcpy(out, in, n);
+}
+
 /* Copy `sr` of `s` onto `dr` of `d`, scaled when the sizes differ, skipping source pixels in
  * [key_low, key_high] when `keyed`, mirrored by `mirror` (DDBLTFX_MIRROR*). Clipped to both. */
 static void copy(Surface *d, Rect dr, const Surface *s, Rect sr, int keyed, uint32_t key_low,
@@ -244,8 +282,8 @@ static void copy(Surface *d, Rect dr, const Surface *s, Rect sr, int keyed, uint
             to = sr.left + to > (int32_t)s->width ? (int32_t)s->width - sr.left : to;
             if (from < to)
             {
-                memmove(out + (uint32_t)(dr.left + from) * bytes,
-                        in + (uint32_t)(sr.left + from) * bytes, (size_t)(to - from) * bytes);
+                copy_bytes(out + (uint32_t)(dr.left + from) * bytes,
+                           in + (uint32_t)(sr.left + from) * bytes, (size_t)(to - from) * bytes);
             }
             continue;
         }
@@ -843,7 +881,7 @@ static void S_Flip(Cpu *c)
     {
         /* The back buffer's pixels become the front's; the back keeps them (as a blitting flip
          * leaves them), which the game cannot tell from a swap that it redraws over. */
-        memcpy(MEM(s->pixels), MEM(b->pixels), s->pitch * s->height);
+        copy_bytes(MEM(s->pixels), MEM(b->pixels), s->pitch * s->height);
         show(s);
     }
     STDCALL_RETURN(3, DD_OK);

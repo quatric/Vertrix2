@@ -658,7 +658,22 @@ SPRITE_BODY = '''void F_%(entry)x(Cpu *c)
         uint32_t to = R32(0x%(to)xu), alpha;
         for (;;)
         {
-            alpha = R8(from + 3u); /* the pixel's top byte */
+            /* The pixel's top byte, through one host pointer over the pixels skipped: the sprite
+             * is inside one region, which is contiguous. */
+            const uint8_t *top = MEM(from + 3u);
+            alpha = *top;
+            if (!(alpha %(test)s 0) && left > 1u)
+            {
+                do
+                {
+                    top += 4;
+                    alpha = *top;
+                    from += 4;
+                    to += 4;
+                    --left;
+                } while (!(alpha %(test)s 0) && left > 1u);
+                high = to & ~0xffffu;
+            }
             if (alpha %(test)s 0)
             {
                 W16(0x%(count)xu, left);
@@ -1286,11 +1301,14 @@ class Gen:
             L.append('if ((t1 & %s) == 0) DIVIDE_ERROR(0x%xu);' % (MASK[s], a))
             if s == 4:
                 if m == 'div':
-                    L.append('q = ((uint64_t)edx << 32) | eax;')
-                    L.append('eax = (uint32_t)(q / t1); edx = (uint32_t)(q % t1);')
+                    # 64 by 32 bits is a library call on the 32-bit targets; nearly always the
+                    # dividend fits in eax.
+                    L.append('if (edx == 0) { t2 = eax; eax = t2 / t1; edx = t2 % t1; }')
+                    L.append('else { q = ((uint64_t)edx << 32) | eax; eax = (uint32_t)(q / t1); edx = (uint32_t)(q % t1); }')
                 else:
-                    L.append('q = ((uint64_t)edx << 32) | eax;')
-                    L.append('{ int64_t n = (int64_t)q, d = (int32_t)t1; eax = (uint32_t)(n / d); edx = (uint32_t)(n % d); }')
+                    # eax sign-extended, and not by -1, where 32 bits could overflow.
+                    L.append('if (edx == (uint32_t)((int32_t)eax >> 31) && t1 != 0xffffffffu) { int32_t n = (int32_t)eax, d = (int32_t)t1; eax = (uint32_t)(n / d); edx = (uint32_t)(n % d); }')
+                    L.append('else { q = ((uint64_t)edx << 32) | eax; int64_t n = (int64_t)q, d = (int32_t)t1; eax = (uint32_t)(n / d); edx = (uint32_t)(n % d); }')
             elif s == 2:
                 if m == 'div':
                     L.append('t0 = ((edx & 0xffffu) << 16) | (eax & 0xffffu);')
