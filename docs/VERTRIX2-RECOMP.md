@@ -155,3 +155,16 @@ executable, and Ghidra is not set up here). That list is `docs/v20-rea-functions
 ```
 python3 tools/rea_coverage.py Vertrix2.exe build/v20/gen docs/v20-rea-functions.txt docs/v20-rea-coverage.json
 ```
+
+## Menu font
+
+The menus are set in FOT-Rodin NTLG Pro Bold. The game draws its text from picture sheets in
+`Vertrix2.vf` (`image\systeme\FontNormal*.bmp`; v1.2's title menu uses `FontFutur*.bmp`), so
+`vertrix3/win32/menu_font.c` redraws those sheets in memory as the game reads them, in the same
+cells (35x30, 18x14, 13x12; loader 0x43f200 in v2.0, `docs/font-load-plan.json`) and with each
+sheet's colours. The file on the card is not changed. `tools/make_menu_font.py` makes the letter
+masks (`vertrix3/win32/menu_font_data.h`). Only A-Z and 0-9 are replaced; punctuation
+(`FontCommon*.bmp`) and the game's score digits keep the original art.
+
+Checked: the title menu of v2.0 and v1.2 in the host build's frames, and of v2.0 on the Wii build
+in Dolphin. Other screens using these sheets, and a real Wii, have not been looked at.

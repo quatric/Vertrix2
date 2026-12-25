@@ -1233,6 +1233,7 @@ static void CreateFileA(Cpu *c)
         STDCALL_RETURN(7, 0xffffffffu);
     }
     set_error(0);
+    v3_menu_font_open(f, path);
     STDCALL_RETURN(7, v3_handle_new(V3_HANDLE_FILE, f));
 }
 
@@ -1245,7 +1246,9 @@ static void ReadFile(Cpu *c)
         const uint32_t want = ARG(2);
         if (v3_contiguous(ARG(1), want))
         {
+            const long at = ftell(f);
             got = (uint32_t)fread(MEM(ARG(1)), 1, want, f);
+            v3_menu_font_read(f, at, MEM(ARG(1)), got);
         }
         else
         {
