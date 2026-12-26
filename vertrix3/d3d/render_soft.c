@@ -76,16 +76,26 @@ static void soft_clear(V3Renderer *r, const V3RenderState *st, uint32_t flags, u
         x1 = s->width;
     if (y1 > s->height)
         y1 = s->height;
+    if (x1 <= x0)
+    {
+        return;
+    }
+    /* One buffer at a time, so that each loop is a plain fill. */
+    const uint32_t n = x1 - x0;
     for (uint32_t y = y0; y < y1; ++y)
     {
-        for (uint32_t x = x0; x < x1; ++x)
+        const size_t at = (size_t)y * s->width + x0;
+        for (uint32_t x = 0; (flags & 1) && x < n; ++x)
         {
-            if (flags & 1)
-                s->color[y * s->width + x] = color;
-            if (flags & 2)
-                s->depth[y * s->width + x] = z;
-            if (flags & 4)
-                s->stencil[y * s->width + x] = (uint8_t)stencil;
+            s->color[at + x] = color;
+        }
+        for (uint32_t x = 0; (flags & 2) && x < n; ++x)
+        {
+            s->depth[at + x] = z;
+        }
+        if (flags & 4)
+        {
+            memset(s->stencil + at, (uint8_t)stencil, n);
         }
     }
 }
