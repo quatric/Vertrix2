@@ -129,7 +129,7 @@ $(CONSOLE_PROGRAM).elf: $(CONSOLE_OBJECTS)
 		-Wl,-Map,$(CONSOLE_PROGRAM).map -o $@
 endif
 
-$(CONSOLE_OBJ)/art/%: $(CONSOLE_LOGO) $(CONSOLE_ROOT)/tools/console_art.py
+$(CONSOLE_OBJ)/art/%: $(CONSOLE_LOGO) $(CONSOLE_ROOT)/wii-game/square.png $(CONSOLE_ROOT)/tools/console_art.py
 	@mkdir -p $(dir $@)
 	$(CONSOLE_ART) $(basename $*) $@
 

@@ -6,7 +6,10 @@ the launcher's background (launcher/main.c: a blue to purple gradient):
 
 KIND is switch-icon (256x256 JPEG), wiiu-icon (128x128), wiiu-tv (1280x720), wiiu-drc (854x480)
 3ds-icon (48x48) or 3ds-banner (256x128, the CIA's HOME Menu banner; a .wav OUT is a short
-silence for its jingle). The logo is scaled by whole pixels where it is enlarged. Needs Pillow."""
+silence for its jingle). The logo is scaled by whole pixels where it is enlarged. The square *-icon kinds are drawn from
+square.png beside LOGO instead (Vertrix 3's own icon): transparent for wiiu-icon, on the gradient
+for the two formats that cannot be. Needs Pillow."""
+import os
 import sys
 import wave
 
@@ -31,19 +34,41 @@ def silence(path):
         out.writeframes(bytes(2 * 32728))
 
 
+def gradient(width, height):
+    art = Image.new('RGB', (width, height))
+    for y in range(height):
+        t = y / max(1, height - 1)
+        art.paste(tuple(round(a + (b - a) * t) for a, b in zip(TOP, BOTTOM)), (0, y, width, y + 1))
+    return art
+
+
+def square_icon(logo, kind, out):
+    (width, height), _ = SIZES[kind]
+    icon = Image.open(os.path.join(os.path.dirname(logo), 'square.png')).convert('RGBA')
+    icon = icon.resize((width, height), Image.LANCZOS)
+    if kind == 'wiiu-icon':
+        icon.save(out)
+        return
+    art = gradient(width, height)
+    art.paste(icon, (0, 0), icon)
+    if out.endswith('.jpg'):
+        art.save(out, quality=95)
+    else:
+        art.save(out)
+
+
 def main():
     if len(sys.argv) != 4 or sys.argv[2] not in SIZES:
         sys.exit(__doc__)
     if sys.argv[3].endswith('.wav'):
         silence(sys.argv[3])
         return
+    if sys.argv[2].endswith('-icon'):
+        square_icon(sys.argv[1], sys.argv[2], sys.argv[3])
+        return
     logo = Image.open(sys.argv[1]).convert('RGB')
     (width, height), scale = SIZES[sys.argv[2]]
-    art = Image.new('RGB', (width, height))
-    for y in range(height):
-        t = y / max(1, height - 1)
-        colour = tuple(round(a + (b - a) * t) for a, b in zip(TOP, BOTTOM))
-        art.paste(colour, (0, y, width, y + 1))
+    art = gradient(width, height)
     if scale:
         logo = logo.resize((logo.width * scale, logo.height * scale), Image.NEAREST)
     else:

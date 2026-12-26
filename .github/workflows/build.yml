@@ -26,6 +26,7 @@ on:
       - 'tools/dolxz'
       - 'Makefile'
       - 'wii-game/icon.png'
+      - 'wii-game/square.png'
       - 'tools/console_art.py'
       - 'tools/fetch_mac_inputs.sh'
       - 'tools/unace_sfx.py'
