@@ -211,62 +211,77 @@ static void shot(const V3Frame *frame)
 }
 #endif
 
-/* Tile the game's own 32-bit surface. A big-endian load of one of its pixels reads blue, green,
- * red, unused from the top byte down. Two pixels make one word of alpha and red pairs and one of
- * green and blue pairs, put together with the rotate-and-insert instructions. Each 32-byte line
- * of the texture is zeroed in the cache before it is filled, so that it is never first read from
- * memory. */
-static inline void tile_pair(uint32_t *words, uint32_t a, uint32_t b)
+/* The game's own 32-bit surface is not rearranged on the CPU. Its bytes (blue, green, red,
+ * unused) are read by GX as two IA8 texels a pixel, and two TEV stages put the channels back
+ * together. That leaves only the move into 4x4 texel tiles (two pixels by four rows, 8 bytes a
+ * row), made with 64-bit FPU loads that keep every bit. Each 32-byte tile is zeroed in the cache
+ * before it is filled, so that it is never first read from memory. A texture is at most 1024
+ * texels wide, so a frame is two textures side by side. */
+static void tile_words(uint8_t *out, const uint8_t *pixels, uint32_t pitch, uint32_t w, uint32_t h)
 {
-    uint32_t ar = 0xff00ff00u, gb;
-    __asm__("rlwimi %0,%1,8,8,15\n\t"
-            "rlwimi %0,%2,24,24,31"
-            : "+r"(ar)
-            : "r"(a), "r"(b));
-    __asm__("rlwinm %0,%1,8,0,7\n\t"
-            "rlwimi %0,%1,24,8,15\n\t"
-            "rlwimi %0,%2,24,16,23\n\t"
-            "rlwimi %0,%2,8,24,31"
-            : "=&r"(gb)
-            : "r"(a), "r"(b));
-    words[0] = ar;
-    words[8] = gb;
-}
-
-static void tile_bgrx(uint8_t *out, const uint8_t *pixels, uint32_t pitch, uint32_t w, uint32_t h)
-{
+    const uint32_t two = 2 * pitch, three = 3 * pitch;
     for (uint32_t ty = 0; ty < h; ty += 4)
     {
-        for (uint32_t tx = 0; tx < w; tx += 4, out += 64)
+        const uint8_t *row = pixels + ty * pitch;
+        for (uint32_t tx = 0; tx < w; tx += 2, row += 8, out += 32)
         {
-            __asm__ volatile("dcbz 0,%0" : : "r"(out) : "memory");
-            __asm__ volatile("dcbz 0,%0" : : "r"(out + 32) : "memory");
-            uint32_t *words = (uint32_t *)out;
-            const uint8_t *row = pixels + ty * pitch + tx * 4;
-            /* The next tile but one, fetched while these two are converted. */
-#pragma GCC unroll 4
-            for (uint32_t y = 0; y < 4; ++y)
+            if ((tx & 6u) == 0) /* a new line of each of the four rows soon */
             {
-                __builtin_prefetch(row + y * pitch + 32);
+                __builtin_prefetch(row + 64);
+                __builtin_prefetch(row + pitch + 64);
+                __builtin_prefetch(row + two + 64);
+                __builtin_prefetch(row + three + 64);
             }
-#pragma GCC unroll 4
-            for (uint32_t y = 0; y < 4; ++y, row += pitch, words += 2)
-            {
-                const uint32_t *in = (const uint32_t *)row;
-                tile_pair(words, in[0], in[1]);
-                tile_pair(words + 1, in[2], in[3]);
-            }
+            __asm__ volatile("dcbz 0,%0\n\t"
+                             "lfd 0,0(%1)\n\t"
+                             "lfdx 1,%1,%2\n\t"
+                             "lfdx 2,%1,%3\n\t"
+                             "lfdx 3,%1,%4\n\t"
+                             "stfd 0,0(%0)\n\t"
+                             "stfd 1,8(%0)\n\t"
+                             "stfd 2,16(%0)\n\t"
+                             "stfd 3,24(%0)"
+                             :
+                             : "b"(out), "b"(row), "r"(pitch), "r"(two), "r"(three)
+                             : "fr0", "fr1", "fr2", "fr3", "memory");
         }
     }
 }
 
-/* A frame the game drew itself (DirectDraw): its 0xAARRGGBB rows as an RGBA8 texture in 4x4
- * tiles (each tile's alpha and red pairs, then its green and blue pairs), drawn over the EFB. */
+/* The two stages that read such a texture: green and blue from a pixel's first texel, then red
+ * from its second added to them. */
+static void combine_words(void)
+{
+    GX_SetNumTexGens(2);
+    GX_SetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, GX_IDENTITY);
+    GX_SetNumTevStages(2);
+    GX_SetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_ALPHA, GX_CH_ALPHA);
+    GX_SetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_ALPHA, GX_CH_ALPHA, GX_CH_ALPHA, GX_CH_ALPHA);
+    GX_SetTevKColor(GX_KCOLOR0, (GXColor){0, 255, 255, 0});
+    GX_SetTevKColor(GX_KCOLOR1, (GXColor){255, 0, 0, 0});
+    for (u8 stage = GX_TEVSTAGE0; stage <= GX_TEVSTAGE1; ++stage)
+    {
+        const u8 first = stage == GX_TEVSTAGE0;
+        GX_SetTevDirect(stage);
+        GX_SetTevOrder(stage, first ? GX_TEXCOORD0 : GX_TEXCOORD1, GX_TEXMAP0, GX_COLORNULL);
+        GX_SetTevSwapMode(stage, GX_TEV_SWAP0, first ? GX_TEV_SWAP1 : GX_TEV_SWAP2);
+        GX_SetTevKColorSel(stage, first ? GX_TEV_KCSEL_K0 : GX_TEV_KCSEL_K1);
+        GX_SetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST,
+                         first ? GX_CC_ZERO : GX_CC_CPREV);
+        GX_SetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+        GX_SetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
+        GX_SetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    }
+}
+
+/* A frame the game drew itself (DirectDraw), drawn over the EFB from textures in 4x4 tiles. A
+ * 32-bit surface is read as above; other depths arrive as 0xAARRGGBB rows and become one RGBA8
+ * texture (each tile's alpha and red pairs, then its green and blue pairs). */
 static void draw_frame(const V3Frame *frame)
 {
     static uint8_t *tiles;
     static uint32_t tiles_size;
-    static GXTexObj texture;
+    static GXTexObj texture[2];
     const uint32_t w = frame->width & ~3u, h = frame->height & ~3u;
     if (w == 0 || h == 0)
     {
@@ -285,11 +300,17 @@ static void draw_frame(const V3Frame *frame)
         }
     }
     GX_DrawDone(); /* the last frame's draw has read the texture */
-    uint8_t *out = tiles;
-    if (frame->bgrx)
+    const int words = frame->bgrx != NULL;
+    const unsigned parts = words ? 2 : 1;
+    const uint32_t part = w / parts; /* pixels across one texture */
+    if (words)
     {
-        tile_bgrx(out, frame->bgrx, frame->pitch, w, h);
+        for (unsigned i = 0; i < 2; ++i)
+        {
+            tile_words(tiles + i * part * h * 4, frame->bgrx + i * part * 4, frame->pitch, part, h);
+        }
     }
+    uint8_t *out = tiles;
     for (uint32_t ty = 0; frame->pixels && ty < h; ty += 4)
     {
         for (uint32_t tx = 0; tx < w; tx += 4)
@@ -311,9 +332,13 @@ static void draw_frame(const V3Frame *frame)
     }
     DCFlushRange(tiles, w * h * 4);
     GX_InvalidateTexAll();
-    GX_InitTexObj(&texture, tiles, (u16)w, (u16)h, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
-    GX_InitTexObjFilterMode(&texture, GX_NEAR, GX_NEAR);
-    GX_LoadTexObj(&texture, GX_TEXMAP0);
+    const uint32_t texels = words ? 2 * part : part;
+    for (unsigned i = 0; i < parts; ++i)
+    {
+        GX_InitTexObj(&texture[i], tiles + i * part * h * 4, (u16)texels, (u16)h,
+                      words ? GX_TF_IA8 : GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+        GX_InitTexObjFilterMode(&texture[i], GX_NEAR, GX_NEAR);
+    }
 
     Mtx44 projection;
     guOrtho(projection, 0, HEIGHT, 0, WIDTH, 0, 1);
@@ -329,29 +354,54 @@ static void draw_frame(const V3Frame *frame)
     GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
     GX_SetVtxAttrFmt(GX_VTXFMT1, GX_VA_POS, GX_POS_XY, GX_F32, 0);
     GX_SetVtxAttrFmt(GX_VTXFMT1, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    if (words)
+    {
+        GX_SetVtxDesc(GX_VA_TEX1, GX_DIRECT);
+        GX_SetVtxAttrFmt(GX_VTXFMT1, GX_VA_TEX1, GX_TEX_ST, GX_F32, 0);
+    }
     GX_SetNumChans(0);
-    GX_SetNumTexGens(1);
-    GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
     GX_SetNumIndStages(0);
-    GX_SetNumTevStages(1);
-    GX_SetTevDirect(GX_TEVSTAGE0);
-    GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLORNULL);
-    GX_SetTevOp(GX_TEVSTAGE0, GX_REPLACE);
+    GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
+    if (words)
+    {
+        combine_words();
+    }
+    else
+    {
+        GX_SetNumTexGens(1);
+        GX_SetNumTevStages(1);
+        GX_SetTevDirect(GX_TEVSTAGE0);
+        GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLORNULL);
+        GX_SetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP0);
+        GX_SetTevOp(GX_TEVSTAGE0, GX_REPLACE);
+    }
     GX_SetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
     GX_SetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
     GX_SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
     GX_SetCullMode(GX_CULL_NONE);
     GX_SetColorUpdate(GX_TRUE);
-    GX_Begin(GX_QUADS, GX_VTXFMT1, 4);
-    GX_Position2f32(0, 0);
-    GX_TexCoord2f32(0, 0);
-    GX_Position2f32((f32)w, 0);
-    GX_TexCoord2f32(1, 0);
-    GX_Position2f32((f32)w, (f32)h);
-    GX_TexCoord2f32(1, 1);
-    GX_Position2f32(0, (f32)h);
-    GX_TexCoord2f32(0, 1);
-    GX_End();
+    /* A pixel's centre has to fall on the centre of its first texel, and of its second. */
+    const f32 quarter = words ? 0.5f / (f32)texels : 0.0f;
+    const f32 next = words ? 1.0f / (f32)texels : 0.0f;
+    for (unsigned i = 0; i < parts; ++i)
+    {
+        GX_LoadTexObj(&texture[i], GX_TEXMAP0);
+        const f32 left = (f32)(i * part), right = (f32)((i + 1) * part);
+        const f32 corners[4][4] = {
+            {left, 0, 0, 0}, {right, 0, 1, 0}, {right, (f32)h, 1, 1}, {left, (f32)h, 0, 1}};
+        GX_Begin(GX_QUADS, GX_VTXFMT1, 4);
+        for (unsigned k = 0; k < 4; ++k)
+        {
+            const f32 s = corners[k][2] - quarter;
+            GX_Position2f32(corners[k][0], corners[k][1]);
+            GX_TexCoord2f32(s, corners[k][3]);
+            if (words)
+            {
+                GX_TexCoord2f32(s + next, corners[k][3]);
+            }
+        }
+        GX_End();
+    }
 }
 
 #ifdef V3_PROF
