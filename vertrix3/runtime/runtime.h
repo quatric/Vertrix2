@@ -105,7 +105,7 @@ uint32_t v3_kernel_thread_block(void);
 typedef struct
 {
     uint32_t width, height;
-    const uint32_t *pixels; /* 0xAARRGGBB, `width` per row */
+    const uint32_t *pixels; /* 0xXXRRGGBB, `width` per row; the top byte is not to be read */
     /* The Wii only, instead of `pixels`: a 32-bit surface as the game keeps it (blue, green,
      * red, unused), `pitch` bytes a row, so that a frame is converted once and not twice. */
     const uint8_t *bgrx;

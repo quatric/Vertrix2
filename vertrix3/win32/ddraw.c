@@ -366,6 +366,14 @@ static void show(Surface *s)
         present_frame(&direct);
         return;
     }
+#elif __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    /* Already the platform's pixels but for the unused byte, which no screen reads. */
+    if (s->bits == 32 && s->pitch == s->width * 4u && (s->pixels & 3u) == 0)
+    {
+        const V3Frame same = {s->width, s->height, (const uint32_t *)row_of(s, 0), NULL, 0};
+        present_frame(&same);
+        return;
+    }
 #endif
     if (n > frame_size)
     {
