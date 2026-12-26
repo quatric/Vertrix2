@@ -252,8 +252,31 @@ void v3_fpu_state(Cpu *c, const char *op, uint32_t address);
 /* Run the code at an address (the return address is already on the stack): a recompiled
  * function, an import or a host object's method. */
 void v3_call(Cpu *c, uint32_t address);
-#define CALL(c, a) v3_call((c), (a))
-#define JUMP(c, a) v3_call((c), (a))
+
+/* Indirect calls go through a cache of the functions last called: v1.2's sprite loops make
+ * thousands a frame, so a hit is taken where the call is made. An entry is one pointer, so that a
+ * thread never reads another's address with the wrong code. */
+#define V3_CALL_CACHE 8192u
+extern const V3Function *v3_call_cache[V3_CALL_CACHE];
+
+/* x86 functions start at any byte: every bit of the address has to reach the slot. */
+static inline unsigned v3_call_slot(uint32_t address)
+{
+    return (address ^ (address >> 13)) & (V3_CALL_CACHE - 1u);
+}
+
+static inline __attribute__((always_inline)) void v3_dispatch(Cpu *c, uint32_t address)
+{
+    const V3Function *f = v3_call_cache[v3_call_slot(address)];
+    if (f && f->address == address)
+    {
+        f->code(c);
+        return;
+    }
+    v3_call(c, address);
+}
+#define CALL(c, a) v3_dispatch((c), (a))
+#define JUMP(c, a) v3_dispatch((c), (a))
 
 void v3_cpuid(Cpu *c, uint32_t *eax, uint32_t *ebx, uint32_t *ecx, uint32_t *edx);
 uint64_t v3_rdtsc(Cpu *c);

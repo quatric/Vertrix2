@@ -407,7 +407,7 @@ const char *v3_host_function_name(uint32_t address)
                                                                   : NULL;
 }
 
-static V3Code find(uint32_t address)
+static const V3Function *find(uint32_t address)
 {
     unsigned lo = 0;
     unsigned hi = v3_function_count;
@@ -423,19 +423,11 @@ static V3Code find(uint32_t address)
             hi = mid;
         }
     }
-    return lo < v3_function_count && v3_functions[lo].address == address ? v3_functions[lo].code
+    return lo < v3_function_count && v3_functions[lo].address == address ? &v3_functions[lo]
                                                                           : NULL;
 }
 
-enum
-{
-    CACHE = 8192
-};
-static struct
-{
-    uint32_t address;
-    V3Code code;
-} cache[CACHE];
+const V3Function *v3_call_cache[V3_CALL_CACHE];
 
 void v3_call(Cpu *c, uint32_t address)
 {
@@ -463,24 +455,13 @@ void v3_call(Cpu *c, uint32_t address)
         host_functions[index].code(c);
         return;
     }
-    /* x86 functions start at any byte: every bit of the address has to reach the slot. */
-    const unsigned slot = (address ^ (address >> 13)) & (CACHE - 1);
-    V3Code code;
-    if (cache[slot].address == address && cache[slot].code)
+    const V3Function *f = find(address);
+    if (!f)
     {
-        code = cache[slot].code;
+        v3_trap(c, address, "no recompiled code at this address");
     }
-    else
-    {
-        code = find(address);
-        if (!code)
-        {
-            v3_trap(c, address, "no recompiled code at this address");
-        }
-        cache[slot].address = address;
-        cache[slot].code = code;
-    }
-    code(c);
+    v3_call_cache[v3_call_slot(address)] = f;
+    f->code(c);
 }
 
 int v3_trace_calls;
