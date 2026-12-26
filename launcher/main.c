@@ -10,6 +10,8 @@
  * comes back here when it ends. The Switch, Wii U and 3DS builds compile this file unchanged
  * against consoles/compat/, with their own folder, programs and button names
  * (consoles/README.md). */
+#define _DEFAULT_SOURCE /* usleep */
+
 #include <asndlib.h>
 #include <fat.h>
 #include <gccore.h>
@@ -43,6 +45,20 @@
 #else
 #define LAUNCHER_NOT_A_PROGRAM "%s could not be started: start Vertrix from the homebrew menu."
 #endif
+
+static void release_remotes(void)
+{
+#ifdef WPAD_MAX_WIIMOTES
+    /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
+     * still deliver events for it, which crashes in libogc's __wpad_eventCB.
+     * Disconnect the remotes first and let their events drain. */
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++)
+    {
+        WPAD_Disconnect(ch);
+    }
+    usleep(300000);
+#endif
+}
 
 typedef struct
 {
@@ -441,11 +457,7 @@ static void launch(int i)
     /* The game starts with a clean slate: no voices, no controller threads. */
     ASND_Pause(1);
     ASND_End();
-    /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
-     * still deliver events for it, which crashes in libogc's __wpad_eventCB.
-     * Disconnect the remotes first and let their events drain. */
-    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
-    usleep(300000);
+    release_remotes();
     INPUT_Shutdown();
     const char *args[3] = {dol, data, launcher_path};
     vertrix_app_boot(dol, 3, args);
@@ -949,11 +961,7 @@ int main(int argc, char **argv)
     WIIUPDATE_Wait(3000);
     ASND_Pause(1);
     ASND_End();
-    /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
-     * still deliver events for it, which crashes in libogc's __wpad_eventCB.
-     * Disconnect the remotes first and let their events drain. */
-    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
-    usleep(300000);
+    release_remotes();
     INPUT_Shutdown();
     gfx_black();
     return 0;
