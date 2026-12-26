@@ -143,6 +143,20 @@ static int wrap(int i, int n, uint32_t mode)
     }
 }
 
+/* v3_texel, with the two formats the game draws from read in place. */
+static inline uint32_t texel(const V3Texture *t, uint32_t x, uint32_t y)
+{
+    if (t->format == V3_FMT_A8R8G8B8)
+    {
+        return v3_r32(t->pixels + y * t->pitch + 4 * x);
+    }
+    if (t->format == V3_FMT_X8R8G8B8)
+    {
+        return v3_r32(t->pixels + y * t->pitch + 4 * x) | 0xff000000u;
+    }
+    return v3_texel(t, x, y);
+}
+
 static void sample(const V3Texture *t, const uint32_t *sampler, float u, float v, float *out)
 {
     const int w = (int)t->width, h = (int)t->height;
@@ -152,17 +166,19 @@ static void sample(const V3Texture *t, const uint32_t *sampler, float u, float v
     {
         const int x = wrap((int)floorf(u * (float)w), w, au);
         const int y = wrap((int)floorf(v * (float)h), h, av);
-        unpack(v3_texel(t, (uint32_t)x, (uint32_t)y), out);
+        unpack(texel(t, (uint32_t)x, (uint32_t)y), out);
         return;
     }
     const float fu = u * (float)w - 0.5f, fv = v * (float)h - 0.5f;
     const int x0 = (int)floorf(fu), y0 = (int)floorf(fv);
     const float ax = fu - (float)x0, ay = fv - (float)y0;
+    const uint32_t left = (uint32_t)wrap(x0, w, au), right = (uint32_t)wrap(x0 + 1, w, au);
+    const uint32_t upper = (uint32_t)wrap(y0, h, av), lower = (uint32_t)wrap(y0 + 1, h, av);
     float c00[4], c10[4], c01[4], c11[4];
-    unpack(v3_texel(t, (uint32_t)wrap(x0, w, au), (uint32_t)wrap(y0, h, av)), c00);
-    unpack(v3_texel(t, (uint32_t)wrap(x0 + 1, w, au), (uint32_t)wrap(y0, h, av)), c10);
-    unpack(v3_texel(t, (uint32_t)wrap(x0, w, au), (uint32_t)wrap(y0 + 1, h, av)), c01);
-    unpack(v3_texel(t, (uint32_t)wrap(x0 + 1, w, au), (uint32_t)wrap(y0 + 1, h, av)), c11);
+    unpack(texel(t, left, upper), c00);
+    unpack(texel(t, right, upper), c10);
+    unpack(texel(t, left, lower), c01);
+    unpack(texel(t, right, lower), c11);
     for (unsigned k = 0; k < 4; ++k)
     {
         const float top = c00[k] + (c10[k] - c00[k]) * ax;
@@ -171,8 +187,10 @@ static void sample(const V3Texture *t, const uint32_t *sampler, float u, float v
     }
 }
 
-static void argument(uint32_t arg, const float *diffuse, const float *current, const float *texture,
-                     const float *factor, const float *specular, const float *temp, float *out)
+/* The argument's value: the source itself, or `out` when a modifier changes it. */
+static inline const float *argument(uint32_t arg, const float *diffuse, const float *current,
+                                    const float *texture, const float *factor,
+                                    const float *specular, const float *temp, float *out)
 {
     const float *src;
     switch (arg & 7)
@@ -186,18 +204,19 @@ static void argument(uint32_t arg, const float *diffuse, const float *current, c
         case 2:
             src = texture;
             break;
-        case 3:
-            src = factor;
-            break;
         case 4:
             src = specular;
             break;
         case 5:
             src = temp;
             break;
-        default:
+        default: /* 3: the texture factor */
             src = factor;
             break;
+    }
+    if (!(arg & 0x30))
+    {
+        return src;
     }
     for (unsigned k = 0; k < 4; ++k)
     {
@@ -214,11 +233,12 @@ static void argument(uint32_t arg, const float *diffuse, const float *current, c
             out[k] = 1.0f - out[k];
         }
     }
+    return out;
 }
 
-static float op(uint32_t operation, unsigned k, const float *a1, const float *a2, const float *a0,
-                const float *diffuse, const float *texture, const float *factor,
-                const float *current)
+static inline float op(uint32_t operation, unsigned k, const float *a1, const float *a2,
+                       const float *a0, const float *diffuse, const float *texture,
+                       const float *factor, const float *current)
 {
     switch (operation)
     {
@@ -382,12 +402,14 @@ static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint3
             const unsigned k = set < 2 && set < (texture_sets ? texture_sets : 1) ? set : 0;
             sample(t, st->sampler[stage], u[k], v[k], texture);
         }
-        float a1[4], a2[4], a0[4] = {0}, result[4];
-        argument(ts[2], diffuse, current, texture, factor, specular, temp, a1);
-        argument(ts[3], diffuse, current, texture, factor, specular, temp, a2);
+        static const float zero[4] = {0, 0, 0, 0};
+        float m1[4], m2[4], m0[4], result[4];
+        const float *a1 = argument(ts[2], diffuse, current, texture, factor, specular, temp, m1);
+        const float *a2 = argument(ts[3], diffuse, current, texture, factor, specular, temp, m2);
+        const float *a0 = zero;
         if (ts[1] == 25 || ts[1] == 26) /* only MULTIPLYADD and LERP read the third */
         {
-            argument(ts[26], diffuse, current, texture, factor, specular, temp, a0);
+            a0 = argument(ts[26], diffuse, current, texture, factor, specular, temp, m0);
         }
         for (unsigned k = 0; k < 3; ++k)
         {
@@ -397,12 +419,13 @@ static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint3
         {
             result[3] = result[0];
         }
-        float b1[4], b2[4], b0[4] = {0};
-        argument(ts[5], diffuse, current, texture, factor, specular, temp, b1);
-        argument(ts[6], diffuse, current, texture, factor, specular, temp, b2);
+        float n1[4], n2[4], n0[4];
+        const float *b1 = argument(ts[5], diffuse, current, texture, factor, specular, temp, n1);
+        const float *b2 = argument(ts[6], diffuse, current, texture, factor, specular, temp, n2);
+        const float *b0 = zero;
         if (ts[4] == 25 || ts[4] == 26)
         {
-            argument(ts[27], diffuse, current, texture, factor, specular, temp, b0);
+            b0 = argument(ts[27], diffuse, current, texture, factor, specular, temp, n0);
         }
         if (ts[4] != 1)
         {
@@ -604,6 +627,27 @@ static void triangle(Soft *s, const V3RenderState *st, const Out *a, const Out *
     s->pixels += (uint64_t)(maxx - minx + 1) * (uint64_t)(maxy - miny + 1);
 }
 
+/* Whether any stage, or the specular add, reads the specular colour. */
+static int uses_specular(const V3RenderState *st)
+{
+    static const uint8_t arguments[] = {2, 3, 5, 6, 26, 27};
+    if (st->render[29])
+    {
+        return 1;
+    }
+    for (unsigned stage = 0; stage < V3_MAX_STAGES && st->stage[stage][1] != 1; ++stage)
+    {
+        for (unsigned i = 0; i < sizeof arguments; ++i)
+        {
+            if ((st->stage[stage][arguments[i]] & 7) == 4)
+            {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 /* The rows of the triangle that fall to thread `band` of `bands`. */
 static void rasterize(Soft *s, const V3RenderState *st, unsigned texture_sets, const Triangle *t,
                       unsigned band, unsigned bands)
@@ -611,6 +655,7 @@ static void rasterize(Soft *s, const V3RenderState *st, unsigned texture_sets, c
     const Out *a = &t->a, *b = &t->b, *c = &t->c, *flat = t->flat;
     const float inv_area = t->inv_area;
     const int flat_shade = st->render[9] == 1;
+    const int specular = uses_specular(st), second_set = texture_sets > 1;
     for (int32_t y = t->miny; y <= t->maxy; ++y)
     {
         if (bands > 1 && (unsigned)(y >> BAND_SHIFT) % bands != band)
@@ -642,16 +687,19 @@ static void rasterize(Soft *s, const V3RenderState *st, unsigned texture_sets, c
             const float q0 = l0 * a->rhw, q1 = l1 * b->rhw, q2 = l2 * c->rhw;
             const float q = q0 + q1 + q2;
             const float iq = q != 0.0f ? 1.0f / q : 0.0f;
-            float color[4], spec[4], u[2], v[2];
+            float color[4], spec[4] = {0}, u[2] = {0}, v[2] = {0};
             for (unsigned k = 0; k < 4; ++k)
             {
                 color[k] = flat_shade
                                ? flat->color[k]
                                : (q0 * a->color[k] + q1 * b->color[k] + q2 * c->color[k]) * iq;
+            }
+            for (unsigned k = 0; specular && k < 4; ++k)
+            {
                 spec[k] = flat_shade ? flat->spec[k]
                                      : (q0 * a->spec[k] + q1 * b->spec[k] + q2 * c->spec[k]) * iq;
             }
-            for (unsigned k = 0; k < 2; ++k)
+            for (unsigned k = 0; k < (second_set ? 2u : 1u); ++k)
             {
                 u[k] = (q0 * a->u[k] + q1 * b->u[k] + q2 * c->u[k]) * iq;
                 v[k] = (q0 * a->v[k] + q1 * b->v[k] + q2 * c->v[k]) * iq;
