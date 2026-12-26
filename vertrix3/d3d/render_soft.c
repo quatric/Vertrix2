@@ -65,22 +65,22 @@ static int compare(uint32_t func, float a, float b)
 {
     switch (func)
     {
-    case 1:
-        return 0;
-    case 2:
-        return a < b;
-    case 3:
-        return a == b;
-    case 4:
-        return a <= b;
-    case 5:
-        return a > b;
-    case 6:
-        return a != b;
-    case 7:
-        return a >= b;
-    default:
-        return 1;
+        case 1:
+            return 0;
+        case 2:
+            return a < b;
+        case 3:
+            return a == b;
+        case 4:
+            return a <= b;
+        case 5:
+            return a > b;
+        case 6:
+            return a != b;
+        case 7:
+            return a >= b;
+        default:
+            return 1;
     }
 }
 
@@ -92,23 +92,23 @@ static int wrap(int i, int n, uint32_t mode)
     }
     switch (mode)
     {
-    case 2: /* mirror */
-    {
-        const int period = 2 * n;
-        int m = i % period;
-        if (m < 0)
-            m += period;
-        return m < n ? m : period - 1 - m;
-    }
-    case 3: /* clamp */
-    case 4: /* border (as clamp) */
-    case 5:
-        return i < 0 ? 0 : i >= n ? n - 1 : i;
-    default:
-    {
-        int m = i % n;
-        return m < 0 ? m + n : m;
-    }
+        case 2: /* mirror */
+        {
+            const int period = 2 * n;
+            int m = i % period;
+            if (m < 0)
+                m += period;
+            return m < n ? m : period - 1 - m;
+        }
+        case 3: /* clamp */
+        case 4: /* border (as clamp) */
+        case 5:
+            return i < 0 ? 0 : i >= n ? n - 1 : i;
+        default:
+        {
+            int m = i % n;
+            return m < 0 ? m + n : m;
+        }
     }
 }
 
@@ -146,27 +146,27 @@ static void argument(uint32_t arg, const float *diffuse, const float *current, c
     const float *src;
     switch (arg & 7)
     {
-    case 0:
-        src = diffuse;
-        break;
-    case 1:
-        src = current;
-        break;
-    case 2:
-        src = texture;
-        break;
-    case 3:
-        src = factor;
-        break;
-    case 4:
-        src = specular;
-        break;
-    case 5:
-        src = temp;
-        break;
-    default:
-        src = factor;
-        break;
+        case 0:
+            src = diffuse;
+            break;
+        case 1:
+            src = current;
+            break;
+        case 2:
+            src = texture;
+            break;
+        case 3:
+            src = factor;
+            break;
+        case 4:
+            src = specular;
+            break;
+        case 5:
+            src = temp;
+            break;
+        default:
+            src = factor;
+            break;
     }
     for (unsigned k = 0; k < 4; ++k)
     {
@@ -186,60 +186,62 @@ static void argument(uint32_t arg, const float *diffuse, const float *current, c
 }
 
 static float op(uint32_t operation, unsigned k, const float *a1, const float *a2, const float *a0,
-                const float *diffuse, const float *texture, const float *factor, const float *current)
+                const float *diffuse, const float *texture, const float *factor,
+                const float *current)
 {
     switch (operation)
     {
-    case 2:
-        return a1[k];
-    case 3:
-        return a2[k];
-    case 4:
-        return a1[k] * a2[k];
-    case 5:
-        return 2.0f * a1[k] * a2[k];
-    case 6:
-        return 4.0f * a1[k] * a2[k];
-    case 7:
-        return a1[k] + a2[k];
-    case 8:
-        return a1[k] + a2[k] - 0.5f;
-    case 9:
-        return 2.0f * (a1[k] + a2[k] - 0.5f);
-    case 10:
-        return a1[k] - a2[k];
-    case 11:
-        return a1[k] + a2[k] - a1[k] * a2[k];
-    case 12:
-        return a1[k] * diffuse[3] + a2[k] * (1.0f - diffuse[3]);
-    case 13:
-        return a1[k] * texture[3] + a2[k] * (1.0f - texture[3]);
-    case 14:
-        return a1[k] * factor[3] + a2[k] * (1.0f - factor[3]);
-    case 15:
-        return a1[k] + a2[k] * (1.0f - texture[3]);
-    case 16:
-        return a1[k] * current[3] + a2[k] * (1.0f - current[3]);
-    case 18:
-        return k < 3 ? a1[k] + a1[3] * a2[k] : a1[k];
-    case 19:
-        return k < 3 ? a1[k] * a2[k] + a1[3] : a1[k];
-    case 20:
-        return k < 3 ? (1.0f - a1[3]) * a2[k] + a1[k] : a1[k];
-    case 21:
-        return k < 3 ? (1.0f - a1[k]) * a2[k] + a1[3] : a1[k];
-    case 24:
-    {
-        const float d = 4.0f * ((a1[0] - 0.5f) * (a2[0] - 0.5f) + (a1[1] - 0.5f) * (a2[1] - 0.5f) +
-                                (a1[2] - 0.5f) * (a2[2] - 0.5f));
-        return d;
-    }
-    case 25:
-        return a0[k] + a1[k] * a2[k];
-    case 26:
-        return a0[k] * a1[k] + (1.0f - a0[k]) * a2[k];
-    default:
-        return a1[k];
+        case 2:
+            return a1[k];
+        case 3:
+            return a2[k];
+        case 4:
+            return a1[k] * a2[k];
+        case 5:
+            return 2.0f * a1[k] * a2[k];
+        case 6:
+            return 4.0f * a1[k] * a2[k];
+        case 7:
+            return a1[k] + a2[k];
+        case 8:
+            return a1[k] + a2[k] - 0.5f;
+        case 9:
+            return 2.0f * (a1[k] + a2[k] - 0.5f);
+        case 10:
+            return a1[k] - a2[k];
+        case 11:
+            return a1[k] + a2[k] - a1[k] * a2[k];
+        case 12:
+            return a1[k] * diffuse[3] + a2[k] * (1.0f - diffuse[3]);
+        case 13:
+            return a1[k] * texture[3] + a2[k] * (1.0f - texture[3]);
+        case 14:
+            return a1[k] * factor[3] + a2[k] * (1.0f - factor[3]);
+        case 15:
+            return a1[k] + a2[k] * (1.0f - texture[3]);
+        case 16:
+            return a1[k] * current[3] + a2[k] * (1.0f - current[3]);
+        case 18:
+            return k < 3 ? a1[k] + a1[3] * a2[k] : a1[k];
+        case 19:
+            return k < 3 ? a1[k] * a2[k] + a1[3] : a1[k];
+        case 20:
+            return k < 3 ? (1.0f - a1[3]) * a2[k] + a1[k] : a1[k];
+        case 21:
+            return k < 3 ? (1.0f - a1[k]) * a2[k] + a1[3] : a1[k];
+        case 24:
+        {
+            const float d =
+                4.0f * ((a1[0] - 0.5f) * (a2[0] - 0.5f) + (a1[1] - 0.5f) * (a2[1] - 0.5f) +
+                        (a1[2] - 0.5f) * (a2[2] - 0.5f));
+            return d;
+        }
+        case 25:
+            return a0[k] + a1[k] * a2[k];
+        case 26:
+            return a0[k] * a1[k] + (1.0f - a0[k]) * a2[k];
+        default:
+            return a1[k];
     }
 }
 
@@ -253,31 +255,31 @@ static void blend_factor(uint32_t f, const float *src, const float *dst, float *
     break
     switch (f)
     {
-    case 1:
-        EACH(0.0f);
-    case 3:
-        EACH(src[k]);
-    case 4:
-        EACH(1.0f - src[k]);
-    case 5:
-        EACH(src[3]);
-    case 6:
-        EACH(1.0f - src[3]);
-    case 7:
-        EACH(dst[3]);
-    case 8:
-        EACH(1.0f - dst[3]);
-    case 9:
-        EACH(dst[k]);
-    case 10:
-        EACH(1.0f - dst[k]);
-    case 11:
-    {
-        const float a = src[3] < 1.0f - dst[3] ? src[3] : 1.0f - dst[3];
-        EACH(k < 3 ? a : 1.0f);
-    }
-    default: /* 2: one */
-        EACH(1.0f);
+        case 1:
+            EACH(0.0f);
+        case 3:
+            EACH(src[k]);
+        case 4:
+            EACH(1.0f - src[k]);
+        case 5:
+            EACH(src[3]);
+        case 6:
+            EACH(1.0f - src[3]);
+        case 7:
+            EACH(dst[3]);
+        case 8:
+            EACH(1.0f - dst[3]);
+        case 9:
+            EACH(dst[k]);
+        case 10:
+            EACH(1.0f - dst[k]);
+        case 11:
+        {
+            const float a = src[3] < 1.0f - dst[3] ? src[3] : 1.0f - dst[3];
+            EACH(k < 3 ? a : 1.0f);
+        }
+        default: /* 2: one */
+            EACH(1.0f);
     }
 #undef EACH
 }
@@ -287,22 +289,22 @@ static uint32_t stencil_op(uint32_t operation, uint32_t value, uint32_t ref)
 {
     switch (operation)
     {
-    case 2: /* ZERO */
-        return 0;
-    case 3: /* REPLACE */
-        return ref;
-    case 4: /* INCRSAT */
-        return value < 255 ? value + 1 : 255;
-    case 5: /* DECRSAT */
-        return value ? value - 1 : 0;
-    case 6: /* INVERT */
-        return ~value;
-    case 7: /* INCR */
-        return value + 1;
-    case 8: /* DECR */
-        return value - 1;
-    default: /* KEEP */
-        return value;
+        case 2: /* ZERO */
+            return 0;
+        case 3: /* REPLACE */
+            return ref;
+        case 4: /* INCRSAT */
+            return value < 255 ? value + 1 : 255;
+        case 5: /* DECRSAT */
+            return value ? value - 1 : 0;
+        case 6: /* INVERT */
+            return ~value;
+        case 7: /* INCR */
+            return value + 1;
+        case 8: /* DECR */
+            return value - 1;
+        default: /* KEEP */
+            return value;
     }
 }
 
@@ -437,21 +439,21 @@ static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint3
             const float a = current[k] * fs[k], b = dst[k] * fd[k];
             switch (rs[171])
             {
-            case 2:
-                out[k] = a - b;
-                break;
-            case 3:
-                out[k] = b - a;
-                break;
-            case 4:
-                out[k] = current[k] < dst[k] ? current[k] : dst[k];
-                break;
-            case 5:
-                out[k] = current[k] > dst[k] ? current[k] : dst[k];
-                break;
-            default:
-                out[k] = a + b;
-                break;
+                case 2:
+                    out[k] = a - b;
+                    break;
+                case 3:
+                    out[k] = b - a;
+                    break;
+                case 4:
+                    out[k] = current[k] < dst[k] ? current[k] : dst[k];
+                    break;
+                case 5:
+                    out[k] = current[k] > dst[k] ? current[k] : dst[k];
+                    break;
+                default:
+                    out[k] = a + b;
+                    break;
             }
         }
     }
@@ -484,7 +486,8 @@ static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint3
     }
 }
 
-/* --- triangles ---------------------------------------------------------------------------------- */
+/* --- triangles ----------------------------------------------------------------------------------
+ */
 
 static int top_left(float ax, float ay, float bx, float by)
 {
@@ -573,8 +576,9 @@ static void triangle(Soft *s, const V3RenderState *st, unsigned texture_sets, co
             float color[4], spec[4], u[2], v[2];
             for (unsigned k = 0; k < 4; ++k)
             {
-                color[k] = flat_shade ? flat->color[k]
-                                      : (q0 * a->color[k] + q1 * b->color[k] + q2 * c->color[k]) * iq;
+                color[k] = flat_shade
+                               ? flat->color[k]
+                               : (q0 * a->color[k] + q1 * b->color[k] + q2 * c->color[k]) * iq;
                 spec[k] = flat_shade ? flat->spec[k]
                                      : (q0 * a->spec[k] + q1 * b->spec[k] + q2 * c->spec[k]) * iq;
             }
@@ -635,34 +639,34 @@ static void soft_draw(V3Renderer *r, const V3RenderState *st, const V3Draw *d)
 #define V(i) (&s->out[d->indices ? d->indices[(i)] : (i)])
     switch (d->primitive)
     {
-    case 4:
-        for (uint32_t i = 0; i + 2 < n; i += 3)
-        {
-            clipped_triangle(s, st, d, V(i), V(i + 1), V(i + 2));
-        }
-        break;
-    case 5:
-        for (uint32_t i = 0; i + 2 < n; ++i)
-        {
-            if (i & 1)
-            {
-                clipped_triangle(s, st, d, V(i + 1), V(i), V(i + 2));
-            }
-            else
+        case 4:
+            for (uint32_t i = 0; i + 2 < n; i += 3)
             {
                 clipped_triangle(s, st, d, V(i), V(i + 1), V(i + 2));
             }
-        }
-        break;
-    case 6:
-        for (uint32_t i = 1; i + 1 < n; ++i)
-        {
-            clipped_triangle(s, st, d, V(0), V(i), V(i + 1));
-        }
-        break;
-    default:
-        /* Points and lines: not used by the game's renderer so far. */
-        break;
+            break;
+        case 5:
+            for (uint32_t i = 0; i + 2 < n; ++i)
+            {
+                if (i & 1)
+                {
+                    clipped_triangle(s, st, d, V(i + 1), V(i), V(i + 2));
+                }
+                else
+                {
+                    clipped_triangle(s, st, d, V(i), V(i + 1), V(i + 2));
+                }
+            }
+            break;
+        case 6:
+            for (uint32_t i = 1; i + 1 < n; ++i)
+            {
+                clipped_triangle(s, st, d, V(0), V(i), V(i + 1));
+            }
+            break;
+        default:
+            /* Points and lines: not used by the game's renderer so far. */
+            break;
     }
 #undef V
 }
@@ -691,7 +695,13 @@ static void soft_read_back(V3Renderer *r, uint32_t *out, uint32_t width, uint32_
 
 V3Renderer *v3_renderer(void)
 {
-    static Soft soft = {{soft_begin, soft_clear, soft_draw, NULL, NULL, soft_present, soft_read_back},
-                        0, 0, NULL, NULL, NULL, 0};
+    static Soft soft = {
+        {soft_begin, soft_clear, soft_draw, NULL, NULL, soft_present, soft_read_back},
+        0,
+        0,
+        NULL,
+        NULL,
+        NULL,
+        0};
     return &soft.base;
 }
