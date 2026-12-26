@@ -86,6 +86,10 @@ static int compare(uint32_t func, float a, float b)
 
 static int wrap(int i, int n, uint32_t mode)
 {
+    if ((unsigned)i < (unsigned)n)
+    {
+        return i; /* every mode; spares the modulo, which the 3DS does in software */
+    }
     switch (mode)
     {
     case 2: /* mirror */
@@ -241,51 +245,41 @@ static float op(uint32_t operation, unsigned k, const float *a1, const float *a2
 
 static void blend_factor(uint32_t f, const float *src, const float *dst, float *out)
 {
-    for (unsigned k = 0; k < 4; ++k)
+#define EACH(value)                                                                                \
+    for (unsigned k = 0; k < 4; ++k)                                                               \
+    {                                                                                              \
+        out[k] = (value);                                                                          \
+    }                                                                                              \
+    break
+    switch (f)
     {
-        switch (f)
-        {
-        case 1:
-            out[k] = 0.0f;
-            break;
-        case 2:
-            out[k] = 1.0f;
-            break;
-        case 3:
-            out[k] = src[k];
-            break;
-        case 4:
-            out[k] = 1.0f - src[k];
-            break;
-        case 5:
-            out[k] = src[3];
-            break;
-        case 6:
-            out[k] = 1.0f - src[3];
-            break;
-        case 7:
-            out[k] = dst[3];
-            break;
-        case 8:
-            out[k] = 1.0f - dst[3];
-            break;
-        case 9:
-            out[k] = dst[k];
-            break;
-        case 10:
-            out[k] = 1.0f - dst[k];
-            break;
-        case 11:
-        {
-            const float a = src[3] < 1.0f - dst[3] ? src[3] : 1.0f - dst[3];
-            out[k] = k < 3 ? a : 1.0f;
-            break;
-        }
-        default:
-            out[k] = 1.0f;
-            break;
-        }
+    case 1:
+        EACH(0.0f);
+    case 3:
+        EACH(src[k]);
+    case 4:
+        EACH(1.0f - src[k]);
+    case 5:
+        EACH(src[3]);
+    case 6:
+        EACH(1.0f - src[3]);
+    case 7:
+        EACH(dst[3]);
+    case 8:
+        EACH(1.0f - dst[3]);
+    case 9:
+        EACH(dst[k]);
+    case 10:
+        EACH(1.0f - dst[k]);
+    case 11:
+    {
+        const float a = src[3] < 1.0f - dst[3] ? src[3] : 1.0f - dst[3];
+        EACH(k < 3 ? a : 1.0f);
     }
+    default: /* 2: one */
+        EACH(1.0f);
+    }
+#undef EACH
 }
 
 /* The stencil operation `operation` (D3DSTENCILOP) applied to the value `value`. */
@@ -355,10 +349,13 @@ static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint3
             const unsigned k = set < 2 && set < (texture_sets ? texture_sets : 1) ? set : 0;
             sample(t, st->sampler[stage], u[k], v[k], texture);
         }
-        float a1[4], a2[4], a0[4], result[4];
+        float a1[4], a2[4], a0[4] = {0}, result[4];
         argument(ts[2], diffuse, current, texture, factor, specular, temp, a1);
         argument(ts[3], diffuse, current, texture, factor, specular, temp, a2);
-        argument(ts[26], diffuse, current, texture, factor, specular, temp, a0);
+        if (ts[1] == 25 || ts[1] == 26) /* only MULTIPLYADD and LERP read the third */
+        {
+            argument(ts[26], diffuse, current, texture, factor, specular, temp, a0);
+        }
         for (unsigned k = 0; k < 3; ++k)
         {
             result[k] = clampf(op(ts[1], k, a1, a2, a0, diffuse, texture, factor, current));
@@ -367,10 +364,13 @@ static void shade(Soft *s, const V3RenderState *st, unsigned texture_sets, uint3
         {
             result[3] = result[0];
         }
-        float b1[4], b2[4], b0[4];
+        float b1[4], b2[4], b0[4] = {0};
         argument(ts[5], diffuse, current, texture, factor, specular, temp, b1);
         argument(ts[6], diffuse, current, texture, factor, specular, temp, b2);
-        argument(ts[27], diffuse, current, texture, factor, specular, temp, b0);
+        if (ts[4] == 25 || ts[4] == 26)
+        {
+            argument(ts[27], diffuse, current, texture, factor, specular, temp, b0);
+        }
         if (ts[4] != 1)
         {
             result[3] = clampf(op(ts[4], 3, b1, b2, b0, diffuse, texture, factor, current));
@@ -546,6 +546,7 @@ static void triangle(Soft *s, const V3RenderState *st, unsigned texture_sets, co
     for (int32_t y = miny; y <= maxy; ++y)
     {
         const float py = (float)y;
+        int inside = 0;
         for (int32_t x = minx; x <= maxx; ++x)
         {
             const float px = (float)x;
@@ -555,8 +556,15 @@ static void triangle(Soft *s, const V3RenderState *st, unsigned texture_sets, co
             if (w0 < 0 || w1 < 0 || w2 < 0 || (w0 == 0 && !tl0) || (w1 == 0 && !tl1) ||
                 (w2 == 0 && !tl2))
             {
+                /* Each edge function is monotonic along a row, rounding included, so the covered
+                 * pixels are one run. */
+                if (inside)
+                {
+                    break;
+                }
                 continue;
             }
+            inside = 1;
             const float l0 = w0 * inv_area, l1 = w1 * inv_area, l2 = w2 * inv_area;
             const float z = l0 * a->z + l1 * b->z + l2 * c->z;
             const float q0 = l0 * a->rhw, q1 = l1 * b->rhw, q2 = l2 * c->rhw;

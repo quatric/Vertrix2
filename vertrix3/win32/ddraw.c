@@ -383,10 +383,16 @@ static void show(Surface *s)
         uint32_t *out = frame + y * s->width;
         if (s->bits == 32)
         {
-            /* Little-endian x86 pixels: blue, green, red, unused. */
-            for (uint32_t x = 0; x < s->width; ++x, in += 4)
+            /* Little-endian x86 pixels: blue, green, red, unused. A word each, so that the
+             * compiler can load, swap on a big-endian host and vectorize whole words. */
+            for (uint32_t x = 0; x < s->width; ++x)
             {
-                out[x] = 0xff000000u | (uint32_t)in[2] << 16 | (uint32_t)in[1] << 8 | in[0];
+                uint32_t v;
+                memcpy(&v, in + 4 * x, 4);
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+                v = __builtin_bswap32(v);
+#endif
+                out[x] = 0xff000000u | v;
             }
             continue;
         }

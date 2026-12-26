@@ -118,6 +118,25 @@ static void scale(const uint32_t *pixels, unsigned width, unsigned height, int f
     unsigned w = (unsigned)(SCREEN_HEIGHT * aspect + 0.5);
     w = w > TOP_WIDTH ? TOP_WIDTH : w;
     scaled_width = w;
+    if (width == 2 * w && height == 2 * SCREEN_HEIGHT)
+    {
+        /* The games' 640x480: four pixels to one, averaged two channels at a time. The general
+         * loop below divides three times a pixel, which this processor does in software. */
+        for (unsigned y = 0; y < SCREEN_HEIGHT; ++y)
+        {
+            const uint32_t *top = pixels + 2 * y * width, *bottom = top + width;
+            uint32_t *out = scaled + y * TOP_WIDTH;
+            for (unsigned x = 0; x < w; ++x, top += 2, bottom += 2)
+            {
+                const uint32_t rb = (top[0] & 0xff00ffu) + (top[1] & 0xff00ffu) +
+                                    (bottom[0] & 0xff00ffu) + (bottom[1] & 0xff00ffu);
+                const uint32_t g = (top[0] & 0xff00u) + (top[1] & 0xff00u) + (bottom[0] & 0xff00u) +
+                                   (bottom[1] & 0xff00u);
+                out[x] = (rb >> 2 & 0xff00ffu) | (g >> 2 & 0xff00u);
+            }
+        }
+        return;
+    }
     for (unsigned y = 0; y < SCREEN_HEIGHT; ++y)
     {
         const unsigned y0 = y * height / SCREEN_HEIGHT;

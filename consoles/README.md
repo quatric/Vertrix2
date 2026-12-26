@@ -66,6 +66,22 @@ The buttons are where the Wii's Classic Controller has them: the right face butt
   works as the PC's keyboard on the Switch and the Wii U. **+ and − together** end the game and
   return to the menu.
 
+## Speed
+
+The games' recompiled code is the same C everywhere, so the native sprite loop, rectangle fill,
+division and copy work of `docs/VERTRIX2-RECOMP.md` applies to every platform. On top of that,
+for the platforms that draw in software (all but the Wii):
+
+- `vertrix3/win32/ddraw.c` converts 32-bit DirectDraw frames a word at a time.
+- `vertrix3/d3d/render_soft.c` (Vertrix 3) stops a row once it has left the triangle, looks up
+  byte/255 instead of dividing, and skips the modulo for in-range texels.
+- `shell_3ds.c` halves 640x480 by averaging four pixels without divisions.
+
+Each was compared with the code before it on the build machine, with no differing output: 6000
+random scenes for the rasterizer (colour, depth and stencil), 600 random pictures for the 3DS
+scaling, 4 million pixels for the conversion. On an Apple silicon Mac a large textured, blended
+quad went from 7.3 to 5.9 ms and the 3DS scaling from 0.26 to 0.03 ms; no console was timed.
+
 ## How it is built
 
 `consoles/` is a third shell under the games, beside the Mac's (`mac/`) and the Wii's:

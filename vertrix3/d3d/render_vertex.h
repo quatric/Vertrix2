@@ -24,12 +24,24 @@ static float clampf(float v)
     return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v;
 }
 
+/* byte / 255.0f, looked up: the software renderer unpacks several colours a pixel, and a divide
+ * costs tens of cycles on the consoles. */
+#define U1(i) ((float)(i) / 255.0f)
+#define U4(i) U1(i), U1(i + 1), U1(i + 2), U1(i + 3)
+#define U16(i) U4(i), U4(i + 4), U4(i + 8), U4(i + 12)
+#define U64(i) U16(i), U16(i + 16), U16(i + 32), U16(i + 48)
+static const float unit_of[256] = {U64(0), U64(64), U64(128), U64(192)};
+#undef U1
+#undef U4
+#undef U16
+#undef U64
+
 static void unpack(uint32_t c, float *out)
 {
-    out[0] = (float)((c >> 16) & 255) / 255.0f;
-    out[1] = (float)((c >> 8) & 255) / 255.0f;
-    out[2] = (float)(c & 255) / 255.0f;
-    out[3] = (float)(c >> 24) / 255.0f;
+    out[0] = unit_of[(c >> 16) & 255];
+    out[1] = unit_of[(c >> 8) & 255];
+    out[2] = unit_of[c & 255];
+    out[3] = unit_of[c >> 24];
 }
 
 static uint32_t pack(const float *c)
