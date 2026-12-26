@@ -6,7 +6,35 @@
 #include "render_vertex.h"
 #include "runtime.h"
 
+#include <pthread.h>
 #include <string.h>
+#if defined(__SWITCH__)
+#include <switch.h>
+#elif defined(__WIIU__)
+#include <coreinit/core.h>
+#include <coreinit/thread.h>
+#elif !defined(_WIN32)
+#include <unistd.h>
+#endif
+
+/* A draw's pixels are shared out over the processor's cores in bands of eight rows. Each pixel
+ * belongs to one thread, which takes the triangles in the draw's order, so the picture is the same
+ * as one thread's. */
+#define BAND_SHIFT 3
+#define MAX_THREADS 4
+#ifndef V3_PARALLEL_PIXELS
+#define V3_PARALLEL_PIXELS 4096 /* a smaller draw is not worth waking the threads for */
+#endif
+
+/* A triangle ready to rasterize: its corners and the pixels it may cover. */
+typedef struct
+{
+    Out a, b, c;
+    const Out *flat;
+    int32_t minx, maxx, miny, maxy;
+    float inv_area;
+    int tl0, tl1, tl2;
+} Triangle;
 
 typedef struct
 {
@@ -17,6 +45,9 @@ typedef struct
     uint8_t *stencil;
     Out *out;
     uint32_t out_capacity;
+    Triangle *triangles;
+    uint32_t triangle_count, triangle_capacity;
+    uint64_t pixels; /* the bounding boxes of the triangles, added up */
 } Soft;
 
 static void soft_begin(V3Renderer *r, uint32_t width, uint32_t height)
@@ -496,8 +527,9 @@ static int top_left(float ax, float ay, float bx, float by)
     return (ay == by && bx > ax) || by < ay;
 }
 
-static void triangle(Soft *s, const V3RenderState *st, unsigned texture_sets, const Out *a,
-                     const Out *b, const Out *c, const Out *flat)
+/* Clips the triangle to the screen and adds it to the draw's list. */
+static void triangle(Soft *s, const V3RenderState *st, const Out *a, const Out *b, const Out *c,
+                     const Out *flat)
 {
     float area = edge(a->x, a->y, b->x, b->y, c->x, c->y);
     if (area == 0.0f)
@@ -541,23 +573,60 @@ static void triangle(Soft *s, const V3RenderState *st, unsigned texture_sets, co
         maxx = clip_x1;
     if (maxy > clip_y1)
         maxy = clip_y1;
-    const int tl0 = top_left(b->x, b->y, c->x, c->y);
-    const int tl1 = top_left(c->x, c->y, a->x, a->y);
-    const int tl2 = top_left(a->x, a->y, b->x, b->y);
-    const float inv_area = 1.0f / area;
-    const int flat_shade = st->render[9] == 1;
-    for (int32_t y = miny; y <= maxy; ++y)
+    if (minx > maxx || miny > maxy)
     {
+        return;
+    }
+    if (s->triangle_count == s->triangle_capacity)
+    {
+        const uint32_t capacity = s->triangle_capacity * 2 + 64;
+        Triangle *grown = realloc(s->triangles, capacity * sizeof *grown);
+        if (!grown)
+        {
+            v3_fatal("out of memory for %u triangles", (unsigned)capacity);
+        }
+        s->triangles = grown;
+        s->triangle_capacity = capacity;
+    }
+    Triangle *t = &s->triangles[s->triangle_count++];
+    t->a = *a;
+    t->b = *b;
+    t->c = *c;
+    t->flat = flat;
+    t->minx = minx;
+    t->maxx = maxx;
+    t->miny = miny;
+    t->maxy = maxy;
+    t->inv_area = 1.0f / area;
+    t->tl0 = top_left(b->x, b->y, c->x, c->y);
+    t->tl1 = top_left(c->x, c->y, a->x, a->y);
+    t->tl2 = top_left(a->x, a->y, b->x, b->y);
+    s->pixels += (uint64_t)(maxx - minx + 1) * (uint64_t)(maxy - miny + 1);
+}
+
+/* The rows of the triangle that fall to thread `band` of `bands`. */
+static void rasterize(Soft *s, const V3RenderState *st, unsigned texture_sets, const Triangle *t,
+                      unsigned band, unsigned bands)
+{
+    const Out *a = &t->a, *b = &t->b, *c = &t->c, *flat = t->flat;
+    const float inv_area = t->inv_area;
+    const int flat_shade = st->render[9] == 1;
+    for (int32_t y = t->miny; y <= t->maxy; ++y)
+    {
+        if (bands > 1 && (unsigned)(y >> BAND_SHIFT) % bands != band)
+        {
+            continue;
+        }
         const float py = (float)y;
         int inside = 0;
-        for (int32_t x = minx; x <= maxx; ++x)
+        for (int32_t x = t->minx; x <= t->maxx; ++x)
         {
             const float px = (float)x;
             const float w0 = edge(b->x, b->y, c->x, c->y, px, py);
             const float w1 = edge(c->x, c->y, a->x, a->y, px, py);
             const float w2 = edge(a->x, a->y, b->x, b->y, px, py);
-            if (w0 < 0 || w1 < 0 || w2 < 0 || (w0 == 0 && !tl0) || (w1 == 0 && !tl1) ||
-                (w2 == 0 && !tl2))
+            if (w0 < 0 || w1 < 0 || w2 < 0 || (w0 == 0 && !t->tl0) || (w1 == 0 && !t->tl1) ||
+                (w2 == 0 && !t->tl2))
             {
                 /* Each edge function is monotonic along a row, rounding included, so the covered
                  * pixels are one run. */
@@ -592,6 +661,144 @@ static void triangle(Soft *s, const V3RenderState *st, unsigned texture_sets, co
     }
 }
 
+/* --- threads ------------------------------------------------------------------------------------
+ */
+
+static struct
+{
+    pthread_mutex_t lock;
+    pthread_cond_t start, done;
+    unsigned threads; /* the drawing thread included; 0 before the first large draw */
+    unsigned first_core;
+    unsigned draw, busy;
+    Soft *soft;
+    const V3RenderState *state;
+    unsigned texture_sets;
+} pool = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, PTHREAD_COND_INITIALIZER};
+
+static void rasterize_band(Soft *s, const V3RenderState *st, unsigned texture_sets, unsigned band,
+                           unsigned bands)
+{
+    for (uint32_t i = 0; i < s->triangle_count; ++i)
+    {
+        rasterize(s, st, texture_sets, &s->triangles[i], band, bands);
+    }
+}
+
+/* The consoles keep a thread on the core that started it unless it is told otherwise. */
+static void move_to_core(unsigned band)
+{
+#if defined(__SWITCH__)
+    const unsigned core = (pool.first_core + band) % 3;
+    svcSetThreadCoreMask(CUR_THREAD_HANDLE, (int)core, 1u << core);
+#elif defined(__WIIU__)
+    OSSetThreadAffinity(OSGetCurrentThread(), 1u << ((pool.first_core + band) % 3));
+#else
+    (void)band;
+#endif
+}
+
+static void *worker(void *argument)
+{
+    const unsigned band = (unsigned)(uintptr_t)argument;
+    move_to_core(band);
+    unsigned seen = 0;
+    pthread_mutex_lock(&pool.lock);
+    for (;;)
+    {
+        while (pool.draw == seen)
+        {
+            pthread_cond_wait(&pool.start, &pool.lock);
+        }
+        seen = pool.draw;
+        pthread_mutex_unlock(&pool.lock);
+        rasterize_band(pool.soft, pool.state, pool.texture_sets, band, pool.threads);
+        pthread_mutex_lock(&pool.lock);
+        if (--pool.busy == 0)
+        {
+            pthread_cond_signal(&pool.done);
+        }
+    }
+    return NULL;
+}
+
+/* One thread per core (V3_RASTER_THREADS=n overrides it, to compare). */
+static unsigned processor_count(void)
+{
+    const char *e = getenv("V3_RASTER_THREADS");
+    long n = 1;
+    if (e)
+    {
+        n = atol(e);
+    }
+    else
+    {
+#if defined(__SWITCH__) || defined(__WIIU__)
+        n = 3;
+#elif defined(__3DS__)
+        n = 1; /* the second core needs a time limit set and is shared with the system */
+#elif defined(_WIN32)
+        e = getenv("NUMBER_OF_PROCESSORS");
+        n = e ? atol(e) : 1;
+#else
+        n = sysconf(_SC_NPROCESSORS_ONLN);
+#endif
+    }
+    return n < 1 ? 1u : n > MAX_THREADS ? MAX_THREADS : (unsigned)n;
+}
+
+static void start_threads(void)
+{
+    const unsigned wanted = processor_count();
+#if defined(__SWITCH__)
+    pool.first_core = svcGetCurrentProcessorNumber();
+#elif defined(__WIIU__)
+    pool.first_core = OSGetCoreId();
+#endif
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 256u << 10);
+    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    unsigned started = 1;
+    pthread_t t;
+    /* A worker reads pool.threads only after the first draw, which is after this. */
+    while (started < wanted && pthread_create(&t, &attr, worker, (void *)(uintptr_t)started) == 0)
+    {
+        ++started;
+    }
+    pthread_attr_destroy(&attr);
+    pool.threads = started;
+}
+
+static void rasterize_draw(Soft *s, const V3RenderState *st, unsigned texture_sets)
+{
+    stencil_on(st->render); /* reads its setting once, before the threads do */
+    if (s->pixels >= V3_PARALLEL_PIXELS && !pool.threads)
+    {
+        start_threads();
+    }
+    if (s->pixels < V3_PARALLEL_PIXELS || pool.threads < 2)
+    {
+        rasterize_band(s, st, texture_sets, 0, 1);
+        return;
+    }
+    pthread_mutex_lock(&pool.lock);
+    pool.soft = s;
+    pool.state = st;
+    pool.texture_sets = texture_sets;
+    pool.busy = pool.threads - 1;
+    ++pool.draw;
+    pthread_cond_broadcast(&pool.start);
+    pthread_mutex_unlock(&pool.lock);
+    rasterize_band(s, st, texture_sets, 0, pool.threads);
+    pthread_mutex_lock(&pool.lock);
+    while (pool.busy)
+    {
+        pthread_cond_wait(&pool.done, &pool.lock);
+    }
+    pthread_mutex_unlock(&pool.lock);
+}
+
 static void clipped_triangle(Soft *s, const V3RenderState *st, const V3Draw *d, const Out *a,
                              const Out *b, const Out *c)
 {
@@ -602,7 +809,7 @@ static void clipped_triangle(Soft *s, const V3RenderState *st, const V3Draw *d, 
         {
             return;
         }
-        triangle(s, st, d->texture_sets, a, b, c, a);
+        triangle(s, st, a, b, c, a);
         return;
     }
     Out poly[4];
@@ -618,7 +825,7 @@ static void clipped_triangle(Soft *s, const V3RenderState *st, const V3Draw *d, 
     }
     for (unsigned i = 1; i + 1 < n; ++i)
     {
-        triangle(s, st, d->texture_sets, &poly[0], &poly[i], &poly[i + 1], a);
+        triangle(s, st, &poly[0], &poly[i], &poly[i + 1], a);
     }
 }
 
@@ -635,6 +842,8 @@ static void soft_draw(V3Renderer *r, const V3RenderState *st, const V3Draw *d)
         s->out = realloc(s->out, s->out_capacity * sizeof(Out));
     }
     process(s->out, st, d);
+    s->triangle_count = 0;
+    s->pixels = 0;
     const uint32_t n = d->indices ? d->index_count : d->vertex_count;
 #define V(i) (&s->out[d->indices ? d->indices[(i)] : (i)])
     switch (d->primitive)
@@ -669,6 +878,7 @@ static void soft_draw(V3Renderer *r, const V3RenderState *st, const V3Draw *d)
             break;
     }
 #undef V
+    rasterize_draw(s, st, d->texture_sets);
 }
 
 static void soft_present(V3Renderer *r)
@@ -696,12 +906,6 @@ static void soft_read_back(V3Renderer *r, uint32_t *out, uint32_t width, uint32_
 V3Renderer *v3_renderer(void)
 {
     static Soft soft = {
-        {soft_begin, soft_clear, soft_draw, NULL, NULL, soft_present, soft_read_back},
-        0,
-        0,
-        NULL,
-        NULL,
-        NULL,
-        0};
+        .base = {soft_begin, soft_clear, soft_draw, NULL, NULL, soft_present, soft_read_back}};
     return &soft.base;
 }
