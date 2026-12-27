@@ -169,8 +169,8 @@ static void read_tags(const char *path, MusicTrack *track, char *album, size_t a
         }
         else
         {
-            length = (unsigned)frame[4] << 24 | (unsigned)frame[5] << 16 |
-                     (unsigned)frame[6] << 8 | frame[7];
+            length = (unsigned)frame[4] << 24 | (unsigned)frame[5] << 16 | (unsigned)frame[6] << 8 |
+                     frame[7];
         }
         if (length > size - at - header_size)
         {

@@ -85,7 +85,8 @@ static void pump(void *p)
         {
             continue;
         }
-        const uint64_t played = v3_platform->wave_played ? v3_platform->wave_played() : wave.written;
+        const uint64_t played =
+            v3_platform->wave_played ? v3_platform->wave_played() : wave.written;
         for (;;)
         {
             uint32_t header = 0;

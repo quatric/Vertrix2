@@ -207,9 +207,10 @@ static uint32_t input(void)
         else if (event.type == SDL_KEYDOWN && !event.key.repeat &&
                  event.key.keysym.scancode == SDL_SCANCODE_F11)
         {
-            SDL_SetWindowFullscreen(window, (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN_DESKTOP)
-                                                ? 0
-                                                : SDL_WINDOW_FULLSCREEN_DESKTOP);
+            SDL_SetWindowFullscreen(window,
+                                    (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN_DESKTOP)
+                                        ? 0
+                                        : SDL_WINDOW_FULLSCREEN_DESKTOP);
         }
 #endif
         else if ((event.type == SDL_KEYDOWN || event.type == SDL_KEYUP) && !event.key.repeat)
@@ -247,7 +248,8 @@ static uint32_t input(void)
             py = (int)((int64_t)(my - picture.y) * (int64_t)texture_height / picture.h);
         }
         common_mouse(over, px, py,
-                     ((buttons & SDL_BUTTON_LMASK) ? 1u : 0u) | ((buttons & SDL_BUTTON_RMASK) ? 2u : 0u) |
+                     ((buttons & SDL_BUTTON_LMASK) ? 1u : 0u) |
+                         ((buttons & SDL_BUTTON_RMASK) ? 2u : 0u) |
                          ((buttons & SDL_BUTTON_MMASK) ? 4u : 0u));
     }
 #endif

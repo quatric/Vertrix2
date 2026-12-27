@@ -329,14 +329,14 @@ static void GetSystemMetrics(Cpu *c)
 {
     switch (ARG(0))
     {
-    case 0: /* SM_CXSCREEN */
-        STDCALL_RETURN(1, 640);
-    case 1: /* SM_CYSCREEN */
-        STDCALL_RETURN(1, 480);
-    case 4: /* SM_CYCAPTION */
-        STDCALL_RETURN(1, 0);
-    default:
-        STDCALL_RETURN(1, 0);
+        case 0: /* SM_CXSCREEN */
+            STDCALL_RETURN(1, 640);
+        case 1: /* SM_CYSCREEN */
+            STDCALL_RETURN(1, 480);
+        case 4: /* SM_CYCAPTION */
+            STDCALL_RETURN(1, 0);
+        default:
+            STDCALL_RETURN(1, 0);
     }
 }
 
@@ -567,55 +567,55 @@ static void SendMessageA(Cpu *c)
     uint32_t result = 0;
     switch (message)
     {
-    case 0x143: /* CB_ADDSTRING */
-    case 0x180: /* LB_ADDSTRING */
-        if (controls[k].count < ITEMS)
-        {
-            v3_read_string(lparam, controls[k].items[controls[k].count], 64);
-            result = controls[k].count++;
-        }
-        break;
-    case 0x14b: /* CB_RESETCONTENT */
-        controls[k].count = 0;
-        controls[k].selection = -1;
-        break;
-    case 0x14e: /* CB_SETCURSEL */
-        controls[k].selection = (int32_t)wparam;
-        result = wparam;
-        break;
-    case 0x147: /* CB_GETCURSEL */
-        result = (uint32_t)controls[k].selection;
-        break;
-    case 0x146: /* CB_GETCOUNT */
-        result = controls[k].count;
-        break;
-    case 0x148: /* CB_GETLBTEXT */
-        if (wparam < controls[k].count)
-        {
-            v3_write_string(lparam, controls[k].items[wparam], 64);
-            result = (uint32_t)strlen(controls[k].items[wparam]);
-        }
-        else
-        {
-            result = 0xffffffffu;
-        }
-        break;
-    case 0xf0: /* BM_GETCHECK */
-        result = controls[k].check;
-        break;
-    case 0xf1: /* BM_SETCHECK */
-        controls[k].check = wparam;
-        break;
-    case 0x0c: /* WM_SETTEXT */
-        v3_read_string(lparam, controls[k].text, sizeof controls[k].text);
-        result = 1;
-        break;
-    case 0x0d: /* WM_GETTEXT */
-        v3_write_string(lparam, controls[k].text, wparam);
-        result = (uint32_t)strlen(controls[k].text);
-        break;
-    default:
-        break;
+        case 0x143: /* CB_ADDSTRING */
+        case 0x180: /* LB_ADDSTRING */
+            if (controls[k].count < ITEMS)
+            {
+                v3_read_string(lparam, controls[k].items[controls[k].count], 64);
+                result = controls[k].count++;
+            }
+            break;
+        case 0x14b: /* CB_RESETCONTENT */
+            controls[k].count = 0;
+            controls[k].selection = -1;
+            break;
+        case 0x14e: /* CB_SETCURSEL */
+            controls[k].selection = (int32_t)wparam;
+            result = wparam;
+            break;
+        case 0x147: /* CB_GETCURSEL */
+            result = (uint32_t)controls[k].selection;
+            break;
+        case 0x146: /* CB_GETCOUNT */
+            result = controls[k].count;
+            break;
+        case 0x148: /* CB_GETLBTEXT */
+            if (wparam < controls[k].count)
+            {
+                v3_write_string(lparam, controls[k].items[wparam], 64);
+                result = (uint32_t)strlen(controls[k].items[wparam]);
+            }
+            else
+            {
+                result = 0xffffffffu;
+            }
+            break;
+        case 0xf0: /* BM_GETCHECK */
+            result = controls[k].check;
+            break;
+        case 0xf1: /* BM_SETCHECK */
+            controls[k].check = wparam;
+            break;
+        case 0x0c: /* WM_SETTEXT */
+            v3_read_string(lparam, controls[k].text, sizeof controls[k].text);
+            result = 1;
+            break;
+        case 0x0d: /* WM_GETTEXT */
+            v3_write_string(lparam, controls[k].text, wparam);
+            result = (uint32_t)strlen(controls[k].text);
+            break;
+        default:
+            break;
     }
     STDCALL_RETURN(4, result);
 }
@@ -682,20 +682,20 @@ static uint32_t *window_long(Window *w, int32_t index)
 {
     switch (index)
     {
-    case GWL_WNDPROC:
-        return &w->procedure;
-    case GWL_HWNDPARENT:
-        return &w->parent;
-    case GWL_ID:
-        return &w->id;
-    case GWL_STYLE:
-        return &w->style;
-    case GWL_EXSTYLE:
-        return &w->ex_style;
-    case GWL_USERDATA:
-        return &w->user_data;
-    default:
-        return NULL;
+        case GWL_WNDPROC:
+            return &w->procedure;
+        case GWL_HWNDPARENT:
+            return &w->parent;
+        case GWL_ID:
+            return &w->id;
+        case GWL_STYLE:
+            return &w->style;
+        case GWL_EXSTYLE:
+            return &w->ex_style;
+        case GWL_USERDATA:
+            return &w->user_data;
+        default:
+            return NULL;
     }
 }
 
@@ -919,7 +919,8 @@ static void GetSysColor(Cpu *c)
     STDCALL_RETURN(1, 0x00c0c0c0u);
 }
 
-/* One device context for the window: GDI drawing goes nowhere (the game draws through DirectDraw). */
+/* One device context for the window: GDI drawing goes nowhere (the game draws through DirectDraw).
+ */
 static void GetDC(Cpu *c)
 {
     STDCALL_RETURN(1, 0x00dc0001u);
@@ -1075,28 +1076,28 @@ static void wsprintfA(Cpu *c)
         spec[k + 1] = 0;
         switch (*f)
         {
-        case 'd':
-        case 'i':
-            snprintf(piece, sizeof piece, spec, (int)ARG(argument++));
-            break;
-        case 'u':
-        case 'x':
-        case 'X':
-            snprintf(piece, sizeof piece, spec, (unsigned)ARG(argument++));
-            break;
-        case 'c':
-            snprintf(piece, sizeof piece, spec, (int)(ARG(argument++) & 0xff));
-            break;
-        case 's':
-        {
-            char value[512];
-            v3_read_string(ARG(argument++), value, sizeof value);
-            snprintf(piece, sizeof piece, spec, value);
-            break;
-        }
-        default:
-            snprintf(piece, sizeof piece, "%c", *f);
-            break;
+            case 'd':
+            case 'i':
+                snprintf(piece, sizeof piece, spec, (int)ARG(argument++));
+                break;
+            case 'u':
+            case 'x':
+            case 'X':
+                snprintf(piece, sizeof piece, spec, (unsigned)ARG(argument++));
+                break;
+            case 'c':
+                snprintf(piece, sizeof piece, spec, (int)(ARG(argument++) & 0xff));
+                break;
+            case 's':
+            {
+                char value[512];
+                v3_read_string(ARG(argument++), value, sizeof value);
+                snprintf(piece, sizeof piece, spec, value);
+                break;
+            }
+            default:
+                snprintf(piece, sizeof piece, "%c", *f);
+                break;
         }
         for (const char *q = piece; *q && n < 1024; ++q)
         {
@@ -1257,38 +1258,157 @@ static void LoadStringA(Cpu *c)
 
 const V3Export v3_user32[] = {
 #define E(name) {#name, name}
-    E(MessageBoxA), E(UnregisterClassA), E(DestroyWindow), E(PostQuitMessage), E(DefWindowProcA),
-    E(PeekMessageA), E(GetMessageA), E(TranslateMessage), E(DispatchMessageA), E(ShowCursor),
-    E(SetWindowPos), E(LoadIconA), E(LoadCursorA), E(GetForegroundWindow), E(MapWindowPoints),
-    E(GetDesktopWindow), E(GetWindowPlacement), E(DialogBoxParamA), E(EndDialog),
-    E(SendMessageA), E(GetDlgItem), E(MoveWindow), E(GetSystemMetrics), E(GetWindowRect),
-    E(EnumDisplaySettingsA), E(EnumDisplayDevicesA), E(SetForegroundWindow), E(RegisterClassA),
-    E(SetCursor), E(SetRect), E(AdjustWindowRect), E(SetFocus), E(ShowWindow), E(PostMessageA),
+    E(MessageBoxA),
+    E(UnregisterClassA),
+    E(DestroyWindow),
+    E(PostQuitMessage),
+    E(DefWindowProcA),
+    E(PeekMessageA),
+    E(GetMessageA),
+    E(TranslateMessage),
+    E(DispatchMessageA),
+    E(ShowCursor),
+    E(SetWindowPos),
+    E(LoadIconA),
+    E(LoadCursorA),
+    E(GetForegroundWindow),
+    E(MapWindowPoints),
+    E(GetDesktopWindow),
+    E(GetWindowPlacement),
+    E(DialogBoxParamA),
+    E(EndDialog),
+    E(SendMessageA),
+    E(GetDlgItem),
+    E(MoveWindow),
+    E(GetSystemMetrics),
+    E(GetWindowRect),
+    E(EnumDisplaySettingsA),
+    E(EnumDisplayDevicesA),
+    E(SetForegroundWindow),
+    E(RegisterClassA),
+    E(SetCursor),
+    E(SetRect),
+    E(AdjustWindowRect),
+    E(SetFocus),
+    E(ShowWindow),
+    E(PostMessageA),
     E(CreateWindowExA),
-    E(GetWindowLongA), E(SetWindowLongA), E(CallWindowProcA), E(SetWindowsHookExA),
-    E(UnhookWindowsHookEx), E(CallNextHookEx), E(SetPropA), E(GetPropA), E(RemovePropA),
-    E(GetClassInfoA), E(GetClassNameA), E(IsWindow), E(GetParent), E(GetDlgCtrlID),
-    E(GetActiveWindow), E(GetFocus), E(GetClientRect), E(ClientToScreen), E(ScreenToClient),
-    E(GetCursorPos), E(GetMessageTime), E(RegisterWindowMessageA), E(GetSysColor), E(GetDC),
-    E(GetWindowDC), E(ReleaseDC), E(BeginPaint), E(CharUpperA), E(CharLowerA), E(CharUpperBuffA),
-    E(CharNextA), E(CharPrevA), E(CharToOemA), E(OemToCharA), E(CopyRect), E(EqualRect),
-    E(SetRectEmpty), E(PtInRect), E(wsprintfA), E(AdjustWindowRectEx), E(BeginDeferWindowPos),
-    E(DeferWindowPos), E(EndDeferWindowPos), E(BringWindowToTop), E(CheckDlgButton),
-    E(CheckMenuItem), E(CheckRadioButton), E(CreateDialogIndirectParamA), E(DeleteMenu),
-    E(DestroyMenu), E(DrawTextA), E(EnableMenuItem), E(EnableWindow), E(EndPaint), E(GetCapture),
-    E(GetDialogBaseUnits), E(GetDlgItemInt), E(GetKeyState), E(GetLastActivePopup), E(GetMenu),
-    E(GetMenuCheckMarkDimensions), E(GetMenuItemCount), E(GetMenuItemID), E(GetMenuState),
-    E(GetMessagePos), E(GetNextDlgTabItem), E(GetScrollInfo), E(GetScrollPos), E(GetSubMenu),
-    E(GetTopWindow), E(GetWindow), E(GetWindowTextLengthA), E(GrayStringA), E(InsertMenuA),
-    E(InvalidateRect), E(IsChild), E(IsDialogMessageA), E(IsDlgButtonChecked), E(IsIconic),
-    E(IsWindowEnabled), E(IsWindowVisible), E(LoadAcceleratorsA), E(LoadBitmapA), E(LoadMenuA),
-    E(ModifyMenuA), E(ReleaseCapture), E(ReuseDDElParam), E(ScrollWindow), E(ScrollWindowEx),
-    E(SendDlgItemMessageA), E(SetActiveWindow), E(SetDlgItemInt), E(SetDlgItemTextA), E(SetMenu),
-    E(SetMenuItemBitmaps), E(SetMessageQueue), E(SetScrollInfo), E(SetScrollPos),
-    E(SetScrollRange), E(SetWindowPlacement), E(SetWindowTextA), E(ShowOwnedPopups),
-    E(ShowScrollBar), E(SystemParametersInfoA), E(TabbedTextOutA), E(TrackPopupMenu),
-    E(TranslateAcceleratorA), E(UnpackDDElParam), E(UpdateWindow), E(ValidateRect), E(WinHelpA),
-    E(WindowFromPoint), E(GetScrollRange), E(GetWindowTextA), E(GetDlgItemTextA),
-    E(GetMenuStringA), E(LoadStringA),
+    E(GetWindowLongA),
+    E(SetWindowLongA),
+    E(CallWindowProcA),
+    E(SetWindowsHookExA),
+    E(UnhookWindowsHookEx),
+    E(CallNextHookEx),
+    E(SetPropA),
+    E(GetPropA),
+    E(RemovePropA),
+    E(GetClassInfoA),
+    E(GetClassNameA),
+    E(IsWindow),
+    E(GetParent),
+    E(GetDlgCtrlID),
+    E(GetActiveWindow),
+    E(GetFocus),
+    E(GetClientRect),
+    E(ClientToScreen),
+    E(ScreenToClient),
+    E(GetCursorPos),
+    E(GetMessageTime),
+    E(RegisterWindowMessageA),
+    E(GetSysColor),
+    E(GetDC),
+    E(GetWindowDC),
+    E(ReleaseDC),
+    E(BeginPaint),
+    E(CharUpperA),
+    E(CharLowerA),
+    E(CharUpperBuffA),
+    E(CharNextA),
+    E(CharPrevA),
+    E(CharToOemA),
+    E(OemToCharA),
+    E(CopyRect),
+    E(EqualRect),
+    E(SetRectEmpty),
+    E(PtInRect),
+    E(wsprintfA),
+    E(AdjustWindowRectEx),
+    E(BeginDeferWindowPos),
+    E(DeferWindowPos),
+    E(EndDeferWindowPos),
+    E(BringWindowToTop),
+    E(CheckDlgButton),
+    E(CheckMenuItem),
+    E(CheckRadioButton),
+    E(CreateDialogIndirectParamA),
+    E(DeleteMenu),
+    E(DestroyMenu),
+    E(DrawTextA),
+    E(EnableMenuItem),
+    E(EnableWindow),
+    E(EndPaint),
+    E(GetCapture),
+    E(GetDialogBaseUnits),
+    E(GetDlgItemInt),
+    E(GetKeyState),
+    E(GetLastActivePopup),
+    E(GetMenu),
+    E(GetMenuCheckMarkDimensions),
+    E(GetMenuItemCount),
+    E(GetMenuItemID),
+    E(GetMenuState),
+    E(GetMessagePos),
+    E(GetNextDlgTabItem),
+    E(GetScrollInfo),
+    E(GetScrollPos),
+    E(GetSubMenu),
+    E(GetTopWindow),
+    E(GetWindow),
+    E(GetWindowTextLengthA),
+    E(GrayStringA),
+    E(InsertMenuA),
+    E(InvalidateRect),
+    E(IsChild),
+    E(IsDialogMessageA),
+    E(IsDlgButtonChecked),
+    E(IsIconic),
+    E(IsWindowEnabled),
+    E(IsWindowVisible),
+    E(LoadAcceleratorsA),
+    E(LoadBitmapA),
+    E(LoadMenuA),
+    E(ModifyMenuA),
+    E(ReleaseCapture),
+    E(ReuseDDElParam),
+    E(ScrollWindow),
+    E(ScrollWindowEx),
+    E(SendDlgItemMessageA),
+    E(SetActiveWindow),
+    E(SetDlgItemInt),
+    E(SetDlgItemTextA),
+    E(SetMenu),
+    E(SetMenuItemBitmaps),
+    E(SetMessageQueue),
+    E(SetScrollInfo),
+    E(SetScrollPos),
+    E(SetScrollRange),
+    E(SetWindowPlacement),
+    E(SetWindowTextA),
+    E(ShowOwnedPopups),
+    E(ShowScrollBar),
+    E(SystemParametersInfoA),
+    E(TabbedTextOutA),
+    E(TrackPopupMenu),
+    E(TranslateAcceleratorA),
+    E(UnpackDDElParam),
+    E(UpdateWindow),
+    E(ValidateRect),
+    E(WinHelpA),
+    E(WindowFromPoint),
+    E(GetScrollRange),
+    E(GetWindowTextA),
+    E(GetDlgItemTextA),
+    E(GetMenuStringA),
+    E(LoadStringA),
 #undef E
     {NULL, NULL}};

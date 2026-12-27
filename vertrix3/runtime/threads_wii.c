@@ -1,7 +1,7 @@
 /* threads.h on the Wii: libogc's LWP threads, mutexes and condition variables. As on the build
  * machine, all events share one mutex and condition, so a wait for several is one predicate. */
-#include "threads.h"
 #include "runtime.h"
+#include "threads.h"
 
 #include <gccore.h>
 #include <malloc.h>

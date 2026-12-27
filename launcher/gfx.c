@@ -7,7 +7,6 @@
 #include <stdio.h>
 #include <string.h>
 
-
 static uint32_t canvas[GFX_WIDTH * GFX_HEIGHT];
 static uint32_t background[GFX_WIDTH * GFX_HEIGHT];
 

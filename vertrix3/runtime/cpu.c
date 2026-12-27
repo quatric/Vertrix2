@@ -27,8 +27,8 @@ void v3_memory_init(void)
         v3_pages[i] = unmapped;
     }
 #else
-    v3_memory = mmap(NULL, (size_t)1 << 32, PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE,
-                     -1, 0);
+    v3_memory =
+        mmap(NULL, (size_t)1 << 32, PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
     if (v3_memory == MAP_FAILED)
     {
         fprintf(stderr, "cannot reserve the 4 GB address space\n");
@@ -136,14 +136,14 @@ double v3_fpu_round(Cpu *c, double v)
 {
     switch ((c->fpu_cw >> 10) & 3u)
     {
-    case 0:
-        return nearbyint(v);
-    case 1:
-        return floor(v);
-    case 2:
-        return ceil(v);
-    default:
-        return trunc(v);
+        case 0:
+            return nearbyint(v);
+        case 1:
+            return floor(v);
+        case 2:
+            return ceil(v);
+        default:
+            return trunc(v);
     }
 }
 
@@ -253,24 +253,24 @@ void v3_cpuid(Cpu *c, uint32_t *eax, uint32_t *ebx, uint32_t *ecx, uint32_t *edx
      * runtime libraries keep to their x87 code. */
     switch (*eax)
     {
-    case 0:
-        *eax = 1;
-        *ebx = 0x756e6547; /* "GenuineIntel" */
-        *edx = 0x49656e69;
-        *ecx = 0x6c65746e;
-        break;
-    case 1:
-        *eax = 0x00000611;
-        *ebx = 0;
-        *ecx = 0;
-        *edx = 0x00008111;
-        break;
-    default:
-        *eax = 0;
-        *ebx = 0;
-        *ecx = 0;
-        *edx = 0;
-        break;
+        case 0:
+            *eax = 1;
+            *ebx = 0x756e6547; /* "GenuineIntel" */
+            *edx = 0x49656e69;
+            *ecx = 0x6c65746e;
+            break;
+        case 1:
+            *eax = 0x00000611;
+            *ebx = 0;
+            *ecx = 0;
+            *edx = 0x00008111;
+            break;
+        default:
+            *eax = 0;
+            *ebx = 0;
+            *ecx = 0;
+            *edx = 0;
+            break;
     }
 }
 
@@ -423,8 +423,7 @@ static const V3Function *find(uint32_t address)
             hi = mid;
         }
     }
-    return lo < v3_function_count && v3_functions[lo].address == address ? &v3_functions[lo]
-                                                                          : NULL;
+    return lo < v3_function_count && v3_functions[lo].address == address ? &v3_functions[lo] : NULL;
 }
 
 const V3Function *v3_call_cache[V3_CALL_CACHE];
@@ -496,8 +495,8 @@ void v3_history(Cpu *c, uint32_t address, uint32_t esp, uint32_t eax, uint32_t e
     }
     if (address == v3_watch)
     {
-        v3_log("watch %08x: eax=%08x ecx=%08x args %08x %08x %08x %08x ret %08x", address, eax,
-               ecx, history[i].arguments[0], history[i].arguments[1], history[i].arguments[2],
+        v3_log("watch %08x: eax=%08x ecx=%08x args %08x %08x %08x %08x ret %08x", address, eax, ecx,
+               history[i].arguments[0], history[i].arguments[1], history[i].arguments[2],
                history[i].arguments[3], v3_r32(esp));
     }
 }

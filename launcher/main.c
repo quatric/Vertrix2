@@ -15,13 +15,13 @@
 #include <asndlib.h>
 #include <fat.h>
 #include <gccore.h>
-#include <unistd.h>
 #include <mp3player.h>
 #include <ogc/lwp_watchdog.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #include <wiiuse/wpad.h>
 
 #include "app.h"
@@ -107,7 +107,11 @@ static int have_dol[GAME_COUNT], have_data[GAME_COUNT];
 static int total_tracks;
 static int returning; /* started again by a game: no second update check */
 
-static enum { SCREEN_MAIN, SCREEN_MUSIC } screen;
+static enum
+{
+    SCREEN_MAIN,
+    SCREEN_MUSIC
+} screen;
 static int selected;
 static int album_shown, track_selected, track_top;
 
@@ -407,8 +411,9 @@ static void draw_main(void)
         {
             title = "Music";
             /* Latin-1, as the text drawing expects: 0xe9 is the e of Cedric. */
-            snprintf(line, sizeof line, "%d track%s by C\xe9"
-                                        "dric Castel and The Clusters",
+            snprintf(line, sizeof line,
+                     "%d track%s by C\xe9"
+                     "dric Castel and The Clusters",
                      total_tracks, total_tracks == 1 ? "" : "s");
             if (!total_tracks)
             {
@@ -643,8 +648,7 @@ static void draw_music(void)
     else
     {
         gfx_text(32, py + 20, "Nothing playing: pick a track and press A.", 1, TEXT_DIM);
-        gfx_text(32, py + 44, music_shuffle() ? "Shuffle is on." : "Shuffle is off.", 1,
-                 TEXT_DIM);
+        gfx_text(32, py + 44, music_shuffle() ? "Shuffle is on." : "Shuffle is off.", 1, TEXT_DIM);
     }
     draw_visualiser(GFX_WIDTH - 32 - 192, py + 10, 192, GFX_HEIGHT - 50 - py - 20);
     draw_hints(LAUNCHER_HINT_MUSIC);
@@ -785,12 +789,11 @@ static uint32_t run_script(void)
     {
         const char *name;
         uint32_t button;
-    } names[] = {{"up", WPAD_BUTTON_UP},       {"down", WPAD_BUTTON_DOWN},
-                 {"left", WPAD_BUTTON_LEFT},   {"right", WPAD_BUTTON_RIGHT},
-                 {"a", WPAD_BUTTON_A},         {"b", WPAD_BUTTON_B},
-                 {"1", WPAD_BUTTON_1},         {"2", WPAD_BUTTON_2},
-                 {"plus", WPAD_BUTTON_PLUS},   {"minus", WPAD_BUTTON_MINUS},
-                 {"home", WPAD_BUTTON_HOME}};
+    } names[] = {
+        {"up", WPAD_BUTTON_UP},       {"down", WPAD_BUTTON_DOWN}, {"left", WPAD_BUTTON_LEFT},
+        {"right", WPAD_BUTTON_RIGHT}, {"a", WPAD_BUTTON_A},       {"b", WPAD_BUTTON_B},
+        {"1", WPAD_BUTTON_1},         {"2", WPAD_BUTTON_2},       {"plus", WPAD_BUTTON_PLUS},
+        {"minus", WPAD_BUTTON_MINUS}, {"home", WPAD_BUTTON_HOME}};
     static char *next;
     static int started, shots;
     static u64 start;

@@ -134,7 +134,9 @@ static void CreateDevice(Cpu *c)
     const uint32_t guid = v3_r32(ARG(1));
     Device *d = guid == 0x6f1d2b61u ? &keyboard : guid == 0x6f1d2b60u ? &mouse : NULL;
     v3_log("DirectInput CreateDevice({%08x}) -> %s", guid,
-           d == &keyboard ? "keyboard" : d == &mouse ? "mouse" : "not found");
+           d == &keyboard ? "keyboard"
+           : d == &mouse  ? "mouse"
+                          : "not found");
     if (!d)
     {
         v3_w32(ARG(2), 0);

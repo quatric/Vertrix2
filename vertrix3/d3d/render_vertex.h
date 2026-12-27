@@ -12,9 +12,9 @@
 
 typedef struct
 {
-    float x, y, z, rhw;  /* screen */
+    float x, y, z, rhw;   /* screen */
     float cx, cy, cz, cw; /* clip space (for clipping) */
-    float color[4];      /* diffuse r, g, b, a in 0..1 */
+    float color[4];       /* diffuse r, g, b, a in 0..1 */
     float spec[4];
     float u[2], v[2];
 } Out;
@@ -78,7 +78,7 @@ static void light_vertex(const V3RenderState *st, const V3Draw *d, const V3Verte
     const float *mat_emissive = st->material.emissive;
     const float *mat_specular = st->material.specular;
 #define SOURCE(state, material)                                                                    \
-    (color_vertex && rs[state] == 1 && d->has_diffuse   ? vd                                       \
+    (color_vertex && rs[state] == 1 && d->has_diffuse    ? vd                                      \
      : color_vertex && rs[state] == 2 && d->has_specular ? vs                                      \
                                                          : (material))
     const float *diff = SOURCE(145, mat_diffuse);
@@ -136,8 +136,8 @@ static void light_vertex(const V3RenderState *st, const V3Draw *d, const V3Verte
             {
                 continue;
             }
-            const float a = l->attenuation[0] + l->attenuation[1] * dist +
-                            l->attenuation[2] * dist * dist;
+            const float a =
+                l->attenuation[0] + l->attenuation[1] * dist + l->attenuation[2] * dist * dist;
             atten = a > 0.0f ? 1.0f / a : 1.0f;
         }
         const float len = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
@@ -264,7 +264,8 @@ static Out lerp_out(const Out *a, const Out *b, float t)
 
 /* Clip a triangle against the near plane (z >= 0) in clip space and project the result: 0, 3 or
  * 4 vertices in `poly`, wound as the input. */
-static unsigned clip_near(const V3RenderState *st, const Out *a, const Out *b, const Out *c, Out *poly)
+static unsigned clip_near(const V3RenderState *st, const Out *a, const Out *b, const Out *c,
+                          Out *poly)
 {
     const Out in[3] = {*a, *b, *c};
     unsigned n = 0;
