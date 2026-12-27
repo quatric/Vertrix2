@@ -1,0 +1,12 @@
+# Paths (directories or files) that the formatters must leave alone.
+# Third-party, generated and Objective-C code is kept byte-for-byte.
+
+# generated code and data
+launcher/font.c
+source/hud_layout.c
+source/lift_imports.c
+source/lift_imports.h
+source/lifted_dispatch.c
+source/render_tables.h
+source/runtime.c
+vertrix3/win32/menu_font_data.h
