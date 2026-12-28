@@ -124,7 +124,8 @@ static void shut_down(void)
     /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
      * still deliver events for it, which crashes in libogc's __wpad_eventCB.
      * Disconnect the remotes first and let their events drain. */
-    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++)
+        WPAD_Disconnect(ch);
     usleep(300000);
     INPUT_Shutdown();
     if (log_file != NULL)
@@ -756,6 +757,10 @@ static void *game_main(void *unused)
     return NULL;
 }
 
+/* Crash reports go here, only if the user presses A after a crash */
+#define CRASH_DSN                                                                                  \
+    "https://ed695fa42e2ae4b398f836ec789a6bb9@o107347.ingest.us.sentry.io/4512624614178816"
+
 int main(int argc, char **argv)
 {
     /* The game's stack comes from MEM2, ahead of the original's heap: MEM1 is kept for the large
@@ -766,6 +771,7 @@ int main(int argc, char **argv)
     vertrix_app_init(argc, argv);
     directory = vertrix_app_directory(directory);
     WIIUPDATE_SetAppPath(argc > 0 ? argv[0] : NULL);
+    WIIUPDATE_CrashInit("Vertrix2", APP_VERSION, CRASH_DSN, NULL); /* the popup asks first */
     if (LWP_CreateThread(&thread, game_main, NULL, stack, GAME_STACK, 64) != 0)
     {
         return 1;

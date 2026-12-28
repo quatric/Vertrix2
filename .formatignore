@@ -1,5 +1,17 @@
 # Paths (directories or files) that the formatters must leave alone.
-# Third-party and generated code is kept byte-for-byte.
+# Third-party, generated and Objective-C code is kept byte-for-byte.
+
+# generated code and data
+launcher/font.c
+source/hud_layout.c
+source/lift_imports.c
+source/lift_imports.h
+source/lifted_dispatch.c
+source/render_tables.h
+source/runtime.c
+vertrix3/win32/menu_font_data.h
+
+# third-party and generated Python
 tools/gen_imports.py
 tools/make_font.py
 tools/recover_render_tables.py

@@ -163,7 +163,7 @@ $(BUILD)/wii_sfx.o: source/wii_sfx.c $(wildcard source/*.h) | $(BUILD)
 	$(PPC_CC) $(CFLAGS) -DGEKKO -DHW_RVL -D__wii__ -I$(LIBOGC)/include -c $< -o $@
 
 $(BUILD)/vertrix2.elf: $(BUILD)/wii_game.o $(BUILD)/wii_game_art.o $(BUILD)/wii_input.o $(BUILD)/wii_music.o $(BUILD)/wii_sfx.o $(BUILD)/libvertrix-wii-music-deps.a $(BUILD)/libvertrix-wii-video.a $(BUILD)/libvertrix-wii-archive.a $(BUILD)/libvertrix-recovered.a $(BUILD)/libwiiinput.a
-	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib -L/opt/devkitpro/portlibs/ppc/lib -ljpeg -lmad -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm -Wl,-Map,$(BUILD)/vertrix2.map -o $@
+	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib -L/opt/devkitpro/portlibs/ppc/lib -ljpeg -lasnd -lmad -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm -Wl,-Map,$(BUILD)/vertrix2.map -o $@
 
 $(BUILD)/vertrix2.dol: $(BUILD)/vertrix2.elf
 	/opt/devkitpro/tools/bin/elf2dol $< $@
@@ -275,7 +275,7 @@ $(BUILD)/launcher/boot_stub.o: launcher/boot_stub.S
 	$(PPC_CC) -mrvl -mcpu=750 -meabi -mhard-float -c $< -o $@
 
 $(BUILD)/launcher.elf: $(LAUNCHER_OBJECTS) $(BUILD)/launcher/boot_stub.o $(BUILD)/libwiiinput.a libwiiupdate/lib/libwiiupdate.a
-	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib -L/opt/devkitpro/portlibs/ppc/lib -lmad -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm -Wl,-Map,$(BUILD)/launcher.map -o $@
+	$(PPC_CC) -mrvl $(CFLAGS) $^ -L$(LIBOGC)/lib -L/opt/devkitpro/portlibs/ppc/lib -lasnd -lmad -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm -Wl,-Map,$(BUILD)/launcher.map -o $@
 
 $(BUILD)/launcher.dol: $(BUILD)/launcher.elf
 	/opt/devkitpro/tools/bin/elf2dol $< $@

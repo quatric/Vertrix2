@@ -524,14 +524,17 @@ static int scan_out(uint8_t *indices, uint32_t *width, uint32_t *height)
     {
         const uint32_t row = start + y * pitch;
         uint8_t *out = indices + y * w;
-        for (uint32_t x = 0; x < w; ++x)
+        /* One address a character: its four pixels are one byte of each plane. */
+        for (uint32_t x = 0; x < w; x += 4)
         {
             uint32_t a = row + x / 4;
             if (dword)
             {
                 a <<= 2;
             }
-            out[x] = planes[x & 3][a & 0xffffu];
+            a &= 0xffffu;
+            const uint8_t four[4] = {planes[0][a], planes[1][a], planes[2][a], planes[3][a]};
+            memcpy(out + x, four, sizeof four);
         }
     }
     *width = w;

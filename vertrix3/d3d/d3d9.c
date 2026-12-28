@@ -234,12 +234,12 @@ static void default_state(DeviceState *d)
     rs[141] = 1;          /* COLORVERTEX */
     rs[143] = 1;          /* NORMALIZENORMALS off really 0 */
     rs[143] = 0;
-    rs[145] = 1;          /* DIFFUSEMATERIALSOURCE color1 */
-    rs[146] = 2;          /* SPECULARMATERIALSOURCE color2 */
-    rs[147] = 0;          /* AMBIENTMATERIALSOURCE material */
-    rs[148] = 0;          /* EMISSIVEMATERIALSOURCE material */
-    rs[168] = 0x0f;       /* COLORWRITEENABLE */
-    rs[171] = 1;          /* BLENDOP add */
+    rs[145] = 1;    /* DIFFUSEMATERIALSOURCE color1 */
+    rs[146] = 2;    /* SPECULARMATERIALSOURCE color2 */
+    rs[147] = 0;    /* AMBIENTMATERIALSOURCE material */
+    rs[148] = 0;    /* EMISSIVEMATERIALSOURCE material */
+    rs[168] = 0x0f; /* COLORWRITEENABLE */
+    rs[171] = 1;    /* BLENDOP add */
     for (unsigned i = 0; i < V3_MAX_STAGES; ++i)
     {
         uint32_t *ts = s->stage[i];
@@ -374,51 +374,51 @@ static void release_object(Object *o)
     const uint32_t i = index_of(o);
     switch (o->kind)
     {
-    case KIND_TEXTURE:
-        for (uint32_t l = 0; l < o->u.texture.level_count; ++l)
-        {
-            if (renderer->texture_destroyed)
+        case KIND_TEXTURE:
+            for (uint32_t l = 0; l < o->u.texture.level_count; ++l)
             {
-                renderer->texture_destroyed(renderer, &o->u.texture.levels[l]);
-            }
-            v3_free(o->u.texture.levels[l].pixels);
-            if (o->u.texture.surfaces[l])
-            {
-                Object *s = object_of(o->u.texture.surfaces[l]);
-                if (s)
+                if (renderer->texture_destroyed)
                 {
-                    s->u.surface.texture = 0;
+                    renderer->texture_destroyed(renderer, &o->u.texture.levels[l]);
+                }
+                v3_free(o->u.texture.levels[l].pixels);
+                if (o->u.texture.surfaces[l])
+                {
+                    Object *s = object_of(o->u.texture.surfaces[l]);
+                    if (s)
+                    {
+                        s->u.surface.texture = 0;
+                    }
                 }
             }
-        }
-        for (unsigned stage = 0; stage < V3_MAX_STAGES; ++stage)
-        {
-            if (device.s.textures[stage] == o->guest)
+            for (unsigned stage = 0; stage < V3_MAX_STAGES; ++stage)
             {
-                device.s.textures[stage] = 0;
-                device.s.r.texture[stage] = NULL;
+                if (device.s.textures[stage] == o->guest)
+                {
+                    device.s.textures[stage] = 0;
+                    device.s.r.texture[stage] = NULL;
+                }
             }
-        }
-        break;
-    case KIND_SURFACE:
-        if (!o->u.surface.texture && !o->u.surface.back_buffer && o->u.surface.pixels)
-        {
-            v3_free(o->u.surface.pixels);
-        }
-        if (o->u.surface.texture && objects[o->u.surface.texture])
-        {
-            objects[o->u.surface.texture]->u.texture.surfaces[o->u.surface.level] = 0;
-        }
-        break;
-    case KIND_VERTEX_BUFFER:
-    case KIND_INDEX_BUFFER:
-        v3_free(o->u.buffer.data);
-        break;
-    case KIND_DECLARATION:
-        v3_free(o->u.declaration.elements);
-        break;
-    default:
-        break;
+            break;
+        case KIND_SURFACE:
+            if (!o->u.surface.texture && !o->u.surface.back_buffer && o->u.surface.pixels)
+            {
+                v3_free(o->u.surface.pixels);
+            }
+            if (o->u.surface.texture && objects[o->u.surface.texture])
+            {
+                objects[o->u.surface.texture]->u.texture.surfaces[o->u.surface.level] = 0;
+            }
+            break;
+        case KIND_VERTEX_BUFFER:
+        case KIND_INDEX_BUFFER:
+            v3_free(o->u.buffer.data);
+            break;
+        case KIND_DECLARATION:
+            v3_free(o->u.declaration.elements);
+            break;
+        default:
+            break;
     }
     v3_w32(o->guest + 8, 0);
     v3_free(o->guest);
@@ -432,20 +432,20 @@ uint32_t v3_format_bytes(uint32_t format)
 {
     switch (format)
     {
-    case V3_FMT_A8R8G8B8:
-    case V3_FMT_X8R8G8B8:
-        return 4;
-    case V3_FMT_R5G6B5:
-    case V3_FMT_X1R5G5B5:
-    case V3_FMT_A1R5G5B5:
-    case V3_FMT_A4R4G4B4:
-    case V3_FMT_A8L8:
-        return 2;
-    case V3_FMT_A8:
-    case V3_FMT_L8:
-        return 1;
-    default:
-        return 0;
+        case V3_FMT_A8R8G8B8:
+        case V3_FMT_X8R8G8B8:
+            return 4;
+        case V3_FMT_R5G6B5:
+        case V3_FMT_X1R5G5B5:
+        case V3_FMT_A1R5G5B5:
+        case V3_FMT_A4R4G4B4:
+        case V3_FMT_A8L8:
+            return 2;
+        case V3_FMT_A8:
+        case V3_FMT_L8:
+            return 1;
+        default:
+            return 0;
     }
 }
 
@@ -459,41 +459,43 @@ uint32_t v3_texel(const V3Texture *t, uint32_t x, uint32_t y)
     const uint32_t at = t->pixels + y * t->pitch;
     switch (t->format)
     {
-    case V3_FMT_A8R8G8B8:
-        return v3_r32(at + 4 * x);
-    case V3_FMT_X8R8G8B8:
-        return v3_r32(at + 4 * x) | 0xff000000u;
-    case V3_FMT_R5G6B5:
-    {
-        const uint32_t p = v3_r16(at + 2 * x);
-        const uint32_t r = (p >> 11) & 31, g = (p >> 5) & 63, b = p & 31;
-        return 0xff000000u | ((r << 3 | r >> 2) << 16) | ((g << 2 | g >> 4) << 8) | (b << 3 | b >> 2);
-    }
-    case V3_FMT_X1R5G5B5:
-    case V3_FMT_A1R5G5B5:
-    {
-        const uint32_t p = v3_r16(at + 2 * x);
-        const uint32_t r = (p >> 10) & 31, g = (p >> 5) & 31, b = p & 31;
-        const uint32_t a = t->format == V3_FMT_X1R5G5B5 || (p & 0x8000u) ? 0xffu : 0u;
-        return a << 24 | ((r << 3 | r >> 2) << 16) | ((g << 3 | g >> 2) << 8) | (b << 3 | b >> 2);
-    }
-    case V3_FMT_A4R4G4B4:
-    {
-        const uint32_t p = v3_r16(at + 2 * x);
-        return ((p >> 12) & 15) * 0x11000000u | ((p >> 8) & 15) * 0x110000u |
-               ((p >> 4) & 15) * 0x1100u | (p & 15) * 0x11u;
-    }
-    case V3_FMT_A8:
-        return v3_r8(at + x) << 24;
-    case V3_FMT_L8:
-        return 0xff000000u | v3_r8(at + x) * 0x010101u;
-    case V3_FMT_A8L8:
-    {
-        const uint32_t p = v3_r16(at + 2 * x);
-        return (p >> 8) << 24 | (p & 0xffu) * 0x010101u;
-    }
-    default:
-        return 0xffff00ffu;
+        case V3_FMT_A8R8G8B8:
+            return v3_r32(at + 4 * x);
+        case V3_FMT_X8R8G8B8:
+            return v3_r32(at + 4 * x) | 0xff000000u;
+        case V3_FMT_R5G6B5:
+        {
+            const uint32_t p = v3_r16(at + 2 * x);
+            const uint32_t r = (p >> 11) & 31, g = (p >> 5) & 63, b = p & 31;
+            return 0xff000000u | ((r << 3 | r >> 2) << 16) | ((g << 2 | g >> 4) << 8) |
+                   (b << 3 | b >> 2);
+        }
+        case V3_FMT_X1R5G5B5:
+        case V3_FMT_A1R5G5B5:
+        {
+            const uint32_t p = v3_r16(at + 2 * x);
+            const uint32_t r = (p >> 10) & 31, g = (p >> 5) & 31, b = p & 31;
+            const uint32_t a = t->format == V3_FMT_X1R5G5B5 || (p & 0x8000u) ? 0xffu : 0u;
+            return a << 24 | ((r << 3 | r >> 2) << 16) | ((g << 3 | g >> 2) << 8) |
+                   (b << 3 | b >> 2);
+        }
+        case V3_FMT_A4R4G4B4:
+        {
+            const uint32_t p = v3_r16(at + 2 * x);
+            return ((p >> 12) & 15) * 0x11000000u | ((p >> 8) & 15) * 0x110000u |
+                   ((p >> 4) & 15) * 0x1100u | (p & 15) * 0x11u;
+        }
+        case V3_FMT_A8:
+            return v3_r8(at + x) << 24;
+        case V3_FMT_L8:
+            return 0xff000000u | v3_r8(at + x) * 0x010101u;
+        case V3_FMT_A8L8:
+        {
+            const uint32_t p = v3_r16(at + 2 * x);
+            return (p >> 8) << 24 | (p & 0xffu) * 0x010101u;
+        }
+        default:
+            return 0xffff00ffu;
     }
 }
 
@@ -558,11 +560,10 @@ static void D3D_GetAdapterDisplayMode(Cpu *c)
 static void D3D_CheckDeviceType(Cpu *c)
 {
     const uint32_t back = ARG(4);
-    const int ok = mode_format(ARG(3)) &&
-                   (back == V3_FMT_X8R8G8B8 || back == V3_FMT_A8R8G8B8 || back == V3_FMT_R5G6B5 ||
-                    back == 0);
-    trace("CheckDeviceType(type %u, display %u, back buffer %u, windowed %u) -> %s", ARG(2),
-          ARG(3), back, ARG(5), ok ? "ok" : "no");
+    const int ok = mode_format(ARG(3)) && (back == V3_FMT_X8R8G8B8 || back == V3_FMT_A8R8G8B8 ||
+                                           back == V3_FMT_R5G6B5 || back == 0);
+    trace("CheckDeviceType(type %u, display %u, back buffer %u, windowed %u) -> %s", ARG(2), ARG(3),
+          back, ARG(5), ok ? "ok" : "no");
     STDCALL_RETURN(6, ok ? D3D_OK : D3DERR_NOTAVAILABLE);
 }
 
@@ -612,22 +613,25 @@ static void D3D_CheckDeviceFormatConversion(Cpu *c)
 static void fill_caps(uint32_t caps)
 {
     memset(MEM(caps), 0, 304);
-    v3_w32(caps + 0, 1);              /* HAL */
-    v3_w32(caps + 8, 0x20000);        /* Caps: READ_SCANLINE */
-    v3_w32(caps + 12, 0x20000000u);   /* Caps2: DYNAMICTEXTURES */
-    v3_w32(caps + 16, 0x20 | 0x80);   /* Caps3: ALPHA_FULLSCREEN_FLIP_OR_DISCARD, COPY_TO_VIDMEM */
-    v3_w32(caps + 20, 0x8000000fu);   /* presentation intervals one..four, immediate */
+    v3_w32(caps + 0, 1);            /* HAL */
+    v3_w32(caps + 8, 0x20000);      /* Caps: READ_SCANLINE */
+    v3_w32(caps + 12, 0x20000000u); /* Caps2: DYNAMICTEXTURES */
+    v3_w32(caps + 16, 0x20 | 0x80); /* Caps3: ALPHA_FULLSCREEN_FLIP_OR_DISCARD, COPY_TO_VIDMEM */
+    v3_w32(caps + 20, 0x8000000fu); /* presentation intervals one..four, immediate */
     v3_w32(caps + 28, 0x10 | 0x20 | 0x40 | 0x80 | 0x200 | 0x400 | 0x4000 | 0x10000 | 0x80000);
     v3_w32(caps + 32, 0x2 | 0x10 | 0x20 | 0x40 | 0x80 | 0x100 | 0x800); /* misc: masks, culling */
-    v3_w32(caps + 36, 0x1 | 0x10 | 0x80 | 0x200000 | 0x4000000); /* dither, ztest, fogvertex, scissor */
-    v3_w32(caps + 40, 0xff);          /* all z compares */
-    v3_w32(caps + 44, 0x1fff);        /* source blends */
-    v3_w32(caps + 48, 0x1fff);        /* destination blends */
-    v3_w32(caps + 52, 0xff);          /* alpha compares */
+    v3_w32(caps + 36,
+           0x1 | 0x10 | 0x80 | 0x200000 | 0x4000000);  /* dither, ztest, fogvertex, scissor */
+    v3_w32(caps + 40, 0xff);                           /* all z compares */
+    v3_w32(caps + 44, 0x1fff);                         /* source blends */
+    v3_w32(caps + 48, 0x1fff);                         /* destination blends */
+    v3_w32(caps + 52, 0xff);                           /* alpha compares */
     v3_w32(caps + 56, 0x8 | 0x200 | 0x4000 | 0x80000); /* shade: gouraud colors, specular, alpha */
-    v3_w32(caps + 60, 0x1 | 0x2 | 0x4 | 0x40 | 0x100); /* perspective, pow2, alpha, nonpow2 conditional, projected */
+    v3_w32(caps + 60, 0x1 | 0x2 | 0x4 | 0x40 |
+                          0x100); /* perspective, pow2, alpha, nonpow2 conditional, projected */
     v3_w32(caps + 64, 0x100 | 0x200 | 0x1000000 | 0x2000000); /* min/mag point, linear */
-    v3_w32(caps + 76, 0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x20); /* wrap, mirror, clamp, border, independent uv */
+    v3_w32(caps + 76,
+           0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x20); /* wrap, mirror, clamp, border, independent uv */
     v3_w32(caps + 84, 0x1 | 0x2 | 0x4 | 0x8 | 0x10); /* line caps */
     v3_w32(caps + 88, 1024);
     v3_w32(caps + 92, 1024);
@@ -639,12 +643,14 @@ static void fill_caps(uint32_t caps)
     v3_w32(caps + 120, bits_of(-1e8f));
     v3_w32(caps + 124, bits_of(1e8f));
     v3_w32(caps + 128, bits_of(1e8f));
-    v3_w32(caps + 136, 0xff);         /* stencil: keep, zero, replace, saturating and wrapping steps, invert */
-    v3_w32(caps + 140, 0x80008);      /* FVF: 8 texture coordinates, do not strip elements */
-    v3_w32(caps + 144, 0x03ffffffu);  /* every texture op */
+    v3_w32(caps + 136,
+           0xff); /* stencil: keep, zero, replace, saturating and wrapping steps, invert */
+    v3_w32(caps + 140, 0x80008);     /* FVF: 8 texture coordinates, do not strip elements */
+    v3_w32(caps + 144, 0x03ffffffu); /* every texture op */
     v3_w32(caps + 148, V3_MAX_STAGES);
     v3_w32(caps + 152, 2);
-    v3_w32(caps + 156, 0x2 | 0x8 | 0x10 | 0x20); /* texgen, directional and positional lights, local viewer */
+    v3_w32(caps + 156,
+           0x2 | 0x8 | 0x10 | 0x20); /* texgen, directional and positional lights, local viewer */
     v3_w32(caps + 160, V3_MAX_LIGHTS);
     v3_w32(caps + 176, bits_of(1.0f));
     v3_w32(caps + 180, 0xfffff);
@@ -866,8 +872,7 @@ static void present_frame(void)
     }
     if (device.frames % 300 == 0)
     {
-        v3_log("frame %u, %u draws, heap %u KB", device.frames, device.draws,
-               v3_heap_used() >> 10);
+        v3_log("frame %u, %u draws, heap %u KB", device.frames, device.draws, v3_heap_used() >> 10);
         /* V3_PEEK: guest dwords to show alongside, `ADDR` or `*ADDR+OFFSET` (hex). */
         const char *peek = getenv("V3_PEEK");
         while (peek && *peek)
@@ -1193,7 +1198,8 @@ static void Dev_ColorFill(Cpu *c)
     STDCALL_RETURN(4, D3D_OK);
 }
 
-/* --- scene and state --------------------------------------------------------------------------- */
+/* --- scene and state ---------------------------------------------------------------------------
+ */
 
 static void Dev_BeginScene(Cpu *c)
 {
@@ -1229,25 +1235,25 @@ static float *transform_slot(DeviceState *d, uint32_t which, StateMask *mask)
 {
     switch (which)
     {
-    case 2:
-        MARK(view);
-        return d->r.view;
-    case 3:
-        MARK(projection);
-        return d->r.projection;
-    case 256:
-        MARK(world);
-        return d->r.world;
-    default:
-        if (which >= 16 && which < 16 + V3_MAX_STAGES)
-        {
-            if (mask)
+        case 2:
+            MARK(view);
+            return d->r.view;
+        case 3:
+            MARK(projection);
+            return d->r.projection;
+        case 256:
+            MARK(world);
+            return d->r.world;
+        default:
+            if (which >= 16 && which < 16 + V3_MAX_STAGES)
             {
-                mask->texture_transform[which - 16] = 1;
+                if (mask)
+                {
+                    mask->texture_transform[which - 16] = 1;
+                }
+                return d->r.texture_transform[which - 16];
             }
-            return d->r.texture_transform[which - 16];
-        }
-        return NULL;
+            return NULL;
     }
 }
 
@@ -1496,7 +1502,8 @@ static void Dev_SetTexture(Cpu *c)
 static void Dev_GetTextureStageState(Cpu *c)
 {
     const uint32_t stage = ARG(1), type = ARG(2);
-    v3_w32(ARG(3), stage < V3_MAX_STAGES && type < V3_STAGE_STATES ? device.s.r.stage[stage][type] : 0);
+    v3_w32(ARG(3),
+           stage < V3_MAX_STAGES && type < V3_STAGE_STATES ? device.s.r.stage[stage][type] : 0);
     STDCALL_RETURN(4, D3D_OK);
 }
 
@@ -1519,7 +1526,8 @@ static void Dev_SetTextureStageState(Cpu *c)
 static void Dev_GetSamplerState(Cpu *c)
 {
     const uint32_t stage = ARG(1), type = ARG(2);
-    v3_w32(ARG(3), stage < V3_MAX_STAGES && type < V3_SAMPLER_STATES ? device.s.r.sampler[stage][type] : 0);
+    v3_w32(ARG(3),
+           stage < V3_MAX_STAGES && type < V3_SAMPLER_STATES ? device.s.r.sampler[stage][type] : 0);
     STDCALL_RETURN(4, D3D_OK);
 }
 
@@ -1587,7 +1595,8 @@ static void Dev_GetNPatchMode(Cpu *c)
     STDCALL_RETURN(1, 0);
 }
 
-/* --- state blocks -------------------------------------------------------------------------------- */
+/* --- state blocks --------------------------------------------------------------------------------
+ */
 
 static void mask_all(StateMask *m)
 {
@@ -1743,27 +1752,27 @@ static int layout_from_fvf(uint32_t fvf, Layout *l)
     const uint32_t position = fvf & 0x400e;
     switch (position)
     {
-    case 0x2:
-        l->position = 3;
-        l->position_offset = at;
-        at += 12;
-        break;
-    case 0x4:
-        l->position = 4;
-        l->position_offset = at;
-        at += 16;
-        break;
-    case 0x6:
-    case 0x8:
-    case 0xa:
-    case 0xc:
-    case 0xe:
-        l->position = 3;
-        l->position_offset = at;
-        at += 12 + 4 * ((position - 0x4) / 2);
-        break;
-    default:
-        return 0;
+        case 0x2:
+            l->position = 3;
+            l->position_offset = at;
+            at += 12;
+            break;
+        case 0x4:
+            l->position = 4;
+            l->position_offset = at;
+            at += 16;
+            break;
+        case 0x6:
+        case 0x8:
+        case 0xa:
+        case 0xc:
+        case 0xe:
+            l->position = 3;
+            l->position_offset = at;
+            at += 12 + 4 * ((position - 0x4) / 2);
+            break;
+        default:
+            return 0;
     }
     if (fvf & 0x10)
     {
@@ -1825,42 +1834,42 @@ static int layout_from_declaration(uint32_t guest, Layout *l)
         }
         switch (usage)
         {
-        case 0: /* POSITION */
-            l->position = type == 3 ? 4 : 3;
-            l->position_offset = offset;
-            break;
-        case 9: /* POSITIONT */
-            l->position = 4;
-            l->position_offset = offset;
-            break;
-        case 3: /* NORMAL */
-            l->normal = 1;
-            l->normal_offset = offset;
-            break;
-        case 10: /* COLOR */
-            if (usage_index == 0)
-            {
-                l->diffuse = 1;
-                l->diffuse_offset = offset;
-            }
-            else
-            {
-                l->specular = 1;
-                l->specular_offset = offset;
-            }
-            break;
-        case 5: /* TEXCOORD */
-            if (usage_index < 2)
-            {
-                l->texture_offset[usage_index] = offset;
-                if (l->texture_sets < usage_index + 1)
+            case 0: /* POSITION */
+                l->position = type == 3 ? 4 : 3;
+                l->position_offset = offset;
+                break;
+            case 9: /* POSITIONT */
+                l->position = 4;
+                l->position_offset = offset;
+                break;
+            case 3: /* NORMAL */
+                l->normal = 1;
+                l->normal_offset = offset;
+                break;
+            case 10: /* COLOR */
+                if (usage_index == 0)
                 {
-                    l->texture_sets = usage_index + 1;
+                    l->diffuse = 1;
+                    l->diffuse_offset = offset;
                 }
-            }
-            break;
-        default:
-            break;
+                else
+                {
+                    l->specular = 1;
+                    l->specular_offset = offset;
+                }
+                break;
+            case 5: /* TEXCOORD */
+                if (usage_index < 2)
+                {
+                    l->texture_offset[usage_index] = offset;
+                    if (l->texture_sets < usage_index + 1)
+                    {
+                        l->texture_sets = usage_index + 1;
+                    }
+                }
+                break;
+            default:
+                break;
         }
     }
     l->stride = 0;
@@ -1899,19 +1908,19 @@ static uint32_t vertex_count_of(uint32_t primitive, uint32_t count)
 {
     switch (primitive)
     {
-    case 1:
-        return count;
-    case 2:
-        return 2 * count;
-    case 3:
-        return count + 1;
-    case 4:
-        return 3 * count;
-    case 5:
-    case 6:
-        return count + 2;
-    default:
-        return 0;
+        case 1:
+            return count;
+        case 2:
+            return 2 * count;
+        case 3:
+            return count + 1;
+        case 4:
+            return 3 * count;
+        case 5:
+        case 6:
+            return count + 2;
+        default:
+            return 0;
     }
 }
 
@@ -1942,8 +1951,8 @@ static uint32_t *index_room(uint32_t n)
     if (n > device.index_capacity)
     {
         device.index_capacity = n + 1024;
-        device.indices = v3_grow(device.indices, device.index_capacity * sizeof(uint32_t),
-                                 "the index buffer");
+        device.indices =
+            v3_grow(device.indices, device.index_capacity * sizeof(uint32_t), "the index buffer");
     }
     return device.indices;
 }
@@ -1951,9 +1960,8 @@ static uint32_t *index_room(uint32_t n)
 static void submit(uint32_t primitive, const Layout *l, uint32_t vertex_count,
                    const uint32_t *indices, uint32_t index_count)
 {
-    V3Draw draw = {primitive,         device.vertices, vertex_count, indices, index_count,
-                   l->position == 4, l->normal,       l->diffuse,   l->specular,
-                   l->texture_sets};
+    V3Draw draw = {primitive,        device.vertices, vertex_count, indices,     index_count,
+                   l->position == 4, l->normal,       l->diffuse,   l->specular, l->texture_sets};
     ++device.draws;
     if (v3_trace_calls)
     {
@@ -1968,8 +1976,11 @@ static void submit(uint32_t primitive, const Layout *l, uint32_t vertex_count,
         {
             const float *t = m == 0 ? r->world : m == 1 ? r->view : r->projection;
             v3_log("  %s: %g %g %g %g / %g %g %g %g / %g %g %g %g / %g %g %g %g",
-                   m == 0 ? "world" : m == 1 ? "view" : "projection", t[0], t[1], t[2], t[3], t[4],
-                   t[5], t[6], t[7], t[8], t[9], t[10], t[11], t[12], t[13], t[14], t[15]);
+                   m == 0   ? "world"
+                   : m == 1 ? "view"
+                            : "projection",
+                   t[0], t[1], t[2], t[3], t[4], t[5], t[6], t[7], t[8], t[9], t[10], t[11], t[12],
+                   t[13], t[14], t[15]);
         }
         v3_log("  viewport %u %u %u %u; texture %p", r->viewport.x, r->viewport.y,
                r->viewport.width, r->viewport.height, (void *)r->texture[0]);
@@ -1977,7 +1988,8 @@ static void submit(uint32_t primitive, const Layout *l, uint32_t vertex_count,
         {
             const V3Texture *t = r->texture[0];
             v3_log("  texture %ux%u format %u texels %08x %08x %08x", t->width, t->height,
-                   t->format, v3_r32(t->pixels), v3_r32(t->pixels + t->pitch * (t->height / 2) + 2 * t->width),
+                   t->format, v3_r32(t->pixels),
+                   v3_r32(t->pixels + t->pitch * (t->height / 2) + 2 * t->width),
                    v3_r32(t->pixels + 4 * 7));
         }
     }
@@ -1997,16 +2009,16 @@ static void submit(uint32_t primitive, const Layout *l, uint32_t vertex_count,
                          "fog %u stencil %u/%u ops %u/%u/%u ref %u/%x/%x mask %x spec %u tf %08x",
                          l->position == 4, rs[137], rs[7], rs[14], rs[23], rs[22], rs[27], rs[19],
                          rs[20], rs[171], rs[15], rs[25], rs[24], rs[28], rs[52], rs[56], rs[53],
-                         rs[54], rs[55], rs[57], rs[58], rs[59], rs[168],
-                         rs[29], rs[60] == 0xffffffffu ? 1u : 0u);
+                         rs[54], rs[55], rs[57], rs[58], rs[59], rs[168], rs[29],
+                         rs[60] == 0xffffffffu ? 1u : 0u);
         for (unsigned k = 0; k < V3_MAX_STAGES && r->stage[k][1] != 1; ++k)
         {
             const uint32_t *ts = r->stage[k];
             n += snprintf(line + n, sizeof line - (size_t)n,
                           " | c%u(%x,%x) a%u(%x,%x) r%u ti%x tex%u fmt%u adr%u/%u f%u", ts[1],
-                          ts[2], ts[3], ts[4], ts[5], ts[6], ts[28], ts[11],
-                          r->texture[k] != NULL, r->texture[k] ? r->texture[k]->format : 0,
-                          r->sampler[k][1], r->sampler[k][2], r->sampler[k][5]);
+                          ts[2], ts[3], ts[4], ts[5], ts[6], ts[28], ts[11], r->texture[k] != NULL,
+                          r->texture[k] ? r->texture[k]->format : 0, r->sampler[k][1],
+                          r->sampler[k][2], r->sampler[k][5]);
         }
         static char *seen[512];
         static unsigned seen_count;
@@ -2503,7 +2515,8 @@ static void Tex_GetSurfaceLevel(Cpu *c)
     STDCALL_RETURN(3, D3D_OK);
 }
 
-static void lock_rect(uint32_t pixels, uint32_t pitch, uint32_t format, uint32_t locked, uint32_t rect)
+static void lock_rect(uint32_t pixels, uint32_t pitch, uint32_t format, uint32_t locked,
+                      uint32_t rect)
 {
     uint32_t at = pixels;
     if (rect)
@@ -2673,7 +2686,8 @@ static const Method SURFACE_METHODS[] = {{0, "QueryInterface", QueryInterface},
                                          {15, "GetDC", Surf_GetDC},
                                          {0, NULL, NULL}};
 
-/* --- buffers ----------------------------------------------------------------------------------- */
+/* --- buffers -----------------------------------------------------------------------------------
+ */
 
 static void Buf_GetType(Cpu *c)
 {
@@ -2756,8 +2770,7 @@ static void make_vtables(void)
     vtables[KIND_INDEX_BUFFER] = make_vtable("IDirect3DIndexBuffer9", 14, BUFFER_METHODS);
     vtables[KIND_STATE_BLOCK] = make_vtable("IDirect3DStateBlock9", 6, BLOCK_METHODS);
     vtables[KIND_SWAP_CHAIN] = make_vtable("IDirect3DSwapChain9", 10, SWAP_CHAIN_METHODS);
-    vtables[KIND_DECLARATION] =
-        make_vtable("IDirect3DVertexDeclaration9", 5, DECLARATION_METHODS);
+    vtables[KIND_DECLARATION] = make_vtable("IDirect3DVertexDeclaration9", 5, DECLARATION_METHODS);
 }
 
 static void Direct3DCreate9(Cpu *c)

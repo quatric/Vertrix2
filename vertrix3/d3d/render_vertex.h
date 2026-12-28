@@ -12,9 +12,9 @@
 
 typedef struct
 {
-    float x, y, z, rhw;  /* screen */
+    float x, y, z, rhw;   /* screen */
     float cx, cy, cz, cw; /* clip space (for clipping) */
-    float color[4];      /* diffuse r, g, b, a in 0..1 */
+    float color[4];       /* diffuse r, g, b, a in 0..1 */
     float spec[4];
     float u[2], v[2];
 } Out;
@@ -24,12 +24,24 @@ static float clampf(float v)
     return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v;
 }
 
+/* byte / 255.0f, looked up: the software renderer unpacks several colours a pixel, and a divide
+ * costs tens of cycles on the consoles. */
+#define U1(i) ((float)(i) / 255.0f)
+#define U4(i) U1(i), U1(i + 1), U1(i + 2), U1(i + 3)
+#define U16(i) U4(i), U4(i + 4), U4(i + 8), U4(i + 12)
+#define U64(i) U16(i), U16(i + 16), U16(i + 32), U16(i + 48)
+static const float unit_of[256] = {U64(0), U64(64), U64(128), U64(192)};
+#undef U1
+#undef U4
+#undef U16
+#undef U64
+
 static void unpack(uint32_t c, float *out)
 {
-    out[0] = (float)((c >> 16) & 255) / 255.0f;
-    out[1] = (float)((c >> 8) & 255) / 255.0f;
-    out[2] = (float)(c & 255) / 255.0f;
-    out[3] = (float)(c >> 24) / 255.0f;
+    out[0] = unit_of[(c >> 16) & 255];
+    out[1] = unit_of[(c >> 8) & 255];
+    out[2] = unit_of[c & 255];
+    out[3] = unit_of[c >> 24];
 }
 
 static uint32_t pack(const float *c)
@@ -66,7 +78,7 @@ static void light_vertex(const V3RenderState *st, const V3Draw *d, const V3Verte
     const float *mat_emissive = st->material.emissive;
     const float *mat_specular = st->material.specular;
 #define SOURCE(state, material)                                                                    \
-    (color_vertex && rs[state] == 1 && d->has_diffuse   ? vd                                       \
+    (color_vertex && rs[state] == 1 && d->has_diffuse    ? vd                                      \
      : color_vertex && rs[state] == 2 && d->has_specular ? vs                                      \
                                                          : (material))
     const float *diff = SOURCE(145, mat_diffuse);
@@ -124,8 +136,8 @@ static void light_vertex(const V3RenderState *st, const V3Draw *d, const V3Verte
             {
                 continue;
             }
-            const float a = l->attenuation[0] + l->attenuation[1] * dist +
-                            l->attenuation[2] * dist * dist;
+            const float a =
+                l->attenuation[0] + l->attenuation[1] * dist + l->attenuation[2] * dist * dist;
             atten = a > 0.0f ? 1.0f / a : 1.0f;
         }
         const float len = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
@@ -252,7 +264,8 @@ static Out lerp_out(const Out *a, const Out *b, float t)
 
 /* Clip a triangle against the near plane (z >= 0) in clip space and project the result: 0, 3 or
  * 4 vertices in `poly`, wound as the input. */
-static unsigned clip_near(const V3RenderState *st, const Out *a, const Out *b, const Out *c, Out *poly)
+static unsigned clip_near(const V3RenderState *st, const Out *a, const Out *b, const Out *c,
+                          Out *poly)
 {
     const Out in[3] = {*a, *b, *c};
     unsigned n = 0;

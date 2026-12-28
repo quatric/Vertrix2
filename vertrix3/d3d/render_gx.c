@@ -217,14 +217,14 @@ static u8 wrap_mode(uint32_t address, uint32_t size)
     }
     switch (address)
     {
-    case 2:
-        return GX_MIRROR;
-    case 3:
-    case 4:
-    case 5:
-        return GX_CLAMP;
-    default:
-        return GX_REPEAT;
+        case 2:
+            return GX_MIRROR;
+        case 3:
+        case 4:
+        case 5:
+            return GX_CLAMP;
+        default:
+            return GX_REPEAT;
     }
 }
 
@@ -240,28 +240,28 @@ static u8 blend_factor(uint32_t f, int source)
 {
     switch (f)
     {
-    case 1:
-        return GX_BL_ZERO;
-    case 2:
-        return GX_BL_ONE;
-    case 3:
-        return source ? GX_BL_ONE : GX_BL_SRCCLR;
-    case 4:
-        return source ? GX_BL_ZERO : GX_BL_INVSRCCLR;
-    case 5:
-        return GX_BL_SRCALPHA;
-    case 6:
-        return GX_BL_INVSRCALPHA;
-    case 7:
-        return GX_BL_DSTALPHA;
-    case 8:
-        return GX_BL_INVDSTALPHA;
-    case 9:
-        return source ? GX_BL_DSTCLR : GX_BL_ONE;
-    case 10:
-        return source ? GX_BL_INVDSTCLR : GX_BL_ZERO;
-    default:
-        return GX_BL_ONE;
+        case 1:
+            return GX_BL_ZERO;
+        case 2:
+            return GX_BL_ONE;
+        case 3:
+            return source ? GX_BL_ONE : GX_BL_SRCCLR;
+        case 4:
+            return source ? GX_BL_ZERO : GX_BL_INVSRCCLR;
+        case 5:
+            return GX_BL_SRCALPHA;
+        case 6:
+            return GX_BL_INVSRCALPHA;
+        case 7:
+            return GX_BL_DSTALPHA;
+        case 8:
+            return GX_BL_INVDSTALPHA;
+        case 9:
+            return source ? GX_BL_DSTCLR : GX_BL_ONE;
+        case 10:
+            return source ? GX_BL_INVDSTCLR : GX_BL_ZERO;
+        default:
+            return GX_BL_ONE;
     }
 }
 
@@ -271,26 +271,26 @@ static u8 color_input(uint32_t arg, unsigned stage, int textured)
     const int alpha = (arg & 0x20) != 0;
     switch (arg & 7)
     {
-    case 0:
-        return alpha ? GX_CC_RASA : GX_CC_RASC;
-    case 1:
-        if (stage == 0)
-        {
+        case 0:
             return alpha ? GX_CC_RASA : GX_CC_RASC;
-        }
-        return alpha ? GX_CC_APREV : GX_CC_CPREV;
-    case 2:
-        if (!textured)
-        {
-            return GX_CC_ONE;
-        }
-        return alpha ? GX_CC_TEXA : GX_CC_TEXC;
-    case 3:
-        return GX_CC_KONST;
-    case 5:
-        return alpha ? GX_CC_A2 : GX_CC_C2;
-    default:
-        return GX_CC_ZERO;
+        case 1:
+            if (stage == 0)
+            {
+                return alpha ? GX_CC_RASA : GX_CC_RASC;
+            }
+            return alpha ? GX_CC_APREV : GX_CC_CPREV;
+        case 2:
+            if (!textured)
+            {
+                return GX_CC_ONE;
+            }
+            return alpha ? GX_CC_TEXA : GX_CC_TEXC;
+        case 3:
+            return GX_CC_KONST;
+        case 5:
+            return alpha ? GX_CC_A2 : GX_CC_C2;
+        default:
+            return GX_CC_ZERO;
     }
 }
 
@@ -299,18 +299,18 @@ static u8 alpha_input(uint32_t arg, unsigned stage, int textured)
 {
     switch (arg & 7)
     {
-    case 0:
-        return GX_CA_RASA;
-    case 1:
-        return stage == 0 ? GX_CA_RASA : GX_CA_APREV;
-    case 2:
-        return textured ? GX_CA_TEXA : GX_CA_KONST; /* konstant alpha is 1 then */
-    case 3:
-        return GX_CA_KONST;
-    case 5:
-        return GX_CA_A2;
-    default:
-        return GX_CA_ZERO;
+        case 0:
+            return GX_CA_RASA;
+        case 1:
+            return stage == 0 ? GX_CA_RASA : GX_CA_APREV;
+        case 2:
+            return textured ? GX_CA_TEXA : GX_CA_KONST; /* konstant alpha is 1 then */
+        case 3:
+            return GX_CA_KONST;
+        case 5:
+            return GX_CA_A2;
+        default:
+            return GX_CA_ZERO;
     }
 }
 
@@ -327,58 +327,58 @@ static TevSetup operation(uint32_t op, u8 arg0, u8 arg1, u8 arg2, u8 zero, u8 di
     TevSetup s = {zero, zero, zero, arg1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1};
     switch (op)
     {
-    case 3: /* SELECTARG2 */
-        s.d = arg2;
-        break;
-    case 4: /* MODULATE */
-    case 5:
-    case 6:
-        s.d = zero;
-        s.b = arg1;
-        s.c = arg2;
-        s.scale = op == 4 ? GX_CS_SCALE_1 : op == 5 ? GX_CS_SCALE_2 : GX_CS_SCALE_4;
-        break;
-    case 7: /* ADD */
-    case 8: /* ADDSIGNED */
-    case 9: /* ADDSIGNED2X */
-        s.a = arg2;
-        s.bias = op == 7 ? GX_TB_ZERO : GX_TB_SUBHALF;
-        s.scale = op == 9 ? GX_CS_SCALE_2 : GX_CS_SCALE_1;
-        break;
-    case 10: /* SUBTRACT */
-        s.a = arg2;
-        s.op = GX_TEV_SUB;
-        break;
-    case 11: /* ADDSMOOTH: arg1 + (1 - arg1) * arg2 */
-        s.a = arg2;
-        s.c = arg1;
-        break;
-    case 12: /* BLENDDIFFUSEALPHA */
-    case 13: /* BLENDTEXTUREALPHA */
-    case 14: /* BLENDFACTORALPHA */
-    case 16: /* BLENDCURRENTALPHA */
-        s.d = zero;
-        s.a = arg2;
-        s.b = arg1;
-        s.c = op == 12 ? diffuse_a : op == 13 ? texture_a : op == 14 ? factor_a : current_a;
-        break;
-    case 15: /* BLENDTEXTUREALPHAPM: arg1 + arg2 * (1 - texture alpha) */
-        s.a = arg2;
-        s.c = texture_a;
-        break;
-    case 25: /* MULTIPLYADD: arg0 + arg1 * arg2 */
-        s.d = arg0;
-        s.b = arg1;
-        s.c = arg2;
-        break;
-    case 26: /* LERP: arg0 * arg1 + (1 - arg0) * arg2 */
-        s.d = zero;
-        s.a = arg2;
-        s.b = arg1;
-        s.c = arg0;
-        break;
-    default: /* SELECTARG1 and the rest */
-        break;
+        case 3: /* SELECTARG2 */
+            s.d = arg2;
+            break;
+        case 4: /* MODULATE */
+        case 5:
+        case 6:
+            s.d = zero;
+            s.b = arg1;
+            s.c = arg2;
+            s.scale = op == 4 ? GX_CS_SCALE_1 : op == 5 ? GX_CS_SCALE_2 : GX_CS_SCALE_4;
+            break;
+        case 7: /* ADD */
+        case 8: /* ADDSIGNED */
+        case 9: /* ADDSIGNED2X */
+            s.a = arg2;
+            s.bias = op == 7 ? GX_TB_ZERO : GX_TB_SUBHALF;
+            s.scale = op == 9 ? GX_CS_SCALE_2 : GX_CS_SCALE_1;
+            break;
+        case 10: /* SUBTRACT */
+            s.a = arg2;
+            s.op = GX_TEV_SUB;
+            break;
+        case 11: /* ADDSMOOTH: arg1 + (1 - arg1) * arg2 */
+            s.a = arg2;
+            s.c = arg1;
+            break;
+        case 12: /* BLENDDIFFUSEALPHA */
+        case 13: /* BLENDTEXTUREALPHA */
+        case 14: /* BLENDFACTORALPHA */
+        case 16: /* BLENDCURRENTALPHA */
+            s.d = zero;
+            s.a = arg2;
+            s.b = arg1;
+            s.c = op == 12 ? diffuse_a : op == 13 ? texture_a : op == 14 ? factor_a : current_a;
+            break;
+        case 15: /* BLENDTEXTUREALPHAPM: arg1 + arg2 * (1 - texture alpha) */
+            s.a = arg2;
+            s.c = texture_a;
+            break;
+        case 25: /* MULTIPLYADD: arg0 + arg1 * arg2 */
+            s.d = arg0;
+            s.b = arg1;
+            s.c = arg2;
+            break;
+        case 26: /* LERP: arg0 * arg1 + (1 - arg0) * arg2 */
+            s.d = zero;
+            s.a = arg2;
+            s.b = arg1;
+            s.c = arg0;
+            break;
+        default: /* SELECTARG1 and the rest */
+            break;
     }
     return s;
 }
@@ -409,18 +409,20 @@ static unsigned setup_stages(const V3RenderState *st)
         {
             g->used = draw_clock;
             const uint32_t *sm = st->sampler[k];
-            GX_InitTexObjWrapMode(&g->object, wrap_mode(sm[1], t->width), wrap_mode(sm[2], t->height));
+            GX_InitTexObjWrapMode(&g->object, wrap_mode(sm[1], t->width),
+                                  wrap_mode(sm[2], t->height));
             const int linear = sm[5] >= 2 || sm[6] >= 2;
             GX_InitTexObjFilterMode(&g->object, linear ? GX_LINEAR : GX_NEAR,
                                     linear ? GX_LINEAR : GX_NEAR);
             GX_LoadTexObj(&g->object, (u8)(GX_TEXMAP0 + k));
         }
         const u8 stage = (u8)(GX_TEVSTAGE0 + n);
-        GX_SetTevOrder(stage, (u8)(GX_TEXCOORD0 + set), textured ? (u8)(GX_TEXMAP0 + k) : GX_TEXMAP_NULL,
-                       GX_COLOR0A0);
+        GX_SetTevOrder(stage, (u8)(GX_TEXCOORD0 + set),
+                       textured ? (u8)(GX_TEXMAP0 + k) : GX_TEXMAP_NULL, GX_COLOR0A0);
         GX_SetTevKColorSel(stage, GX_TEV_KCSEL_K0);
         /* Konstant alpha: the factor's, or 1 standing in for an absent texture's alpha. */
-        const int needs_one = !textured && ((ts[5] & 7) == 2 || (ts[6] & 7) == 2 || (ts[27] & 7) == 2);
+        const int needs_one =
+            !textured && ((ts[5] & 7) == 2 || (ts[6] & 7) == 2 || (ts[27] & 7) == 2);
         GX_SetTevKAlphaSel(stage, needs_one ? GX_TEV_KASEL_1 : GX_TEV_KASEL_K0_A);
         const TevSetup color = operation(
             ts[1], color_input(ts[26], k, textured), color_input(ts[2], k, textured),
@@ -441,8 +443,8 @@ static unsigned setup_stages(const V3RenderState *st)
         {
             /* Alpha disabled: the current alpha carries on. */
             const u8 current = k == 0 ? GX_CA_RASA : GX_CA_APREV;
-            a = (TevSetup){GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, current, GX_TEV_ADD, GX_TB_ZERO,
-                           GX_CS_SCALE_1};
+            a = (TevSetup){GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO,   current,
+                           GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1};
         }
         else
         {
@@ -703,7 +705,8 @@ static void gx_draw(V3Renderer *r, const V3RenderState *st, const V3Draw *d)
         }
         Out *poly = &g->clipped[used];
         const unsigned k = clip_near(st, a, b, c, poly);
-        if (k == 0 || culled(st, edge(poly[0].x, poly[0].y, poly[1].x, poly[1].y, poly[2].x, poly[2].y)))
+        if (k == 0 ||
+            culled(st, edge(poly[0].x, poly[0].y, poly[1].x, poly[1].y, poly[2].x, poly[2].y)))
         {
             continue;
         }
@@ -857,8 +860,8 @@ static void gx_read_back(V3Renderer *r, uint32_t *out, uint32_t width, uint32_t 
             {
                 const uint8_t *tile = copy + ((y / 4) * (w / 4) + x / 4) * 64;
                 const unsigned i = (y % 4) * 4 + x % 4;
-                c = 0xff000000u | (uint32_t)tile[2 * i + 1] << 16 | (uint32_t)tile[32 + 2 * i] << 8 |
-                    tile[32 + 2 * i + 1];
+                c = 0xff000000u | (uint32_t)tile[2 * i + 1] << 16 |
+                    (uint32_t)tile[32 + 2 * i] << 8 | tile[32 + 2 * i + 1];
             }
             out[y * width + x] = c;
         }
@@ -867,8 +870,14 @@ static void gx_read_back(V3Renderer *r, uint32_t *out, uint32_t width, uint32_t 
 
 V3Renderer *v3_renderer(void)
 {
-    static Gx gx = {{gx_begin, gx_clear, gx_draw, NULL, gx_texture_destroyed, gx_present,
-                     gx_read_back},
-                    0, 0, NULL, 0, NULL, NULL, 0};
+    static Gx gx = {
+        {gx_begin, gx_clear, gx_draw, NULL, gx_texture_destroyed, gx_present, gx_read_back},
+        0,
+        0,
+        NULL,
+        0,
+        NULL,
+        NULL,
+        0};
     return &gx.base;
 }

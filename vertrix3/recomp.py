@@ -19,6 +19,7 @@ usage: recomp.py VERTRIX3_EXE OUT_DIR
 
 import argparse
 import hashlib
+import re
 import struct
 import sys
 from collections import defaultdict
@@ -630,6 +631,76 @@ ARITH_ALL = {
 STRING_OPCODES = {0xA4, 0xA5, 0xA6, 0xA7, 0xAA, 0xAB, 0xAC, 0xAD, 0xAE, 0xAF}
 
 
+# The Watcom runtime's single-precision add and multiply (Vertrix 2). Each is a stub that handles
+# zero operands and jumps through a pointer the program sets at start to an FPU or an integer
+# routine. The FPU ones are these bytes: push ebp; mov ebp, esp; push eax; fld [ebp-4]; push edx;
+# fadd [ebp-8]; fstp [ebp-4]; add esp, 4; wait; pop eax; cmp eax, 0x80000000; jne; xor eax, eax;
+# pop ebp; ret. The multiply is fmul [ebp-8] and a jump into the add's fstp.
+FPU_ADD = bytes.fromhex("5589e550d945fc52d845f8d95dfc83c4049b583d00000080750231c05dc3")
+FPU_MUL = bytes.fromhex("5589e550d945fc52d84df8e9")
+
+
+def float_stubs(p, funcs, returners):
+    """{entry: C body} for the float stubs: the FPU case in C, so that a float operation is one
+    call and not two more through the dispatcher, which is most of the games' loading time.
+    Found in Vertrix 2 v2.0 at 0x4d80a6 (add) and 0x4d8177 (multiply), in v1.2 at 0x4cbe56 and
+    0x4cbf27. v3_x87_add/mul round as the recompiled fld, fadd/fmul, fstp do."""
+    shapes = {
+        ("or edx, edx", "je", "or eax, eax", "jne", "mov eax, edx", "ret", "jmp"): ("+", FPU_ADD),
+        ("or eax, eax", "je", "or edx, edx", "je", "jmp", "sub eax, eax", "ret"): ("*", FPU_MUL),
+    }
+    found = {}
+    for entry in funcs:
+        if entry in returners:
+            continue
+        seen, pointer, a = [], None, entry
+        for _ in range(7):
+            ins = p.insn(a)
+            if ins is None:
+                break
+            text = "%s %s" % (ins.mnemonic, ins.op_str)
+            if ins.mnemonic in ("je", "jne"):
+                text = ins.mnemonic
+            elif ins.mnemonic == "jmp" and ins.op_str.startswith("dword ptr [0x"):
+                text, pointer = "jmp", int(ins.op_str[11:-1], 16)
+            seen.append(text.strip())
+            a += ins.size
+        shape = shapes.get(tuple(seen))
+        if shape is None or pointer is None:
+            continue
+        op, code = shape
+        at = p.image.find(code)
+        if at < 0 or p.image.find(code, at + 1) >= 0:
+            continue
+        found[entry] = float_body(entry, pointer, p.base + at, op)
+    return found
+
+
+def float_body(entry, pointer, fpu, op):
+    give_back = "c->ret = R32(c->esp); c->esp += 4; return;"
+    zero = (
+        ["    if (c->edx == 0) { %s }" % give_back, "    if (c->eax == 0) { c->eax = c->edx; %s }" % give_back]
+        if op == "+"
+        else ["    if (c->eax == 0 || c->edx == 0) { c->eax = 0; %s }" % give_back]
+    )
+    return "\n".join(
+        [
+            "void F_%x(Cpu *c)" % entry,
+            "{",
+            "    /* The float stub at 0x%x, with its FPU routine at 0x%x done here. */" % (entry, fpu),
+            "    NATIVE_HISTORY(0x%xu);" % entry,
+        ]
+        + zero
+        + [
+            "    const uint32_t routine = R32(0x%xu);" % pointer,
+            "    if (routine != 0x%xu) { JUMP(c, routine); return; }" % fpu,
+            "    c->eax = v3_float_%s(c->eax, c->edx);" % ("add" if op == "+" else "mul"),
+            "    " + give_back,
+            "}",
+        ]
+    )
+
+
 def mnemonic_of(ins):
     """The mnemonic with a string instruction's repeat prefix, which Capstone drops from
     `repne movsd` (f2 a5, as Watcom's memcpy writes it), even from its prefix list: f2 repeats
@@ -679,6 +750,327 @@ def flag_effect(ins):
     if m == "call":
         return 0, ALL
     return 0, 0
+
+
+# Two of the games' inner loops, which took a quarter of the Wii's time in matches, one recompiled
+# instruction at a time.
+#
+# The sprite loop walks 32-bit pixels and calls a plot routine through a pointer for those its
+# alpha test picks (v2.0 0x492280: alpha not zero; v1.2 0x487d90: alpha zero). The groups are the
+# pointer, count and destination globals, the branch, and the plot routine's pointer.
+G = rb"(....)"
+SPRITE_LOOP = re.compile(
+    rb"\x51\x52\x8b\x0d"
+    + G
+    + rb"\x66\x8b\x15"
+    + G
+    + rb"\x66\x85\xd2\x74\x39\x8b\x01\x66\x89\x15"
+    + G
+    + rb"\xc1\xe8\x18\x89\x0d"
+    + G
+    + rb"\x84\xc0([\x74\x75])\x33\x8b\x15"
+    + G
+    + rb"\x83\xc2\x04\x8b\x0d"
+    + G
+    + rb"\x89\x15"
+    + G
+    + rb"\x66\x8b\x15"
+    + G
+    + rb"\x83\xc1\x04\x66\x4a\x75\xc7\x89\x0d"
+    + G
+    + rb"\x66\x89\x15"
+    + G
+    + rb"\x5a\x59\xc3\xff\x15"
+    + G
+    + rb"\xeb\xc5",
+    re.S,
+)
+
+# The rectangle fill (v1.2 0x473370, v2.0 0x47c3b0): 8, 16 or 32 bits a pixel, a store and three
+# globals a pixel. SHA-256 of its bytes with the globals' addresses and call targets zeroed, and
+# where those are.
+FILL_SIZE = 359
+FILL_SHA256 = "8903199458473fb648c32f35b6f3909f57afaa3e186451e8532b4c38f64697cc"
+FILL_GLOBALS = (
+    10,
+    16,
+    38,
+    65,
+    70,
+    85,
+    91,
+    108,
+    126,
+    142,
+    154,
+    162,
+    168,
+    175,
+    190,
+    196,
+    227,
+    232,
+    255,
+    279,
+    298,
+    314,
+    325,
+    333,
+    339,
+    346,
+)
+FILL_CALLS = (45, 58)
+
+
+def loop_stubs(p, funcs, returners):
+    """{entry: C body} for the sprite loop and the rectangle fill, matched by their bytes."""
+    found = {}
+    for entry in funcs:
+        if entry in returners:
+            continue
+        at = entry - p.base
+        m = SPRITE_LOOP.match(p.image, at)
+        if m:
+            found[entry] = sprite_body(entry, m)
+            continue
+        code = bytearray(p.image[at : at + FILL_SIZE])
+        if len(code) != FILL_SIZE:
+            continue
+        words = {}
+        for o in FILL_GLOBALS:
+            words[o] = struct.unpack_from("<I", code, o)[0]
+            code[o : o + 4] = bytes(4)
+        calls = []
+        for o in FILL_CALLS:
+            calls.append((entry + o + 5 + struct.unpack_from("<i", code, o + 1)[0]) & 0xFFFFFFFF)
+            code[o + 1 : o + 5] = bytes(4)
+        if hashlib.sha256(bytes(code)).hexdigest() == FILL_SHA256:
+            found[entry] = fill_body(entry, words, calls)
+    return found
+
+
+def sprite_body(entry, m):
+    word = lambda k: struct.unpack("<I", m[k])[0]
+    test = "!=" if m[5] == b"\x75" else "=="
+    return SPRITE_BODY % {
+        "entry": entry,
+        "from": word(1),
+        "count": word(2),
+        "to": word(6),
+        "plot": word(12),
+        "test": test,
+        "back": entry + 0x63,
+    }
+
+
+SPRITE_BODY = """void F_%(entry)x(Cpu *c)
+{
+    /* The sprite loop at 0x%(entry)x in C; only the plot routine is still a call. The original
+     * writes its pointer, count and destination for every pixel. Only the plot routine and the
+     * code after the loop read them, so a run of pixels it skips stays in registers. */
+    NATIVE_HISTORY(0x%(entry)xu);
+    c->esp -= 4;
+    W32(c->esp, c->ecx);
+    c->esp -= 4;
+    W32(c->esp, c->edx);
+    uint32_t from = R32(0x%(from)xu), left = R16(0x%(count)xu), high = c->edx & ~0xffffu;
+    if (left)
+    {
+        uint32_t to = R32(0x%(to)xu), alpha;
+        for (;;)
+        {
+            /* The pixel's top byte, through one host pointer over the pixels skipped: the sprite
+             * is inside one region, which is contiguous. */
+            const uint8_t *top = MEM(from + 3u);
+            alpha = *top;
+            if (!(alpha %(test)s 0) && left > 1u)
+            {
+                do
+                {
+                    top += 4;
+                    alpha = *top;
+                    from += 4;
+                    to += 4;
+                    --left;
+                } while (!(alpha %(test)s 0) && left > 1u);
+                high = to & ~0xffffu;
+            }
+            if (alpha %(test)s 0)
+            {
+                W16(0x%(count)xu, left);
+                W32(0x%(from)xu, from);
+                W32(0x%(to)xu, to);
+                c->eax = alpha;
+                c->ecx = from;
+                c->edx = high | left;
+                c->esp -= 4;
+                W32(c->esp, 0x%(back)xu);
+                CALL(c, R32(0x%(plot)xu));
+                to = R32(0x%(to)xu);
+                from = R32(0x%(from)xu);
+                left = R16(0x%(count)xu);
+            }
+            else
+            {
+                c->eax = alpha;
+            }
+            to += 4;
+            from += 4;
+            left = (left - 1u) & 0xffffu;
+            high = to & ~0xffffu;
+            if (!left)
+            {
+                break;
+            }
+        }
+        W32(0x%(to)xu, to);
+    }
+    W32(0x%(from)xu, from);
+    W16(0x%(count)xu, left);
+    c->edx = R32(c->esp);
+    c->esp += 4;
+    c->ecx = R32(c->esp);
+    c->esp += 4;
+    c->ret = R32(c->esp);
+    c->esp += 4;
+}"""
+
+
+def fill_body(entry, words, calls):
+    values = {
+        "entry": entry,
+        "mode": words[38],
+        "x": words[10],
+        "bytes": words[16],
+        "start": words[70],
+        "words": words[108],
+        "gap": words[126],
+        "longs": words[279],
+        "convert": calls[0],
+        "locate": calls[1],
+    }
+    return FILL_BODY % values
+
+
+FILL_BODY = """void F_%(entry)x(Cpu *c)
+{
+    /* The rectangle fill at 0x%(entry)x in C: eax the surface, edx and ecx the column and width,
+     * on the stack the rows and the colour. */
+    NATIVE_HISTORY(0x%(entry)xu);
+    const uint32_t ebp = c->esp - 4;
+    W32(ebp, c->ebp);
+    W32(ebp - 4, c->esi);
+    W32(ebp - 8, c->edi);
+    c->ebp = ebp;
+    c->esp = ebp - 0x14;
+    c->esi = R32(0x%(x)xu);
+    c->edi = R32(0x%(bytes)xu);
+    W32(ebp - 0x10, c->eax);
+    W32(ebp - 0x14, c->edx);
+    W32(ebp - 0xc, c->ecx);
+    c->ecx = R32(ebp + 0xc);
+    W8(0x%(mode)xu, R8(c->eax + 0xc));
+    c->edx = c->ecx;
+    c->esp -= 4;
+    W32(c->esp, 0x%(entry)xu + 0x32u);
+    CALL(c, 0x%(convert)xu);
+    c->edx = R32(ebp - 0x14);
+    c->ecx = c->eax;
+    c->eax = R32(ebp - 0x10);
+    c->esp -= 4;
+    W32(c->esp, 0x%(entry)xu + 0x3fu);
+    CALL(c, 0x%(locate)xu);
+    const uint32_t mode = R8(0x%(mode)xu);
+    c->edx = (c->edx & ~0xffu) | mode;
+    W32(0x%(start)xu, c->eax);
+    if (mode == 1)
+    {
+        c->edi = c->eax;
+    }
+    else
+    {
+        c->edi = R32(0x%(bytes)xu);
+        c->esi = R32(0x%(x)xu);
+    }
+    if (mode == 1 || mode == 2 || mode == 4)
+    {
+        const uint32_t width = R32(ebp - 0xc), surface = R32(ebp - 0x10);
+        const uint32_t gap = R32(surface + 0x14) - width * mode;
+        uint32_t rows = R32(ebp + 8), to = c->eax;
+        if (mode == 2)
+        {
+            W32(0x%(words)xu, to);
+        }
+        else if (mode == 4)
+        {
+            W32(0x%(longs)xu, to);
+        }
+        W32(0x%(gap)xu, gap);
+        if (mode != 4)
+        {
+            c->ebx = rows;
+        }
+        c->eax = gap;
+        c->edx = mode == 4 ? rows : width * mode;
+        if (rows)
+        {
+            const uint32_t colour = c->ecx;
+            /* The pixels as the x86 lays them out, whatever this machine's byte order. */
+            const uint8_t bytes[4] = {(uint8_t)colour, (uint8_t)(colour >> 8),
+                                      (uint8_t)(colour >> 16), (uint8_t)(colour >> 24)};
+            uint16_t two;
+            uint32_t four;
+            memcpy(&two, bytes, 2);
+            memcpy(&four, bytes, 4);
+            do
+            {
+                if (width)
+                {
+                    uint8_t *out = MEM(to);
+                    if (mode == 1)
+                    {
+                        memset(out, (int)(colour & 0xffu), width);
+                    }
+                    else if (mode == 2)
+                    {
+                        for (uint32_t i = 0; i < width; ++i)
+                        {
+                            memcpy(out + 2 * i, &two, 2);
+                        }
+                    }
+                    else
+                    {
+                        for (uint32_t i = 0; i < width; ++i)
+                        {
+                            memcpy(out + 4 * i, &four, 4);
+                        }
+                    }
+                }
+                to += width * mode + gap;
+                W32(ebp + 8, --rows);
+            } while (rows);
+            c->esi = 0;
+            if (mode == 1)
+            {
+                c->edi = to;
+                c->eax = 0;
+            }
+            else
+            {
+                W32(mode == 2 ? 0x%(words)xu : 0x%(longs)xu, to);
+                c->eax = 0;
+                c->edx = gap;
+            }
+        }
+    }
+    W32(0x%(bytes)xu, c->edi);
+    W32(0x%(x)xu, c->esi);
+    c->edi = R32(ebp - 8);
+    c->esi = R32(ebp - 4);
+    c->ebp = R32(ebp);
+    c->ret = R32(ebp + 4);
+    c->esp = ebp + 4 + 4 + 8;
+}"""
 
 
 # ----------------------------------------------------------------------------------------------
@@ -1182,12 +1574,19 @@ class Gen:
             L.append("if ((t1 & %s) == 0) DIVIDE_ERROR(0x%xu);" % (MASK[s], a))
             if s == 4:
                 if m == "div":
-                    L.append("q = ((uint64_t)edx << 32) | eax;")
-                    L.append("eax = (uint32_t)(q / t1); edx = (uint32_t)(q % t1);")
-                else:
-                    L.append("q = ((uint64_t)edx << 32) | eax;")
+                    # 64 by 32 bits is a library call on the 32-bit targets; nearly always the
+                    # dividend fits in eax.
+                    L.append("if (edx == 0) { t2 = eax; eax = t2 / t1; edx = t2 % t1; }")
                     L.append(
-                        "{ int64_t n = (int64_t)q, d = (int32_t)t1; eax = (uint32_t)(n / d); edx = (uint32_t)(n % d); }"
+                        "else { q = ((uint64_t)edx << 32) | eax; eax = (uint32_t)(q / t1); edx = (uint32_t)(q % t1); }"
+                    )
+                else:
+                    # eax sign-extended, and not by -1, where 32 bits could overflow.
+                    L.append(
+                        "if (edx == (uint32_t)((int32_t)eax >> 31) && t1 != 0xffffffffu) { int32_t n = (int32_t)eax, d = (int32_t)t1; eax = (uint32_t)(n / d); edx = (uint32_t)(n % d); }"
+                    )
+                    L.append(
+                        "else { q = ((uint64_t)edx << 32) | eax; int64_t n = (int64_t)q, d = (int32_t)t1; eax = (uint32_t)(n / d); edx = (uint32_t)(n % d); }"
                     )
             elif s == 2:
                 if m == "div":
@@ -1605,12 +2004,16 @@ def main():
     names = sorted(funcs)
     unsupported = defaultdict(int)
     files = []
+    native = float_stubs(p, funcs, returners)
+    print("float stubs done in C: %s" % (", ".join("0x%x" % e for e in sorted(native)) or "none"))
+    loops = loop_stubs(p, funcs, returners)
+    print("inner loops done in C: %s" % (", ".join("0x%x" % e for e in sorted(loops)) or "none"))
+    native.update(loops)
     for k in range(0, len(names), PER_FILE):
         chunk = names[k : k + PER_FILE]
         text = [HEADER % ("%s, %s" % (p.executable, p.game), p.sha256)]
         for e in chunk:
-            g = Gen(p, funcs[e], entries, returners, readers)
-            body = g.emit()
+            body = native.get(e) or Gen(p, funcs[e], entries, returners, readers).emit()
             for line in body.split("\n"):
                 if "UNSUPPORTED(" in line:
                     unsupported[line.split('"')[1].split()[0]] += 1

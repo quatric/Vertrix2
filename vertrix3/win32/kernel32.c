@@ -134,7 +134,9 @@ static void GetModuleHandleW(Cpu *c)
         name[i] = (char)v3_r16(w + 2 * i);
     }
     name[i] = 0;
-    uint32_t module = !w ? V3_IMAGE_BASE : strncasecmp(name, "kernel32", 8) == 0 ? KERNEL32_MODULE : 0;
+    uint32_t module = !w                                      ? V3_IMAGE_BASE
+                      : strncasecmp(name, "kernel32", 8) == 0 ? KERNEL32_MODULE
+                                                              : 0;
     STDCALL_RETURN(1, module);
 }
 
@@ -147,8 +149,10 @@ static const struct
     const char *name;
     const char *dll;
     uint32_t handle;
-} LIBRARIES[] = {{"d3d9", "D3D9.DLL", 0x4fdf0000u}, {"dinput8", "DINPUT8.DLL", 0x4f800000u},
-                 {"kernel32", "KERNEL32.DLL", 0x7c800000u}, {"user32", "USER32.DLL", 0x7e410000u},
+} LIBRARIES[] = {{"d3d9", "D3D9.DLL", 0x4fdf0000u},
+                 {"dinput8", "DINPUT8.DLL", 0x4f800000u},
+                 {"kernel32", "KERNEL32.DLL", 0x7c800000u},
+                 {"user32", "USER32.DLL", 0x7e410000u},
                  {"dpnhpast", "DPNHPAST.DLL", 0x4e800000u}};
 
 static void LoadLibraryA(Cpu *c);
@@ -337,14 +341,14 @@ static void GetSystemInfo(Cpu *c)
 {
     const uint32_t info = ARG(0);
     memset(MEM(info), 0, 36);
-    v3_w32(info + 4, 4096);           /* page size */
-    v3_w32(info + 8, 0x10000);        /* minimum application address */
-    v3_w32(info + 12, 0x7ffeffff);    /* maximum */
-    v3_w32(info + 16, 1);             /* active processor mask */
-    v3_w32(info + 20, 1);             /* processors */
-    v3_w32(info + 24, 586);           /* processor type */
-    v3_w32(info + 28, 0x10000);       /* allocation granularity */
-    v3_w16(info + 32, 6);             /* level */
+    v3_w32(info + 4, 4096);        /* page size */
+    v3_w32(info + 8, 0x10000);     /* minimum application address */
+    v3_w32(info + 12, 0x7ffeffff); /* maximum */
+    v3_w32(info + 16, 1);          /* active processor mask */
+    v3_w32(info + 20, 1);          /* processors */
+    v3_w32(info + 24, 586);        /* processor type */
+    v3_w32(info + 28, 0x10000);    /* allocation granularity */
+    v3_w16(info + 32, 6);          /* level */
     STDCALL_RETURN(1, 0);
 }
 
@@ -429,8 +433,8 @@ static void GetCPInfo(Cpu *c)
 {
     const uint32_t info = ARG(1);
     memset(MEM(info), 0, 20);
-    v3_w32(info, 1);         /* MaxCharSize */
-    v3_w8(info + 4, '?');    /* DefaultChar */
+    v3_w32(info, 1);      /* MaxCharSize */
+    v3_w8(info + 4, '?'); /* DefaultChar */
     STDCALL_RETURN(2, 1);
 }
 
@@ -453,26 +457,26 @@ static const char *locale_info(uint32_t type)
 {
     switch (type & 0xffffu)
     {
-    case 0x1004: /* LOCALE_IDEFAULTANSICODEPAGE */
-        return "1252";
-    case 0xb: /* LOCALE_IDEFAULTCODEPAGE */
-        return "437";
-    case 0x1001: /* LOCALE_SENGLANGUAGE */
-        return "English";
-    case 0x1002: /* LOCALE_SENGCOUNTRY */
-        return "United States";
-    case 0x3: /* LOCALE_SABBREVLANGNAME */
-        return "ENU";
-    case 0x7: /* LOCALE_SABBREVCTRYNAME */
-        return "USA";
-    case 0xe: /* LOCALE_SDECIMAL */
-        return ".";
-    case 0xf: /* LOCALE_STHOUSAND */
-        return ",";
-    case 0x10: /* LOCALE_SGROUPING */
-        return "3;0";
-    default:
-        return "";
+        case 0x1004: /* LOCALE_IDEFAULTANSICODEPAGE */
+            return "1252";
+        case 0xb: /* LOCALE_IDEFAULTCODEPAGE */
+            return "437";
+        case 0x1001: /* LOCALE_SENGLANGUAGE */
+            return "English";
+        case 0x1002: /* LOCALE_SENGCOUNTRY */
+            return "United States";
+        case 0x3: /* LOCALE_SABBREVLANGNAME */
+            return "ENU";
+        case 0x7: /* LOCALE_SABBREVCTRYNAME */
+            return "USA";
+        case 0xe: /* LOCALE_SDECIMAL */
+            return ".";
+        case 0xf: /* LOCALE_STHOUSAND */
+            return ",";
+        case 0x10: /* LOCALE_SGROUPING */
+            return "3;0";
+        default:
+            return "";
     }
 }
 
@@ -809,11 +813,11 @@ static void VirtualQuery(Cpu *c)
     memset(MEM(info), 0, 28);
     v3_w32(info, address & ~0xfffu);
     v3_w32(info + 4, address & ~0xffffu);
-    v3_w32(info + 8, 4);           /* PAGE_READWRITE */
-    v3_w32(info + 12, 0x10000);    /* region size */
-    v3_w32(info + 16, 0x1000);     /* MEM_COMMIT */
+    v3_w32(info + 8, 4);        /* PAGE_READWRITE */
+    v3_w32(info + 12, 0x10000); /* region size */
+    v3_w32(info + 16, 0x1000);  /* MEM_COMMIT */
     v3_w32(info + 20, 4);
-    v3_w32(info + 24, 0x20000);    /* MEM_PRIVATE */
+    v3_w32(info + 24, 0x20000); /* MEM_PRIVATE */
     STDCALL_RETURN(3, 28);
 }
 
@@ -999,12 +1003,12 @@ static V3Event *waitable(uint32_t handle)
 {
     switch (v3_handle_type(handle))
     {
-    case V3_HANDLE_EVENT:
-        return ((V3EventObject *)v3_handle_get(handle, V3_HANDLE_EVENT))->event;
-    case V3_HANDLE_THREAD:
-        return ((V3Thread *)v3_handle_get(handle, V3_HANDLE_THREAD))->done;
-    default:
-        return NULL;
+        case V3_HANDLE_EVENT:
+            return ((V3EventObject *)v3_handle_get(handle, V3_HANDLE_EVENT))->event;
+        case V3_HANDLE_THREAD:
+            return ((V3Thread *)v3_handle_get(handle, V3_HANDLE_THREAD))->done;
+        default:
+            return NULL;
     }
 }
 
@@ -1233,6 +1237,7 @@ static void CreateFileA(Cpu *c)
         STDCALL_RETURN(7, 0xffffffffu);
     }
     set_error(0);
+    v3_menu_font_open(f, path);
     STDCALL_RETURN(7, v3_handle_new(V3_HANDLE_FILE, f));
 }
 
@@ -1245,7 +1250,9 @@ static void ReadFile(Cpu *c)
         const uint32_t want = ARG(2);
         if (v3_contiguous(ARG(1), want))
         {
+            const long at = ftell(f);
             got = (uint32_t)fread(MEM(ARG(1)), 1, want, f);
+            v3_menu_font_read(f, at, MEM(ARG(1)), got);
         }
         else
         {
@@ -1625,36 +1632,135 @@ static void lstrcmpiA(Cpu *c)
 
 const V3Export v3_kernel32[] = {
 #define E(name) {#name, name}
-    E(GetCurrentProcess), E(SetPriorityClass), E(Sleep), E(ResetEvent), E(WaitForMultipleObjects),
-    E(MultiByteToWideChar), E(WideCharToMultiByte), E(SetEvent), E(TerminateProcess),
-    E(UnhandledExceptionFilter), E(SetUnhandledExceptionFilter), E(IsDebuggerPresent),
-    E(GetDriveTypeA), E(GetLastError), E(GetFullPathNameA), E(WriteFile), E(GetConsoleCP),
-    E(GetConsoleMode), E(GetCommandLineA), E(GetStartupInfoA), E(HeapFree), E(HeapAlloc),
-    E(RaiseException), E(GetCPInfo), E(InterlockedIncrement), E(InterlockedDecrement), E(GetACP),
-    E(GetOEMCP), E(IsValidCodePage), E(GetModuleHandleW), E(GetProcAddress), E(TlsGetValue),
-    E(TlsAlloc), E(TlsSetValue), E(TlsFree), E(SetLastError), E(GetCurrentThreadId),
-    E(LCMapStringA), E(LCMapStringW), E(HeapSize), E(ExitProcess), E(GetCurrentDirectoryA),
-    E(DeleteCriticalSection), E(GetConsoleOutputCP), E(WriteConsoleW),
-    E(InitializeCriticalSection), E(SetHandleCount), E(GetStdHandle), E(GetFileType),
-    E(SetStdHandle), E(CreateFileA), E(GetModuleFileNameA), E(GetEnvironmentStrings),
-    E(GetEnvironmentStringsW), E(HeapCreate), E(VirtualFree), E(QueryPerformanceCounter),
-    E(GetTickCount), E(GetCurrentProcessId), E(GetSystemTimeAsFileTime), E(VirtualAlloc),
-    E(HeapReAlloc), E(RtlUnwind), E(GetStringTypeA), E(GetStringTypeW), E(GetUserDefaultLCID),
-    E(GetLocaleInfoA), E(EnumSystemLocalesA), E(IsValidLocale), E(FreeLibrary), E(LoadLibraryA),
-    E(InitializeCriticalSectionAndSpinCount), E(ReadFile), E(GetLocaleInfoW), E(FlushFileBuffers),
-    E(VirtualQuery), E(CompareStringW), E(SetEnvironmentVariableA), E(CreateMutexA),
-    E(GetModuleHandleA), E(IsProcessorFeaturePresent), E(GetSystemInfo), E(CloseHandle),
-    E(WaitForSingleObject), E(CreateEventA), E(LeaveCriticalSection), E(EnterCriticalSection),
-    E(SetFilePointer), E(OutputDebugStringA), E(WriteConsoleA), E(CompareStringA), E(GlobalFree),
-    E(GlobalUnlock), E(GlobalLock), E(GlobalAlloc), E(SetThreadPriority), E(CreateThread),
-    E(SetErrorMode), E(FormatMessageA), E(LocalFree), E(CreateDirectoryA), E(GetFileSize),
-    E(FindFirstFileA), E(FindClose), E(GetVersion),
-    E(GetCommandLineW), E(GetModuleFileNameW), E(GetCurrentThread), E(GetProcessVersion),
-    E(GetLocalTime), E(FileTimeToSystemTime), E(FileTimeToLocalFileTime),
-    E(LocalFileTimeToFileTime), E(GetTimeZoneInformation), E(GetVolumeInformationA),
-    E(GlobalHandle), E(GlobalReAlloc), E(GlobalFlags), E(LocalAlloc), E(LocalReAlloc), E(MulDiv),
-    E(IsDBCSLeadByte), E(GetThreadLocale), E(lstrlenA), E(lstrcpyA), E(lstrcpynA), E(lstrcatA),
-    E(lstrcmpA), E(lstrcmpiA),
+    E(GetCurrentProcess),
+    E(SetPriorityClass),
+    E(Sleep),
+    E(ResetEvent),
+    E(WaitForMultipleObjects),
+    E(MultiByteToWideChar),
+    E(WideCharToMultiByte),
+    E(SetEvent),
+    E(TerminateProcess),
+    E(UnhandledExceptionFilter),
+    E(SetUnhandledExceptionFilter),
+    E(IsDebuggerPresent),
+    E(GetDriveTypeA),
+    E(GetLastError),
+    E(GetFullPathNameA),
+    E(WriteFile),
+    E(GetConsoleCP),
+    E(GetConsoleMode),
+    E(GetCommandLineA),
+    E(GetStartupInfoA),
+    E(HeapFree),
+    E(HeapAlloc),
+    E(RaiseException),
+    E(GetCPInfo),
+    E(InterlockedIncrement),
+    E(InterlockedDecrement),
+    E(GetACP),
+    E(GetOEMCP),
+    E(IsValidCodePage),
+    E(GetModuleHandleW),
+    E(GetProcAddress),
+    E(TlsGetValue),
+    E(TlsAlloc),
+    E(TlsSetValue),
+    E(TlsFree),
+    E(SetLastError),
+    E(GetCurrentThreadId),
+    E(LCMapStringA),
+    E(LCMapStringW),
+    E(HeapSize),
+    E(ExitProcess),
+    E(GetCurrentDirectoryA),
+    E(DeleteCriticalSection),
+    E(GetConsoleOutputCP),
+    E(WriteConsoleW),
+    E(InitializeCriticalSection),
+    E(SetHandleCount),
+    E(GetStdHandle),
+    E(GetFileType),
+    E(SetStdHandle),
+    E(CreateFileA),
+    E(GetModuleFileNameA),
+    E(GetEnvironmentStrings),
+    E(GetEnvironmentStringsW),
+    E(HeapCreate),
+    E(VirtualFree),
+    E(QueryPerformanceCounter),
+    E(GetTickCount),
+    E(GetCurrentProcessId),
+    E(GetSystemTimeAsFileTime),
+    E(VirtualAlloc),
+    E(HeapReAlloc),
+    E(RtlUnwind),
+    E(GetStringTypeA),
+    E(GetStringTypeW),
+    E(GetUserDefaultLCID),
+    E(GetLocaleInfoA),
+    E(EnumSystemLocalesA),
+    E(IsValidLocale),
+    E(FreeLibrary),
+    E(LoadLibraryA),
+    E(InitializeCriticalSectionAndSpinCount),
+    E(ReadFile),
+    E(GetLocaleInfoW),
+    E(FlushFileBuffers),
+    E(VirtualQuery),
+    E(CompareStringW),
+    E(SetEnvironmentVariableA),
+    E(CreateMutexA),
+    E(GetModuleHandleA),
+    E(IsProcessorFeaturePresent),
+    E(GetSystemInfo),
+    E(CloseHandle),
+    E(WaitForSingleObject),
+    E(CreateEventA),
+    E(LeaveCriticalSection),
+    E(EnterCriticalSection),
+    E(SetFilePointer),
+    E(OutputDebugStringA),
+    E(WriteConsoleA),
+    E(CompareStringA),
+    E(GlobalFree),
+    E(GlobalUnlock),
+    E(GlobalLock),
+    E(GlobalAlloc),
+    E(SetThreadPriority),
+    E(CreateThread),
+    E(SetErrorMode),
+    E(FormatMessageA),
+    E(LocalFree),
+    E(CreateDirectoryA),
+    E(GetFileSize),
+    E(FindFirstFileA),
+    E(FindClose),
+    E(GetVersion),
+    E(GetCommandLineW),
+    E(GetModuleFileNameW),
+    E(GetCurrentThread),
+    E(GetProcessVersion),
+    E(GetLocalTime),
+    E(FileTimeToSystemTime),
+    E(FileTimeToLocalFileTime),
+    E(LocalFileTimeToFileTime),
+    E(GetTimeZoneInformation),
+    E(GetVolumeInformationA),
+    E(GlobalHandle),
+    E(GlobalReAlloc),
+    E(GlobalFlags),
+    E(LocalAlloc),
+    E(LocalReAlloc),
+    E(MulDiv),
+    E(IsDBCSLeadByte),
+    E(GetThreadLocale),
+    E(lstrlenA),
+    E(lstrcpyA),
+    E(lstrcpynA),
+    E(lstrcatA),
+    E(lstrcmpA),
+    E(lstrcmpiA),
     {"FreeEnvironmentStringsA", FreeEnvironmentStringsA},
     {"FreeEnvironmentStringsW", FreeEnvironmentStringsA},
 #undef E

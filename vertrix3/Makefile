@@ -60,12 +60,15 @@ WII_HEAP ?= 0x02800000u
 else
 WII_HEAP ?= 0x02000000u
 endif
+COMMA := ,
 WII_DEFINES := -DV3_PAGED -DV3_HEAP_SIZE=$(WII_HEAP) $(WII_DEBUG)
 # Debug builds for Dolphin: WII_DEBUG='-DV3_WII_SHOTS=300 -DV3_WII_SCRIPT="\"2 move 128 86; ...\""'
 WII_CFLAGS := $(WII_ARCH) $(WII_DEFINES) -std=gnu11 -O2 -fno-strict-aliasing \
 	-Wno-parentheses-equality -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable \
 	-Wno-unused-function -I$(LIBOGC)/include
 WII_RUNTIME := $(filter-out runtime/threads_posix.c,$(RUNTIME)) d3d/render_gx.c wii/wii_main.c
+# The profiler reads the interrupted address from a wrapper of libogc2's decrementer handler.
+WII_PROF_LDFLAGS := $(if $(findstring -DV3_PROF,$(WII_DEBUG)),-Wl$(COMMA)--wrap=c_decrementer_handler)
 WII_SHARED := ../source/wii_audio.c ../source/audio.c ../source/vf.c ../launcher/app.c
 WII_INPUT := $(wildcard ../libwiiinput/source/*.c)
 WII_INCLUDES := -Iruntime -Iwin32 -Id3d -I$(GEN) -I$(BUILD)/wii -I../source -I../libwiiinput/include \
@@ -112,7 +115,7 @@ $(BUILD)/wii/rt/boot_stub.o: ../launcher/boot_stub.S
 $(BUILD)/$(GAME).elf: $(WII_GEN_OBJECTS) $(WII_RT_OBJECTS) $(WII_INPUT_OBJECTS) $(BUILD)/wii/v3_image_bin.o \
 		$(BUILD)/wii/rt/boot_stub.o
 	$(PPC_CC) $(WII_ARCH) $^ -L$(LIBOGC)/lib -lasnd -lfat -lwiikeyboard -lwiiuse -lbte -logc -lm \
-		-Wl,-Map,$(BUILD)/$(GAME).map -o $@
+		-Wl,-Map,$(BUILD)/$(GAME).map $(WII_PROF_LDFLAGS) -o $@
 
 $(BUILD)/$(GAME).dol: $(BUILD)/$(GAME).elf
 	$(DEVKITPRO)/tools/bin/elf2dol $< $@

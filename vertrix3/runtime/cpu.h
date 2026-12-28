@@ -131,6 +131,31 @@ static inline void v3_wf32(uint32_t a, double v)
     v3_w32(a, bits);
 }
 
+/* The float stubs' FPU routines (recomp.py, float_stubs): the sum or product of two floats held
+ * in registers, rounded once to a float, with minus zero given as zero. */
+static inline uint32_t v3_float_result(float f)
+{
+    uint32_t bits;
+    memcpy(&bits, &f, 4);
+    return bits == 0x80000000u ? 0 : bits;
+}
+
+static inline uint32_t v3_float_add(uint32_t a, uint32_t b)
+{
+    float x, y;
+    memcpy(&x, &a, 4);
+    memcpy(&y, &b, 4);
+    return v3_float_result(x + y);
+}
+
+static inline uint32_t v3_float_mul(uint32_t a, uint32_t b)
+{
+    float x, y;
+    memcpy(&x, &a, 4);
+    memcpy(&y, &b, 4);
+    return v3_float_result(x * y);
+}
+
 static inline void v3_wf64(uint32_t a, double v)
 {
     uint64_t bits;
@@ -164,8 +189,7 @@ static inline uint32_t v3_parity(uint32_t v)
 }
 
 #define PARITY(v) v3_parity(v)
-#define FLAGS_PACK()                                                                               \
-    (0x202u | cf | pf << 2 | zf << 6 | sf << 7 | c->df << 10 | of << 11)
+#define FLAGS_PACK() (0x202u | cf | pf << 2 | zf << 6 | sf << 7 | c->df << 10 | of << 11)
 #define FLAGS_UNPACK(v)                                                                            \
     do                                                                                             \
     {                                                                                              \
@@ -228,8 +252,31 @@ void v3_fpu_state(Cpu *c, const char *op, uint32_t address);
 /* Run the code at an address (the return address is already on the stack): a recompiled
  * function, an import or a host object's method. */
 void v3_call(Cpu *c, uint32_t address);
-#define CALL(c, a) v3_call((c), (a))
-#define JUMP(c, a) v3_call((c), (a))
+
+/* Indirect calls go through a cache of the functions last called: v1.2's sprite loops make
+ * thousands a frame, so a hit is taken where the call is made. An entry is one pointer, so that a
+ * thread never reads another's address with the wrong code. */
+#define V3_CALL_CACHE 8192u
+extern const V3Function *v3_call_cache[V3_CALL_CACHE];
+
+/* x86 functions start at any byte: every bit of the address has to reach the slot. */
+static inline unsigned v3_call_slot(uint32_t address)
+{
+    return (address ^ (address >> 13)) & (V3_CALL_CACHE - 1u);
+}
+
+static inline __attribute__((always_inline)) void v3_dispatch(Cpu *c, uint32_t address)
+{
+    const V3Function *f = v3_call_cache[v3_call_slot(address)];
+    if (f && f->address == address)
+    {
+        f->code(c);
+        return;
+    }
+    v3_call(c, address);
+}
+#define CALL(c, a) v3_dispatch((c), (a))
+#define JUMP(c, a) v3_dispatch((c), (a))
 
 void v3_cpuid(Cpu *c, uint32_t *eax, uint32_t *ebx, uint32_t *ecx, uint32_t *edx);
 uint64_t v3_rdtsc(Cpu *c);
@@ -252,6 +299,17 @@ void v3_history(Cpu *c, uint32_t address, uint32_t esp, uint32_t eax, uint32_t e
 #else
 #define HISTORY(a) ((void)0)
 #endif
+/* HISTORY names the registers as the generated functions' locals; a function written in C has
+ * them only in the Cpu. */
+#define NATIVE_HISTORY(a)                                                                          \
+    do                                                                                             \
+    {                                                                                              \
+        const uint32_t esp = c->esp, eax = c->eax, ecx = c->ecx;                                   \
+        (void)esp;                                                                                 \
+        (void)eax;                                                                                 \
+        (void)ecx;                                                                                 \
+        HISTORY(a);                                                                                \
+    } while (0)
 void v3_history_dump(unsigned count);
 
 _Noreturn void v3_trap(Cpu *c, uint32_t address, const char *what);

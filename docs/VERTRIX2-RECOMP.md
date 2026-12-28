@@ -76,6 +76,43 @@ reached the result screen was:
 200.6 button 0 0; 340 quit 0 0
 ```
 
+### Speed
+
+What changed, for v2.0 and v1.2 (and, where shared, Vertrix 3):
+
+- **Frames** are tiled straight from the game's 32-bit surface into the GX texture (one pass, not
+  a conversion and then a tiling).
+- **VSync** is waited for before the display copy, not after it, so a frame a little longer than
+  1/60 s no longer drops the game to 30 fps.
+- **Float add and multiply** stubs (v2.0 0x4d80a6, 0x4d8177; v1.2 0x4cbe56, 0x4cbf27) run their
+  FPU routine in C (`float_stubs` in `vertrix3/recomp.py`). They were most of the loading time.
+- **Indirect calls** hash into a larger cache.
+- **The sprite loop** (v2.0 0x492280, v1.2 0x487d90) and **the rectangle fill** (v2.0 0x47c3b0,
+  v1.2 0x473370) run in C (`loop_stubs`). The sprite loop still calls the game's plot routine and
+  keeps its pointers in registers over the pixels it skips. Each C version was checked against
+  the recompiled instructions on 1,500 random inputs: the same registers, calls and memory. In
+  the matches of the script above, stock Dolphin: v2.0 from 57–58 to 60 fps, v1.2 from 32 to
+  36 fps.
+- **Copies.** The two full-screen copies a frame (the game's blit and Flip) move 32 bytes a turn
+  through the FPU registers, and the tiling uses rotate-and-insert instructions (both checked
+  against plain C on the Wii build in Dolphin).
+- **Division** by a register takes the CPU's 32-bit divide when the dividend fits, not the 64-bit
+  library call. With these, v1.2's match went from 36 to 42 fps.
+
+A `-DV3_PROF` build logs a frame profile and PC samples every ten seconds (libogc2 keeps the
+interrupted address from its callbacks, so the link wraps its decrementer handler), and
+`tools/wii_bench.py` runs it headless in Dolphin. Measured there with the input scripts above
+(Dolphin has no cache model, so these compare builds and do not predict a Wii). The table is
+the libogc build in a scripting Dolphin; after the move to libogc2 the new builds measured the
+same in stock Dolphin 2 (v2.0: 34 s, 55–58 fps; v1.2: 39 s, 44–59 fps):
+
+| | frame 300 reached | menus and match |
+| --- | --- | --- |
+| v2.0 before | 54 s | 24–29 fps |
+| v2.0 after | 34 s | 55–58 fps |
+| v1.2 before | 58 s | 24–32 fps |
+| v1.2 after | 39 s | 43–60 fps (about 15,700 frames in the 340 s script, before 9,200) |
+
 ### Open: a stall seen twice
 
 Two of the first Dolphin runs stopped drawing in the menus, at 56 s and at 78 s. Dolphin went on
@@ -87,6 +124,10 @@ not known:
   sleeps only while ahead of GetTickCount). A build that dropped such a thread below the main
   loop after 50 ms without blocking stalled the same way and never dropped it, so that change
   was taken out again.
+- v1.2 has a like stall: no frame after about 30 s, then a trap at the next click (return
+  address 0x46e7f4). It showed twice in about 35 runs after the VSync change and in none of 22
+  with the old timing, 12 of them side by side with the new one without a stall. Too few to
+  blame the change or clear it.
 - Debug builds now take `-DV3_WATCHDOG`: when no frame comes for 10 seconds, the Wii driver logs
   the number of host calls since its last report and the last eight host calls with their guest
   return addresses (`v3_watch_ring`, `runtime/cpu.c`). It did not fire in the runs since.
@@ -114,3 +155,16 @@ executable, and Ghidra is not set up here). That list is `docs/v20-rea-functions
 ```
 python3 tools/rea_coverage.py Vertrix2.exe build/v20/gen docs/v20-rea-functions.txt docs/v20-rea-coverage.json
 ```
+
+## Menu font
+
+The menus are set in FOT-Rodin NTLG Pro Bold. The game draws its text from picture sheets in
+`Vertrix2.vf` (`image\systeme\FontNormal*.bmp`; v1.2's title menu uses `FontFutur*.bmp`), so
+`vertrix3/win32/menu_font.c` redraws those sheets in memory as the game reads them, in the same
+cells (35x30, 18x14, 13x12; loader 0x43f200 in v2.0, `docs/font-load-plan.json`) and with each
+sheet's colours. The file on the card is not changed. `tools/make_menu_font.py` makes the letter
+masks (`vertrix3/win32/menu_font_data.h`). Only A-Z and 0-9 are replaced; punctuation
+(`FontCommon*.bmp`) and the game's score digits keep the original art.
+
+Checked: the title menu of v2.0 and v1.2 in the host build's frames, and of v2.0 on the Wii build
+in Dolphin. Other screens using these sheets, and a real Wii, have not been looked at.

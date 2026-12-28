@@ -26,6 +26,7 @@ on:
       - 'tools/dolxz'
       - 'Makefile'
       - 'wii-game/icon.png'
+      - 'wii-game/square.png'
       - 'tools/console_art.py'
       - 'tools/fetch_mac_inputs.sh'
       - 'tools/unace_sfx.py'
@@ -150,7 +151,7 @@ jobs:
           files: extra/vertrix.wuhb
 
   mac:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

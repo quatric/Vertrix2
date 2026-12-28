@@ -109,6 +109,14 @@ _Noreturn void v3_fatal(const char *format, ...)
 static GXRModeObj *mode;
 static void *xfb[2];
 static unsigned xfb_next;
+static volatile u32 retraces;
+static u32 queued_at; /* `retraces` when the last picture was queued */
+
+static void retraced(u32 count)
+{
+    (void)count;
+    ++retraces;
+}
 static unsigned frames;
 
 static void video_init(void)
@@ -121,6 +129,7 @@ static void video_init(void)
         VIDEO_ClearFrameBuffer(mode, xfb[i], COLOR_BLACK);
     }
     VIDEO_Configure(mode);
+    VIDEO_SetPostRetraceCallback(retraced);
     VIDEO_SetNextFramebuffer(xfb[0]);
     VIDEO_SetBlack(FALSE);
     VIDEO_Flush();
@@ -140,7 +149,8 @@ static void video_init(void)
     const u32 lines = GX_SetDispCopyYScale(scale);
     GX_SetDispCopyDst(mode->fbWidth, (u16)lines);
     GX_SetCopyFilter(mode->aa, mode->sample_pattern, GX_TRUE, mode->vfilter);
-    GX_SetFieldMode(mode->field_rendering, mode->viHeight == 2 * mode->xfbHeight ? GX_ENABLE : GX_DISABLE);
+    GX_SetFieldMode(mode->field_rendering,
+                    mode->viHeight == 2 * mode->xfbHeight ? GX_ENABLE : GX_DISABLE);
     GX_SetPixelFmt(GX_PF_RGB8_Z24, GX_ZC_LINEAR);
     GX_SetDispCopyGamma(GX_GM_1_0);
     GX_SetViewport(0, 0, WIDTH, HEIGHT, 0, 1);
@@ -162,6 +172,17 @@ static void shot(const V3Frame *frame)
     if (frame->pixels && frame->width == WIDTH && frame->height == HEIGHT)
     {
         memcpy(pixels, frame->pixels, WIDTH * HEIGHT * 4);
+    }
+    else if (frame->bgrx && frame->width == WIDTH && frame->height == HEIGHT)
+    {
+        for (int y = 0; y < HEIGHT; ++y)
+        {
+            const uint32_t *in = (const uint32_t *)(frame->bgrx + y * frame->pitch);
+            for (int x = 0; x < WIDTH; ++x)
+            {
+                pixels[y * WIDTH + x] = __builtin_bswap32(in[x]);
+            }
+        }
     }
     else
     {
@@ -190,13 +211,77 @@ static void shot(const V3Frame *frame)
 }
 #endif
 
-/* A frame the game drew itself (DirectDraw): its 0xAARRGGBB rows as an RGBA8 texture in 4x4
- * tiles (each tile's alpha and red pairs, then its green and blue pairs), drawn over the EFB. */
+/* The game's own 32-bit surface is not rearranged on the CPU. Its bytes (blue, green, red,
+ * unused) are read by GX as two IA8 texels a pixel, and two TEV stages put the channels back
+ * together. That leaves only the move into 4x4 texel tiles (two pixels by four rows, 8 bytes a
+ * row), made with 64-bit FPU loads that keep every bit. Each 32-byte tile is zeroed in the cache
+ * before it is filled, so that it is never first read from memory. A texture is at most 1024
+ * texels wide, so a frame is two textures side by side. */
+static void tile_words(uint8_t *out, const uint8_t *pixels, uint32_t pitch, uint32_t w, uint32_t h)
+{
+    const uint32_t two = 2 * pitch, three = 3 * pitch;
+    for (uint32_t ty = 0; ty < h; ty += 4)
+    {
+        const uint8_t *row = pixels + ty * pitch;
+        for (uint32_t tx = 0; tx < w; tx += 2, row += 8, out += 32)
+        {
+            if ((tx & 6u) == 0) /* a new line of each of the four rows soon */
+            {
+                __builtin_prefetch(row + 64);
+                __builtin_prefetch(row + pitch + 64);
+                __builtin_prefetch(row + two + 64);
+                __builtin_prefetch(row + three + 64);
+            }
+            __asm__ volatile("dcbz 0,%0\n\t"
+                             "lfd 0,0(%1)\n\t"
+                             "lfdx 1,%1,%2\n\t"
+                             "lfdx 2,%1,%3\n\t"
+                             "lfdx 3,%1,%4\n\t"
+                             "stfd 0,0(%0)\n\t"
+                             "stfd 1,8(%0)\n\t"
+                             "stfd 2,16(%0)\n\t"
+                             "stfd 3,24(%0)"
+                             :
+                             : "b"(out), "b"(row), "r"(pitch), "r"(two), "r"(three)
+                             : "fr0", "fr1", "fr2", "fr3", "memory");
+        }
+    }
+}
+
+/* The two stages that read such a texture: green and blue from a pixel's first texel, then red
+ * from its second added to them. */
+static void combine_words(void)
+{
+    GX_SetNumTexGens(2);
+    GX_SetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, GX_IDENTITY);
+    GX_SetNumTevStages(2);
+    GX_SetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_ALPHA, GX_CH_ALPHA);
+    GX_SetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_ALPHA, GX_CH_ALPHA, GX_CH_ALPHA, GX_CH_ALPHA);
+    GX_SetTevKColor(GX_KCOLOR0, (GXColor){0, 255, 255, 0});
+    GX_SetTevKColor(GX_KCOLOR1, (GXColor){255, 0, 0, 0});
+    for (u8 stage = GX_TEVSTAGE0; stage <= GX_TEVSTAGE1; ++stage)
+    {
+        const u8 first = stage == GX_TEVSTAGE0;
+        GX_SetTevDirect(stage);
+        GX_SetTevOrder(stage, first ? GX_TEXCOORD0 : GX_TEXCOORD1, GX_TEXMAP0, GX_COLORNULL);
+        GX_SetTevSwapMode(stage, GX_TEV_SWAP0, first ? GX_TEV_SWAP1 : GX_TEV_SWAP2);
+        GX_SetTevKColorSel(stage, first ? GX_TEV_KCSEL_K0 : GX_TEV_KCSEL_K1);
+        GX_SetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST,
+                         first ? GX_CC_ZERO : GX_CC_CPREV);
+        GX_SetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+        GX_SetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
+        GX_SetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    }
+}
+
+/* A frame the game drew itself (DirectDraw), drawn over the EFB from textures in 4x4 tiles. A
+ * 32-bit surface is read as above; other depths arrive as 0xAARRGGBB rows and become one RGBA8
+ * texture (each tile's alpha and red pairs, then its green and blue pairs). */
 static void draw_frame(const V3Frame *frame)
 {
     static uint8_t *tiles;
     static uint32_t tiles_size;
-    static GXTexObj texture;
+    static GXTexObj texture[2];
     const uint32_t w = frame->width & ~3u, h = frame->height & ~3u;
     if (w == 0 || h == 0)
     {
@@ -215,8 +300,18 @@ static void draw_frame(const V3Frame *frame)
         }
     }
     GX_DrawDone(); /* the last frame's draw has read the texture */
+    const int words = frame->bgrx != NULL;
+    const unsigned parts = words ? 2 : 1;
+    const uint32_t part = w / parts; /* pixels across one texture */
+    if (words)
+    {
+        for (unsigned i = 0; i < 2; ++i)
+        {
+            tile_words(tiles + i * part * h * 4, frame->bgrx + i * part * 4, frame->pitch, part, h);
+        }
+    }
     uint8_t *out = tiles;
-    for (uint32_t ty = 0; ty < h; ty += 4)
+    for (uint32_t ty = 0; frame->pixels && ty < h; ty += 4)
     {
         for (uint32_t tx = 0; tx < w; tx += 4)
         {
@@ -237,9 +332,13 @@ static void draw_frame(const V3Frame *frame)
     }
     DCFlushRange(tiles, w * h * 4);
     GX_InvalidateTexAll();
-    GX_InitTexObj(&texture, tiles, (u16)w, (u16)h, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
-    GX_InitTexObjFilterMode(&texture, GX_NEAR, GX_NEAR);
-    GX_LoadTexObj(&texture, GX_TEXMAP0);
+    const uint32_t texels = words ? 2 * part : part;
+    for (unsigned i = 0; i < parts; ++i)
+    {
+        GX_InitTexObj(&texture[i], tiles + i * part * h * 4, (u16)texels, (u16)h,
+                      words ? GX_TF_IA8 : GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+        GX_InitTexObjFilterMode(&texture[i], GX_NEAR, GX_NEAR);
+    }
 
     Mtx44 projection;
     guOrtho(projection, 0, HEIGHT, 0, WIDTH, 0, 1);
@@ -255,34 +354,166 @@ static void draw_frame(const V3Frame *frame)
     GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
     GX_SetVtxAttrFmt(GX_VTXFMT1, GX_VA_POS, GX_POS_XY, GX_F32, 0);
     GX_SetVtxAttrFmt(GX_VTXFMT1, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    if (words)
+    {
+        GX_SetVtxDesc(GX_VA_TEX1, GX_DIRECT);
+        GX_SetVtxAttrFmt(GX_VTXFMT1, GX_VA_TEX1, GX_TEX_ST, GX_F32, 0);
+    }
     GX_SetNumChans(0);
-    GX_SetNumTexGens(1);
-    GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
     GX_SetNumIndStages(0);
-    GX_SetNumTevStages(1);
-    GX_SetTevDirect(GX_TEVSTAGE0);
-    GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLORNULL);
-    GX_SetTevOp(GX_TEVSTAGE0, GX_REPLACE);
+    GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
+    if (words)
+    {
+        combine_words();
+    }
+    else
+    {
+        GX_SetNumTexGens(1);
+        GX_SetNumTevStages(1);
+        GX_SetTevDirect(GX_TEVSTAGE0);
+        GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLORNULL);
+        GX_SetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP0);
+        GX_SetTevOp(GX_TEVSTAGE0, GX_REPLACE);
+    }
     GX_SetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
     GX_SetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
     GX_SetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
     GX_SetCullMode(GX_CULL_NONE);
     GX_SetColorUpdate(GX_TRUE);
-    GX_Begin(GX_QUADS, GX_VTXFMT1, 4);
-    GX_Position2f32(0, 0);
-    GX_TexCoord2f32(0, 0);
-    GX_Position2f32((f32)w, 0);
-    GX_TexCoord2f32(1, 0);
-    GX_Position2f32((f32)w, (f32)h);
-    GX_TexCoord2f32(1, 1);
-    GX_Position2f32(0, (f32)h);
-    GX_TexCoord2f32(0, 1);
-    GX_End();
+    /* A pixel's centre has to fall on the centre of its first texel, and of its second. */
+    const f32 quarter = words ? 0.5f / (f32)texels : 0.0f;
+    const f32 next = words ? 1.0f / (f32)texels : 0.0f;
+    for (unsigned i = 0; i < parts; ++i)
+    {
+        GX_LoadTexObj(&texture[i], GX_TEXMAP0);
+        const f32 left = (f32)(i * part), right = (f32)((i + 1) * part);
+        const f32 corners[4][4] = {
+            {left, 0, 0, 0}, {right, 0, 1, 0}, {right, (f32)h, 1, 1}, {left, (f32)h, 0, 1}};
+        GX_Begin(GX_QUADS, GX_VTXFMT1, 4);
+        for (unsigned k = 0; k < 4; ++k)
+        {
+            const f32 s = corners[k][2] - quarter;
+            GX_Position2f32(corners[k][0], corners[k][1]);
+            GX_TexCoord2f32(s, corners[k][3]);
+            if (words)
+            {
+                GX_TexCoord2f32(s + next, corners[k][3]);
+            }
+        }
+        GX_End();
+    }
 }
+
+#ifdef V3_PROF
+/* A millisecond alarm counts where the processor was, in 64-byte steps of the program. The
+ * report names the busiest steps; nm on the ELF names them. */
+#define SAMPLE_BASE 0x80004000u
+#define SAMPLE_STEP 64u
+#define SAMPLE_COUNT (12u * 1024u * 1024u / SAMPLE_STEP)
+static uint16_t samples[SAMPLE_COUNT];
+static uint32_t sampled, sampled_outside;
+static volatile uint32_t interrupted_pc;
+
+/* The alarm runs from the decrementer exception, and libogc2 does not pass it the interrupted
+ * context. The link wraps the handler (vertrix3/Makefile) to keep the context's SRR0, its
+ * second word. */
+void __real_c_decrementer_handler(uint32_t *context);
+void __wrap_c_decrementer_handler(uint32_t *context)
+{
+    interrupted_pc = context[1];
+    __real_c_decrementer_handler(context);
+}
+
+static void sample(syswd_t alarm, void *argument)
+{
+    (void)alarm;
+    (void)argument;
+    const uint32_t pc = interrupted_pc;
+    const uint32_t at = (pc - SAMPLE_BASE) / SAMPLE_STEP;
+    ++sampled;
+    if (at < SAMPLE_COUNT && samples[at] != 0xffffu)
+    {
+        ++samples[at];
+    }
+    else
+    {
+        ++sampled_outside;
+    }
+}
+
+static void sample_start(void)
+{
+    static syswd_t alarm;
+    const struct timespec period = {0, 1000000};
+    SYS_CreateAlarm(&alarm);
+    SYS_SetPeriodicAlarm(alarm, &period, &period, sample, NULL);
+}
+
+static void sample_report(void)
+{
+    v3_log("sample: %u taken, %u outside the program", (unsigned)sampled,
+           (unsigned)sampled_outside);
+    for (int i = 0; i < 40; ++i)
+    {
+        uint32_t best = 0;
+        for (uint32_t at = 1; at < SAMPLE_COUNT; ++at)
+        {
+            best = samples[at] > samples[best] ? at : best;
+        }
+        if (!samples[best])
+        {
+            break;
+        }
+        v3_log("sample: %08x %u", (unsigned)(SAMPLE_BASE + best * SAMPLE_STEP), samples[best]);
+        samples[best] = 0;
+    }
+    memset(samples, 0, sizeof samples);
+    sampled = sampled_outside = 0;
+}
+
+/* Every ten seconds: frames shown, and where the time between them went. "game" is what is left
+ * over: the recompiled code, the other host functions and any sleeping. */
+static void profile(uint64_t draw, uint64_t wait)
+{
+    static uint64_t since, draws, waits;
+    static unsigned count;
+    const uint64_t now = v3_microseconds();
+    draws += draw;
+    waits += wait;
+    ++count;
+    if (!since)
+    {
+        since = now;
+        sample_start();
+        return;
+    }
+    if (now - since < 10000000u)
+    {
+        return;
+    }
+    const uint64_t all = now - since, host = v3_profile.blit + v3_profile.convert + draws + waits;
+    v3_log("prof: %u frames in %u ms (%u.%u fps); ms: blit %u, convert %u, draw %u, vsync %u, "
+           "game %u; blits %u (%u keyed, %u scaled, %u Kpixels)",
+           count, (unsigned)(all / 1000u), (unsigned)(count * 1000000ull / all),
+           (unsigned)(count * 10000000ull / all % 10u), (unsigned)(v3_profile.blit / 1000u),
+           (unsigned)(v3_profile.convert / 1000u), (unsigned)(draws / 1000u),
+           (unsigned)(waits / 1000u), (unsigned)((all > host ? all - host : 0) / 1000u),
+           (unsigned)v3_profile.blits, (unsigned)v3_profile.keyed, (unsigned)v3_profile.scaled,
+           (unsigned)(v3_profile.pixels / 1000u));
+    memset(&v3_profile, 0, sizeof v3_profile);
+    sample_report();
+    since = v3_microseconds();
+    draws = waits = 0;
+    count = 0;
+}
+#endif
 
 static void present(const V3Frame *frame)
 {
-    if (frame->pixels)
+#ifdef V3_PROF
+    const uint64_t began = v3_microseconds();
+#endif
+    if (frame->pixels || frame->bgrx)
     {
         draw_frame(frame);
     }
@@ -293,13 +524,29 @@ static void present(const V3Frame *frame)
     }
 #endif
     GX_DrawDone();
+#ifdef V3_PROF
+    const uint64_t drawn = v3_microseconds();
+#endif
+    /* One picture a retrace, and the other buffer is free only once the last picture queued is
+     * the one on screen. Waiting here, not after queueing, leaves the game to work meanwhile: a
+     * frame that takes a little over a retrace no longer has to take two. */
+    while (frames && retraces == queued_at)
+    {
+        VIDEO_WaitVSync();
+    }
+#ifdef V3_PROF
+    const uint64_t waited = v3_microseconds() - drawn;
+#endif
     GX_SetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
     GX_SetColorUpdate(GX_TRUE);
     GX_CopyDisp(xfb[xfb_next], GX_TRUE);
-    GX_Flush();
+    GX_DrawDone(); /* the copy is in memory before the picture is shown */
     VIDEO_SetNextFramebuffer(xfb[xfb_next]);
     VIDEO_Flush();
-    VIDEO_WaitVSync();
+    queued_at = retraces;
+#ifdef V3_PROF
+    profile(v3_microseconds() - began - waited, waited);
+#endif
     xfb_next ^= 1;
     if (++frames % 600 == 0)
     {
@@ -631,6 +878,9 @@ int main(int argc, char **argv)
             v3_log("watchdog: no frame for %u s (frame %u), %u host calls since", still / 10,
                    frames, calls - calls_then);
             calls_then = calls;
+#ifdef V3_PROF
+            sample_report();
+#endif
             for (unsigned k = 1; k <= 8 && k <= calls; ++k)
             {
                 const V3WatchCall *w = &v3_watch_ring[(calls - k) % V3_WATCH_RING];
@@ -645,7 +895,8 @@ int main(int argc, char **argv)
     /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
      * still deliver events for it, which crashes in libogc's __wpad_eventCB.
      * Disconnect the remotes first and let their events drain. */
-    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++)
+        WPAD_Disconnect(ch);
     usleep(300000);
     INPUT_Shutdown();
     if (log_file)
