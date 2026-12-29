@@ -1,4 +1,5 @@
 """Verify native original SPR frame loading against independent byte parsing."""
+
 import argparse
 import ctypes
 import hashlib
@@ -21,7 +22,22 @@ def main():
     args.build_dir.mkdir(parents=True, exist_ok=True)
     root = Path(__file__).resolve().parents[1]
     library = args.build_dir.resolve() / "sprite.dylib"
-    subprocess.run(["cc", "-shared", "-fPIC", "-O2", "-Wall", "-Wextra", "-Werror", str(root / "source/image.c"), str(root / "source/vf.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            str(root / "source/image.c"),
+            str(root / "source/vf.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_vf_open.argtypes = [ctypes.c_char_p]
     native.vertrix_vf_open.restype = ctypes.c_void_p
@@ -30,8 +46,19 @@ def main():
     native.vertrix_vf_name.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
     native.vertrix_vf_name.restype = ctypes.c_char_p
     native.vertrix_vf_size.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint32)]
-    native.vertrix_vf_read.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_size_t]
-    native.vertrix_image_sprite.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32, ctypes.POINTER(SpriteFrame)]
+    native.vertrix_vf_read.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.c_void_p,
+        ctypes.c_size_t,
+    ]
+    native.vertrix_image_sprite.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_char_p,
+        ctypes.c_uint32,
+        ctypes.POINTER(SpriteFrame),
+    ]
     native.vertrix_sprite_free.argtypes = [ctypes.POINTER(SpriteFrame)]
     archive = native.vertrix_vf_open(str(args.archive.resolve()).encode())
     assert archive
@@ -50,14 +77,14 @@ def main():
             count = struct.unpack_from("<H", blob)[0]
             cursor = 2
             for frame_index in range(count):
-                header = blob[cursor: cursor + 48]
+                header = blob[cursor : cursor + 48]
                 assert header[0] == 0 and header[47] == 4
                 width, height = struct.unpack_from("<2I", header, 12)
                 cursor += 48
-                payload = blob[cursor: cursor + width * height * 4]
+                payload = blob[cursor : cursor + width * height * 4]
                 cursor += len(payload)
                 expected = bytearray(payload)
-                expected[0:: 4], expected[2:: 4] = payload[2:: 4], payload[0:: 4]
+                expected[0::4], expected[2::4] = payload[2::4], payload[0::4]
                 frame = SpriteFrame()
                 assert native.vertrix_image_sprite(archive, name, frame_index, ctypes.byref(frame)), (name, frame_index)
                 try:
@@ -69,7 +96,13 @@ def main():
                     assert not native.vertrix_image_sprite(archive, name, frame_index, ctypes.byref(frame))
                     assert bytes(frame) == saved
                     pixels += width * height
-                    frames.append({"name": name.decode("cp1252"), "frame": frame_index, "rgba_sha256": hashlib.sha256(actual).hexdigest()})
+                    frames.append(
+                        {
+                            "name": name.decode("cp1252"),
+                            "frame": frame_index,
+                            "rgba_sha256": hashlib.sha256(actual).hexdigest(),
+                        }
+                    )
                 finally:
                     native.vertrix_sprite_free(ctypes.byref(frame))
                     assert bytes(frame) == bytes(ctypes.sizeof(frame))
@@ -81,7 +114,7 @@ def main():
     struct.pack_into("<2I", header, 12, 2, 1)
     header[47] = 4
     valid = struct.pack("<H", 1) + header + bytes([1, 2, 3, 4, 5, 6, 7, 8])
-    invalid = [b"", valid[: 1], valid[: - 1], valid + b"x", b"\x02\0" + valid[2:]]
+    invalid = [b"", valid[:1], valid[:-1], valid + b"x", b"\x02\0" + valid[2:]]
     for offset, value in [(2, 1), (49, 1), (14, 0), (18, 0)]:
         data = bytearray(valid)
         data[offset] = value
@@ -103,8 +136,19 @@ def main():
         finally:
             native.vertrix_sprite_free(ctypes.byref(frame))
             native.vertrix_vf_close(archive)
-    report = {"status": "passed", "sprite_resources_verified": resources, "sprite_frames_verified": len(frames), "sprite_pixels_verified": pixels, "invalid_resources_rejected": len(invalid), "scope": "All original SPR raw frame channels/descriptors checked by independent serialization " "parsing; original postprocessing, blending and Wii rendering remain separate", "frames": frames}
+    report = {
+        "status": "passed",
+        "sprite_resources_verified": resources,
+        "sprite_frames_verified": len(frames),
+        "sprite_pixels_verified": pixels,
+        "invalid_resources_rejected": len(invalid),
+        "scope": "All original SPR raw frame channels/descriptors checked by independent serialization "
+        "parsing; original postprocessing, blending and Wii rendering remain separate",
+        "frames": frames,
+    }
     (args.build_dir / "sprite-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({key: value for key, value in report.items() if key != "frames"}, indent=2))
+
+
 if __name__ == "__main__":
     main()

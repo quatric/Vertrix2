@@ -1,4 +1,5 @@
 """Compare original output-format builder instructions against recovered C."""
+
 import argparse
 import ctypes
 import json
@@ -11,7 +12,14 @@ from original import Original, BOARD
 
 
 class Format(ctypes.Structure):
-    _fields_ = [("format", ctypes.c_uint16), ("channels", ctypes.c_uint16), ("rate", ctypes.c_uint32), ("byte_rate", ctypes.c_uint32), ("align", ctypes.c_uint16), ("bits", ctypes.c_uint16)]
+    _fields_ = [
+        ("format", ctypes.c_uint16),
+        ("channels", ctypes.c_uint16),
+        ("rate", ctypes.c_uint32),
+        ("byte_rate", ctypes.c_uint32),
+        ("align", ctypes.c_uint16),
+        ("bits", ctypes.c_uint16),
+    ]
 
 
 def main():
@@ -23,7 +31,22 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     source = Path(__file__).resolve().parents[1] / "source"
     library = build / "audio-format.dylib"
-    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", str(source / "audio.c"), str(source / "vf.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "audio.c"),
+            str(source / "vf.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_audio_output_format.argtypes = [ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint16]
     native.vertrix_audio_output_format.restype = Format
@@ -49,8 +72,15 @@ def main():
         original.call(0x41108A, stop=0x4110B3)
         expected_bytes = original.cpu.reg_read(UC_X86_REG_EDI)
         assert native.vertrix_audio_buffer_bytes(flag4, flag5, rate) == expected_bytes
-    report = {"status": "passed", "format_cases": cases, "buffer_size_cases": cases, "scope": "Original 0x410ffd..0x41106a output format builder, including 8-bit branch 0x41110d. Also executes buffer sizing 0x41108a..0x4110b3 and stereo branch 0x41111e. Device capability negotiation and playback excluded."}
+    report = {
+        "status": "passed",
+        "format_cases": cases,
+        "buffer_size_cases": cases,
+        "scope": "Original 0x410ffd..0x41106a output format builder, including 8-bit branch 0x41110d. Also executes buffer sizing 0x41108a..0x4110b3 and stereo branch 0x41111e. Device capability negotiation and playback excluded.",
+    }
     (build / "audio-format-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
+
+
 if __name__ == "__main__":
     main()

@@ -6,6 +6,7 @@
 gives `const unsigned char <name>[]` (the file, by .incbin) and `const unsigned <name>_size`.
 The data directive and the symbol's prefix depend on the object format of the target.
 """
+
 import os
 import sys
 
@@ -17,7 +18,7 @@ def main():
     path = os.path.abspath(path).replace("\\", "/")
     size = os.path.getsize(path)
     if "apple" in target or "darwin" in target:
-        section, symbol = '.section __DATA,__const', "_" + name
+        section, symbol = ".section __DATA,__const", "_" + name
     elif "mingw" in target or "windows" in target:
         # 32-bit Windows prefixes C symbols with an underscore, 64-bit does not
         section, symbol = '.section .rdata,\\"dr\\"', ("_" + name) if target.startswith("i") else name

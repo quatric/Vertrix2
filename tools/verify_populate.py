@@ -1,4 +1,5 @@
 """Compare the original object population 0x43dff0 with the native recovery."""
+
 import argparse
 import ctypes as c
 import json
@@ -14,44 +15,65 @@ SIZE = 0x1000
 
 
 class Site(c.Structure):
-    _fields_ = [(name, U) for name in ('target', 'eax', 'edx', 'ebx', 'ecx', 'stack', 'stack_next',
-                                       'stack_third', 'out_ebx', 'out_ecx')] + [
-        ('rest%d' % i, U) for i in range(14)] + [('out_value', U)]
+    _fields_ = (
+        [
+            (name, U)
+            for name in (
+                "target",
+                "eax",
+                "edx",
+                "ebx",
+                "ecx",
+                "stack",
+                "stack_next",
+                "stack_third",
+                "out_ebx",
+                "out_ecx",
+            )
+        ]
+        + [("rest%d" % i, U) for i in range(14)]
+        + [("out_value", U)]
+    )
 
 
 Call = c.CFUNCTYPE(U, c.POINTER(Site), c.c_void_p)
 
 
 class Calls(c.Structure):
-    _fields_ = [('call', Call), ('context', c.c_void_p)]
+    _fields_ = [("call", Call), ("context", c.c_void_p)]
 
 
 class Services(c.Structure):
-    _fields_ = [('resolve', Resolve), ('allocate', c.c_void_p), ('draw', c.c_void_p),
-                ('range', c.c_void_p), ('context', c.c_void_p)]
+    _fields_ = [
+        ("resolve", Resolve),
+        ("allocate", c.c_void_p),
+        ("draw", c.c_void_p),
+        ("range", c.c_void_p),
+        ("context", c.c_void_p),
+    ]
 
 
-CALLEES = {0x4ca000: 0, 0x4abd70: 0, 0x4adf20: 5, 0x43dea0: 0, 0x43dc80: 0, 0x4826c0: 0}
+CALLEES = {0x4CA000: 0, 0x4ABD70: 0, 0x4ADF20: 5, 0x43DEA0: 0, 0x43DC80: 0, 0x4826C0: 0}
 CURRENT = []
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('executable', type=Path)
-    parser.add_argument('--build-dir', type=Path, required=True)
-    parser.add_argument('--cases', type=int, default=1024)
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("--build-dir", type=Path, required=True)
+    parser.add_argument("--cases", type=int, default=1024)
     args = parser.parse_args()
-    n = build(args.build_dir, 'populate', ['object_glue.c', 'call_glue.c', 'actor_storage.c', 'table_queries.c'])
+    n = build(args.build_dir, "populate", ["object_glue.c", "call_glue.c", "actor_storage.c", "table_queries.c"])
     n.vertrix_object_populate.argtypes = [c.POINTER(Calls), c.POINTER(Services), U, U, U, U]
     n.vertrix_object_populate.restype = U
     original = Original(args.executable)
     cpu = original.cpu
-    rng = random.Random(0x43dff0)
+    rng = random.Random(0x43DFF0)
     pool = Pool(cpu, 4, SIZE)
     returns, native_log, replay, picked = [], [], [], []
 
     def handler(address, eax, edx, ebx, ecx, stack):
-        if address in (0x4ca000, 0x4abd70):
+        if address in (0x4CA000, 0x4ABD70):
             returns.append(rng.choice([h for h in pool.handles if h != CURRENT[0]]))
         else:
             returns.append(rng.getrandbits(32))
@@ -64,8 +86,10 @@ def main():
     @Call
     def call(site, context):
         s = site.contents
-        native_log.append((s.target, s.eax, s.edx, s.ebx, s.ecx) +
-                          (s.stack, s.stack_next, s.stack_third, s.rest0, s.rest1)[:CALLEES[s.target]])
+        native_log.append(
+            (s.target, s.eax, s.edx, s.ebx, s.ecx)
+            + (s.stack, s.stack_next, s.stack_third, s.rest0, s.rest1)[: CALLEES[s.target]]
+        )
         return replay.pop(0)
 
     calls = Calls(call, None)
@@ -79,20 +103,23 @@ def main():
         stubs.log.clear()
         returns.clear()
         native_log.clear()
-        result = original.call(0x43dff0, eax=obj, edx=edx, ebx=ebx, ecx=ecx) & 0xffffffff
+        result = original.call(0x43DFF0, eax=obj, edx=edx, ebx=ebx, ecx=ecx) & 0xFFFFFFFF
         replay[:] = list(returns)
         got = n.vertrix_object_populate(c.byref(calls), c.byref(services), obj, edx, ebx, ecx)
         assert got == result, (hex(got), hex(result))
         assert native_log == stubs.log and not replay and pool.same(), (native_log, stubs.log)
         count += 1
-    report = {'status': 'passed', 'complete_original_executions': {'0x43dff0': count},
-              'scope': 'The routine executes completely in the original with its callees stubbed '
-                       'and logged; every callee call, the returned eax, every pool object '
-                       'compare. The register arguments of each call are the loop state; the '
-                       'allocations never return the object itself.'}
-    (args.build_dir / 'populate-verification.json').write_text(json.dumps(report, indent=2) + '\n')
+    report = {
+        "status": "passed",
+        "complete_original_executions": {"0x43dff0": count},
+        "scope": "The routine executes completely in the original with its callees stubbed "
+        "and logged; every callee call, the returned eax, every pool object "
+        "compare. The register arguments of each call are the loop state; the "
+        "allocations never return the object itself.",
+    }
+    (args.build_dir / "populate-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

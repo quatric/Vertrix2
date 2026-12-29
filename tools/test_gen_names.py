@@ -1,4 +1,5 @@
 """Regression checks for evidence boundaries in recovered name generation."""
+
 import copy
 import json
 import tempfile
@@ -19,11 +20,14 @@ int vertrix_title_letter_count(void);
 int vertrix_title_letter_settle(void);
 int vertrix_title_letter_restart(void);
 """
-        self.assertEqual(dict(header_pairs(text)), {
-            0x436100: "vertrix_compact",
-            0x459be0: "vertrix_title_letter_count",
-            0x459d60: "vertrix_title_letter_settle",
-        })
+        self.assertEqual(
+            dict(header_pairs(text)),
+            {
+                0x436100: "vertrix_compact",
+                0x459BE0: "vertrix_title_letter_count",
+                0x459D60: "vertrix_title_letter_settle",
+            },
+        )
 
     def test_only_explicit_variants_map_all_leading_addresses(self):
         text = """
@@ -37,11 +41,16 @@ int vertrix_restart(void);
 enum { MODE = 1 };
 int vertrix_pitch_slide(void);
 """
-        self.assertEqual(dict(header_pairs(text)), {
-            0x401010: "vertrix_mixer_output", 0x401054: "vertrix_mixer_output",
-            0x459d60: "vertrix_settle",
-            0x40cf50: "vertrix_pitch_slide", 0x40cfa0: "vertrix_pitch_slide",
-        })
+        self.assertEqual(
+            dict(header_pairs(text)),
+            {
+                0x401010: "vertrix_mixer_output",
+                0x401054: "vertrix_mixer_output",
+                0x459D60: "vertrix_settle",
+                0x40CF50: "vertrix_pitch_slide",
+                0x40CFA0: "vertrix_pitch_slide",
+            },
+        )
         with self.assertRaises(ValueError):
             list(header_pairs("/* Original variants 0x401010, 0x401054 */\nint vertrix_output(void);"))
         with self.assertRaises(ValueError):
@@ -60,26 +69,30 @@ int vertrix_title_letter_first(Services *services);
 /* Original0x400002: next routine. */
 void vertrix_second(void);
 """
-        self.assertEqual(dict(header_pairs(text)), {
-            0x4713d0: "vertrix_title_letter_first", 0x400002: "vertrix_second"
-        })
+        self.assertEqual(dict(header_pairs(text)), {0x4713D0: "vertrix_title_letter_first", 0x400002: "vertrix_second"})
 
     def test_continued_directives_do_not_supply_routine_names(self):
         for directive in ("#define DECLARE_HELPER", "#if defined(ENABLE_HELPER)"):
             with self.subTest(directive=directive):
-                text = ("/* Original 0x400001: actual routine follows directives. */\n"
-                        + directive + " \\\n"
-                        + "void vertrix_macro_only(void); \\\n"
-                        + "void vertrix_macro_second(void);\n"
-                        + "void vertrix_actual(void);\n")
+                text = (
+                    "/* Original 0x400001: actual routine follows directives. */\n"
+                    + directive
+                    + " \\\n"
+                    + "void vertrix_macro_only(void); \\\n"
+                    + "void vertrix_macro_second(void);\n"
+                    + "void vertrix_actual(void);\n"
+                )
                 for ending in ("\n", "\r\n"):
                     with self.subTest(ending=repr(ending)):
-                        self.assertEqual(dict(header_pairs(text.replace("\n", ending))),
-                                         {0x400001: "vertrix_actual"})
+                        self.assertEqual(dict(header_pairs(text.replace("\n", ending))), {0x400001: "vertrix_actual"})
 
     def test_excluded_annotations_end_preceding_evidence(self):
-        for marker in ("Original fragment 0x400002", "Original composition 0x400002",
-                       "Original400002", "Original routine 400002"):
+        for marker in (
+            "Original fragment 0x400002",
+            "Original composition 0x400002",
+            "Original400002",
+            "Original routine 400002",
+        ):
             with self.subTest(marker=marker):
                 text = f"""
 /* Original 0x400001: no recovered declaration. */
@@ -113,7 +126,7 @@ int vertrix_spawn_spread(void);
 uint32_t some_value;
 void vertrix_unrelated(void);
 """
-        self.assertEqual(dict(header_pairs(text)), {0x43dea0: "vertrix_spawn_spread"})
+        self.assertEqual(dict(header_pairs(text)), {0x43DEA0: "vertrix_spawn_spread"})
 
     def test_conflicting_annotations_are_excluded(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -130,12 +143,14 @@ void vertrix_unrelated(void);
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "evidence.h").write_text("original annotation evidence")
-            valid = {"0x400001": {
-                "name": "vertrix_first",
-                "aliases": ["vertrix_first", "vertrix_second"],
-                "evidence": ["evidence.h"],
-                "reason": "Both declarations recover the same complete routine.",
-            }}
+            valid = {
+                "0x400001": {
+                    "name": "vertrix_first",
+                    "aliases": ["vertrix_first", "vertrix_second"],
+                    "evidence": ["evidence.h"],
+                    "reason": "Both declarations recover the same complete routine.",
+                }
+            }
             names, conflicts = resolve_aliases({0x400002: "vertrix_other"}, candidates, valid, root)
             self.assertEqual(names, {0x400001: "vertrix_first", 0x400002: "vertrix_other"})
             self.assertEqual(conflicts, {})
@@ -181,9 +196,10 @@ void vertrix_unrelated(void);
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "registry.json"
             for text in (
-                    '{"0x400001": {}, "0x400001": {}}',
-                    '{"0x400001": {"name": "vertrix_first", "name": "vertrix_second"}}',
-                    '{"0x400001": {"evidence": ["first.h"], "evidence": ["second.h"]}}'):
+                '{"0x400001": {}, "0x400001": {}}',
+                '{"0x400001": {"name": "vertrix_first", "name": "vertrix_second"}}',
+                '{"0x400001": {"evidence": ["first.h"], "evidence": ["second.h"]}}',
+            ):
                 with self.subTest(text=text):
                     path.write_text(text)
                     with self.assertRaises(ValueError):
@@ -195,47 +211,62 @@ void vertrix_unrelated(void);
         root = Path(__file__).resolve().parents[1]
         source = root / "source"
         names, conflicts = collect_names(source)
-        self.assertNotIn(0x436fe0, names)
+        self.assertNotIn(0x436FE0, names)
         self.assertEqual(names[0x453460], "vertrix_effect_stone_arm")
-        self.assertNotIn(0x4f8d38, names)
-        self.assertNotIn(0x43b5b0, names)
-        self.assertEqual(conflicts[0x43b5b0], {"vertrix_ai_reaction_time", "vertrix_player_draw_delay_0"})
+        self.assertNotIn(0x4F8D38, names)
+        self.assertNotIn(0x43B5B0, names)
+        self.assertEqual(conflicts[0x43B5B0], {"vertrix_ai_reaction_time", "vertrix_player_draw_delay_0"})
         registry = root / "docs" / "function-name-aliases.json"
         if registry.exists():
             names, conflicts = resolve_aliases(names, conflicts, json.loads(registry.read_text()), root)
-            self.assertEqual(names[0x43b5b0], "vertrix_ai_reaction_time")
-        for address in (0x404580, 0x425f40, 0x4523b0, 0x4713c0,
-                        0x471ee0, 0x477930, 0x47f8f0, 0x4b3360):
+            self.assertEqual(names[0x43B5B0], "vertrix_ai_reaction_time")
+        for address in (0x404580, 0x425F40, 0x4523B0, 0x4713C0, 0x471EE0, 0x477930, 0x47F8F0, 0x4B3360):
             self.assertEqual(names[address], "vertrix_return_unchanged")
-        for address, name in ((0x449360, "vertrix_actor_frame_decay_full"),
-                              (0x449390, "vertrix_actor_frame_switch_full"),
-                              (0x4adfb0, "vertrix_actor_refresh_value_full"),
-                              (0x4adfe0, "vertrix_actor_refresh_arm_full"),
-                              (0x45f9f0, "vertrix_ui_panels_destroy_full"),
-                              (0x45fa70, "vertrix_ui_panels_slot1_full"),
-                              (0x45fab0, "vertrix_ui_panels_slot2_full"),
-                              (0x472d50, "vertrix_ui_panel_release_full")):
+        for address, name in (
+            (0x449360, "vertrix_actor_frame_decay_full"),
+            (0x449390, "vertrix_actor_frame_switch_full"),
+            (0x4ADFB0, "vertrix_actor_refresh_value_full"),
+            (0x4ADFE0, "vertrix_actor_refresh_arm_full"),
+            (0x45F9F0, "vertrix_ui_panels_destroy_full"),
+            (0x45FA70, "vertrix_ui_panels_slot1_full"),
+            (0x45FAB0, "vertrix_ui_panels_slot2_full"),
+            (0x472D50, "vertrix_ui_panel_release_full"),
+        ):
             self.assertEqual(names[address], name)
-        self.assertEqual(names[0x41a9e0], "vertrix_record_release_global_full")
-        self.assertEqual(names[0x441a80], "vertrix_record_release_full")
-        self.assertNotIn(0x43f200, names)
-        self.assertNotIn(0x43f200, conflicts)
-        for fragment in ( 0x42b290, 0x42b310, 0x43eab0, 0x4b6240, 0x4831b0, 0x483400,
-                         0x40c518, 0x40c5d8, 0x40c7d0,
-                         0x40e1db, 0x40e77f, 0x40e7ba, 0x40e82c, 0x40eb14, 0x40eb6e):
+        self.assertEqual(names[0x41A9E0], "vertrix_record_release_global_full")
+        self.assertEqual(names[0x441A80], "vertrix_record_release_full")
+        self.assertNotIn(0x43F200, names)
+        self.assertNotIn(0x43F200, conflicts)
+        for fragment in (
+            0x42B290,
+            0x42B310,
+            0x43EAB0,
+            0x4B6240,
+            0x4831B0,
+            0x483400,
+            0x40C518,
+            0x40C5D8,
+            0x40C7D0,
+            0x40E1DB,
+            0x40E77F,
+            0x40E7BA,
+            0x40E82C,
+            0x40EB14,
+            0x40EB6E,
+        ):
             self.assertNotIn(fragment, names)
             self.assertNotIn(fragment, conflicts)
-        self.assertEqual(names[0x4877f0], "vertrix_frame_resource_get")
-        self.assertEqual(names[0x4713d0], "vertrix_title_letter_first_call")
-        self.assertEqual(names[0x4715a0], "vertrix_title_letter_second_call")
-        self.assertEqual(names[0x4d80a6], "vertrix_rtl_single_add_full")
-        self.assertEqual(names[0x4d809c], "vertrix_rtl_single_subtract_full")
-        self.assertEqual(names[0x459be0], "vertrix_title_letter_count_call")
-        self.assertEqual(names[0x459ec0], "vertrix_title_letter_digit_call")
-        self.assertEqual(names[0x45a290], "vertrix_title_letter_fight_count_call")
-        self.assertEqual(names[0x45a620], "vertrix_title_letter_wave_count_call")
-        self.assertEqual(names[0x45a4f0], "vertrix_title_letter_fight_fly_call")
-        self.assertEqual(names[0x45a910], "vertrix_title_letter_wave_fly_call")
+        self.assertEqual(names[0x4877F0], "vertrix_frame_resource_get")
+        self.assertEqual(names[0x4713D0], "vertrix_title_letter_first_call")
+        self.assertEqual(names[0x4715A0], "vertrix_title_letter_second_call")
+        self.assertEqual(names[0x4D80A6], "vertrix_rtl_single_add_full")
+        self.assertEqual(names[0x4D809C], "vertrix_rtl_single_subtract_full")
+        self.assertEqual(names[0x459BE0], "vertrix_title_letter_count_call")
+        self.assertEqual(names[0x459EC0], "vertrix_title_letter_digit_call")
+        self.assertEqual(names[0x45A290], "vertrix_title_letter_fight_count_call")
+        self.assertEqual(names[0x45A620], "vertrix_title_letter_wave_count_call")
+        self.assertEqual(names[0x45A4F0], "vertrix_title_letter_fight_fly_call")
+        self.assertEqual(names[0x45A910], "vertrix_title_letter_wave_fly_call")
 
 
 if __name__ == "__main__":

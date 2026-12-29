@@ -6,6 +6,7 @@ port and a passing verification record, and
   - its address does not appear as a dword in the original image (a vtable or function pointer
     could call it through the dispatcher).
 The addresses go to docs/lifted-removed.json; tools/lift_batch.py combine skips them."""
+
 import glob
 import json
 import struct
@@ -13,27 +14,27 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-overlap = json.loads((ROOT / 'docs' / 'lifted-overlap.json').read_text())
-candidates = {int(a, 16) for a, r in overlap.items() if r['hand_files'] and r['verification']}
+overlap = json.loads((ROOT / "docs" / "lifted-overlap.json").read_text())
+candidates = {int(a, 16) for a, r in overlap.items() if r["hand_files"] and r["verification"]}
 
 metas = {}
-for path in glob.glob(str(ROOT / 'docs' / 'lift' / '*.json')):
+for path in glob.glob(str(ROOT / "docs" / "lift" / "*.json")):
     for meta in json.loads(Path(path).read_text()).values():
-        if meta.get('address'):
-            metas[meta['address']] = meta
+        if meta.get("address"):
+            metas[meta["address"]] = meta
 
 
 def targets(meta):
-    for target in list(meta.get('callees', {})) + list(meta.get('pointer_callees', [])):
+    for target in list(meta.get("callees", {})) + list(meta.get("pointer_callees", [])):
         try:
             yield int(target, 16) if isinstance(target, str) else target
         except ValueError:
             pass  # virtual_<address> and slot_<address> are calls through memory
 
 
-image = (ROOT / 'build' / 'image.bin').read_bytes()
+image = (ROOT / "build" / "image.bin").read_bytes()
 base = 0x400000
-dwords = {struct.unpack_from('<I', image, i)[0] for i in range(len(image) - 3)}
+dwords = {struct.unpack_from("<I", image, i)[0] for i in range(len(image) - 3)}
 
 removed = set()
 while True:
@@ -43,6 +44,5 @@ while True:
         break
     removed |= more
 removed = sorted(removed)
-(ROOT / 'docs' / 'lifted-removed.json').write_text(json.dumps([hex(a) for a in removed], indent=1))
-print('candidates', len(candidates), 'address in the image data', len(candidates & dwords),
-      'removed', len(removed))
+(ROOT / "docs" / "lifted-removed.json").write_text(json.dumps([hex(a) for a in removed], indent=1))
+print("candidates", len(candidates), "address in the image data", len(candidates & dwords), "removed", len(removed))

@@ -3,6 +3,7 @@
 No executable lifting, function regeneration or formatting occurs. Every input is
 validated before writes; the default command reports a dry run.
 """
+
 import argparse
 from collections import Counter
 import hashlib
@@ -37,6 +38,7 @@ def read_json(path):
                 raise ValueError(f"Duplicate JSON key in {path}: {key}")
             result[key] = value
         return result
+
     return json.loads(path.read_text(), object_pairs_hook=unique_pairs)
 
 
@@ -56,19 +58,19 @@ def token_digest(text, substitutions=None):
 
 def rename_tokens(text, substitutions):
     return C_TOKEN.sub(
-        lambda token: substitutions.get(token.group(), token.group())
-        if token.lastgroup == "identifier" else token.group(), text
+        lambda token: (
+            substitutions.get(token.group(), token.group()) if token.lastgroup == "identifier" else token.group()
+        ),
+        text,
     )
 
 
 def identifiers(text):
-    return Counter(token.group() for token in C_TOKEN.finditer(text)
-                   if token.lastgroup == "identifier")
+    return Counter(token.group() for token in C_TOKEN.finditer(text) if token.lastgroup == "identifier")
 
 
 def executable_text(text):
-    return C_TOKEN.sub(lambda token: " " if token.lastgroup in ("trivia", "quoted")
-                       else token.group(), text)
+    return C_TOKEN.sub(lambda token: " " if token.lastgroup in ("trivia", "quoted") else token.group(), text)
 
 
 def plan_renames(root):
@@ -95,9 +97,12 @@ def plan_renames(root):
             if not IDENTIFIER.fullmatch(old) or not isinstance(meta, dict):
                 raise ValueError(f"Invalid routine metadata key: {old}")
             address = meta.get("address")
-            if (not isinstance(address, int) or isinstance(address, bool)
-                    or not isinstance(meta.get("stack"), int)
-                    or not isinstance(meta.get("arguments"), int)):
+            if (
+                not isinstance(address, int)
+                or isinstance(address, bool)
+                or not isinstance(meta.get("stack"), int)
+                or not isinstance(meta.get("arguments"), int)
+            ):
                 raise ValueError(f"Missing address/stack/arguments for {old}")
             if old in records or address in originals:
                 raise ValueError(f"Duplicate routine identifier/address: {old}")
@@ -107,8 +112,7 @@ def plan_renames(root):
     if actual_generated != generated - {root / "source" / "lifted_dispatch.c"}:
         raise ValueError("Generated whole files and metadata chunks differ")
 
-    targets = {old: readable.get(meta["address"], f"f{meta['address']:x}")
-               for old, meta in records.items()}
+    targets = {old: readable.get(meta["address"], f"f{meta['address']:x}") for old, meta in records.items()}
     if len(set(targets.values())) != len(targets):
         raise ValueError("Target routine names collide")
     enums = [f"LIFTED_{name.upper()}_STACK" for name in targets.values()]
@@ -132,9 +136,14 @@ def plan_renames(root):
             raise ValueError("Invalid unverified metadata object")
         optional_addresses = set()
         for name, meta in optional_metadata.items():
-            if (not IDENTIFIER.fullmatch(name) or not isinstance(meta, dict)
-                    or any(not isinstance(meta.get(key), int) or isinstance(meta[key], bool)
-                           or meta[key] < 0 for key in ("address", "stack", "arguments"))):
+            if (
+                not IDENTIFIER.fullmatch(name)
+                or not isinstance(meta, dict)
+                or any(
+                    not isinstance(meta.get(key), int) or isinstance(meta[key], bool) or meta[key] < 0
+                    for key in ("address", "stack", "arguments")
+                )
+            ):
                 raise ValueError(f"Invalid unverified routine metadata: {name}")
             if meta["address"] in optional_addresses or meta["address"] in originals:
                 raise ValueError(f"Duplicate unverified routine address: {name}")
@@ -152,42 +161,54 @@ def plan_renames(root):
         expected = {f"lifted_{name}" for name in metadata}
         declarations = SIGNATURE.findall(executable_text(texts[header]))
         definitions = SIGNATURE.findall(executable_text(texts[body]))
-        if (Counter(name for name, terminator in declarations if terminator == ";")
-                != Counter({name: 1 for name in expected}) or
-                Counter(name for name, terminator in definitions if terminator == "{")
-                != Counter({name: 1 for name in expected})):
+        if Counter(name for name, terminator in declarations if terminator == ";") != Counter(
+            {name: 1 for name in expected}
+        ) or Counter(name for name, terminator in definitions if terminator == "{") != Counter(
+            {name: 1 for name in expected}
+        ):
             raise ValueError(f"Prototype/definition metadata mismatch: {metadata_path.name}")
-        header_signatures = {match.group(1): match.group()[:-1].strip()
-                             for match in SIGNATURE.finditer(executable_text(texts[header]))}
-        body_signatures = {match.group(1): match.group()[:-1].strip()
-                           for match in SIGNATURE.finditer(executable_text(texts[body]))}
-        if (len(declarations) != len(expected) or len(definitions) != len(expected)
-                or header_signatures.keys() != body_signatures.keys()
-                or any(token_digest(signature) != token_digest(body_signatures[name])
-                       for name, signature in header_signatures.items())):
+        header_signatures = {
+            match.group(1): match.group()[:-1].strip() for match in SIGNATURE.finditer(executable_text(texts[header]))
+        }
+        body_signatures = {
+            match.group(1): match.group()[:-1].strip() for match in SIGNATURE.finditer(executable_text(texts[body]))
+        }
+        if (
+            len(declarations) != len(expected)
+            or len(definitions) != len(expected)
+            or header_signatures.keys() != body_signatures.keys()
+            or any(
+                token_digest(signature) != token_digest(body_signatures[name])
+                for name, signature in header_signatures.items()
+            )
+        ):
             raise ValueError(f"Prototype/definition signature mismatch: {metadata_path.name}")
         stack_values = ENUM.findall(executable_text(texts[header]))
-        expected_enums = {f"LIFTED_{name.upper()}_STACK": meta["stack"]
-                          for name, meta in metadata.items()}
-        if (len(stack_values) != len(expected_enums) or
-                {name: int(value, 0) for name, value in stack_values} != expected_enums):
+        expected_enums = {f"LIFTED_{name.upper()}_STACK": meta["stack"] for name, meta in metadata.items()}
+        if (
+            len(stack_values) != len(expected_enums)
+            or {name: int(value, 0) for name, value in stack_values} != expected_enums
+        ):
             raise ValueError(f"Stack enum metadata mismatch: {metadata_path.name}")
         body_identifiers = identifiers(texts[body])
         for name, meta in metadata.items():
             enum = f"LIFTED_{name.upper()}_STACK"
             if body_identifiers[enum] < 2:
                 raise ValueError(f"Missing stack identifiers for {name}")
-        annotated = re.findall(r"/\*\s*Original\s+(0x[0-9a-fA-F]+)\.\s*\*/\s*"
-                               r"uint32_t\s+lifted_(\w+)\s*\(", texts[header])
+        annotated = re.findall(
+            r"/\*\s*Original\s+(0x[0-9a-fA-F]+)\.\s*\*/\s*"
+            r"uint32_t\s+lifted_(\w+)\s*\(",
+            texts[header],
+        )
         if {name: int(address, 16) for address, name in annotated} != {
-                name: meta["address"] for name, meta in metadata.items()}:
+            name: meta["address"] for name, meta in metadata.items()
+        }:
             raise ValueError(f"Original-address annotation mismatch: {metadata_path.name}")
 
     dispatch_path = root / "source" / "lifted_dispatch.c"
     dispatch_text = executable_text(texts[dispatch_path])
     tables = {}
-    for match in re.finditer(r"\b(routines|unverified_routines)\s*\[\s*\]\s*=\s*\{([\s\S]*?)\}\s*;",
-                             dispatch_text):
+    for match in re.finditer(r"\b(routines|unverified_routines)\s*\[\s*\]\s*=\s*\{([\s\S]*?)\}\s*;", dispatch_text):
         if match.group(1) in tables:
             raise ValueError("Duplicate dispatcher table")
         tables[match.group(1)] = match.group(2)
@@ -195,23 +216,32 @@ def plan_renames(root):
         if set(tables) != {"routines", "unverified_routines"}:
             raise ValueError("Missing separate verified/unverified dispatcher tables")
         optional_rows = DISPATCH.findall(tables["unverified_routines"])
-        optional_expected = {meta["address"]: (f"lifted_{name}", meta["stack"], meta["arguments"])
-                             for name, meta in optional_metadata.items()
-                             if meta["address"] not in NATIVE_UNVERIFIED_BOUNDARIES}
-        optional_actual = {int(address, 16): (name, int(stack), int(arguments))
-                           for address, name, stack, arguments in optional_rows}
+        optional_expected = {
+            meta["address"]: (f"lifted_{name}", meta["stack"], meta["arguments"])
+            for name, meta in optional_metadata.items()
+            if meta["address"] not in NATIVE_UNVERIFIED_BOUNDARIES
+        }
+        optional_actual = {
+            int(address, 16): (name, int(stack), int(arguments)) for address, name, stack, arguments in optional_rows
+        }
         if len(optional_rows) != len(optional_actual) or optional_actual != optional_expected:
             raise ValueError("Unverified dispatcher metadata mismatch")
         remainder = DISPATCH.sub("", tables["unverified_routines"])
         if not re.fullmatch(r"\s*\{\s*0\s*,\s*NULL\s*,\s*0\s*,\s*0\s*\}\s*,[\s,]*", remainder):
             raise ValueError("Invalid unverified dispatcher sentinel or row")
         # Optional rows must remain behind the generated, initially zero gate.
-        if (not re.search(r"\bstatic\s+int\s+unverified_allowed\s*;", dispatch_text)
-                or any(value.strip() != "allowed" for value in
-                       re.findall(r"\bunverified_allowed\s*=(?!=)([^;]+);", dispatch_text))
-                or not re.search(r"if\s*\(\s*found\s*==\s*NULL\s*&&\s*unverified_allowed\s*\)"
-                                 r"\s*\{\s*found\s*=\s*bsearch\s*\([^;]*\bunverified_routines\s*\+\s*1\b",
-                                 dispatch_text)):
+        if (
+            not re.search(r"\bstatic\s+int\s+unverified_allowed\s*;", dispatch_text)
+            or any(
+                value.strip() != "allowed"
+                for value in re.findall(r"\bunverified_allowed\s*=(?!=)([^;]+);", dispatch_text)
+            )
+            or not re.search(
+                r"if\s*\(\s*found\s*==\s*NULL\s*&&\s*unverified_allowed\s*\)"
+                r"\s*\{\s*found\s*=\s*bsearch\s*\([^;]*\bunverified_routines\s*\+\s*1\b",
+                dispatch_text,
+            )
+        ):
             raise ValueError("Unverified dispatcher must be disabled by default and explicitly gated")
         if len(re.findall(r"\bbsearch\s*\([^;]*\bunverified_routines\b", dispatch_text)) != 1:
             raise ValueError("Unverified dispatcher lookup must occur only behind the gate")
@@ -223,17 +253,19 @@ def plan_renames(root):
     else:
         # Legacy fixtures and dispatchers have only the verified table.
         rows = DISPATCH.findall(dispatch_text)
-    expected_rows = {meta["address"]: (f"lifted_{name}", meta["stack"], meta["arguments"])
-                     for name, meta in records.items()}
-    actual_rows = {int(address, 16): (name, int(stack), int(arguments))
-                   for address, name, stack, arguments in rows}
+    expected_rows = {
+        meta["address"]: (f"lifted_{name}", meta["stack"], meta["arguments"]) for name, meta in records.items()
+    }
+    actual_rows = {int(address, 16): (name, int(stack), int(arguments)) for address, name, stack, arguments in rows}
     if len(actual_rows) != len(rows) or actual_rows != expected_rows:
         missing = sorted(set(expected_rows) - set(actual_rows))
         extra = sorted(set(actual_rows) - set(expected_rows))
-        mismatched = sorted(address for address in set(expected_rows).intersection(actual_rows)
-                            if expected_rows[address] != actual_rows[address])
-        raise ValueError(f"Dispatcher metadata mismatch: missing={missing}, extra={extra}, "
-                         f"mismatched={mismatched}")
+        mismatched = sorted(
+            address
+            for address in set(expected_rows).intersection(actual_rows)
+            if expected_rows[address] != actual_rows[address]
+        )
+        raise ValueError(f"Dispatcher metadata mismatch: missing={missing}, extra={extra}, mismatched={mismatched}")
     occupied = set().union(*(set(identifiers(text)) for text in texts.values()))
     for old, new in substitutions.items():
         if new in occupied and new not in substitutions:
@@ -243,14 +275,14 @@ def plan_renames(root):
     # are blockers, including literal identifier names in verification tools.
     for folder in (root / "source", root / "tools"):
         for path in folder.rglob("*"):
-            if (not path.is_file() or path in generated or
-                    path.suffix not in (".c", ".h", ".cpp", ".hpp", ".py")):
+            if not path.is_file() or path in generated or path.suffix not in (".c", ".h", ".cpp", ".hpp", ".py"):
                 continue
             found = set(re.findall(r"\b(?:lifted_\w+|LIFTED_\w+_STACK)\b", path.read_text()))
             obsolete = found.intersection(substitutions)
             if obsolete:
-                raise ValueError(f"External obsolete identifiers in {path.relative_to(root)}: "
-                                 + ", ".join(sorted(obsolete)))
+                raise ValueError(
+                    f"External obsolete identifiers in {path.relative_to(root)}: " + ", ".join(sorted(obsolete))
+                )
 
     staged = {}
     for path, text in texts.items():

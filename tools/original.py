@@ -40,7 +40,7 @@ def original_image(pe):
                 raise ValueError("Uninitialized section exceeds the loaded image")
             if start + extent > len(image):
                 image.extend(bytes(start + extent - len(image)))
-            image[start:start + extent] = bytes(extent)
+            image[start : start + extent] = bytes(extent)
     return bytes(image)
 
 
@@ -51,19 +51,19 @@ class Original:
             raise ValueError("This oracle requires the verified Vertrix 2 v2.0 executable")
         self.pe = pefile.PE(data=data)
         self.cpu = Uc(UC_ARCH_X86, UC_MODE_32)
-#Supply the original single - thread SEH chain storage for constructors.
+        # Supply the original single - thread SEH chain storage for constructors.
         self.cpu.mem_map(0, 0x1000)
         self.cpu.mem_map(0x400000, 0x200000)
-#This Borland PE reports a nonzero raw size for.bss but no raw - data
-#pointer.pefile's mapped image copies file-offset-zero bytes there.
-#The loader reserves zero - filled uninitialized data instead.Preserve
-#initialized sections and clear only explicitly uninitialized backing.
+        # This Borland PE reports a nonzero raw size for.bss but no raw - data
+        # pointer.pefile's mapped image copies file-offset-zero bytes there.
+        # The loader reserves zero - filled uninitialized data instead.Preserve
+        # initialized sections and clear only explicitly uninitialized backing.
         self.cpu.mem_write(0x400000, original_image(self.pe))
         self.cpu.mem_map(0x700000, 0x10000)
         self.cpu.mem_map(0x800000, 0x10000)
-#The CRT asks for thread - local storage through this function pointer.
-#Supply storage for the single oracle thread.The original srand / rand
-#code and all their arithmetic still execute unchanged.
+        # The CRT asks for thread - local storage through this function pointer.
+        # Supply storage for the single oracle thread.The original srand / rand
+        # code and all their arithmetic still execute unchanged.
         self.cpu.mem_write(0x700100, b"\xb8\x00\x30\x80\x00\xc3")
         self.cpu.mem_write(0x507C9C, struct.pack("<I", 0x700100))
         self.call(0x417C80)
@@ -78,7 +78,7 @@ class Original:
             (UC_X86_REG_ECX, ecx),
         ):
             self.cpu.reg_write(register, value)
-        self.cpu.emu_start(address, stop, count=int(os.environ.get('VERTRIX_ORACLE_LIMIT', 1_000_000)))
+        self.cpu.emu_start(address, stop, count=int(os.environ.get("VERTRIX_ORACLE_LIMIT", 1_000_000)))
         if self.cpu.reg_read(UC_X86_REG_EIP) != stop:
             raise RuntimeError(f"Original routine {address:#x} did not reach its return boundary")
         return self.cpu.reg_read(UC_X86_REG_EAX)
@@ -92,7 +92,7 @@ class Original:
         self.cpu.mem_write(COUNTER, bytes(4))
         if figures:
             self.call(0x434EE0, ecx=1, args=(COUNTER,))
-# 0x432480 keeps the unmodified board for its subsequent line pass.
+            # 0x432480 keeps the unmodified board for its subsequent line pass.
             self.cpu.mem_write(BOARD, bytes(board))
         self.call(0x4346B0, ebx=threshold, ecx=COUNTER)
         reward = struct.unpack("<H", self.cpu.mem_read(COUNTER, 2))[0]
@@ -107,8 +107,7 @@ class Original:
         self.cpu.mem_write(BOARD, bytes(0x18))
         self.cpu.mem_write(BOARD + 0xE, struct.pack("<h", origin_x))
         self.cpu.mem_write(BOARD + 0x16, struct.pack("<h", origin_y))
-        self.call(0x431AE0, edx=pixel_x & 0xFFFF, ebx=pixel_y & 0xFFFF,
-                  ecx=MASK, args=(MASK + 4,))
+        self.call(0x431AE0, edx=pixel_x & 0xFFFF, ebx=pixel_y & 0xFFFF, ecx=MASK, args=(MASK + 4,))
         return struct.unpack("<2i", self.cpu.mem_read(MASK, 8))
 
     def side_contact(self, board, row_mask, origin_x, origin_y, piece_x, piece_y, right, pattern=0):
@@ -124,14 +123,14 @@ class Original:
         struct.pack_into("<h", piece, 0x16, piece_y)
         self.cpu.mem_write(BOARD, bytes(data))
         self.cpu.mem_write(BLOCKS, bytes(piece))
-#Explicit table input : preserve original decision instructions while
-#varying the row - mask bytes.Mode selection is a separate recovery.
+        # Explicit table input : preserve original decision instructions while
+        # varying the row - mask bytes.Mode selection is a separate recovery.
         if row_mask is not None:
             self.cpu.mem_write(0x4F9AD8, bytes(row_mask))
         return self.call(0x42F120 if right else 0x42F030, edx=pattern, ebx=0)
 
     def down_clear(self, board, origin_x, origin_y, piece_x, piece_y, horizontal=None, active=True):
-#Same original board / piece representation, without Windows graphics.
+        # Same original board / piece representation, without Windows graphics.
         data = bytearray(0xD00)
         struct.pack_into("<h", data, 0xE, origin_x)
         struct.pack_into("<h", data, 0x16, origin_y)
@@ -195,9 +194,12 @@ class Original:
         self.cpu.mem_write(0x803100, struct.pack("<I", 0x700200))
         self.cpu.mem_write(0x700200, b"\xc3")
         destroyed = []
-        hook = self.cpu.hook_add(UC_HOOK_CODE, lambda cpu, address, size, context:
-                                 destroyed.append(cpu.reg_read(UC_X86_REG_EAX)),
-                                 begin=0x700200, end=0x700200)
+        hook = self.cpu.hook_add(
+            UC_HOOK_CODE,
+            lambda cpu, address, size, context: destroyed.append(cpu.reg_read(UC_X86_REG_EAX)),
+            begin=0x700200,
+            end=0x700200,
+        )
         try:
             if timed is not None:
                 self.call(0x42FBBA, ecx=BOARD, stop=0x42FC56)
@@ -220,8 +222,9 @@ class Original:
                 blink_counter = struct.unpack("<I", self.cpu.mem_read(piece_address + 0xDC, 4))[0]
                 frozen_state = struct.unpack("<I", self.cpu.mem_read(piece_address + 0x180, 4))[0]
                 flash = struct.unpack("<I", self.cpu.mem_read(piece_address + 0x184, 4))[0]
-                effects = tuple(struct.unpack("<H", self.cpu.mem_read(BLOCKS + i * 0x180 + 0x48, 2))[0]
-                                for i in range(3))
+                effects = tuple(
+                    struct.unpack("<H", self.cpu.mem_read(BLOCKS + i * 0x180 + 0x48, 2))[0] for i in range(3)
+                )
                 return placed, active, y, failed, motion_counter, blink_counter, frozen_state, flash, effects
             return placed, active, y, failed
         assert self.cpu.mem_read(BOARD + 0xA60, 4) == bytes(4)
@@ -231,8 +234,7 @@ class Original:
                 assert self.cpu.mem_read(pointer + 0x93, 1) == b"\x00"
                 assert self.cpu.mem_read(pointer + 0x4E, 1) == b"\x32"
                 assert self.cpu.mem_read(pointer + 0x48, 2) == bytes(2)
-        expected_calls = [] if top <= -3 else [BLOCKS + i * 0x180 for i in range(3)
-                                               if not 0 <= top + i < 13]
+        expected_calls = [] if top <= -3 else [BLOCKS + i * 0x180 for i in range(3) if not 0 <= top + i < 13]
         assert destroyed == expected_calls + [piece_address]
         return result, placed
 
@@ -268,8 +270,10 @@ class Original:
         finally:
             self.cpu.hook_del(hook)
         result = [pointers[p] for p in struct.unpack("<65I", self.cpu.mem_read(BOARD + 0x220, 260))]
-        remaining = [pointers[p] for p in struct.unpack(f"<{len(incoming)}I", self.cpu.mem_read(
-            BOARD + incoming_offset, len(incoming) * 4))]
+        remaining = [
+            pointers[p]
+            for p in struct.unpack(f"<{len(incoming)}I", self.cpu.mem_read(BOARD + incoming_offset, len(incoming) * 4))
+        ]
         return result, remaining, destroyed
 
     def estimate(self, board, pattern):
@@ -280,9 +284,9 @@ class Original:
         return stones, total
 
     def blast(self, board, pattern, radius):
-#Represent the original graphics - object pointers without replacing any
-#game decision.Each nonempty cell points to an object with its type
-#byte at + 0x15c, exactly as 0x4327e0 reads it.
+        # Represent the original graphics - object pointers without replacing any
+        # game decision.Each nonempty cell points to an object with its type
+        # byte at + 0x15c, exactly as 0x4327e0 reads it.
         object_data = bytearray(0x1000)
         block_data = bytearray(65 * 0x180)
         for index, color in enumerate(board):
@@ -293,7 +297,7 @@ class Original:
         object_data[0x839] = pattern
         self.cpu.mem_write(BOARD, bytes(object_data))
         self.cpu.mem_write(BLOCKS, bytes(block_data))
-#Stop after the complete mask, before creation of Windows FX objects.
+        # Stop after the complete mask, before creation of Windows FX objects.
         self.call(0x433E20, stop=0x433F43)
         return list(self.cpu.mem_read(0x540858, 65))
 
@@ -324,17 +328,19 @@ class Original:
         return updated, due, cycles, scaled, remainder
 
     def frame_sample(self, previous, elapsed, now):
-#Supply the Windows clock import result; execute original comparisons,
-#subtraction, baseline update and cap unchanged.
+        # Supply the Windows clock import result; execute original comparisons,
+        # subtraction, baseline update and cap unchanged.
         self.cpu.mem_write(0x700300, b"\xa1\x00\x35\x80\x00\xc3")
         self.cpu.mem_write(0x803500, struct.pack("<I", now))
         self.cpu.mem_write(0x4F172C, struct.pack("<I", 0x700300))
         self.cpu.mem_write(0x5BD844, struct.pack("<I", previous))
         self.cpu.mem_write(0x5BD834, struct.pack("<I", elapsed))
         self.call(0x4B7D10)
-        return (struct.unpack("<I", self.cpu.mem_read(0x5BD844, 4))[0],
-                struct.unpack("<I", self.cpu.mem_read(0x5BD838, 4))[0],
-                struct.unpack("<I", self.cpu.mem_read(0x5BD834, 4))[0])
+        return (
+            struct.unpack("<I", self.cpu.mem_read(0x5BD844, 4))[0],
+            struct.unpack("<I", self.cpu.mem_read(0x5BD838, 4))[0],
+            struct.unpack("<I", self.cpu.mem_read(0x5BD834, 4))[0],
+        )
 
     def spawn_position(self, board, preferred, origin_x, origin_y):
         data = bytearray(0xD00)
@@ -347,16 +353,18 @@ class Original:
         self.cpu.mem_write(BOARD, bytes(data))
 
         def object_boundary(cpu, address, size, context):
-#Supply allocated object storage; stop before its initializer.
-#Allocation / graphics construction does not choose spawn position.
+            # Supply allocated object storage; stop before its initializer.
+            # Allocation / graphics construction does not choose spawn position.
             cpu.reg_write(UC_X86_REG_EAX, BLOCKS)
             stack = cpu.reg_read(UC_X86_REG_ESP)
             target = struct.unpack("<I", cpu.mem_read(stack, 4))[0]
             cpu.reg_write(UC_X86_REG_ESP, stack + 4)
             cpu.reg_write(UC_X86_REG_EIP, target)
 
-        hooks = [self.cpu.hook_add(UC_HOOK_CODE, object_boundary, begin=address, end=address)
-                 for address in (0x4CA000, 0x42A310)]
+        hooks = [
+            self.cpu.hook_add(UC_HOOK_CODE, object_boundary, begin=address, end=address)
+            for address in (0x4CA000, 0x42A310)
+        ]
         try:
             self.call(0x431D90, stop=0x431E28)
         finally:
@@ -384,8 +392,8 @@ class Original:
         return result, position
 
     def random_clock(self, clock):
-#Replace the platform time() boundary, preserving original refill,
-#srand / rand instructions, mode branch, and sample consumption.
+        # Replace the platform time() boundary, preserving original refill,
+        # srand / rand instructions, mode branch, and sample consumption.
         def provide_time(cpu, address, size, context):
             value = clock() & 0xFFFFFFFF
             pointer = cpu.reg_read(UC_X86_REG_EAX)
@@ -396,8 +404,7 @@ class Original:
             cpu.reg_write(UC_X86_REG_ESP, stack + 4)
             cpu.reg_write(UC_X86_REG_EIP, destination)
 
-        self.clock_hook = self.cpu.hook_add(UC_HOOK_CODE, provide_time,
-                                             begin=0x4EC1A0, end=0x4EC1A0)
+        self.clock_hook = self.cpu.hook_add(UC_HOOK_CODE, provide_time, begin=0x4EC1A0, end=0x4EC1A0)
         object_data = bytearray(20)
         struct.pack_into("<I", object_data, 0, BLOCKS)
         object_data[4] = 1
@@ -424,9 +431,11 @@ class Original:
         self.cpu.mem_write(BLOCKS, bytes(piece))
         self.cpu.mem_write(0x532BBC, struct.pack("<I", difficulty))
         self.call(0x431390 if fast else 0x431400, edx=level)
-        values = (struct.unpack("<I", self.cpu.mem_read(BLOCKS + 0xC0, 4))[0],
-                struct.unpack("<I", self.cpu.mem_read(BLOCKS + 0xBC, 4))[0],
-                struct.unpack("<H", self.cpu.mem_read(BLOCKS + 0x1A, 2))[0])
+        values = (
+            struct.unpack("<I", self.cpu.mem_read(BLOCKS + 0xC0, 4))[0],
+            struct.unpack("<I", self.cpu.mem_read(BLOCKS + 0xBC, 4))[0],
+            struct.unpack("<H", self.cpu.mem_read(BLOCKS + 0x1A, 2))[0],
+        )
         if fast:
             return values + (struct.unpack("<I", self.cpu.mem_read(BLOCKS + 0x168, 4))[0],)
         return values
@@ -443,7 +452,7 @@ class Original:
         return list(self.cpu.mem_read(MASK, 3)), position
 
     def piece_operation(self, blocks, cycle):
-#Store child objects outside the RNG sample buffer at BLOCKS.
+        # Store child objects outside the RNG sample buffer at BLOCKS.
         child_base = 0x802000
         data = bytearray(0x180)
         for i, color in enumerate(blocks):
@@ -480,13 +489,16 @@ class Original:
         if stop:
             self.call(0x475AF0)
         events = []
+
         def enqueue(cpu, address, size, context):
-            events.append(tuple(cpu.reg_read(register) for register in
-                                (UC_X86_REG_EDX, UC_X86_REG_EBX, UC_X86_REG_ECX)))
+            events.append(
+                tuple(cpu.reg_read(register) for register in (UC_X86_REG_EDX, UC_X86_REG_EBX, UC_X86_REG_ECX))
+            )
             stack = cpu.reg_read(UC_X86_REG_ESP)
             target = struct.unpack("<I", cpu.mem_read(stack, 4))[0]
             cpu.reg_write(UC_X86_REG_ESP, stack + 4)
             cpu.reg_write(UC_X86_REG_EIP, target)
+
         hook = self.cpu.hook_add(UC_HOOK_CODE, enqueue, begin=0x475B20, end=0x475B20)
         try:
             self.call(0x475E50, edx=elapsed)
@@ -499,6 +511,7 @@ class Original:
         """Execute original queue pop/copy/update; skip only storage destruction."""
         self.cpu.mem_write(BOARD, bytes(0x60))
         self.cpu.mem_write(BOARD, bytes([mode]))
+
         def store_event(pointer, event, vtable=0):
             state, payload = event
             data = bytearray(28)
@@ -508,6 +521,7 @@ class Original:
             struct.pack_into("<I", data, 20, 456)
             struct.pack_into("<I", data, 24, vtable)
             self.cpu.mem_write(pointer, bytes(data))
+
         store_event(BOARD + 4, current)
         self.cpu.mem_write(0x803100, struct.pack("<I", 0x700400))
         self.cpu.mem_write(0x700400, b"\xc3")
@@ -516,22 +530,29 @@ class Original:
             node = pointers[i]
             event_pointer = BLOCKS + i * 32
             store_event(event_pointer, event, 0x803100)
-            self.cpu.mem_write(node, struct.pack("<3I", pointers[i + 1] if i + 1 < len(events) else 0,
-                                               pointers[i - 1] if i else 0, event_pointer))
-        self.cpu.mem_write(BOARD + 0x24, struct.pack("<3I", pointers[0] if pointers else 0,
-                                                  pointers[-1] if pointers else 0, len(events)))
+            self.cpu.mem_write(
+                node,
+                struct.pack(
+                    "<3I", pointers[i + 1] if i + 1 < len(events) else 0, pointers[i - 1] if i else 0, event_pointer
+                ),
+            )
+        self.cpu.mem_write(
+            BOARD + 0x24,
+            struct.pack("<3I", pointers[0] if pointers else 0, pointers[-1] if pointers else 0, len(events)),
+        )
         destroyed = []
+
         def boundary(cpu, address, size, context):
             if address == 0x700400:
                 destroyed.append((cpu.reg_read(UC_X86_REG_EAX) - BLOCKS) // 32)
             else:
-# 0x4d83c0 releases the now - empty container's allocation pool.
+                # 0x4d83c0 releases the now - empty container's allocation pool.
                 stack = cpu.reg_read(UC_X86_REG_ESP)
                 target = struct.unpack("<I", cpu.mem_read(stack, 4))[0]
                 cpu.reg_write(UC_X86_REG_ESP, stack + 4)
                 cpu.reg_write(UC_X86_REG_EIP, target)
-        hooks = [self.cpu.hook_add(UC_HOOK_CODE, boundary, begin=a, end=a)
-                 for a in (0x700400, 0x4D83C0)]
+
+        hooks = [self.cpu.hook_add(UC_HOOK_CODE, boundary, begin=a, end=a) for a in (0x700400, 0x4D83C0)]
         results = []
         try:
             for operation, deferred in operations:
@@ -539,8 +560,7 @@ class Original:
                 if operation == "acknowledge":
                     self.call(0x476320, edx=0)
                 else:
-                    self.call({"single": 0x475CD0, "drain": 0x475D20,
-                               "consume": 0x475C30}[operation])
+                    self.call({"single": 0x475CD0, "drain": 0x475D20, "consume": 0x475C30}[operation])
                 state = self.cpu.mem_read(BOARD + 4, 1)[0]
                 payload = struct.unpack("<3I", self.cpu.mem_read(BOARD + 8, 12))
                 count = struct.unpack("<I", self.cpu.mem_read(BOARD + 0x2C, 4))[0]
@@ -562,12 +582,12 @@ class Original:
         self.cpu.mem_write(0x700400, b"\xc3")
         serial = 0
         deferred_events = []
+
         def boundary(cpu, address, size, context):
             nonlocal serial
             if address in (0x475B20, 0x475BE0):
                 state = 1 if address == 0x475B20 else 2
-                payload = tuple(cpu.reg_read(reg) for reg in
-                                (UC_X86_REG_EDX, UC_X86_REG_EBX, UC_X86_REG_ECX))
+                payload = tuple(cpu.reg_read(reg) for reg in (UC_X86_REG_EDX, UC_X86_REG_EBX, UC_X86_REG_ECX))
                 deferred = struct.unpack("<I", cpu.mem_read(0x553648, 4))[0]
                 if deferred:
                     if state == 1:
@@ -595,8 +615,8 @@ class Original:
             target = struct.unpack("<I", cpu.mem_read(stack, 4))[0]
             cpu.reg_write(UC_X86_REG_ESP, stack + 4)
             cpu.reg_write(UC_X86_REG_EIP, target)
-        hooks = [self.cpu.hook_add(UC_HOOK_CODE, boundary, begin=a, end=a)
-                 for a in (0x475B20, 0x475BE0, 0x4D83C0)]
+
+        hooks = [self.cpu.hook_add(UC_HOOK_CODE, boundary, begin=a, end=a) for a in (0x475B20, 0x475BE0, 0x4D83C0)]
         results = []
         try:
             for operation in operations:
@@ -604,25 +624,25 @@ class Original:
                 self.cpu.mem_write(0x553648, struct.pack("<I", deferred))
                 if kind == "edge":
                     pressed, force, payload = args
-                    address = ((0x476360 if force else 0x4761D0) if pressed
-                               else (0x4763C0 if force else 0x476280))
+                    address = (0x476360 if force else 0x4761D0) if pressed else (0x4763C0 if force else 0x476280)
                     self.call(address, edx=0, ebx=payload[0], ecx=payload[1], args=(payload[2],))
                 elif kind == "acknowledge":
                     self.call(0x476320, edx=0)
                 else:
                     self.call(0x475CD0 if kind == "single" else 0x475D20, edx=args[0])
-                current = (self.cpu.mem_read(BOARD + 4, 1)[0],
-                           struct.unpack("<3I", self.cpu.mem_read(BOARD + 8, 12)))
+                current = (self.cpu.mem_read(BOARD + 4, 1)[0], struct.unpack("<3I", self.cpu.mem_read(BOARD + 8, 12)))
                 pending = []
                 pointer = struct.unpack("<I", self.cpu.mem_read(BOARD + 0x24, 4))[0]
                 while pointer:
                     next_pointer, previous_pointer, event = struct.unpack("<3I", self.cpu.mem_read(pointer, 12))
-                    pending.append((self.cpu.mem_read(event, 1)[0],
-                                    struct.unpack("<3I", self.cpu.mem_read(event + 4, 12))))
+                    pending.append(
+                        (self.cpu.mem_read(event, 1)[0], struct.unpack("<3I", self.cpu.mem_read(event + 4, 12)))
+                    )
                     pointer = next_pointer
                 repeat = struct.unpack("<7I", self.cpu.mem_read(BOARD + 0x3C, 28))
-                results.append((repeat, self.cpu.mem_read(BOARD + 0x5A, 1)[0], current,
-                                tuple(pending), tuple(deferred_events)))
+                results.append(
+                    (repeat, self.cpu.mem_read(BOARD + 0x5A, 1)[0], current, tuple(pending), tuple(deferred_events))
+                )
         finally:
             for hook in hooks:
                 self.cpu.hook_del(hook)
@@ -639,12 +659,14 @@ class Original:
         self.cpu.mem_write(0x532B80, struct.pack("<2I", *player_delays))
         self.cpu.mem_write(0x553644, struct.pack("<I", default_delay))
         self.call(0x425B8D, stop=0x425D26)
-        return [(self.cpu.mem_read(base + i * 96, 1)[0],
-                 struct.unpack("<7I", self.cpu.mem_read(base + i * 96 + 0x3C, 28)))
-                for i in range(256)]
+        return [
+            (self.cpu.mem_read(base + i * 96, 1)[0], struct.unpack("<7I", self.cpu.mem_read(base + i * 96 + 0x3C, 28)))
+            for i in range(256)
+        ]
 
-    def controls_dispatch(self, board, origin, position, blocks, motion, bindings,
-                          mode, cycle_mode, difficulty, failed, deferred, inputs):
+    def controls_dispatch(
+        self, board, origin, position, blocks, motion, bindings, mode, cycle_mode, difficulty, failed, deferred, inputs
+    ):
         """Execute the original player's complete active-piece input dispatch slice."""
         piece_address, player, opponent, feedback = 0x802000, 0x80C000, 0x80D000, 0x80E000
         data = bytearray(0xD00)
@@ -694,20 +716,20 @@ class Original:
         self.cpu.mem_write(0x532BBC, struct.pack("<I", difficulty))
         self.cpu.mem_write(0x553648, struct.pack("<I", deferred))
         emitted = []
+
         def boundary(cpu, address, size, context):
             if address != 0x43AD70:
                 action_id = (cpu.reg_read(UC_X86_REG_EAX) - base) // 96
                 state = 1 if address == 0x475B20 else 2
-                payload = tuple(cpu.reg_read(reg) for reg in
-                                (UC_X86_REG_EDX, UC_X86_REG_EBX, UC_X86_REG_ECX))
+                payload = tuple(cpu.reg_read(reg) for reg in (UC_X86_REG_EDX, UC_X86_REG_EBX, UC_X86_REG_ECX))
                 if not deferred or state == 1:
                     emitted.append((action_id, state, payload, bool(deferred)))
             stack = cpu.reg_read(UC_X86_REG_ESP)
             target = struct.unpack("<I", cpu.mem_read(stack, 4))[0]
             cpu.reg_write(UC_X86_REG_ESP, stack + 4)
             cpu.reg_write(UC_X86_REG_EIP, target)
-        hooks = [self.cpu.hook_add(UC_HOOK_CODE, boundary, begin=a, end=a)
-                 for a in (0x43AD70, 0x475B20, 0x475BE0)]
+
+        hooks = [self.cpu.hook_add(UC_HOOK_CODE, boundary, begin=a, end=a) for a in (0x43AD70, 0x475B20, 0x475BE0)]
         try:
             self.call(0x450FF0, eax=player, stop=0x4511BB)
         finally:
@@ -718,21 +740,26 @@ class Original:
         output_inputs = []
         for i in range(len(inputs)):
             action = base + i * 96
-            output_inputs.append((self.cpu.mem_read(action + 4, 1)[0],
-                                  struct.unpack("<3I", self.cpu.mem_read(action + 8, 12)),
-                                  self.cpu.mem_read(action + 0x5A, 1)[0],
-                                  struct.unpack("<7I", self.cpu.mem_read(action + 0x3C, 28))))
-        output_motion = (struct.unpack("<I", self.cpu.mem_read(piece_address + 0xC0, 4))[0],
-                         struct.unpack("<I", self.cpu.mem_read(piece_address + 0xBC, 4))[0],
-                         struct.unpack("<H", self.cpu.mem_read(piece_address + 0x1A, 2))[0],
-                         struct.unpack("<I", self.cpu.mem_read(piece_address + 0x168, 4))[0])
+            output_inputs.append(
+                (
+                    self.cpu.mem_read(action + 4, 1)[0],
+                    struct.unpack("<3I", self.cpu.mem_read(action + 8, 12)),
+                    self.cpu.mem_read(action + 0x5A, 1)[0],
+                    struct.unpack("<7I", self.cpu.mem_read(action + 0x3C, 28)),
+                )
+            )
+        output_motion = (
+            struct.unpack("<I", self.cpu.mem_read(piece_address + 0xC0, 4))[0],
+            struct.unpack("<I", self.cpu.mem_read(piece_address + 0xBC, 4))[0],
+            struct.unpack("<H", self.cpu.mem_read(piece_address + 0x1A, 2))[0],
+            struct.unpack("<I", self.cpu.mem_read(piece_address + 0x168, 4))[0],
+        )
         refresh = struct.unpack("<I", self.cpu.mem_read(feedback + 0x178, 4))[0]
         rng_position = struct.unpack("<H", self.cpu.mem_read(0x598D30 + 12, 2))[0]
         x = struct.unpack("<h", self.cpu.mem_read(piece_address + 0xE, 2))[0]
         return x, colors, output_motion, tuple(output_inputs), tuple(emitted), refresh, rng_position
 
-    def spawn_initialize(self, board, preferred, origin_x, origin_y, blocks, difficulty,
-                         level, failed, frames):
+    def spawn_initialize(self, board, preferred, origin_x, origin_y, blocks, difficulty, level, failed, frames):
         """Run full original spawn/constructors, replacing only heap allocation."""
         data = bytearray(0xD00)
         struct.pack_into("<h", data, 0xE, origin_x)
@@ -746,6 +773,7 @@ class Original:
         self.cpu.mem_write(0x532BBC, struct.pack("<I", difficulty))
         self.cpu.mem_write(0x53BCD0, b"".join(struct.pack("<2I", *frame) for frame in frames))
         allocations = []
+
         def allocate(cpu, address, size, context):
             requested = cpu.reg_read(UC_X86_REG_EAX)
             pointer = 0x802000 if not allocations else 0x806100 + (len(allocations) - 1) * 0x180
@@ -757,6 +785,7 @@ class Original:
             cpu.reg_write(UC_X86_REG_EAX, pointer)
             cpu.reg_write(UC_X86_REG_ESP, stack + 4)
             cpu.reg_write(UC_X86_REG_EIP, target)
+
         hook = self.cpu.hook_add(UC_HOOK_CODE, allocate, begin=0x4CA000, end=0x4CA000)
         try:
             self.call(0x431D90, edx=blocks[0], ebx=blocks[1], ecx=blocks[2], args=(level,))
@@ -768,30 +797,51 @@ class Original:
         y = struct.unpack("<h", self.cpu.mem_read(piece + 0x16, 2))[0]
         pointers = struct.unpack("<3I", self.cpu.mem_read(piece + 0x15C, 12))
         colors = tuple(self.cpu.mem_read(pointer + 0x15C, 1)[0] for pointer in pointers)
-        motion = (struct.unpack("<I", self.cpu.mem_read(piece + 0xC0, 4))[0],
-                  struct.unpack("<I", self.cpu.mem_read(piece + 0xBC, 4))[0],
-                  struct.unpack("<H", self.cpu.mem_read(piece + 0x1A, 2))[0],
-                  struct.unpack("<I", self.cpu.mem_read(piece + 0x168, 4))[0])
+        motion = (
+            struct.unpack("<I", self.cpu.mem_read(piece + 0xC0, 4))[0],
+            struct.unpack("<I", self.cpu.mem_read(piece + 0xBC, 4))[0],
+            struct.unpack("<H", self.cpu.mem_read(piece + 0x1A, 2))[0],
+            struct.unpack("<I", self.cpu.mem_read(piece + 0x168, 4))[0],
+        )
         blink = struct.unpack("<2I", self.cpu.mem_read(piece + 0xDC, 8))
         frozen, flash = struct.unpack("<2I", self.cpu.mem_read(piece + 0x180, 8))
         cycle = struct.unpack("<I", self.cpu.mem_read(piece + 0x17C, 4))[0]
         effects = tuple(struct.unpack("<H", self.cpu.mem_read(pointer + 0x48, 2))[0] for pointer in pointers)
-        visuals = tuple((struct.unpack("<I", self.cpu.mem_read(pointer + 0xD0, 4))[0],
-                         struct.unpack("<I", self.cpu.mem_read(pointer + 0xCC, 4))[0],
-                         *struct.unpack("<2I", self.cpu.mem_read(pointer + 0xBC, 8)))
-                        for pointer in pointers)
+        visuals = tuple(
+            (
+                struct.unpack("<I", self.cpu.mem_read(pointer + 0xD0, 4))[0],
+                struct.unpack("<I", self.cpu.mem_read(pointer + 0xCC, 4))[0],
+                *struct.unpack("<2I", self.cpu.mem_read(pointer + 0xBC, 8)),
+            )
+            for pointer in pointers
+        )
         failed = struct.unpack("<I", self.cpu.mem_read(BOARD + 0xBD8, 4))[0]
         preferred = struct.unpack("<I", self.cpu.mem_read(BOARD + 0xA68, 4))[0]
         position = struct.unpack("<H", self.cpu.mem_read(0x598D30 + 12, 2))[0]
         blink_mode = struct.unpack("<I", self.cpu.mem_read(BOARD + 0xB90, 4))[0]
-        return x, y, colors, motion, blink, frozen, flash, cycle, effects, visuals, failed, preferred, position, blink_mode
+        return (
+            x,
+            y,
+            colors,
+            motion,
+            blink,
+            frozen,
+            flash,
+            cycle,
+            effects,
+            visuals,
+            failed,
+            preferred,
+            position,
+            blink_mode,
+        )
 
     def asset_animation_ranges(self, rows, character):
-        self.cpu.mem_write(0x5336AC, b"".join(struct.pack("<I", rows[row][column])
-                                             for column in range(14) for row in range(20)))
+        self.cpu.mem_write(
+            0x5336AC, b"".join(struct.pack("<I", rows[row][column]) for column in range(14) for row in range(20))
+        )
         self.call(0x415330, eax=character)
-        return tuple(struct.unpack("<2I", self.cpu.mem_read(0x53BCD0 + color * 8, 8))
-                     for color in range(7))
+        return tuple(struct.unpack("<2I", self.cpu.mem_read(0x53BCD0 + color * 8, 8)) for color in range(7))
 
     def animation(self, counter, period, frame, frame_count, elapsed, mode):
         self.cpu.mem_write(BOARD, bytes(0x15C))
@@ -801,9 +851,11 @@ class Original:
         self.cpu.mem_write(MASK + 4, struct.pack("<I", frame_count))
         self.cpu.mem_write(0x5BD834, struct.pack("<I", elapsed))
         result = self.call((0x4AC1F0, 0x4AC250, 0x4AC2B0, 0x4AC310)[mode])
-        return (struct.unpack("<I", self.cpu.mem_read(BOARD + 0xCC, 4))[0],
-                struct.unpack("<I", self.cpu.mem_read(BOARD + 0xB8, 4))[0],
-                result if mode in (1, 2) else 1)
+        return (
+            struct.unpack("<I", self.cpu.mem_read(BOARD + 0xCC, 4))[0],
+            struct.unpack("<I", self.cpu.mem_read(BOARD + 0xB8, 4))[0],
+            result if mode in (1, 2) else 1,
+        )
 
     def image_binary_alpha(self, pixels):
         if len(pixels) % 4 or len(pixels) > 16384:
@@ -822,8 +874,7 @@ class Original:
         self.cpu.mem_write(BOARD, struct.pack("<3I", BLOCKS, len(pixels) // 4, 1))
         self.cpu.mem_write(BOARD + 0x27, b"\x04")
         self.cpu.mem_write(MASK, bytes(40))
-        self.call(0x481BC0, eax=MASK, edx=masks[0], ebx=masks[1],
-                  ecx=masks[2], args=(0xFF000000,))
+        self.call(0x481BC0, eax=MASK, edx=masks[0], ebx=masks[1], ecx=masks[2], args=(0xFF000000,))
         bgra = bytearray(pixels)
         for offset in range(0, len(bgra), 4):
             bgra[offset], bgra[offset + 2] = bgra[offset + 2], bgra[offset]
@@ -836,6 +887,7 @@ class Original:
 
     def block_frame_layout(self, sheet_column):
         captures = []
+
         def boundary(cpu, address, size, data):
             if address == 0x4877F0:
                 resource = cpu.reg_read(UC_X86_REG_EAX)
@@ -848,8 +900,8 @@ class Original:
             target = struct.unpack("<I", cpu.mem_read(stack, 4))[0]
             cpu.reg_write(UC_X86_REG_ESP, stack + 4)
             cpu.reg_write(UC_X86_REG_EIP, target)
-        hooks = [self.cpu.hook_add(UC_HOOK_CODE, boundary, begin=a, end=a)
-                 for a in (0x4877F0, 0x482E10, 0x483ED0)]
+
+        hooks = [self.cpu.hook_add(UC_HOOK_CODE, boundary, begin=a, end=a) for a in (0x4877F0, 0x482E10, 0x483ED0)]
         try:
             self.call(0x45F0C0, edx=sheet_column)
             return captures
@@ -871,6 +923,7 @@ class Original:
             self.cpu.mem_write(BOARD + 0x220 + index * 4, struct.pack("<I", cell))
             self.cpu.mem_write(BOARD + 0x15C + index, bytes([x & 255]))
             self.cpu.mem_write(BOARD + 0x19D + index, bytes([y & 255]))
+
         def measurement(cpu, address, size, data):
             index = (cpu.reg_read(UC_X86_REG_EAX) - BLOCKS) // 0x180
             width, height = dimensions[index]
@@ -880,18 +933,29 @@ class Original:
             target = struct.unpack("<I", cpu.mem_read(stack, 4))[0]
             cpu.reg_write(UC_X86_REG_ESP, stack + 4)
             cpu.reg_write(UC_X86_REG_EIP, target)
-        hook = self.cpu.hook_add(UC_HOOK_CODE, measurement, begin=0x4B14C0, end=0x4B14C0) if dimensions is not None else None
+
+        hook = (
+            self.cpu.hook_add(UC_HOOK_CODE, measurement, begin=0x4B14C0, end=0x4B14C0)
+            if dimensions is not None
+            else None
+        )
         try:
             self.call(0x430930, stop=0x4309F9)
         finally:
             if hook is not None:
                 self.cpu.hook_del(hook)
-        positions = [(struct.unpack("<h", self.cpu.mem_read(BLOCKS + i * 0x180 + 0xE, 2))[0],
-                      struct.unpack("<h", self.cpu.mem_read(BLOCKS + i * 0x180 + 0x16, 2))[0])
-                     for i in range(65)]
+        positions = [
+            (
+                struct.unpack("<h", self.cpu.mem_read(BLOCKS + i * 0x180 + 0xE, 2))[0],
+                struct.unpack("<h", self.cpu.mem_read(BLOCKS + i * 0x180 + 0x16, 2))[0],
+            )
+            for i in range(65)
+        ]
         return clip, positions
 
-    def resource_measure(self, width, height, mode, descriptor=True, screen_override=0, screen_unscaled=0, screen_mode=16):
+    def resource_measure(
+        self, width, height, mode, descriptor=True, screen_override=0, screen_unscaled=0, screen_mode=16
+    ):
         if not getattr(self, "render_tables_initialized", False):
             self.call(0x4B9050)
             self.render_tables_initialized = True
@@ -915,35 +979,48 @@ class Original:
         self.cpu.mem_write(MASK + 16, struct.pack("<H", anchor_y & 65535))
         self.cpu.mem_write(BOARD + 12, struct.pack("<I", (x & 65535) << 16))
         self.cpu.mem_write(BOARD + 20, struct.pack("<I", (y & 65535) << 16))
-        self.call(0x4B15E0, edx=COUNTER, ebx=COUNTER + 4, ecx=COUNTER + 8,
-                  args=(COUNTER + 12,))
+        self.call(0x4B15E0, edx=COUNTER, ebx=COUNTER + 4, ecx=COUNTER + 8, args=(COUNTER + 12,))
         return struct.unpack("<4i", self.cpu.mem_read(COUNTER, 16))
 
-    def sprite_clip(self, x, y, width, height, clip, mode=None, target=(640,480), object_clip=(0,119,0,311)):
+    def sprite_clip(self, x, y, width, height, clip, mode=None, target=(640, 480), object_clip=(0, 119, 0, 311)):
         def write(address, value):
             self.cpu.mem_write(address, struct.pack("<H", value & 65535))
+
         self.cpu.mem_write(0x5BB790, bytes(4))
         self.cpu.mem_write(0x5BB70C, bytes(4))
         self.cpu.mem_write(0x5BBFFE, bytes([3]))
-        for address, value in [(0x5BB7A0,x),(0x5BB7A2,y),(0x5BB748,x+width-1),
-                               (0x5BB74A,y+height-1),(0x5BB74C,width),(0x5BB74E,height),
-                               (0x5BB750,width),(0x5BB752,height),(0x5BBFF2,x),(0x5BBFF4,y),
-                               (0x5BBFF6,clip[0]),(0x5BBFF8,clip[1]),
-                               (0x5BBFFA,clip[2]),(0x5BBFFC,clip[3])]:
-            write(address,value)
+        for address, value in [
+            (0x5BB7A0, x),
+            (0x5BB7A2, y),
+            (0x5BB748, x + width - 1),
+            (0x5BB74A, y + height - 1),
+            (0x5BB74C, width),
+            (0x5BB74E, height),
+            (0x5BB750, width),
+            (0x5BB752, height),
+            (0x5BBFF2, x),
+            (0x5BBFF4, y),
+            (0x5BBFF6, clip[0]),
+            (0x5BBFF8, clip[1]),
+            (0x5BBFFA, clip[2]),
+            (0x5BBFFC, clip[3]),
+        ]:
+            write(address, value)
         if mode is not None:
             self.cpu.mem_write(0x5BBFFE, bytes([mode]))
-            self.cpu.mem_write(0x5BC010, struct.pack("<I",MASK))
-            write(MASK+4,target[0])
-            write(MASK+8,target[1])
-            for index,value in enumerate(object_clip):
-                write(BOARD+0xA8+index*2,value)
-            self.cpu.reg_write(UC_X86_REG_ESI,BOARD)
+            self.cpu.mem_write(0x5BC010, struct.pack("<I", MASK))
+            write(MASK + 4, target[0])
+            write(MASK + 8, target[1])
+            for index, value in enumerate(object_clip):
+                write(BOARD + 0xA8 + index * 2, value)
+            self.cpu.reg_write(UC_X86_REG_ESI, BOARD)
         failed = False
+
         def reject(cpu, address, size, data):
             nonlocal failed
             failed = True
             cpu.reg_write(UC_X86_REG_EIP, 0x4B1C6F)
+
         hook = self.cpu.hook_add(UC_HOOK_CODE, reject, begin=0x4B1D44, end=0x4B1D44)
         try:
             self.call(0x4B1A99 if mode is not None else 0x4B1AE9, stop=0x4B1C6F)
@@ -951,90 +1028,112 @@ class Original:
             self.cpu.hook_del(hook)
         if failed:
             return None
+
         def signed(address):
-            return struct.unpack("<h",self.cpu.mem_read(address,2))[0]
-        return (signed(0x5BB7A0),signed(0x5BB748),signed(0x5BB7A2),signed(0x5BB74A),
-                *struct.unpack("<2H",self.cpu.mem_read(0x5BB750,4)),
-                struct.unpack("<I",self.cpu.mem_read(0x5BB790,4))[0],
-                self.cpu.mem_read(0x5BC014,1)[0])
+            return struct.unpack("<h", self.cpu.mem_read(address, 2))[0]
+
+        return (
+            signed(0x5BB7A0),
+            signed(0x5BB748),
+            signed(0x5BB7A2),
+            signed(0x5BB74A),
+            *struct.unpack("<2H", self.cpu.mem_read(0x5BB750, 4)),
+            struct.unpack("<I", self.cpu.mem_read(0x5BB790, 4))[0],
+            self.cpu.mem_read(0x5BC014, 1)[0],
+        )
 
     def surface_pixel(self, data, width, height, stride, bpp, x, y, value):
         descriptor = bytearray(32)
         struct.pack_into("<3I", descriptor, 0, BLOCKS, width, height)
         descriptor[12] = bpp
         struct.pack_into("<I", descriptor, 20, stride)
-        self.cpu.mem_write(BOARD,bytes(descriptor))
-        self.cpu.mem_write(BLOCKS,data)
-        address = self.call(0x478EB0,edx=x,ebx=y)
-        read = self.call(0x478F10,edx=x,ebx=y)
-        self.call(0x478ED0,edx=x,ebx=y,ecx=value)
-        return address - BLOCKS, read, bytes(self.cpu.mem_read(BLOCKS,len(data)))
+        self.cpu.mem_write(BOARD, bytes(descriptor))
+        self.cpu.mem_write(BLOCKS, data)
+        address = self.call(0x478EB0, edx=x, ebx=y)
+        read = self.call(0x478F10, edx=x, ebx=y)
+        self.call(0x478ED0, edx=x, ebx=y, ecx=value)
+        return address - BLOCKS, read, bytes(self.cpu.mem_read(BLOCKS, len(data)))
 
     def scale_clip_offset(self, mode, width, columns, rows, initial):
         if not getattr(self, "render_tables_initialized", False):
             self.call(0x4B9050)
             self.render_tables_initialized = True
-        base=0x5C1C00+mode*1024
-        for address,value in ((0x5BB7D4,base),(0x5BB7D8,base),(0x5BB790,initial)):
-            self.cpu.mem_write(address,struct.pack("<I",value))
-        for address,value in ((0x5BB7A0,columns),(0x5BB7A2,rows),
-                              (0x5BBFF2,0),(0x5BBFF4,0),(0x5BB7B4,width)):
-            self.cpu.mem_write(address,struct.pack("<H",value))
-        self.call(0x4AE99F,stop=0x4AEA50)
-        offset=struct.unpack("<I",self.cpu.mem_read(0x5BB790,4))[0]
-        consumed_rows=struct.unpack("<I",self.cpu.mem_read(0x5BB7D4,4))[0]-base
-        consumed_columns=struct.unpack("<I",self.cpu.mem_read(0x5BB7D8,4))[0]-base
-        assert (consumed_columns,consumed_rows)==(columns,rows)
+        base = 0x5C1C00 + mode * 1024
+        for address, value in ((0x5BB7D4, base), (0x5BB7D8, base), (0x5BB790, initial)):
+            self.cpu.mem_write(address, struct.pack("<I", value))
+        for address, value in ((0x5BB7A0, columns), (0x5BB7A2, rows), (0x5BBFF2, 0), (0x5BBFF4, 0), (0x5BB7B4, width)):
+            self.cpu.mem_write(address, struct.pack("<H", value))
+        self.call(0x4AE99F, stop=0x4AEA50)
+        offset = struct.unpack("<I", self.cpu.mem_read(0x5BB790, 4))[0]
+        consumed_rows = struct.unpack("<I", self.cpu.mem_read(0x5BB7D4, 4))[0] - base
+        consumed_columns = struct.unpack("<I", self.cpu.mem_read(0x5BB7D8, 4))[0] - base
+        assert (consumed_columns, consumed_rows) == (columns, rows)
         return offset
 
     def render_pixels_enabled(self, resource, scale, state):
-        self.cpu.mem_write(BOARD,bytes(0x160))
-        self.cpu.mem_write(BOARD+0x134,struct.pack("<I",resource))
-        for address,value in zip((0x5BB73A,0x5BB739,0x5BC00D,0x5BC00E,
-                                  0x5BC000,0x5BB730,0x5BC00C),state):
-            self.cpu.mem_write(address,bytes([value]))
-        self.cpu.mem_write(0x5BC002,struct.pack("<H",state[-1]))
-        self.cpu.mem_write(0x5BB738,bytes([scale]))
-        enabled=True
-        def skipped(cpu,address,size,data):
+        self.cpu.mem_write(BOARD, bytes(0x160))
+        self.cpu.mem_write(BOARD + 0x134, struct.pack("<I", resource))
+        for address, value in zip((0x5BB73A, 0x5BB739, 0x5BC00D, 0x5BC00E, 0x5BC000, 0x5BB730, 0x5BC00C), state):
+            self.cpu.mem_write(address, bytes([value]))
+        self.cpu.mem_write(0x5BC002, struct.pack("<H", state[-1]))
+        self.cpu.mem_write(0x5BB738, bytes([scale]))
+        enabled = True
+
+        def skipped(cpu, address, size, data):
             nonlocal enabled
-            enabled=False
-            cpu.reg_write(UC_X86_REG_EIP,0x4AF6AD)
-        hook=self.cpu.hook_add(UC_HOOK_CODE,skipped,begin=0x4AF583,end=0x4AF583)
+            enabled = False
+            cpu.reg_write(UC_X86_REG_EIP, 0x4AF6AD)
+
+        hook = self.cpu.hook_add(UC_HOOK_CODE, skipped, begin=0x4AF583, end=0x4AF583)
         try:
-            self.call(0x4AF560,stop=0x4AF6AD)
+            self.call(0x4AF560, stop=0x4AF6AD)
         finally:
             self.cpu.hook_del(hook)
         return enabled
 
     def render_binding(self, base, offset, source_width, target_width, visible_width, stride, extra, bpp):
-        self.cpu.mem_write(MASK,struct.pack("<I",base))
-        self.cpu.mem_write(0x5BB734,struct.pack("<I",MASK))
-        self.cpu.mem_write(0x5BC010,struct.pack("<I",BOARD))
-        for address,value in ((0x5BB790,offset),(BOARD+0x14,stride),(BOARD+0x18,extra)):
-            self.cpu.mem_write(address,struct.pack("<I",value))
-        for address,value in ((0x5BB7B4,source_width),(BOARD+4,target_width),(0x5BB750,visible_width)):
-            self.cpu.mem_write(address,struct.pack("<H",value))
-        self.cpu.mem_write(0x5BB732,bytes([bpp]))
-        self.call(0x4AF0EE,stop=0x4AF187)
-        result=[]
-        for address,signed in ((0x5BB764,False),(0x5BB7C0,False),(0x5BB7BC,True),
-                               (0x5BB794,True),(0x5BB7C4,False),(0x5BB7C8,False)):
-            result.append(struct.unpack("<i" if signed else "<I",self.cpu.mem_read(address,4))[0])
-        assert self.cpu.mem_read(0x5BB764,4)==self.cpu.mem_read(0x5BB76C,4)
+        self.cpu.mem_write(MASK, struct.pack("<I", base))
+        self.cpu.mem_write(0x5BB734, struct.pack("<I", MASK))
+        self.cpu.mem_write(0x5BC010, struct.pack("<I", BOARD))
+        for address, value in ((0x5BB790, offset), (BOARD + 0x14, stride), (BOARD + 0x18, extra)):
+            self.cpu.mem_write(address, struct.pack("<I", value))
+        for address, value in ((0x5BB7B4, source_width), (BOARD + 4, target_width), (0x5BB750, visible_width)):
+            self.cpu.mem_write(address, struct.pack("<H", value))
+        self.cpu.mem_write(0x5BB732, bytes([bpp]))
+        self.call(0x4AF0EE, stop=0x4AF187)
+        result = []
+        for address, signed in (
+            (0x5BB764, False),
+            (0x5BB7C0, False),
+            (0x5BB7BC, True),
+            (0x5BB794, True),
+            (0x5BB7C4, False),
+            (0x5BB7C8, False),
+        ):
+            result.append(struct.unpack("<i" if signed else "<I", self.cpu.mem_read(address, 4))[0])
+        assert self.cpu.mem_read(0x5BB764, 4) == self.cpu.mem_read(0x5BB76C, 4)
         return tuple(result)
 
     def draw_prepared_dispatch(self, source_base, scale, binary, effect=0, amount=100, alpha=False):
-        self.cpu.mem_write(BOARD,bytes(0x160))
-        self.cpu.mem_write(BOARD+0x134,struct.pack("<I",source_base))
-        self.cpu.mem_write(BOARD+0x150,struct.pack("<I",int(alpha)))
-        state=((0x5BB738,scale),(0x5BBFFF,int(binary)),(0x5BBFF0,0),
-               (0x5BB733,4),(0x5BB73A,0),(0x5BB739,int(bool(effect))),
-               (0x5BC00D,effect),(0x5BC00E,amount),(0x5BC000,13),(0x5BB730,13),
-               (0x5BC00C,0))
-        for address,value in state:
-            self.cpu.mem_write(address,bytes([value]))
-        self.cpu.mem_write(0x5BC002,bytes(2))
+        self.cpu.mem_write(BOARD, bytes(0x160))
+        self.cpu.mem_write(BOARD + 0x134, struct.pack("<I", source_base))
+        self.cpu.mem_write(BOARD + 0x150, struct.pack("<I", int(alpha)))
+        state = (
+            (0x5BB738, scale),
+            (0x5BBFFF, int(binary)),
+            (0x5BBFF0, 0),
+            (0x5BB733, 4),
+            (0x5BB73A, 0),
+            (0x5BB739, int(bool(effect))),
+            (0x5BC00D, effect),
+            (0x5BC00E, amount),
+            (0x5BC000, 13),
+            (0x5BB730, 13),
+            (0x5BC00C, 0),
+        )
+        for address, value in state:
+            self.cpu.mem_write(address, bytes([value]))
+        self.cpu.mem_write(0x5BC002, bytes(2))
         self.call(0x4AF560)
 
     def image_mask(self, pixels, indices, graded_offset=None):
@@ -1056,11 +1155,12 @@ class Original:
             cpu.reg_write(UC_X86_REG_ESP, stack + 4)
             cpu.reg_write(UC_X86_REG_EIP, target)
 
-        hooks = [self.cpu.hook_add(UC_HOOK_CODE, boundary, begin=a, end=a)
-                 for a in (0x4816F0, 0x478D80)]
+        hooks = [self.cpu.hook_add(UC_HOOK_CODE, boundary, begin=a, end=a) for a in (0x4816F0, 0x478D80)]
         try:
-            self.call(0x4797F0 if graded_offset is None else 0x4798B0,
-                      ebx=0 if graded_offset is None else graded_offset & 0xFFFFFFFF)
+            self.call(
+                0x4797F0 if graded_offset is None else 0x4798B0,
+                ebx=0 if graded_offset is None else graded_offset & 0xFFFFFFFF,
+            )
             return bytes(self.cpu.mem_read(BLOCKS, len(pixels)))
         finally:
             for hook in hooks:

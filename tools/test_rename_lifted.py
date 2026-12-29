@@ -1,4 +1,5 @@
 """Regression fixtures for identifier-only verified chunk renaming."""
+
 import json
 from pathlib import Path
 import tempfile
@@ -56,7 +57,7 @@ uint32_t lifted_beta(void)
             self.assertEqual(before, {path: path.read_bytes() for path in before})
             body = staged[root / "source" / "lifted_whole_0.c"]
             self.assertIn('"lifted_alpha"', body)
-            self.assertIn('/* lifted_alpha and LIFTED_ALPHA_STACK', body)
+            self.assertIn("/* lifted_alpha and LIFTED_ALPHA_STACK", body)
             renamed_meta = json.loads(staged[root / "docs" / "lift" / "whole_0.json"])
             self.assertEqual(list(renamed_meta.values()), list(metadata.values()))
             for path, replacement in staged.items():
@@ -81,12 +82,12 @@ uint32_t lifted_beta(void)
             ("docs/names.json", lambda text: json.dumps({"0x401000": "vertrix_BETA", "0x402000": "vertrix_beta"})),
             ("docs/lift/whole_0.json", lambda text: text.replace('"alpha"', '"stale"', 1)),
             ("docs/lift/whole_0.json", lambda text: text.replace('"stack": 8', '"stack": 9', 1)),
-            ("source/lifted_whole_0.h", lambda text: text.replace('0x401000', '0x401001')),
-            ("source/lifted_whole_0.c", lambda text: text.replace('LIFTED_ALPHA_STACK', 'OTHER_STACK')),
-            ("source/lifted_dispatch.c", lambda text: text.replace('lifted_alpha, 8', 'lifted_alpha, 9')),
-            ("source/lifted_dispatch.c", lambda text: text.replace('lifted_beta', 'lifted_unknown')),
+            ("source/lifted_whole_0.h", lambda text: text.replace("0x401000", "0x401001")),
+            ("source/lifted_whole_0.c", lambda text: text.replace("LIFTED_ALPHA_STACK", "OTHER_STACK")),
+            ("source/lifted_dispatch.c", lambda text: text.replace("lifted_alpha, 8", "lifted_alpha, 9")),
+            ("source/lifted_dispatch.c", lambda text: text.replace("lifted_beta", "lifted_unknown")),
             ("source/lifted_whole_0.h", lambda text: text.replace("lifted_alpha(void)", "lifted_alpha(int value)")),
-            ("source/lifted_whole_0.c", lambda text: text + '\nint lifted_first;\n'),
+            ("source/lifted_whole_0.c", lambda text: text + "\nint lifted_first;\n"),
         ]
         for filename, mutate in mutations:
             with self.subTest(filename=filename), tempfile.TemporaryDirectory() as directory:
@@ -119,17 +120,22 @@ uint32_t lifted_beta(void)
     def test_variant_suffixes_do_not_steal_real_base_names(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            self.fixture(root, {
-                "0x405000": "vertrix_shared_402000_2",
-                "0x403000": "vertrix_shared_402000",
-                "0x402000": "vertrix_shared",
-                "0x401000": "vertrix_shared",
-                "0x404000": "vertrix_shared",
-            })
+            self.fixture(
+                root,
+                {
+                    "0x405000": "vertrix_shared_402000_2",
+                    "0x403000": "vertrix_shared_402000",
+                    "0x402000": "vertrix_shared",
+                    "0x401000": "vertrix_shared",
+                    "0x404000": "vertrix_shared",
+                },
+            )
             path = root / "docs" / "names.json"
             expected = {
-                0x401000: "shared", 0x402000: "shared_402000_3",
-                0x403000: "shared_402000", 0x404000: "shared_404000",
+                0x401000: "shared",
+                0x402000: "shared_402000_3",
+                0x403000: "shared_402000",
+                0x404000: "shared_404000",
                 0x405000: "shared_402000_2",
             }
             self.assertEqual(readable_names(path), expected)
@@ -148,7 +154,7 @@ uint32_t lifted_beta(void)
                 '{"0x401000": "invalid-name"}',
                 '{"401000": "vertrix_name"}',
                 '{"0x401000": null}',
-                '[]',
+                "[]",
             ):
                 with self.subTest(contents=contents):
                     path.write_text(contents)
@@ -160,13 +166,16 @@ uint32_t lifted_beta(void)
         meta = {"candidate": {"address": 0x403000, "stack": 8, "arguments": 0}}
         (root / "docs/lift/unverified.json").write_text(json.dumps(meta))
         (root / "source/lifted_unverified.h").write_text(
-            "enum { LIFTED_CANDIDATE_STACK = 8 };\n"
-            "/* Original 0x403000. */\nuint32_t lifted_candidate(void);\n")
+            "enum { LIFTED_CANDIDATE_STACK = 8 };\n/* Original 0x403000. */\nuint32_t lifted_candidate(void);\n"
+        )
         (root / "source/lifted_unverified.c").write_text(
             "uint32_t lifted_candidate(void) { uint8_t stack[LIFTED_CANDIDATE_STACK]; "
-            "return LIFTED_CANDIDATE_STACK; }\n")
+            "return LIFTED_CANDIDATE_STACK; }\n"
+        )
         dispatch = root / "source/lifted_dispatch.c"
-        dispatch.write_text(dispatch.read_text() + """
+        dispatch.write_text(
+            dispatch.read_text()
+            + """
 static const LiftedRoutine unverified_routines[] = {
     {0, NULL, 0, 0}, {0x403000, lifted_candidate, 8, 0},
 };
@@ -176,7 +185,8 @@ if (found == NULL && unverified_allowed)
     found = bsearch(&target, unverified_routines + 1, 1, 1, compare);
 }
 void vertrix_lifted_allow_unverified(int allowed) { unverified_allowed = allowed; }
-""")
+"""
+        )
 
     def test_native_optional_boundary_is_excluded_but_still_validated(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -184,7 +194,7 @@ void vertrix_lifted_allow_unverified(int allowed) { unverified_allowed = allowed
             self.optional_fixture(root)
             path = root / "docs/lift/unverified.json"
             metadata = json.loads(path.read_text())
-            metadata["candidate"]["address"] = 0x48ae00
+            metadata["candidate"]["address"] = 0x48AE00
             path.write_text(json.dumps(metadata))
             header = root / "source/lifted_unverified.h"
             header.write_text(header.read_text().replace("0x403000", "0x48ae00"))
@@ -192,7 +202,9 @@ void vertrix_lifted_allow_unverified(int allowed) { unverified_allowed = allowed
             dispatch.write_text(dispatch.read_text().replace("{0x403000, lifted_candidate, 8, 0},", ""))
             plan_renames(root)
             original = dispatch.read_text()
-            dispatch.write_text(original.replace("{0, NULL, 0, 0},", "{0, NULL, 0, 0}, {0x48ae00, lifted_candidate, 8, 0},"))
+            dispatch.write_text(
+                original.replace("{0, NULL, 0, 0},", "{0, NULL, 0, 0}, {0x48ae00, lifted_candidate, 8, 0},")
+            )
             with self.assertRaisesRegex(ValueError, "Unverified dispatcher metadata mismatch"):
                 plan_renames(root)
             dispatch.write_text(original)
@@ -204,14 +216,16 @@ void vertrix_lifted_allow_unverified(int allowed) { unverified_allowed = allowed
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             self.optional_fixture(root)
-            protected = [root / "docs/lift/unverified.json",
-                         root / "source/lifted_unverified.c", root / "source/lifted_unverified.h"]
+            protected = [
+                root / "docs/lift/unverified.json",
+                root / "source/lifted_unverified.c",
+                root / "source/lifted_unverified.h",
+            ]
             before = {path: path.read_bytes() for path in protected}
             staged, changes = plan_renames(root)
             self.assertEqual(changes, {"alpha": "first", "beta": "second"})
             self.assertTrue(set(protected).isdisjoint(staged))
-            self.assertIn("{0x403000, lifted_candidate, 8, 0}",
-                          staged[root / "source/lifted_dispatch.c"])
+            self.assertIn("{0x403000, lifted_candidate, 8, 0}", staged[root / "source/lifted_dispatch.c"])
             for path, replacement in staged.items():
                 path.write_text(replacement)
             self.assertEqual(plan_renames(root), ({}, {}))
@@ -224,12 +238,32 @@ void vertrix_lifted_allow_unverified(int allowed) { unverified_allowed = allowed
             ("source/lifted_dispatch.c", lambda s: s.replace("lifted_candidate, 8", "lifted_invented, 8")),
             ("source/lifted_dispatch.c", lambda s: s.replace("0x403000", "0x404000")),
             ("source/lifted_dispatch.c", lambda s: s.replace("{0, NULL, 0, 0}", "{0, NULL, 1, 0}")),
-            ("source/lifted_dispatch.c", lambda s: s.replace("static int unverified_allowed;", "static int unverified_allowed = 1;")),
+            (
+                "source/lifted_dispatch.c",
+                lambda s: s.replace("static int unverified_allowed;", "static int unverified_allowed = 1;"),
+            ),
             ("source/lifted_dispatch.c", lambda s: s.replace("found == NULL && unverified_allowed", "found == NULL")),
-            ("source/lifted_dispatch.c", lambda s: s + "\nfound = bsearch(&target, unverified_routines + 1, 1, 1, compare);"),
-            ("source/lifted_dispatch.c", lambda s: s.replace("{0x402000, lifted_beta, 12, 1}", "{0x402000, lifted_beta, 12, 1}, {0x404000, invented, 8, 0}")),
-            ("source/lifted_dispatch.c", lambda s: s.replace("{0x402000, lifted_beta, 12, 1}", "{0x403000, lifted_candidate, 8, 0}")),
-            ("source/lifted_dispatch.c", lambda s: s.replace("{0x403000, lifted_candidate, 8, 0},", "{0x403000, lifted_candidate, 8, 0}, {0x403000, lifted_candidate, 8, 0},")),
+            (
+                "source/lifted_dispatch.c",
+                lambda s: s + "\nfound = bsearch(&target, unverified_routines + 1, 1, 1, compare);",
+            ),
+            (
+                "source/lifted_dispatch.c",
+                lambda s: s.replace(
+                    "{0x402000, lifted_beta, 12, 1}", "{0x402000, lifted_beta, 12, 1}, {0x404000, invented, 8, 0}"
+                ),
+            ),
+            (
+                "source/lifted_dispatch.c",
+                lambda s: s.replace("{0x402000, lifted_beta, 12, 1}", "{0x403000, lifted_candidate, 8, 0}"),
+            ),
+            (
+                "source/lifted_dispatch.c",
+                lambda s: s.replace(
+                    "{0x403000, lifted_candidate, 8, 0},",
+                    "{0x403000, lifted_candidate, 8, 0}, {0x403000, lifted_candidate, 8, 0},",
+                ),
+            ),
             ("source/lifted_unverified.h", lambda s: s.replace("0x403000", "0x403001")),
             ("source/lifted_unverified.h", lambda s: s.replace("= 8", "= 9")),
             ("source/lifted_unverified.c", lambda s: s.replace("lifted_candidate(void)", "lifted_candidate(int arg)")),
@@ -263,12 +297,12 @@ void vertrix_lifted_allow_unverified(int allowed) { unverified_allowed = allowed
                 plan_renames(root)
 
     def test_normalized_tokens_cover_enums_and_numeric_behavior(self):
-        before = 'enum { LIFTED_A_STACK = 8 }; uint32_t lifted_a(void) { return 17; }'
+        before = "enum { LIFTED_A_STACK = 8 }; uint32_t lifted_a(void) { return 17; }"
         mapping = {"lifted_a": "lifted_b", "LIFTED_A_STACK": "LIFTED_B_STACK"}
         after = rename_tokens(before, mapping)
         self.assertEqual(token_digest(before, mapping), token_digest(after))
-        self.assertNotEqual(token_digest(before, mapping), token_digest(after.replace('17', '18')))
-        self.assertNotEqual(token_digest(before, mapping), token_digest(after.replace('= 8', '= 9')))
+        self.assertNotEqual(token_digest(before, mapping), token_digest(after.replace("17", "18")))
+        self.assertNotEqual(token_digest(before, mapping), token_digest(after.replace("= 8", "= 9")))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 """Report current naming coverage after validating generated source consistency."""
+
 import argparse
 import json
 from pathlib import Path
@@ -28,8 +29,7 @@ def inventory(root):
     for path in sorted((root / "docs/lift").glob("whole_*.json")):
         for name, metadata in read_json(path).items():
             entries[metadata["address"]] = name
-    anonymous = {address: name for address, name in entries.items()
-                 if name == f"f{address:x}"}
+    anonymous = {address: name for address, name in entries.items() if name == f"f{address:x}"}
     pending = [hex(address) for address in sorted(anonymous) if address in canonical]
     line_counts = {"lifters": 0, "other_source": 0}
     for path in (root / "source").rglob("*"):
@@ -43,7 +43,7 @@ def inventory(root):
         raise ValueError("Source or naming metadata changed during validation; retry the inventory")
     return {
         "scope": "Current working-tree naming coverage and generated-source consistency only; "
-                 "the whole-chunk tier designation is not independent behavioral proof.",
+        "the whole-chunk tier designation is not independent behavioral proof.",
         "name_map_entries": len(canonical),
         "verified_whole_chunk_entries": len(entries),
         "readable_whole_chunk_names": len(entries) - len(anonymous),
@@ -51,14 +51,14 @@ def inventory(root):
         "anonymous_entries_with_unapplied_canonical_names": pending,
         "optional_unverified_entries": len(optional),
         "optional_entries_kept_at_native_boundary": [
-            hex(address) for address in sorted(NATIVE_UNVERIFIED_BOUNDARIES)
+            hex(address)
+            for address in sorted(NATIVE_UNVERIFIED_BOUNDARIES)
             if any(metadata["address"] == address for metadata in optional.values())
         ],
-        "rename_dry_run": {"pending_routine_renames": len(changes),
-                           "pending_files": len(staged)},
+        "rename_dry_run": {"pending_routine_renames": len(changes), "pending_files": len(staged)},
         "source_lines": line_counts,
         "line_count_convention": "All files under source, including comments and blank lines; "
-                                 "lifters have filenames starting lifted_ or lift_; count LF bytes.",
+        "lifters have filenames starting lifted_ or lift_; count LF bytes.",
         "full_native_recovery_reports": [
             "docs/actor-frame-switch-verification.json",
             "docs/ui-panel-dispatch-verification.json",
@@ -98,15 +98,16 @@ def inventory(root):
         "dispatcher_report": "docs/dispatcher-integration-verification.json",
         "constant_dispatcher_report": "docs/constant-dispatch-verification.json",
         "remaining_work": "Recover anonymous routines and finish runtime integration. "
-                          "Optional routines need independent behavioral verification.",
+        "Optional routines need independent behavioral verification.",
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--write", action="store_true",
-                        help="Refresh docs/function-naming-inventory.json after validation")
+    parser.add_argument(
+        "--write", action="store_true", help="Refresh docs/function-naming-inventory.json after validation"
+    )
     args = parser.parse_args()
     report = inventory(args.root)
     output = json.dumps(report, indent=2) + "\n"

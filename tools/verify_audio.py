@@ -1,4 +1,5 @@
 """Compare direct VF PCM loading with independently decoded original WAVs."""
+
 import argparse
 import ctypes
 import json
@@ -21,7 +22,22 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     source = Path(__file__).resolve().parents[1] / "source"
     library = build / "audio.dylib"
-    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", str(source / "audio.c"), str(source / "vf.c"), "-o", str(library)], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "audio.c"),
+            str(source / "vf.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_vf_open.argtypes = [ctypes.c_char_p]
     native.vertrix_vf_open.restype = ctypes.c_void_p
@@ -65,8 +81,18 @@ def main():
     finally:
         native.vertrix_vf_close(archive)
         assert files == 13 and unsupported == 63
-    report = {"status": "passed", "wav_files": files, "samples": samples, "sample_rates": sorted(rates), "unsupported_mp3_files_rejected": unsupported, "scope": "VF-backed original PCM samples compared with Python wave decoding. No playback, " "mixing, resampling or MP3 decoding."}
+    report = {
+        "status": "passed",
+        "wav_files": files,
+        "samples": samples,
+        "sample_rates": sorted(rates),
+        "unsupported_mp3_files_rejected": unsupported,
+        "scope": "VF-backed original PCM samples compared with Python wave decoding. No playback, "
+        "mixing, resampling or MP3 decoding.",
+    }
     (build / "audio-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
+
+
 if __name__ == "__main__":
     main()

@@ -8,6 +8,7 @@ header flags carry bit 12, so the copy here sets it and recomputes the header's 
 
 usage: unace_sfx.py INSTALLER.exe OUT_DIR
 """
+
 import io
 import struct
 import sys
@@ -19,23 +20,23 @@ import acefile
 def main():
     installer, out = sys.argv[1], Path(sys.argv[2])
     data = Path(installer).read_bytes()
-    start = data.find(b'**ACE**') - 7
+    start = data.find(b"**ACE**") - 7
     if start < 0:
-        sys.exit('%s: no ACE archive' % installer)
+        sys.exit("%s: no ACE archive" % installer)
     archive = bytearray(data[start:])
-    size = struct.unpack_from('<H', archive, 2)[0]
-    flags = struct.unpack_from('<H', archive, 5)[0]
-    struct.pack_into('<H', archive, 5, flags | 1 << 12)
-    struct.pack_into('<H', archive, 0, acefile.ace_crc16(bytes(archive[4:4 + size])))
+    size = struct.unpack_from("<H", archive, 2)[0]
+    flags = struct.unpack_from("<H", archive, 5)[0]
+    struct.pack_into("<H", archive, 5, flags | 1 << 12)
+    struct.pack_into("<H", archive, 0, acefile.ace_crc16(bytes(archive[4 : 4 + size])))
     out.mkdir(parents=True, exist_ok=True)
     with acefile.open(io.BytesIO(archive)) as ace:
         ace.extractall(path=str(out))
         bad = ace.testall()
         if bad:
-            sys.exit('%s: CRC errors in %s' % (installer, bad))
+            sys.exit("%s: CRC errors in %s" % (installer, bad))
         for member in ace.getmembers():
             print(member.filename, member.size)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

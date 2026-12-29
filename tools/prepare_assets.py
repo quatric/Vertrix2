@@ -7,6 +7,7 @@ this script produces the same layout from the files that ship in the repository,
 (or `acefile`) is needed. The manifest is derived from the container itself, so it checks the
 container against its own directory, not against an independent extraction.
 """
+
 import argparse
 import hashlib
 import json
@@ -38,32 +39,36 @@ def main():
     if (version, count) != (10, 1525):
         raise ValueError(f"Unexpected asset container version/count: {version}, {count}")
     manifest = {
-        "original": [{
-            "path": "Vertrix2.vf",
-            "size": len(container),
-            "sha256": hashlib.sha256(container).hexdigest(),
-        }],
+        "original": [
+            {
+                "path": "Vertrix2.vf",
+                "size": len(container),
+                "sha256": hashlib.sha256(container).hexdigest(),
+            }
+        ],
         "assets": [],
     }
     cursor = 8
     for _ in range(count):
         size, offset, name_length = struct.unpack_from("<III", container, cursor)
         cursor += 12
-        name = container[cursor:cursor + name_length].decode("cp1252")
+        name = container[cursor : cursor + name_length].decode("cp1252")
         cursor += name_length
         relative = safe_name(name)
         if offset + size > len(container):
             raise ValueError(f"Asset extends beyond the container: {relative}")
-        contents = container[offset:offset + size]
+        contents = container[offset : offset + size]
         output = args.destination / "assets" / relative
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_bytes(contents)
-        manifest["assets"].append({
-            "path": relative.as_posix(),
-            "size": size,
-            "offset": offset,
-            "sha256": hashlib.sha256(contents).hexdigest(),
-        })
+        manifest["assets"].append(
+            {
+                "path": relative.as_posix(),
+                "size": size,
+                "offset": offset,
+                "sha256": hashlib.sha256(contents).hexdigest(),
+            }
+        )
     (args.destination / "extraction.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"Prepared {count} assets in {args.destination}")
 

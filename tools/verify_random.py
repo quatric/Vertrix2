@@ -11,6 +11,7 @@ from original import Original
 
 Clock = ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_void_p)
 
+
 class NativeRandom(ctypes.Structure):
     _fields_ = [
         ("samples", ctypes.c_uint16 * 4097),
@@ -29,17 +30,26 @@ def main():
     root = Path(__file__).resolve().parents[1]
     args.build_dir.mkdir(parents=True, exist_ok=True)
     library = args.build_dir.resolve() / "recovered-random.dylib"
-    subprocess.run([
-        "cc", "-shared", "-fPIC", "-O2", "-Wall", "-Wextra", "-Werror",
-        str(root / "source/random.c"), "-o", str(library),
-    ], check=True)
+    subprocess.run(
+        [
+            "cc",
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            str(root / "source/random.c"),
+            "-o",
+            str(library),
+        ],
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_random_seed.argtypes = [ctypes.POINTER(NativeRandom), ctypes.c_uint32]
-    native.vertrix_random_range.argtypes = [ctypes.POINTER(NativeRandom), ctypes.c_uint16,
-                                          ctypes.c_uint16]
+    native.vertrix_random_range.argtypes = [ctypes.POINTER(NativeRandom), ctypes.c_uint16, ctypes.c_uint16]
     native.vertrix_random_range.restype = ctypes.c_uint32
-    native.vertrix_random_clock.argtypes = [ctypes.POINTER(NativeRandom), Clock,
-                                          ctypes.c_void_p]
+    native.vertrix_random_clock.argtypes = [ctypes.POINTER(NativeRandom), Clock, ctypes.c_void_p]
     oracle = Original(args.executable)
     chooser = random.Random(42097)
     seeds = [0, 1, 12345, 0x12345678, 0x80000000, 0xFFFFFFFF]
@@ -56,8 +66,7 @@ def main():
             actual = native.vertrix_random_range(ctypes.byref(state), minimum, width)
             expected, position = oracle.random_range(minimum, width)
             if (actual, state.position) != (expected, position):
-                raise AssertionError(f"RNG difference: seed={seed:#x}, draw={index}, "
-                                     f"range=({minimum},{width})")
+                raise AssertionError(f"RNG difference: seed={seed:#x}, draw={index}, range=({minimum},{width})")
             draws += 1
     clock_draws = 0
     clock_samples = 0
@@ -89,7 +98,9 @@ def main():
                 clock_samples += 4097
             clock_draws += 1
     report = {
-        "status": "passed", "seeds": seeds, "sample_words": 4097 * len(seeds),
+        "status": "passed",
+        "seeds": seeds,
+        "sample_words": 4097 * len(seeds),
         "range_and_position_comparisons": draws,
         "clock_range_and_position_comparisons": clock_draws,
         "clock_sample_words": clock_samples,

@@ -5,6 +5,7 @@ Run from any directory. Requires the original oracle environment (Capstone,
 pefile, Unicorn). This is a static direct-call audit, not an execution proof
 for indirect callers or the complete game.
 """
+
 import argparse
 import collections
 import hashlib
@@ -21,11 +22,27 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from original import EXECUTABLE_SHA256
 
-ROOTS = (0x404730, 0x405720, 0x407830, 0x4083a0, 0x408800, 0x4088e0,
-         0x4095d0, 0x40a190, 0x474560, 0x474910, 0x4ac3d0, 0x4ac560,
-         0x4ac660, 0x4b7cf0, 0x423960, 0x43d880, 0x4aca00)
-TARGETS = (0x4d809c, 0x4d80a6, 0x4d8177, 0x4d81fe)
-WRAPPERS = (0x4ac3d0, 0x4ac560, 0x4ac660, 0x4b7cf0)
+ROOTS = (
+    0x404730,
+    0x405720,
+    0x407830,
+    0x4083A0,
+    0x408800,
+    0x4088E0,
+    0x4095D0,
+    0x40A190,
+    0x474560,
+    0x474910,
+    0x4AC3D0,
+    0x4AC560,
+    0x4AC660,
+    0x4B7CF0,
+    0x423960,
+    0x43D880,
+    0x4ACA00,
+)
+TARGETS = (0x4D809C, 0x4D80A6, 0x4D8177, 0x4D81FE)
+WRAPPERS = (0x4AC3D0, 0x4AC560, 0x4AC660, 0x4B7CF0)
 
 
 def direct_calls(image, targets):
@@ -36,12 +53,12 @@ def direct_calls(image, targets):
         data = section.get_data()
         base = image.OPTIONAL_HEADER.ImageBase + section.VirtualAddress
         for offset in range(len(data) - 4):
-            if data[offset] == 0xe8:
-                target = (base + offset + 5 + struct.unpack_from(
-                    "<i", data, offset + 1)[0]) & 0xffffffff
+            if data[offset] == 0xE8:
+                target = (base + offset + 5 + struct.unpack_from("<i", data, offset + 1)[0]) & 0xFFFFFFFF
                 if target in targets:
                     result[base + offset] = target
     return result
+
 
 FLAGS = ("CF", "PF", "AF", "ZF", "SF", "OF")
 ALL = set(FLAGS)
@@ -51,9 +68,11 @@ def flags(insn, classes):
     # Capstone shares eflags/fpu_flags storage; x87 bits are not integer EFLAGS.
     if insn.group(X.X86_GRP_FPU):
         return set()
-    return {flag for flag in FLAGS if any(
-        insn.eflags & getattr(X, "X86_EFLAGS_" + kind + "_" + flag, 0)
-        for kind in classes)}
+    return {
+        flag
+        for flag in FLAGS
+        if any(insn.eflags & getattr(X, "X86_EFLAGS_" + kind + "_" + flag, 0) for kind in classes)
+    }
 
 
 def walk(start):
@@ -102,8 +121,7 @@ def walk(start):
                 result.append(("indirect", address, sorted(live), path))
         else:
             pending.append((following, frozenset(live), path))
-            if insn.mnemonic in lift.CONDITIONS or insn.mnemonic in (
-                    "loop", "loope", "loopne", "jecxz"):
+            if insn.mnemonic in lift.CONDITIONS or insn.mnemonic in ("loop", "loope", "loopne", "jecxz"):
                 pending.append((insn.operands[0].imm, frozenset(live), path))
     return result
 
@@ -111,8 +129,7 @@ def walk(start):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path, default=ROOT / "Vertrix2.exe")
-    parser.add_argument("--output", type=Path,
-                        default=ROOT / "docs/rtl-single-caller-flags-audit.json")
+    parser.add_argument("--output", type=Path, default=ROOT / "docs/rtl-single-caller-flags-audit.json")
     args = parser.parse_args()
     data = args.executable.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
@@ -141,49 +158,62 @@ def main():
         roots[hex(root)] = [hex(a) for a in sorted(owned)]
     assert validated == set(sites), "Direct-call scan contains unvalidated instructions"
     assert len(sites) == 795, "Original callsite coverage changed"
-    assert flag_live == {0x4ac3f5, 0x4ac585, 0x4ac685, 0x4b7d00}
-    paths = {hex(a): {"target": hex(t), "paths": walk(a + 5)}
-             for a, t in sorted(sites.items())}
+    assert flag_live == {0x4AC3F5, 0x4AC585, 0x4AC685, 0x4B7D00}
+    paths = {hex(a): {"target": hex(t), "paths": walk(a + 5)} for a, t in sorted(sites.items())}
     counts = collections.Counter(p[0] for r in paths.values() for p in r["paths"])
     assert counts == {"call": 761, "killed": 30, "return": 4}, counts
     wrapper_sites = direct_calls(image, WRAPPERS)
-    assert wrapper_sites == {0x43d930: 0x4ac560, 0x43daef: 0x4ac560,
-                             0x43e3cd: 0x4ac560}
+    assert wrapper_sites == {0x43D930: 0x4AC560, 0x43DAEF: 0x4AC560, 0x43E3CD: 0x4AC560}
     # Validate reverse-wrapper scan instruction boundaries independently.
-    for root, expected in ((0x43d880, {0x43d930, 0x43daef}),
-                           (0x43e340, {0x43e3cd})):
+    for root, expected in ((0x43D880, {0x43D930, 0x43DAEF}), (0x43E340, {0x43E3CD})):
         instructions = lift.trace(root)
         for address in expected:
             insn = instructions.get(address)
-            assert insn and insn.mnemonic == "call" and insn.operands[0].imm == 0x4ac560
-    wrapper_paths = {hex(a): {"target": hex(t), "paths": walk(a + 5)}
-                     for a, t in sorted(wrapper_sites.items())}
-    assert all(p[0] in ("killed", "call") for r in wrapper_paths.values()
-               for p in r["paths"])
+            assert insn and insn.mnemonic == "call" and insn.operands[0].imm == 0x4AC560
+    wrapper_paths = {hex(a): {"target": hex(t), "paths": walk(a + 5)} for a, t in sorted(wrapper_sites.items())}
+    assert all(p[0] in ("killed", "call") for r in wrapper_paths.values() for p in r["paths"])
     # These subsequent call boundaries must define flags before reading inherited
     # values. Retain their exact decoded proof prefixes in the report.
-    boundary_entries = (0x4d809c, 0x4d80a6, 0x4d8177, 0x4d8227,
-                        0x4d8217, 0x4d8204, 0x4d82bb,
-                        0x4e223c, 0x4d82c6, 0x4eb526, 0x4d67a8, 0x4d67e4)
+    boundary_entries = (
+        0x4D809C,
+        0x4D80A6,
+        0x4D8177,
+        0x4D8227,
+        0x4D8217,
+        0x4D8204,
+        0x4D82BB,
+        0x4E223C,
+        0x4D82C6,
+        0x4EB526,
+        0x4D67A8,
+        0x4D67E4,
+    )
     boundaries = {hex(a): walk(a) for a in boundary_entries}
     assert all(p[0] in ("killed", "call") for ps in boundaries.values() for p in ps)
     report = {
-        "passed": True, "executable_sha256": digest,
+        "passed": True,
+        "executable_sha256": digest,
         "scope": "Static original executable direct calls, rooted CFG instruction boundaries and current lifter flag liveness; not whole-game or indirect-call execution proof.",
         "liveness_definition": "Track CF/PF/AF/ZF/SF/OF separately. TEST/PRIOR reads consume live flags; MODIFY/RESET/SET/UNDEFINED replace inherited values. Variable or zero-count shifts conservatively retain flags. Follow direct CFG successors. Calls are inspected separately at their entry boundaries; RET propagates flags without consuming them.",
         "lifter_definition": "Current tools/lift.py flags_live treats RET as a flag read and CALL as a kill; the four live arithmetic sites only propagate to RET.",
-        "callsite_count": len(sites), "validated_instruction_count": len(validated),
+        "callsite_count": len(sites),
+        "validated_instruction_count": len(validated),
         "target_counts": {hex(t): sum(v == t for v in sites.values()) for t in TARGETS},
-        "terminal_counts": dict(counts), "observed_flag_consumers": 0,
-        "rooted_cfg_calls": roots, "lifter_flag_live_sites": [hex(a) for a in sorted(flag_live)],
+        "terminal_counts": dict(counts),
+        "observed_flag_consumers": 0,
+        "rooted_cfg_calls": roots,
+        "lifter_flag_live_sites": [hex(a) for a in sorted(flag_live)],
         "callsites": paths,
-        "propagating_wrappers": {hex(a): [hex(s) for s, t in wrapper_sites.items() if t == a]
-                                 for a in WRAPPERS},
-        "wrapper_caller_paths": wrapper_paths, "subsequent_callee_prefixes": boundaries,
+        "propagating_wrappers": {hex(a): [hex(s) for s, t in wrapper_sites.items() if t == a] for a in WRAPPERS},
+        "wrapper_caller_paths": wrapper_paths,
+        "subsequent_callee_prefixes": boundaries,
         "defined_vs_undefined": "Returned flags depend on arithmetic mode/path. Logical OR/XOR paths define CF/OF/SF/ZF/PF but leave AF architecturally undefined; normal hardware CMP returns define all six. This audit does not assign deterministic values to undefined flags or implement returned flags.",
-        "limitations": ["Computed indirect callers and external consumers are not resolved.",
-                        "No claim about x87 status, unmasked traps or full-game execution.",
-                        "Delegated exceptional callback implementations require their own scope/proof."]}
+        "limitations": [
+            "Computed indirect callers and external consumers are not resolved.",
+            "No claim about x87 status, unmasked traps or full-game execution.",
+            "Delegated exceptional callback implementations require their own scope/proof.",
+        ],
+    }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n")
     print(f"Passed: {len(sites)} instruction-validated direct calls; zero inherited-flag consumers; {args.output}")

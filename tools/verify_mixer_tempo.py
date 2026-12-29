@@ -1,4 +1,5 @@
 """Compare original tempo setter arithmetic and validation."""
+
 import argparse
 import ctypes
 import json
@@ -21,20 +22,35 @@ def main():
     library = build / "tempo.dylib"
     subprocess.run(
         [
-            "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC",
-            str(source / "mixer.c"), "-o", str(library)
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-shared",
+            "-fPIC",
+            str(source / "mixer.c"),
+            "-o",
+            str(library),
         ],
-        check=True)
+        check=True,
+    )
     native = ctypes.CDLL(str(library))
     native.vertrix_mixer_tempo.argtypes = [
-        ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int, ctypes.POINTER(ctypes.c_uint32)
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_uint32),
     ]
     original = Original(args.executable)
-    rng = random.Random(0x40cd40)
-    fixtures = [(bpm, rate, stereo) for bpm in range(32, 256)
-                for rate in (11025, 22050, 32000, 44100, 48000) for stereo in (0, 1)]
-    fixtures += [(rng.randrange(32, 256), rng.randrange(2**32), rng.randrange(2))
-                 for _ in range(20000)]
+    rng = random.Random(0x40CD40)
+    fixtures = [
+        (bpm, rate, stereo)
+        for bpm in range(32, 256)
+        for rate in (11025, 22050, 32000, 44100, 48000)
+        for stereo in (0, 1)
+    ]
+    fixtures += [(rng.randrange(32, 256), rng.randrange(2**32), rng.randrange(2)) for _ in range(20000)]
     for bpm, rate, stereo in fixtures:
         original.cpu.mem_write(0x52FC20, struct.pack("<I", rate))
         original.cpu.mem_write(0x52FC1D, bytes([stereo]))
@@ -43,7 +59,7 @@ def main():
         result = ctypes.c_uint32()
         assert native.vertrix_mixer_tempo(bpm, rate, stereo, ctypes.byref(result))
         assert result.value == expected
-    for bpm in (0, 31, 256, 0xffffffff):
+    for bpm in (0, 31, 256, 0xFFFFFFFF):
         original.cpu.mem_write(0x52FC24, struct.pack("<I", 123))
         assert original.call(0x40CD40, eax=bpm) == 2
         assert struct.unpack("<I", original.cpu.mem_read(0x52FC24, 4))[0] == 123
@@ -54,7 +70,7 @@ def main():
     report = {
         "status": "passed",
         "tempo_cases": len(fixtures),
-        "scope": "Complete original 0x40cd40 setter, all valid BPM values at five audio rates in mono/stereo, plus 20000 full-width rates preserving wrapped arithmetic. Original and native invalid-BPM preservation checked. Excludes sequencer effects and audio delivery."
+        "scope": "Complete original 0x40cd40 setter, all valid BPM values at five audio rates in mono/stereo, plus 20000 full-width rates preserving wrapped arithmetic. Original and native invalid-BPM preservation checked. Excludes sequencer effects and audio delivery.",
     }
     (build / "mixer-tempo-verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
